@@ -1,8 +1,15 @@
+import {cityBounds} from './score.js';
 // Cells are 50 cm wide. Share the expanded landscape with walking and the atlas.
 export const extent={x:113,top:-105,bottom:85};
+export function worldBounds(world){
+ if(world===4)return cityBounds;
+ if(world===1)return extent;
+ return world?{x:16,top:-16,bottom:13}:{x:12.06,top:-10.44,bottom:14.94}
+}
 const grids=new WeakMap();
 function bake(world,obstacles){
- const x0=world>1?-16:world?-extent.x:-12,z0=world>1?-16:world?extent.top:-10,x1=world>1?16:world?extent.x:12,z1=world>1?13:world?extent.bottom:14.5;
+ const bounds=worldBounds(world);
+ const x1=world?bounds.x:12,x0=-x1,z0=world?bounds.top:-10,z1=world?bounds.bottom:14.5;
  const W=Math.round(2*(x1-x0))+1,H=Math.round(2*(z1-z0))+1,N=W*H;
  const blocked=new Uint8Array(N);
  // A walk to the southern hills must never accidentally enter the return frame.

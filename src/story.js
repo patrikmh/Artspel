@@ -1,3 +1,4 @@
+import {cityGoal} from './score.js';
 import {works,slots,slotWorld,miniMap,miniHint} from './works.js';
 export const museumPlaces={
  gate:[0,-11,'Stjärnenatt',4.9],
@@ -35,6 +36,7 @@ export function near(s){
  return key
 }
 export function goal(s){
+ if(s.world===4)return cityGoal(s);
  if(s.world>1)return s.discoveries?.[s.world]?'gate':'moment';
  if(!s.world)return 'gate';
  if(!s.vincent)return 'vincent';

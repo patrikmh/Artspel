@@ -9,7 +9,9 @@ import {makeLens} from './lens.js';
 import {makeGrounding} from './shade.js';
 import {makeGuide,lesson,excursions} from './guide.js';
 import {makeLandmarks} from './landmarks.js';
-import {extent,makeRoute} from './path.js';
+import {readScore,stationList,instruments,validHue} from './score.js';
+import {makeScoreView} from './scoreView.js';
+import {worldBounds,makeRoute} from './path.js';
 import * as T from 'three';
 import {makeRaster} from './software.js';
 import {makeMuseum} from './museum.js';
@@ -29,14 +31,16 @@ const dust=makeDust(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let mode='cover',started=false,ready=false,haveSave=false,scene,stage,renderer,museum,valley,hero,echo,contact,sky,objTick,draw,showBook,act,hasEntries=false;
 const s=structuredClone(base);
 try{const data=JSON.parse(localStorage.getItem(key));if(data&&Array.isArray(data.art)&&Number.isFinite(data.z)&&Number.isFinite(data.x)){Object.assign(s,data);haveSave=true}}catch{}
-const studios=[],images=[],hues=[0x8c1732,0x2454b9,0xf5c11b,0xe83220];
-s.discoveries??={};s.hue??=0;
+const studios=[],images=[];
+s.discoveries??={};s.hue=validHue(s.hue)?s.hue:2;
+s.score=readScore(s.score);s.discoveries[4]=s.score.progress===4;
 if(!works[s.world])Object.assign(s,{world:0,x:0,z:6.4,yaw:0});
 const sound=makeSound(),cam=new T.PerspectiveCamera(54,1,.05,580),museumScene=new T.Scene(),villageScene=new T.Scene(),gallery=[];
 const keys=new Set(),stick={x:0,y:0,id:null},drag={id:null},view=$('stage'),veil=$('veil'),fx=veil.getContext('2d');
 const mod=(a,b)=>a+atan2(sin(b-a),cos(b-a)),mix=(a,b,t)=>a+(b-a)*t,distance=(x,z)=>hypot(s.x-x,s.z-z);
 let yaw=s.yaw||0,pitch=0,facing=yaw,speed=0,moveX=0,moveZ=0,eye=false,held=0,closed=0,travel=null,hot=null,walkTo=null,aim=null,prompt='',atStart=0,resolution=1,dialogueDone=null,dialog=[],dpos=0,elapsed=0,sceneTime=0,indicator=null,bookPage=0;
 let pauseReturn='cover',press=null,noteTimer,locTimer,freeMarking=false,confirmReset=false,artTag='',startedTime,coverFirst=true;
+const music=makeScoreView({s,sound,save,tint:tintPlayer,clearInput,go:follow,book,toggleSound,reduced});
 for(let i=0;i<88;i++){
  const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
  for(let [k,v] of Object.entries({cx:Math.random()*1600,cy:Math.random()*820,r:.5+Math.random()*1.8,fill:'#ffeab5'}))c.setAttribute(k,v);
@@ -59,7 +63,7 @@ function clearInput(){
 function show(m){
  mode=m;artStill=false;document.body.classList.remove('remember');
  for(const n of ['cover','dialogue','art','panel','journal'])$(n).hidden=n!==m&&!(n==='cover'&&m==='panel'&&!started);
- $('hud').hidden=m!=='play';$('paint').hidden=s.world!==1||!s.vincent;$('hue').hidden=s.world!==4;
+ $('hud').hidden=m!=='play';$('paint').hidden=s.world!==1||!s.vincent;if(s.world===4)sound.boogiePause(m!=='play'&&m!=='transit');
  if(m!=='play'){clearInput();note('');if(m!=='transit'){closed=0;fx.clearRect(0,0,veil.width,veil.height)}}
  prompt='';$('act').hidden=true
 }
@@ -89,19 +93,26 @@ function panel(title,body,buttons,go=back){
 }
 function instructions(){
  const go=started?pause:back;
- panel('Så spelar du','<p>'+hotkeys+'</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. De andra fyra världarna har var sitt ögonblick att upptäcka. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt färg i Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>I Stjärnenatt leder färgspåret dig till Vincents staffli. Tryck på uppdraget eller H för att gå dit. Vid lyktan målar du en sluten gul ögla, väljer Signera, ritar ditt märke och väljer Ge liv. Du kan ångra ett verk i skissboken.</p>',[['Tillbaka',go,'gold']],go)
+ panel('Så spelar du','<p>'+hotkeys+'</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. På Broadway spelar du med Piet Mondrian. De tre andra världarna har var sitt ögonblick att upptäcka. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt instrument hos Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>På Broadway är du rektangeln i mitten. Rör dig för att spela. Tonhöjden ändras när du går uppåt eller nedåt. Byt instrument med färgknapparna eller 1–3. Tryck på tempot eller T för att byta hastighet. Följ pilen eller tryck på målet för att gå till Piet. Härma, flytta och spegla hans toner. Välj fyra egna till er duett.</p><p>I Stjärnenatt leder färgspåret dig till Vincents staffli. Tryck på uppdraget eller H för att gå dit. Vid lyktan målar du en sluten gul ögla, väljer Signera, ritar ditt märke och väljer Ge liv. Du kan ångra ett verk i skissboken.</p>',[['Tillbaka',go,'gold']],go)
 }
 function pause(){
  save();
- panel('Paus','<p>'+hint(s)+'</p>',[['Fortsätt',back,'gold'],['Välj tavla',choose],['Karta',()=>book(1)],...(s.world===1?[[s.noGuide?'Visa vägledning':'Dölj vägledning',()=>{s.noGuide=!s.noGuide;back()}]]:[]),['Så spelar du',instructions],[sound.enabled?'Stäng av ljudet':'Slå på ljudet',()=>{toggleSound();pause()}],[s.world?'Tillbaka till museet':'Till salens mitt',()=>{if(s.world){back();enter()}else{teleport(0,6.4,0);back()}}],['Om verket',credits],['Börja om',resetRequest,'text']])
+ panel('Paus','<p>'+hint(s)+'</p>',[['Fortsätt',back,'gold'],['Välj tavla',choose],['Karta',()=>book(1)],...(s.world===1?[[s.noGuide?'Visa vägledning':'Dölj vägledning',()=>{s.noGuide=!s.noGuide;back()}]]:[]),['Så spelar du',instructions],[sound.enabled?'Stäng av ljudet':'Slå på ljudet',()=>{toggleSound();pause()}],[s.world?'Tillbaka till museet':'Till salens mitt',()=>{if(s.world){back();enter()}else{teleport(0,6.4,0);back()}}],...(s.world===4?[['Spela om Broadway',restartCity]]:[]),['Om verket',credits],['Börja om',resetRequest,'text']])
 }
-function credits(){panel('Om verket','<p>Fem tavlor. Ett längre kapitel och fyra korta studier. Mötet med Vincent och byns invånare är fiktion. Alla repliker är skrivna för spelet.</p><p>Stjärnenatt och Självporträtt av Vincent van Gogh. Näckrosor av Claude Monet. Jägarna i snön av Pieter Bruegel den äldre. Broadway Boogie Woogie av Piet Mondrian. Minnets envishet av Salvador Dalí. Reproduktioner från Wikimedia Commons. Dalís motiv visas med en rendering från spelet. Världarna är fria tolkningar.</p><p>Typografi · Cormorant Garamond<br>3D · Three.js</p>',[['Tillbaka',pause,'gold']],pause)}
+function credits(){panel('Om verket','<p>Fem tavlor. Två kapitel och tre korta studier. Mötena med Vincent, byborna och Piet är fiktiva. Alla repliker är skrivna för spelet.</p><p>Stjärnenatt och Självporträtt av Vincent van Gogh. Näckrosor av Claude Monet. Jägarna i snön av Pieter Bruegel den äldre. Broadway Boogie Woogie av Piet Mondrian. Minnets envishet av Salvador Dalí. Reproduktioner från Wikimedia Commons. Dalís motiv visas med en rendering från spelet. Världarna är fria tolkningar.</p><p>Typografi · Cormorant Garamond<br>3D · Three.js</p>',[['Tillbaka',pause,'gold']],pause)}
+function restartCity(){
+ panel('Spela om Broadway?','<p>Du börjar om vid Gula torget. Bara dina toner, steg och er duett i skissboken ersätts.</p>',
+ [['Behåll min resa',pause,'gold'],['Spela om Broadway',()=>{
+   s.score=readScore();s.discoveries[4]=false;s.hue=2;teleport(0,0,0);
+   tintPlayer();music.enter();sceneTime=0;back()
+ }]],pause)
+}
 function resetRequest(){
  const go=started?pause:back;
  panel('Börja om?','<p>Dina skisser, målningar och framsteg i den här webbläsaren raderas.</p>',[['Behåll mitt spel',go,'gold'],['Radera och börja om',()=>{try{localStorage.removeItem(key)}catch{} location.reload()}]],go)
 }
 function ending(){
- panel('Två händer','<p>Du har nått slutet på det första kapitlet. Pojken ritade något eget, om så bara för ett ögonblick.</p><p>På baksidan av hans blad finns två spår. En näckros och skuggan av ett ur.</p><p>De fyra andra ramarna är öppna för korta besök. Du kan stanna i dalen och fortsätta måla.</p>',[['Stanna i dalen',back,'gold'],['Återvänd till museet',()=>{back();enter()}]])
+ panel('Två händer','<p>Du har nått slutet på det första kapitlet. Pojken ritade något eget, om så bara för ett ögonblick.</p><p>På baksidan av hans blad finns två spår. En näckros och skuggan av ett ur.</p><p>De fyra andra ramarna är öppna. På Broadway väntar Piet Mondrian. Du kan stanna i dalen och fortsätta måla.</p>',[['Stanna i dalen',back,'gold'],['Återvänd till museet',()=>{back();enter()}]])
 }
 function toggleSound(){const on=sound.toggle();document.querySelectorAll('.sound').forEach(e=>{e.classList.toggle('off',!on);e.setAttribute('aria-label',on?'Stäng av ljud':'Sätt på ljud')})}
 document.querySelector('.sound').onclick=toggleSound;$('introHelp').onclick=instructions;$('menu').onclick=pause;$('new').onclick=resetRequest;
@@ -114,14 +125,18 @@ function point(id){
  if(!here(s)[id])return;
  back();const [x,z,title]=here(s)[id];yaw=atan2(x-s.x,s.z-z);pitch=0;facing=yaw;
  if(near(s)!==id)walkTo=route(id,false);
- if(s.world!==1)note(title,1600)
+ if(s.world!==1&&s.world!==4)note(title,1600)
 }
 const pathButton=$('pathButton');
 $('mapButton').onclick=()=>book(1);
 function follow(){
- if(mode!=='play'||s.world!==1||travel||eye)return;
+ if(mode!=='play'||(s.world!==1&&s.world!==4)||travel||eye)return;
  if(walkTo?.id){walkTo=null;moveX=moveZ=0;return}
  const key=goal(s);
+ if(s.world===4){
+   if(near(s)===key)return doAction();
+   walkTo=route(key,key!=='gate');return
+ }
  if(key==='book')return book(2);
  if(key==='gate')return book(1);
  if(near(s)===key)return doAction();
@@ -222,13 +237,9 @@ function choose(){
  $('page').appendChild(b)
 }
 $('collection').onclick=$('select').onclick=choose;
-function tintPlayer(change=false){
- if(change&&s.world!==4)return;
- if(change){s.hue=(s.hue+1)%hues.length;sound.rustle();save()}
- hero.style(s.world,hues[s.hue]);
- $('hue').firstElementChild.style.background='#'+hues[s.hue].toString(16).padStart(6,'0')
+function tintPlayer(){
+ hero.style(s.world,parseInt(instruments[s.hue].hex.slice(1),16))
 }
-$('hue').onclick=()=>tintPlayer(true);
 function switchScene(){
  if(!studios[s.world]){
    const lab=new T.Scene();
@@ -239,7 +250,7 @@ function switchScene(){
  }
  [scene,stage]=studios[s.world];scene.userData.world=s.world;
  if(!stage.traces)stage.traces=makeTraces(scene,s.world,stage);
- stage.traces?.clear();guide?.reset();pathButton.hidden=true;$('mapButton').hidden=s.world!==1;
+ stage.traces?.clear();guide?.reset();pathButton.hidden=true;$('mapButton').hidden=s.world!==1&&s.world!==4;music.enter();
  scene.add(hero.root,contact,ground.body);tintPlayer();updateEcho();
  $('vignette').style.opacity=[1,.94,.33,.52,0,.54][s.world];
  document.body.dataset.world=s.world;
@@ -266,15 +277,20 @@ function tickTransition(dt){
  if(q.t>2.05){
    travel=null;fx.clearRect(0,0,veil.width,veil.height);back();heading(works[s.world].title);
    if(s.world===1&&!s.vincent&&s.noGuide)note(hint(s),5500);
-   if(s.world>1&&!s.discoveries[s.world])note(hint(s),5200)
+   if(s.world>1&&s.world!==4&&!s.discoveries[s.world])note(hint(s),5200)
  }
 }
 function doAction(){
  if(mode==='dialogue'){next();return}
  if(mode!=='play'||eye||closed>.3)return;walkTo=null;
  const id=near(s);
+ if(s.world===4&&id!=='gate'){
+   const i=stationList.findIndex(a=>a.id===id);
+   if(i<0||i>s.score.progress){follow();return}
+   note('');music.open(i);return
+ }
  if(s.world>1&&id==='moment'){
-   if(s.world!==4){const [tx,tz]=works[s.world].target;yaw=facing=atan2(tx-s.x,s.z-tz);pitch=s.world===2?.18:s.world===5?.26:0}
+   const [tx,tz]=works[s.world].target;yaw=facing=atan2(tx-s.x,s.z-tz);pitch=s.world===2?.18:s.world===5?.26:0;
    const awake=s.discoveries[s.world]=!s.discoveries[s.world];
    sound.portal();save();note(awake?works[s.world].done:works[s.world].lead,3300);
    return
@@ -299,6 +315,8 @@ function keyboard(e){
  const k=e.code;if(e.target.nodeName==='TEXTAREA'||e.target.nodeName==='INPUT')return;
  if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();
  if(e.repeat)return;
+ if(s.world===4&&mode==='play'&&k==='Enter'&&e.target.closest?.('#broadway button'))return;
+ if(s.world===4&&mode==='play'&&!eye&&music.key(k)){e.preventDefault();return}
  if(k==='Escape'){
   if(mode==='panel')$('leave').click();
   else if(mode==='play')pause();
@@ -314,7 +332,6 @@ function keyboard(e){
  if(mode!=='play')return;
  if(k==='KeyG'){choose();return}
  if(k==='KeyH'){follow();return}
- if(k==='KeyC'){tintPlayer(true);return}
  if(k==='KeyP'){penAction();return}
  if(k==='Space'||k==='KeyF'||k==='Enter'){e.preventDefault();doAction();return}
  if(k==='KeyR'){beginEye();return}
@@ -334,7 +351,7 @@ function joystick(e){
 joy.onpointerdown=e=>{stick.id=e.pointerId;walkTo=null;joy.setPointerCapture(e.pointerId);joystick(e)};
 joy.onpointermove=joystick;joy.onlostpointercapture=()=>{stick.id=null;stick.x=stick.y=0;joy.firstElementChild.style.transform=''};
 view.onpointerdown=e=>{
- if(mode!=='play'||drag.id!==null)return;
+ if(mode!=='play'||drag.id!==null||music.active())return;
  drag.id=e.pointerId;drag.x=e.clientX;drag.y=e.clientY;drag.d=0;view.setPointerCapture(e.pointerId);walkTo=null
 };
 view.onpointermove=e=>{
@@ -353,6 +370,7 @@ view.onpointerup=e=>{
  for(let [k,[x,z]] of Object.entries(here(s))){
    const p=new T.Vector3(x,stage.height(x,z)+(s.world===4?.1:k==='gate'||(!s.world&&slots.includes(k))?2.4:k==='light'?2:1.2),z).project(cam);
    const d=hypot((p.x-nx)*cam.aspect,p.y-ny);
+   if(s.world===4&&k!=='gate'&&Math.abs((p.x-nx)*cam.aspect)<.32&&Math.abs(p.y-ny)<.095){nearest=k;break}
    if(p.z<1&&d<nd){nearest=k;nd=d}
  }
  if(nearest){
@@ -373,6 +391,7 @@ function blocked(x,z){
  return false
 }
 function move(dt){
+ if(music.active())return;
  const down=(...ks)=>+ks.some(k=>keys.has(k));
  let sx=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+stick.x,sy=down('KeyW','ArrowUp')-down('KeyS','ArrowDown')+stick.y;
  if(s.world===4)yaw=pitch=0;
@@ -395,10 +414,10 @@ function move(dt){
 
  }
  const farWalk=walkTo?.id&&s.world===1&&distance(...places[walkTo.id])>26;
- const maxSpeed=(farWalk?7.3:s.world===5?(s.x< -3?2.1:s.x>3?6.6:4.15):s.world?4.7:3.85)*(down('ShiftLeft','ShiftRight')?1.44:1);
+ const maxSpeed=(s.world===4?(walkTo?8.7:5.7):farWalk?7.3:s.world===5?(s.x< -3?2.1:s.x>3?6.6:4.15):s.world?4.7:3.85)*(down('ShiftLeft','ShiftRight')?1.44:1);
  const factor=eye?0:maxSpeed/max(walkTo?.44:1,hypot(dx,dz)),ease=walkTo?1:1-exp(-13*dt);
  moveX=mix(moveX,dx*factor,ease);moveZ=mix(moveZ,dz*factor,ease);
- const x0=s.x,z0=s.z,X=s.world>1?16:s.world?extent.x:12.06,zMin=s.world>1?-16:s.world?extent.top:-10.44,zMax=s.world>1?13:s.world?extent.bottom:14.94;
+ const x0=s.x,z0=s.z,{x:X,top:zMin,bottom:zMax}=worldBounds(s.world);
  const x=clamp(s.x+moveX*dt,-X,X),z=clamp(s.z+moveZ*dt,zMin,zMax);
  if(!blocked(x,s.z))s.x=x;
  if(!blocked(s.x,z))s.z=z;
@@ -407,9 +426,13 @@ function move(dt){
  if(speed>.14)facing=atan2(moveX,-moveZ);
  const close=near(s);let label=close?here(s)[close][2]:'';
  if(!s.world&&abs(s.x)>11.86&&slots.includes(close)&&abs(s.z-here(s)[close][1])<1.98&&abs(s.x)>abs(x0)){enter(slotWorld(close,s));return}
- if(s.world>1&&close==='moment'&&s.discoveries[s.world])label=works[s.world].undo;
+ if(s.world===4){
+   const index=stationList.findIndex(a=>a.id===close);
+   if(index>=0)label=index<s.score.progress?'Hör duetten':index>s.score.progress?'Till nästa kvarter':'Spela med Piet';
+   if(close===goal(s))label='';
+ }else if(s.world>1&&close==='moment'&&s.discoveries[s.world])label=works[s.world].undo;
  if(!s.world&&abs(s.x)<3.16&&s.z<=-10.23){enter();return}
- if(s.world>1&&abs(s.x)<1&&z0<(s.world===4?4:12.75)&&s.z>=(s.world===4?4:12.75)){enter(0);return}
+ if(s.world>1&&s.world!==4&&abs(s.x)<1&&z0<12.75&&s.z>=12.75){enter(0);return}
  if(s.world===1&&(!walkTo?.id||walkTo.id==='gate')&&abs(s.x)<1.17&&abs(s.z-27)<.37&&s.z>z0){enter();return}
  if(s.world===1&&close==='vincent')label=s.vincent?'Tala med Vincent':'Hämta penseln';
  if(s.world===1&&excursions[close]&&s[close])label='Minns platsen';
@@ -568,7 +591,9 @@ function frame(now){
  moveCam(dt,.013*sin(elapsed*1.6),nearGate);
  if(s.world>1){
   stage.threshold(cam);
-  stage.tick(s.world===4?sound.clock(sceneTime):sceneTime,{awake:!!s.discoveries[s.world],x:s.x,z:s.z,speed,eyes:closed},cam)
+  const t=s.world===4?sound.boogieTime(sceneTime):sceneTime;
+  const state=s.world===4?music.tick(t,speed,walkTo?.id,hot,mode==='play'&&!eye):{awake:!!s.discoveries[s.world]};
+  stage.tick(t,{...state,x:s.x,z:s.z,speed,eyes:closed},cam)
  }else if(s.world===1){
   sky(cam,elapsed,s.wind,s.afterglow);valley.tick(elapsed,s,cam);landmarks(elapsed,s,cam);updateWay(sceneTime);objTick(elapsed,s,mode==='dialogue'&&near(s)==='pond'?dpos:-1,cam);
   for(let i=0;i<gallery.length;i++){const m=gallery[i];m.position.y=m.userData.base+.045*sin(i+elapsed*1.3);if(m.userData.kind==='wind')m.rotation.z=.07*sin(elapsed*1.08+i)}
@@ -584,7 +609,10 @@ function frame(now){
  if(lens)lens(scene,cam,s.world,mode==='dialogue');
  else renderer.render(scene,cam);
  if(mode==='art')artStill=true;
- if(!s.world||closed>.008||travel||atStart){effects(elapsed);atStart=closed>.008||travel?1:0}
+ if(s.world===4&&!travel&&closed<=.008){
+   fx.clearRect(0,0,veil.width,veil.height);music.draw(fx,cam,walkTo?.id);atStart=0;
+   document.body.classList.remove('remember')
+ }else if(!s.world||closed>.008||travel||atStart){effects(elapsed);atStart=closed>.008||travel?1:0}
 }
 let surface;
 function portalShader(map){
@@ -607,7 +635,7 @@ function portalShader(map){
 function awaken(){
  if(!ready||started)return;
  if(sound.enabled)sound.start();started=true;switchScene();show('play');save();heading(works[s.world].title);
- if(s.world!==1||s.noGuide)note(haveSave?hint(s):interactiveTouch?'Vänster tumme går. Svep till höger för att se dig omkring.':'Gå med WASD eller piltangenterna. Dra för att se dig omkring.',5000);
+ if(s.world!==4&&(s.world!==1||s.noGuide))note(haveSave?hint(s):interactiveTouch?'Vänster tumme går. Svep till höger för att se dig omkring.':'Gå med WASD eller piltangenterna. Dra för att se dig omkring.',5000);
  last=performance.now();requestAnimationFrame(frame)
 }
 async function init(){

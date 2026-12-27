@@ -5,6 +5,7 @@
 <title>Efterbild · Fem målningar</title><meta name="theme-color" content="#111724">
 <link rel="preload" href="assets/cormorant.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="score.css">
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;height:0;width:0"><defs>
@@ -19,12 +20,43 @@
 </defs></svg>
 <div id="stage"></div><div id="vignette"></div><canvas id="veil"></canvas>
 <section id="hud" hidden>
-<div id="corner"><button id="book" class="icon" aria-label="Skissbok" title="Skissbok (B)"><svg><use href="#i-book"/></svg></button><button id="collection" class="icon" aria-label="Välj tavla" title="Välj tavla (G)"><svg viewBox="0 0 32 32"><rect x="3" y="6" width="26" height="20" rx="1"/><path d="M6 22l6-8 5 5 4-5 5 8M6 9h20v14H6z"/><circle cx="18" cy="12.5" r="1"/></svg></button><button id="mapButton" class="icon" aria-label="Karta" title="Karta (M)" hidden><svg><use href="#i-map"/></svg></button><button id="hue" class="icon" aria-label="Byt färg" title="Byt färg (C)" hidden><span></span></button><button id="paint" hidden class="icon" aria-label="Måla" title="Måla (P)"><svg><use href="#i-pen"/></svg></button></div>
+<div id="corner"><button id="book" class="icon" aria-label="Skissbok" title="Skissbok (B)"><svg><use href="#i-book"/></svg></button><button id="collection" class="icon" aria-label="Välj tavla" title="Välj tavla (G)"><svg viewBox="0 0 32 32"><rect x="3" y="6" width="26" height="20" rx="1"/><path d="M6 22l6-8 5 5 4-5 5 8M6 9h20v14H6z"/><circle cx="18" cy="12.5" r="1"/></svg></button><button id="mapButton" class="icon" aria-label="Karta" title="Karta (M)" hidden><svg><use href="#i-map"/></svg></button><button id="paint" hidden class="icon" aria-label="Måla" title="Måla (P)"><svg><use href="#i-pen"/></svg></button></div>
 <div id="location" class="small"></div>
 <button id="pathButton" hidden><span id="pathTitle"></span><span class="pathDetails"><svg viewBox="0 0 40 40"><use href="#i-star"/></svg><span id="pathAction"></span><span id="pathRange"></span></span></button>
 <button id="menu" class="icon top" aria-label="Pausa" title="Meny (Esc)"><svg><use href="#i-menu"/></svg></button>
 <button id="eyes" class="icon" aria-label="Håll för att blunda" title="Håll för att blunda (R)"><svg><use href="#i-eye"/></svg></button>
 <div id="joystick"><div></div></div><div id="go"><button id="act" hidden></button></div>
+<div id="broadway" hidden>
+  <button id="scoreWay" title="Följ målet (H)">
+    <span><small id="scoreNavPhase"></small><strong id="scoreNavTitle"></strong></span>
+    <svg id="scoreArrow" viewBox="0 0 24 24"><path d="M12 21V3M4 11l8-8 8 8"/></svg>
+    <span id="scoreRange"></span>
+  </button>
+  <div id="scoreBoard" hidden>
+    <div id="scorePaper">
+      <div class="scoreTop"><b id="scoreNumber"></b><h2 id="scoreTitle"></h2>
+        <button id="scoreClose" aria-label="Till gatan" title="Till gatan (Esc)">×</button></div>
+      <div id="scoreWords"><b>Piet Mondrian</b><span id="scoreLine" lang="en"></span><span id="scoreTranslation"></span></div>
+      <div class="scoreTrack"><strong>Piet</strong><div id="pietRow"></div></div>
+      <div class="scoreTrack"><strong>Du</strong><div id="myRow"></div></div>
+      <p id="scoreTask" aria-live="polite"></p>
+      <div id="scoreButtons">
+        <button id="scorePlay" title="Lyssna (L)"></button>
+        <button id="myPlay">Hör min rad</button>
+        <button id="scoreUndo" title="Ångra (Backsteg)">Ångra</button>
+        <button id="scoreNext"></button>
+      </div>
+    </div>
+  </div>
+  <div id="scoreConsole">
+    <span id="streetHint" hidden></span>
+    <div id="scorePads"></div>
+    <button id="scoreTempo" aria-label="Byt tempo" title="Byt tempo (T)">
+      <span><b id="tempoBpm"></b> BPM</span><span id="beatMeter" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    </button>
+    <button id="scoreSound" title="Ljud"><svg><use href="#i-sound"/></svg></button>
+  </div>
+</div>
 <div id="note"></div>
 </section>
 <section id="cover">
