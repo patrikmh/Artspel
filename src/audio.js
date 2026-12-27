@@ -1,7 +1,8 @@
 import {makeBoogieAudio} from './boogieAudio.js';
 // Walk sounds are procedural. The piano trio plays only inside the abstract work.
 export function makeSound(){
- let enabled=true, ctx,master,noise,stream,wind,fade=0,steps=0,brush=0,beat=0,grind=0;
+ let enabled=true, ctx,master,noise,stream,wind,steps=0,brush=0,beat=0,grind=0;
+ let insectLevel=0,windLevel=.05;
  const blocks=makeBoogieAudio();
  const insects=new Audio('assets/night.mp3');insects.loop=true;insects.volume=0;
  const start=()=>{
@@ -39,9 +40,19 @@ export function makeSound(){
    blocks.update(world,eyes);
    if(!ctx)return;
    const t=ctx.currentTime;
-   fade+=((world===1?1:world===2?.33:world?0:near*.7)-fade)*Math.min(1,dt*1.6);
-   if(stream?.gain)stream.gain.setTargetAtTime(fade*(eyes?.1:.58),t,.3);
-   if(wind)wind.gain.setTargetAtTime((world?.057:.018)+.19*eyes+.08*water+.014*Math.sin(t*.84),t,.11);
+   // Let Web Audio smooth changes. Tiny differences in eye position or the
+   // breeze needn't create an automation event on every animation frame.
+   const insectsAt=Math.round(500*(world===1?1:world===2?.33:world?0:near*.7)*(.58-.48*eyes))/500;
+   const breeze=world===4?.012:(world?.057:.018)+.08*water+.014*Math.sin(t*.84);
+   const windAt=Math.round(500*(breeze+.19*eyes))/500;
+   if(stream?.gain&&insectsAt!==insectLevel){
+     insectLevel=insectsAt;
+     stream.gain.setTargetAtTime(insectLevel,t,world===4?.13:.5)
+   }
+   if(wind&&windAt!==windLevel){
+     windLevel=windAt;
+     wind.gain.setTargetAtTime(windLevel,t,.11)
+   }
    steps+=world===4?0:speed*dt;
    if(steps>1.16){steps=0;thud(103,.09);noisePulse([850,1400,2400,3300,0,610][world],world===3?.154:.087,world===2?.43:.225);
     if(!world){noisePulse(510,.045,.58,.06);thud(135,.035,.28,.13)}}
@@ -49,9 +60,10 @@ export function makeSound(){
    if(eyes>.1&&t>grind){grind=t+2;noisePulse(480,.12,1.3,0,1.5,-.4);noisePulse(110,.28,2.4,.33,1.3,.77);noisePulse(1820,.028,1.8,.78,.8,-.4)}
  }
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
- const {boogieTime,boogiePause,playBlock,tempo,resetBoogie}=blocks;
- return {clock:boogieTime,boogieTime,boogiePause,playBlock,tempo,resetBoogie,start,update,bristle,rustle,portal:()=>{noisePulse(810,.21,1.74);noisePulse(287,.42,2,.56);noisePulse(2200,.10,1.8,.86)},
-  toggle(){enabled=!enabled;blocks.mute(!enabled);if(master)master.gain.value=enabled?.65:0;if(enabled)start();else{insects.pause()}return enabled},
+ const {boogieTime,boogiePause,playBlock,tempo,resetBoogie,cancelBlocks,boogieFocus,previewBlock,stopPreview}=blocks;
+ return {clock:boogieTime,boogieTime,boogiePause,playBlock,tempo,resetBoogie,cancelBlocks,boogieFocus,previewBlock,stopPreview,
+  start,update,bristle,rustle,portal:()=>{noisePulse(810,.21,1.74);noisePulse(287,.42,2,.56);noisePulse(2200,.10,1.8,.86)},
+  toggle(){enabled=!enabled;blocks.mute(!enabled);if(master)master.gain.setTargetAtTime(enabled?.65:0,ctx.currentTime,.009);if(enabled)start();else{insects.pause()}return enabled},
   get enabled(){return enabled},
   sleep(h){blocks.hide(h);if(!ctx)return;if(h){insects.pause();ctx.suspend().catch(()=>{})}else if(enabled)start()}
  }

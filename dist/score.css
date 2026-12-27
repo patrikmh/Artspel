@@ -37,6 +37,8 @@ body[data-world="4"] #act{background:var(--black);border:0;border-radius:0;font:
 #scorePaper{background:var(--paper);width:min(92vw,566px);padding:22px 30px 24px;box-shadow:9px 10px 0 #151819;position:relative}
 .scoreTop{display:flex;align-items:center;border-bottom:3px solid var(--black);gap:16px;padding-bottom:10px;margin-bottom:16px}
 #scoreNumber{margin:0;white-space:nowrap;font-size:12px}
+#scoreSteps{position:absolute;top:-6px;left:0;right:0;height:6px;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;background:var(--paper)}
+#scoreTitle:focus{outline:none}
 #scoreTitle{font:800 33px/1 Arial;letter-spacing:-.045em}
 #scoreClose{min-width:44px;font:32px/1 Arial;padding:0;color:var(--paper);background:var(--black);margin-left:auto}
 #scoreWords{display:grid;gap:2px;margin:0 0 18px;line-height:1.24}
@@ -47,13 +49,29 @@ body[data-world="4"] #act{background:var(--black);border:0;border-radius:0;font:
 .scoreTrack div{flex:1;display:flex;gap:8px}
 .beatCell{display:grid;place-items:center;flex:1;min-width:0;height:68px;padding:0;position:relative}
 .beatCell svg{width:32px;height:32px}
-button.beatCell:after{content:'↔';position:absolute;background:var(--paper);color:var(--black);font-size:16px;bottom:0;right:0;width:20px}
+.beatCell.movable:after{content:'↔';position:absolute;background:var(--paper);color:var(--black);font-size:16px;bottom:0;right:0;width:20px}
 .beatCell.empty{color:#454442;background:#efede7;border:1px dashed #afaea8;font-size:23px}
 .beatCell.hit,.beatCell[aria-pressed=true]{outline:3px solid var(--black);outline-offset:1px}
 .beatCell.hit svg{transform:scale(1.27)}
-.beatCell[aria-pressed=true]::after{content:'✓'}
+.beatCell.movable{cursor:grab}
+.beatCell.movable:before{content:attr(data-key);position:absolute;left:4px;top:3px;background:var(--black);color:var(--paper);font:700 11px/15px Arial;width:15px}
+.beatCell[aria-pressed=true]::after{content:'✓';background:var(--black);color:var(--paper);position:absolute;bottom:0;right:0;width:20px}
+.beatCell.lifted{cursor:grabbing;z-index:3;opacity:.94;box-shadow:4px 5px 0 #1114}
+.beatCell.landing{outline:3px dashed var(--black);outline-offset:1px}
+.beatCell.cue:before{content:'';position:absolute;top:-6px;left:calc(50% - 9px);border:9px solid transparent;border-top:9px solid var(--black);filter:drop-shadow(0 1px 0 #fff)}
+#pietRow .beatCell:not(.empty):after{content:'';position:absolute;right:6px;bottom:6px;border:4px solid transparent;border-left:7px solid var(--paper);filter:drop-shadow(0 1px 2px #1117)}
+#pietRow .beatCell.rest{background:white;border:2px solid #d5d4cb}
+#pietRow .beatCell.rest.hit{outline:3px dashed var(--black)}
+#scorePaper .scoreTrack strong{line-height:1.05}
+#scorePaper .scoreTrack strong span{display:block;font:800 16px/1 Arial}
+#scorePaper .scoreTrack strong span:empty{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .beatCell.hit svg{animation:stroke-note .24s ease-out}
+ @keyframes stroke-note{from{transform:scale(.88)}60%{transform:scale(1.38)}to{transform:scale(1.27)}}
+}
+
 #scoreTask{font-size:16px;line-height:1.25;font-weight:600;min-height:2.55em;margin:19px 0 10px;text-wrap:pretty}
-#scoreButtons{display:flex;gap:6px}
+#scoreButtons{display:flex;gap:6px;flex-wrap:wrap}
 #scoreButtons button{border:1.5px solid var(--black);padding:6px 12px;font-size:14px;line-height:1.1;font-weight:600}
 #scorePlay:before,#myPlay:before{content:'▶';font-size:10px;margin-right:6px}
 #scoreNext{background:var(--black);color:var(--paper);margin-left:auto}
@@ -71,7 +89,7 @@ button.beatCell:after{content:'↔';position:absolute;background:var(--paper);co
  .beatCell{height:58px}
  .scoreTrack strong{width:32px;font-size:14px}
  #scorePads button{width:68px}
- #scoreButtons button{font-size:13px;padding:6px 8px}
+ #scoreButtons button{font-size:13px;padding:6px;flex:1 1 0}
 }
 @media(pointer:coarse),(max-width:780px){
  #scoreConsole button{height:52px;font-size:12px}
@@ -94,7 +112,7 @@ button.beatCell:after{content:'↔';position:absolute;background:var(--paper);co
  body[data-world="4"] #joystick{height:75px;width:75px}
  #scoreNumber{font-size:10px;letter-spacing:.08em}
  #scoreTitle{font-size:23px}
- #scoreButtons button{font-size:12px;padding:5px}
+ #scoreButtons button{font-size:12px;padding:4px 2px}
  #broadway:not(.perform) #scorePads button{width:clamp(44px,13.4vw,54px)}
 }
 @media(max-height:650px){
@@ -111,11 +129,11 @@ button.beatCell:after{content:'↔';position:absolute;background:var(--paper);co
  body[data-world="4"] #corner{gap:2px}
  body[data-world="4"] #hud .icon{width:44px;height:44px}
  #scorePaper{width:min(88vw,560px);box-shadow:5px 5px 0 #151819;padding:7px 14px}
- #scoreBoard{padding:6px 8px 65px}
+ #scoreBoard{padding:10px 8px calc(58px + max(5px,env(safe-area-inset-bottom)))}
  #scoreConsole{bottom:max(5px,env(safe-area-inset-bottom))}
  #scoreConsole button{height:45px}
- #scorePads button{flex-direction:row;width:90px;gap:5px}
- #scorePads button svg,.beatCell svg{width:21px;height:21px}
+ #scorePads button{flex-direction:row;width:clamp(62px,11vw,90px);gap:5px}
+ #scorePads button svg,.beatCell svg{width:21px;height:21px;flex-shrink:0}
  .scoreTop{padding:0 0 2px;border-width:2px;gap:10px}
  #scoreTitle{font-size:23px}
  #scoreWords{grid-template-columns:100px 1fr;gap:0;align-items:center;margin:0}
@@ -128,10 +146,10 @@ button.beatCell:after{content:'↔';position:absolute;background:var(--paper);co
  #scoreButtons button{font-size:13px}
 }
 @media(max-height:380px) and (orientation:landscape){
- #scoreBoard{padding:4px max(var(--r),12px) 4px max(var(--l),148px)}
+ #scoreBoard{padding:10px max(var(--r),12px) max(env(safe-area-inset-bottom),4px) calc(var(--l) + 115px)}
  .perform #scoreConsole{left:var(--l);bottom:50%;transform:translateY(50%);flex-direction:column}
  .perform #scorePads{flex-direction:column}
- .perform #scoreConsole button{width:92px;display:grid;place-items:center}
+ .perform #scoreConsole button{width:92px;display:flex;align-items:center;justify-content:center}
  .perform #scoreConsole #scoreSound{place-content:center}
  #scorePaper{width:min(100%,520px)}
  #scoreWords b{display:none}
@@ -153,4 +171,22 @@ button.beatCell:after{content:'↔';position:absolute;background:var(--paper);co
 }
 @media(max-height:520px) and (orientation:landscape){
  #streetHint{font-size:11px;padding:4px 8px;max-width:55vw}
+}
+@media(max-height:520px) and (max-width:760px) and (orientation:landscape){
+ #scoreConsole button{padding-inline:6px}
+ #broadway:not(.perform) #scorePads button{flex-direction:column;font-size:10px;width:clamp(46px,10vw,70px);gap:1px}
+ #broadway:not(.perform) #scoreSound{position:absolute;bottom:calc(100% + 5px);right:0}
+ body[data-world="4"] #joystick{width:84px;height:84px}
+ #scoreWay{min-width:184px;padding-inline:8px}
+ #scoreNavPhase{font-size:9px;letter-spacing:.07em}
+ #streetHint{max-width:calc(100% - 55px);left:0;transform:none}
+}
+@media(max-width:570px) and (max-height:380px){
+ #scorePaper{padding:5px 10px}
+ #scoreBoard{padding-left:calc(var(--l) + 88px)}
+ .perform #scoreConsole button{width:76px}
+ .perform #scorePads button{flex-direction:column;font-size:10px;gap:2px}
+ #scoreNumber{font-size:10px}
+ #scoreTitle{font-size:21px}
+ #scoreButtons button{font-size:12px}
 }

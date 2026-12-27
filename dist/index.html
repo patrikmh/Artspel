@@ -32,12 +32,13 @@
     <svg id="scoreArrow" viewBox="0 0 24 24"><path d="M12 21V3M4 11l8-8 8 8"/></svg>
     <span id="scoreRange"></span>
   </button>
-  <div id="scoreBoard" hidden>
+  <div id="scoreBoard" aria-labelledby="scoreTitle" role="group" hidden>
     <div id="scorePaper">
-      <div class="scoreTop"><b id="scoreNumber"></b><h2 id="scoreTitle"></h2>
+      <div id="scoreSteps" aria-hidden="true"></div>
+      <div class="scoreTop"><b id="scoreNumber"></b><h2 id="scoreTitle" tabindex="-1"></h2>
         <button id="scoreClose" aria-label="Till gatan" title="Till gatan (Esc)">×</button></div>
       <div id="scoreWords"><b>Piet Mondrian</b><span id="scoreLine" lang="en"></span><span id="scoreTranslation"></span></div>
-      <div class="scoreTrack"><strong>Piet</strong><div id="pietRow"></div></div>
+      <div class="scoreTrack"><strong>Piet<span id="scoreDirection" aria-hidden="true"></span></strong><div id="pietRow"></div></div>
       <div class="scoreTrack"><strong>Du</strong><div id="myRow"></div></div>
       <p id="scoreTask" aria-live="polite"></p>
       <div id="scoreButtons">
