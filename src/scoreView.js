@@ -1,9 +1,17 @@
+import {streetLayout,echoPoint} from './streets.js';
 import {BOOGIE_BPM} from './boogieAudio.js';
-import {instruments,cityMap,cityGoal,stationList,rates,playNote,recordStep,finish,swap,response,targetRow} from './score.js';
+import {bindSwap} from './scoreGesture.js';
+import {instruments,cityMap,cityGoal,stationList,rates,playNote,recordStep,finish,swap,response,targetRow,notePitch,duetNotes,swing} from './score.js';
 
 const $=id=>document.getElementById(id);
 const ink='#151819',paper='#fffdf5';
 const shape=['','M8 1h10v24H8Z','M2 3h6v20H2ZM10 3h6v20h-6ZM18 3h6v20h-6Z','M1 8h10v10H1ZM15 8h10v10H15Z'];
+const paths=[];
+function mark(g,h,x,y,d){
+ paths[h]??=new Path2D(shape[h]);
+ g.save();g.translate(x-d/2,y-d/2);g.scale(d/26,d/26);
+ g.fillStyle=h===2?ink:paper;g.fill(paths[h]);g.restore()
+}
 const glyph=h=>'<svg aria-hidden="true" viewBox="0 0 26 26"><path d="'+shape[h]+'" fill="'+(h===2?ink:paper)+'"/></svg>';
 const closing=[
  ['Your yellow lingers after my keys go quiet.','Ditt gula dröjer sig kvar när mina tangenter tystnar.'],
@@ -27,6 +35,7 @@ const wrap=n=>((n%7)+7)%7;
 export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,reduced}){
  const root=$('broadway'),board=$('scoreBoard'),pads=$('scorePads'),way=$('scoreWay');
  const cells=[$('pietRow'),$('myRow')];
+ let changes=[],editing=-1;
  let station=-1,selected=-1,beat=0,step=-1,flashAt=-10,flashHue=2,sequence=[],playing=null;
  let oldWay='',oldBeat=-1,oldHue=-1,lastPulse=-1,street=[],echo=null,hintUntil=0;
  const score=()=>s.score,won=()=>station>=0&&station<score().progress;
@@ -46,7 +55,9 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
      buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j+1===s.hue));
      oldHue=s.hue
    }
-   $('tempoBpm').textContent=Math.round(BOOGIE_BPM*score().rate);
+   const bpm=Math.round(BOOGIE_BPM*score().rate);
+   $('tempoBpm').textContent=bpm;
+   $('scoreTempo').setAttribute('aria-label','Byt tempo, nu '+bpm+' slag per minut');
    $('scoreSound').classList.toggle('muted',!sound.enabled);
    $('scoreSound').setAttribute('aria-label',sound.enabled?'Stäng av ljudet':'Slå på ljudet');
  }
@@ -57,6 +68,11 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
  $('scoreSound').onclick=()=>{toggleSound();updateBar()};
  $('scoreTempo').onclick=tempo;
  way.onclick=go;
+ // Let the browser activate the focused button before game shortcuts can
+ // submit the whole phrase. On the street Space still talks to Piet.
+ root.onkeydown=e=>{
+   if(e.target.nodeName==='BUTTON'&&(e.code==='Enter'||(active()&&e.code==='Space')))e.stopPropagation()
+ };
  function change(h){
    if(s.hue!==h){s.hue=h;tint();updateBar()}
  }
@@ -75,7 +91,8 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
    close();updateBar()
  }
  function close(){
-   station=selected=-1;playing=null;sequence=[];
+   clearPlayback();sound.boogieFocus(false);
+   station=selected=editing=-1;changes=[];
    root.classList.remove('perform','arrange');board.hidden=true;
    hintUntil=beat+14;echo=null;
    $('streetHint').textContent=hints[score().progress];
@@ -92,12 +109,20 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
    $('scoreLine').textContent='“'+english+'”';
    $('scoreTranslation').textContent=translation;
    const call=duet()?response(answer()):piece.phrase;
+   $('scoreDirection').textContent=done||duet()?'':station===2?'←':'→';
+   $('scoreSteps').replaceChildren(...stationList.map((item,k)=>{
+     const segment=document.createElement('i');
+     segment.style.background=k<score().progress?color([2,1,3,2][k]):k===station?ink:'#dad9d3';
+     return segment
+   }));
    const n=duet()?4:call.length;
    for(const [r,row] of [call,answer()].entries()){
      const isSwap=r===1&&station===1&&!done;
+     const focused=Array.from(cells[r].children).indexOf(document.activeElement);
      cells[r].replaceChildren();
      for(let j=0;j<n;j++){
-       const h=row[j],tile=document.createElement(isSwap?'button':'span');
+       const h=row[j],canEdit=duet()&&!done&&r&&h;
+       const tile=document.createElement(h?'button':'span');
        tile.className='beatCell';
        if(h){
          tile.style.backgroundColor=color(h);tile.innerHTML=glyph(h);
@@ -105,56 +130,67 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
          tile.classList.add('empty');
          tile.textContent=duet()&&!r&&j===3?'—':r&&j===row.length?'＋':'';
        }
-       if(!isSwap)tile.setAttribute('role','img');
-       tile.setAttribute('aria-label','Ruta '+(j+1)+' · '+name(h));
+       if(!h)tile.setAttribute('role','img');
+       const rest=duet()&&!r&&j===3;
+       const label=(r?'Din':'Piets')+' ruta '+(j+1)+' · '+(rest?'Paus':name(h));
+       tile.setAttribute('aria-label',label);
        if(isSwap){
+         tile.classList.add('movable');
+         tile.dataset.key=j+1;
          tile.setAttribute('aria-pressed',selected===j);
-         tile.onclick=()=>pick(j)
+         bindSwap(tile,cells[r],j,pick)
+       }else if(h){
+         tile.title=canEdit?'Ändra tonen':'Lyssna på tonen';
+         if(canEdit)tile.setAttribute('aria-pressed',editing===j);
+         tile.onclick=()=>audition(r,j,h,canEdit)
        }
+       if(!r&&!done&&!duet()&&station!==1&&j===(station===2?3-answer().length:answer().length)){
+         tile.classList.add('cue')
+       }
+       if(rest)tile.classList.add('rest');
        cells[r].append(tile)
      }
+     if(focused>=0)cells[r].children[focused]?.focus({preventScroll:true})
    }
-   $('scoreUndo').hidden=done||station===1||!answer().length;
+   $('scoreUndo').hidden=done||(!changes.length&&(station===1||!answer().length));
    $('scorePlay').hidden=duet()&&!answer().length;
    $('scorePlay').textContent=duet()||done?'Hör duetten':'Hör Piet';
    $('myPlay').hidden=station!==1||done;
-   $('scoreNext').hidden=!done&&!(duet()&&answer().length===4);
-   $('scoreNext').textContent=!done?'Spela duetten':score().progress===4?'Se vårt verk':'Gå till '+stationList[score().progress]?.title;
+   $('scoreNext').hidden=!done&&!(duet()&&answer().length===4&&editing<0);
+   $('scoreNext').textContent=!done?'Spara duetten':score().progress===4?'Se vårt verk':'Gå till '+stationList[score().progress]?.title;
    root.classList.toggle('arrange',station===1||done);
    showMessage(done?(score().progress===4?'Dina fyra toner och dina steg har blivit en målning.':'Ni spelar tillsammans. Nästa kvarter är öppet.'):
-     duet()&&answer().length===4?'Lyssna, ångra eller spela klart för att spara ert verk.':piece.task)
+     editing>=0?'Byt ton i ruta '+(editing+1)+' med ett instrument. Tryck på rutan igen för att avbryta.':
+     duet()&&answer().length===4?'Lyssna på er duett. Tryck på en av dina rutor för att byta ut tonen innan ni sparar.':piece.task)
  }
  // Notes are relative to the transport. Queue only the next fraction of a
  // beat so a changed tempo, interruption or replay cannot strand a long phrase.
  function enqueue(r,j,h,at){
-   const pitches=stationList[station].pitch;
-   const index=station===2&&r===1?3-j:j;
-   sequence.push({r,j,h,at,pitch:wrap(pitches[index]+(duet()&&!r?2:0)),scheduled:false})
+   sequence.push({r,j,h,at,pitch:notePitch(station,r,j),scheduled:false})
  }
  function clearPlayback(){
+   sound.cancelBlocks();
    sequence=[];playing=null;
    for(const row of cells)row.querySelector('.hit')?.classList.remove('hit')
  }
  function listen(who='piet'){
    clearPlayback();
    const start=Math.ceil(beat+.06);
-   const phrase=duet()?response(answer()):stationList[station].phrase;
-   for(let j=0;j<(duet()?answer().length:phrase.length);j++){
+   if(duet()){
+     sequence=duetNotes(answer()).map(q=>({...q,at:start+q.at}));return
+   }
+   const phrase=stationList[station].phrase;
+   for(let j=0;j<phrase.length;j++){
      const at=start+j;
-     if(duet()){
-       enqueue(1,j,answer()[j],at);
-       if(phrase[j])enqueue(0,j,phrase[j],at+.56)
-     }else{
-       if(who!=='me')enqueue(0,j,phrase[j],at);
-       if(won()||who==='me')enqueue(1,j,answer()[j],at+(won()?.55:0))
-     }
+     if(who!=='me')enqueue(0,j,phrase[j],at);
+     if(won()||who==='me')enqueue(1,j,answer()[j],at+(won()?swing:0))
    }
  }
  function advance(){
    for(const q of sequence){
      if(q.at-beat>.16)break;
      if(!q.scheduled){
-       if(beat-q.at<.5)sound.playBlock(q.h,q.pitch,Math.max(0,q.at-beat)*beatLength/score().rate,1);
+       if(q.h&&beat-q.at<.5)sound.playBlock(q.h,q.pitch,Math.max(0,q.at-beat)*beatLength/score().rate,1);
        q.scheduled=true
      }
    }
@@ -165,67 +201,98 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
      const q=sequence.shift();
      if(beat-q.at>.5)continue;
      if(playing)cells[playing.r].children[playing.j]?.classList.remove('hit');
-     cells[q.r].children[q.j]?.classList.add('hit');playing=q;pulse(q.h)
+     cells[q.r].children[q.j]?.classList.add('hit');playing=q;if(q.h)pulse(q.h)
    }
  }
  function open(index){
-   if(index<0||index>score().progress)return;
-   clearInput();station=index;selected=-1;
+   if(!stationList[index]||index>score().progress)return;
+   clearInput();station=index;selected=editing=-1;changes=[];
+   sound.boogieFocus(true);
    root.classList.add('perform');board.hidden=false;
    document.body.classList.add('playingScore');
    $('scoreTitle').textContent=stationList[index].title;
    $('scoreNumber').textContent='0'+(index+1)+' / 04';
-   drawRows();listen()
+   drawRows();listen();$('scoreTitle').focus({preventScroll:true})
  }
  function commit(){
    s.discoveries[4]=score().progress===4;
    save();drawRows();if(won())listen()
  }
- function pick(j){
+ function markTile(r,j){
+   cells[r].children[j]?.classList.add('hit');
+   playing={r,j,at:beat}
+ }
+ function audition(r,j,h,canEdit){
+   clearPlayback();strike(h,notePitch(station,r,j));
+   if(canEdit){
+     editing=editing===j?-1:j;drawRows()
+   }
+   markTile(r,j)
+ }
+ function remember(){
+   if(changes.length>=32)changes.shift();
+   changes.push(answer().slice())
+ }
+ function pick(j,drop){
+   if(station!==1||won())return;
    clearPlayback();
-   const h=answer()[j];change(h);strike(h,stationList[station].pitch[j]);
-   if(selected<0)selected=j;
-   else{swap(score(),selected,j);selected=-1}
+   const from=drop===undefined?selected:j,to=drop??j;
+   const h=answer()[j];change(h);
+   if(from<0)selected=j;
+   else{
+     if(answer()[from]!==answer()[to]){
+       remember();swap(score(),from,to)
+     }
+     selected=-1
+   }
    commit();
-   if(selected>=0)showMessage('Ruta '+(j+1)+' är vald. Tryck på en annan ruta för att byta plats.')
+   if(!won()){
+     strike(answer()[to],notePitch(1,1,to));markTile(1,to);
+     if(selected>=0)showMessage('Ruta '+(j+1)+' är vald. Tryck på en annan ruta för att byta plats.');
+     else if(from!==to)enqueue(1,from,answer()[from],beat+swing)
+   }
  }
  function input(h){
    if(!active()){
      change(h);strike(h,streetPitch());save();return
    }
-   if(won()||station===1||answer().length===4)return;
+   if(won()||station===1||(answer().length===4&&editing<0))return;
    // Keep unsounded off-beat replies when a quick player adds several notes.
    if(duet()&&sequence.every(q=>q.reply))playing=null;
    else clearPlayback();
    change(h);
-   const j=answer().length;
-   strike(h,stationList[station].pitch[station===2?3-j:j]);
-   if(!playNote(score(),h)){
+   const j=editing<0?answer().length:editing;
+   strike(h,notePitch(station,1,j));
+   if(duet())remember();
+   if(editing>=0){answer()[editing]=h;editing=-1}
+   else if(!playNote(score(),h)){
      const next=targetRow(station)[j];
      showMessage('Lyssna på ruta '+(station===2?4-j:j+1)+' igen. Prova '+name(next).toLowerCase()+'.',next);
      enqueue(0,station===2?3-j:j,next,beat+.67);
      return
    }
    commit();
+   markTile(1,j);
    if(duet()){
      const h=response(answer())[j];
-     if(h){
-       enqueue(0,j,h,Math.max(beat+.56,(sequence[sequence.length-1]?.at||0)+.46));
-       sequence[sequence.length-1].reply=true
-     }
+     enqueue(0,j,h,Math.max(beat+swing,(sequence[sequence.length-1]?.at||0)+.46));
+     sequence[sequence.length-1].reply=true
    }
  }
  function next(){
    if(!won()){
-     if(!duet()||answer().length!==4)return;
+     if(!duet()||answer().length!==4||editing>=0)return;
      clearPlayback();finish(score());commit();return
    }
    const final=score().progress===4;close();
    if(final)book(3);else go()
  }
  function undo(){
-   if(won()||station===1)return;
-   clearPlayback();answer().pop();commit()
+   if(won()||(station===1&&!changes.length))return;
+   clearPlayback();selected=editing=-1;
+   if(changes.length)score().answers[station]=changes.pop();
+   else answer().pop();
+   commit()
  }
  $('scoreNext').onclick=next;$('scoreUndo').onclick=undo;
  $('scorePlay').onclick=()=>listen();$('myPlay').onclick=()=>listen('me');
@@ -243,7 +310,7 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
      if(k==='KeyL'){listen();return true}
      if(k==='Backspace'){undo();return true}
      if(['Enter','Space','KeyF'].includes(k)){
-       if(won()||duet()&&answer().length===4)next();
+       if(won()||duet()&&answer().length===4&&editing<0)next();
        else if(station!==1)input(s.hue);
        return true
      }
@@ -257,11 +324,11 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
    const dist=Math.ceil(Math.hypot(s.x-x,s.z-z));
    const title=stationList.find(a=>a.id===id)?.title||'Museet';
    const label=walk?'Stanna':near===id?(phase===4?'Till museet':'Spela med Piet'):'Gå till '+title;
-   const token=phase+label;
+   const token=phase+id+label;
    if(oldWay!==token){
      oldWay=token;
      $('scoreNavTitle').textContent=label;
-     $('scoreNavPhase').textContent=(phase===4?'Duetten är klar':'Piet Mondrian  /  '+(phase+1)+' av 4');
+     $('scoreNavPhase').textContent=walk?'På väg till '+title:(phase===4?'Duetten är klar':'Piet Mondrian  /  '+(phase+1)+' av 4');
      way.setAttribute('aria-label',label);
      way.classList.toggle('near',near===id&&!walk)
    }
@@ -310,36 +377,60 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
    if(!flash)pads.querySelector('.playing')?.classList.remove('playing');
    return {flash,hue:flash?flashHue:s.hue,progress:score().progress,awake:score().progress===4}
  }
- function draw(g,cam,walk){
+ function draw(g,cam,destination){
    if(active())return;
    const {width:w,height:h}=g.canvas;
-   const u=h*cam.projectionMatrix.elements[5]/2/(cam.position.y-.12);
-   const x0=w/2,z0=h/2;
-   const X=x=>x0+(x-s.x)*u,Z=z=>z0+(z-s.z)*u;
-   const target=walk||cityGoal(s);
+   const {u,d:tileSize,X,Z}=streetLayout(s,cam,w,h);
+   const x0=w/2,z0=h/2,target=destination?.id||cityGoal(s);
    const rect=(x,z,a,b,c)=>{g.fillStyle=c;g.fillRect(x-a/2,z-b/2,a,b)};
    const pulse=reduced.matches?0:Math.pow(1-beat%1,3);
    g.save();
+   if(destination&&!destination.id){
+     const x=X(destination.x),y=Z(destination.z);
+     const len=Math.hypot(x-x0,y-z0);
+     if(len>34){
+       g.beginPath();g.moveTo(x0,z0);g.lineTo(x,y);
+       g.setLineDash([3,8]);g.lineWidth=4;g.strokeStyle=paper;g.stroke();
+       g.lineWidth=2;g.strokeStyle=ink;g.stroke();g.setLineDash([]);
+       rect(x,y,18,18,paper);rect(x,y,14,14,ink);rect(x,y,8,8,color(s.hue))
+     }
+   }
+   // The final improvisation lets the player's straight steps flow into an ink line.
+   if(score().progress===4&&street.length>1){
+     const trace=street.filter(n=>beat-n.at<7);
+     if(trace.length>1){
+       g.beginPath();g.moveTo(X(trace[0].x),Z(trace[0].z));
+       for(let j=1;j<trace.length;j++){
+         const a=trace[j-1],b=trace[j];
+         if(b.at-a.at>1.3)g.moveTo(X(b.x),Z(b.z));
+         else g.quadraticCurveTo(X(a.x),Z(a.z),X((a.x+b.x)/2),Z((a.z+b.z)/2))
+       }
+       g.globalAlpha=Math.min(.75,7-(beat-trace[trace.length-1].at));
+       g.strokeStyle=paper;g.lineWidth=4;g.stroke();g.lineWidth=1.6;g.strokeStyle=ink;g.stroke()
+     }
+   }
    for(const {x,z,h:c,at:t} of street){
      if(beat-t>10)continue;
      g.globalAlpha=.9*(1-(beat-t)/10);
-     const d=(.38+.14*pulse)*u;
-     rect(X(x),Z(z),d+3,d+3,paper);rect(X(x),Z(z),d,d,color(c))
+     const d=Math.max(9,(.38+.12*pulse)*u);
+     const a=c===1?d*.66:c===3?d*1.3:d,b=c===1?d*1.35:c===3?d*.68:d;
+     rect(X(x),Z(z),a+3,b+3,paper);rect(X(x),Z(z),a,b,color(c));
+     if(d>11)mark(g,c,X(x),Z(z),d*.68)
    }
    g.globalAlpha=1;
    if(echo&&beat-echo.at<1.6){
-     const x=X(echo.x),z=Z(echo.z),d=Math.max(u*.6,21);
+     const [x,z]=echoPoint(X(echo.x),Z(echo.z),w,h),d=Math.max(u*.6,21);
      if(Math.hypot(x-x0,z-z0)>d*1.6){
        g.globalAlpha=Math.min(1,(1.6-(beat-echo.at))*2);
        rect(x,z,d+7,d+7,paper);rect(x,z,d+3,d+3,ink);
-       rect(x,z,d,d,color(echo.h));rect(x,z,d*.45,d*.45,paper);
+       rect(x,z,d,d,color(echo.h));mark(g,echo.h,x,z,d*.68);
        rect(x,z-d/2-9,38,16,ink);g.fillStyle=paper;
        g.textAlign='center';g.textBaseline='middle';g.font='bold 10px Arial';
        g.fillText('PIET',x,z-d/2-9);g.globalAlpha=1
      }
    }
    stationList.forEach(({x,z,id,phrase},i)=>{
-     const cx=X(x),cy=Z(z),d=Math.max(30,Math.min(64,u*1.14));
+     const cx=X(x),cy=Z(z),d=tileSize;
      if(cx< -d*3||cx>w+3*d||cy< -d||cy>h+d)return;
      const done=i<score().progress,hot=id===target;
      const notes=done?score().answers[i]:i===3?[2,3,1,0]:phrase;
@@ -358,7 +449,7 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
        rect(q,cy,d-3,d-3,color(n));
        if(n){
          const a=d*(accent?.54+pulse*.26:.43);
-         g.save();g.translate(q-a/2,cy-a/2);g.scale(a/26,a/26);g.fillStyle=n===2?ink:paper;g.fill(new Path2D(shape[n]));g.restore()
+         mark(g,n,q,cy,a)
        }
        if(accent)rect(q,cy+d*.59,d-3,4,ink)
      })
@@ -366,7 +457,7 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
    g.globalAlpha=1;
    const [tx,tz]=cityMap[target],dx=tx-s.x,dz=tz-s.z;
    // A compact directional marker follows the player, even off the route.
-   if(Math.hypot(dx,dz)>2.5){
+   if((!destination||destination.id)&&Math.hypot(dx,dz)>cityMap[target][3]){
      g.save();g.translate(x0,z0);g.rotate(Math.atan2(dx,-dz));
      g.translate(0,-Math.max(41,u*(1.15+.09*pulse)));
      g.beginPath();g.moveTo(-9,6);g.lineTo(0,-6);g.lineTo(9,6);
@@ -375,8 +466,7 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
    const a=Math.max(30,u*1.23),b=a*.6,jump=reduced.matches?0:Math.max(0,1-(beat-flashAt)*3);
    rect(x0,z0,a+9+jump*10,b+9+jump*10,paper);
    rect(x0,z0,a+5,b+5,ink);rect(x0,z0,a,b,color(s.hue));
-   const d=b*.7;g.translate(x0-d/2,z0-d/2);g.scale(d/26,d/26);
-   g.fillStyle=s.hue===2?ink:paper;g.fill(new Path2D(shape[s.hue]));g.restore()
+   mark(g,s.hue,x0,z0,b*.7);g.restore()
  }
  return {key,open,enter,close,tick,draw,active}
 }

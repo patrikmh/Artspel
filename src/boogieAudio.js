@@ -3,6 +3,10 @@
 export const BOOGIE_BPM = 108;
 const phrase = 64 * 60 / BOOGIE_BPM;
 const scale = [0, 2, 4, 7, 9, 12, 14, 16];
+const gains = [0, .56, .57, .60];
+const validRate = rate => rate === .75 || rate === 1 || rate === 1.25;
+const validNote = (hue, pitch) => [1,2,3].includes(hue) && Number.isFinite(pitch);
+const pitchIndex = pitch => ((Math.round(pitch) % scale.length) + scale.length) % scale.length;
 const tau = Math.PI * 2;
 
 // Short one-shots. Render each material once, in memory, not per animation
@@ -36,7 +40,7 @@ export function makeTimbre(ctx, hue) {
         + .30 * body * decay(125);
     } else {
       // Wire brushes on the head and a quieter trailing sweep.
-      a[i] = (.19*bright + .31*random) * (decay(19) + .26*Math.exp(-780*(t-.11)**2))
+      a[i] = (.115*bright + .30*random) * (decay(19) + .26*Math.exp(-780*(t-.11)**2))
         + .19 * wave(206 + 72*decay(68)) * decay(32);
     }
     a[i] *= Math.min(1, t/.002, (length-i)/320);
@@ -47,9 +51,15 @@ export function makeTimbre(ctx, hue) {
 export function makeBoogieAudio() {
   let ctx, output, bed, source, instruments;
   let active = false, paused = false, muted = false, hidden = false;
+  let focused = false, lids = 0;
   let seconds = 0, speed = 1, stamp = null, simulated = null;
-  const voices = new Set();
-  const audible = () => ctx?.state === 'running' && !paused && !muted && !hidden && active;
+  const voices = new Set(), previews = new Set();
+  const canPlay = () => ctx?.state === 'running' && !muted && !hidden;
+  const audible = () => canPlay() && !paused && active;
+
+  function prepareInstruments() {
+    if (!instruments) instruments = [null, ...[1,2,3].map(h => makeTimbre(ctx,h))];
+  }
 
   function connect(context, master) {
     ctx = context;
@@ -65,13 +75,28 @@ export function makeBoogieAudio() {
       }).catch(() => {});
   }
 
+  // Give the call and response room above the trio. A short attack clears
+  // space for the first note, while the return to the street takes longer.
+  function mixBed() {
+    if (!source) return;
+    const target = (.32 - .21 * lids) * (focused ? .625 : 1);
+    if (source.target === target) return;
+    const decay = target > source.target ? .12 : .045;
+    source.level.gain.setTargetAtTime(target, ctx.currentTime, decay);
+    source.target = target;
+  }
+
+  function boogieFocus(value) {
+    focused = !!value;
+    mixBed();
+  }
+
   function startBed() {
     if (!audible() || !bed || source) return;
     const loop = Math.min(phrase, bed.duration);
     const player = ctx.createBufferSource();
     const level = ctx.createGain();
     level.gain.value = 0;
-    level.gain.setTargetAtTime(.32, ctx.currentTime, .052);
     player.buffer = bed;
     player.loop = true;
     player.loopEnd = loop;
@@ -79,8 +104,27 @@ export function makeBoogieAudio() {
     player.connect(level);
     level.connect(output);
     player.onended = () => level.disconnect();
-    player.start(ctx.currentTime, seconds % loop);
     source = {player, level};
+    mixBed();
+    player.start(ctx.currentTime, seconds % loop);
+  }
+
+  function release(group) {
+    for (const voice of group) {
+      voice.level.gain.setTargetAtTime(0, ctx.currentTime, .006);
+      voice.player.stop(voice.at > ctx.currentTime ? ctx.currentTime : ctx.currentTime + .036);
+    }
+    group.clear();
+  }
+
+  // A replay cancels only unheard cues. Let the last key decay naturally,
+  // even when an immediate player strike and a replay share one audio frame.
+  function cancelBlocks() {
+    for (const voice of voices) {
+      if (voice.at <= ctx.currentTime) continue;
+      voice.player.stop(ctx.currentTime);
+      voices.delete(voice);
+    }
   }
 
   function silence() {
@@ -89,11 +133,7 @@ export function makeBoogieAudio() {
       source.player.stop(ctx.currentTime + .044);
       source = null;
     }
-    for (const voice of [...voices]) {
-      voice.level.gain.setTargetAtTime(0, ctx.currentTime, .004);
-      voice.player.stop(voice.at > ctx.currentTime ? ctx.currentTime : ctx.currentTime + .024);
-    }
-    voices.clear();
+    release(voices);
   }
 
   // Never read HTMLAudioElement.currentTime as a clock. It wraps every loop,
@@ -117,7 +157,7 @@ export function makeBoogieAudio() {
 
   function boogieTime(sceneTime) {
     active = true;
-    if (audible() && !instruments) instruments = [null, ...[1,2,3].map(h => makeTimbre(ctx,h))];
+    if (audible()) prepareInstruments();
     advance(sceneTime);
     startBed();
     return seconds;
@@ -125,7 +165,8 @@ export function makeBoogieAudio() {
 
   function resetBoogie() {
     silence();
-    active = paused = false;
+    active = paused = focused = false;
+    lids = 0;
     stamp = simulated = null;
     seconds = 0;
     speed = 1;
@@ -138,6 +179,7 @@ export function makeBoogieAudio() {
     paused = nextPaused;
     muted = nextMute;
     hidden = nextHidden;
+    if (muted || hidden) release(previews);
     if (audible()) {
       advance();
       startBed();
@@ -147,7 +189,7 @@ export function makeBoogieAudio() {
   // The controls simulate a turntable. The player's notes transpose with the
   // backing as its speed changes, so intervals between the two are preserved.
   function tempo(rate) {
-    if (![.75, 1, 1.25].includes(rate) || rate === speed) return;
+    if (!validRate(rate) || rate === speed) return;
     advance();
     speed = rate;
     if (source) source.player.playbackRate.setValueAtTime(rate, ctx.currentTime);
@@ -161,38 +203,57 @@ export function makeBoogieAudio() {
   }
 
   function schedule(hue, index, when, strength) {
+    const at = ctx.currentTime + Math.max(0, (when - seconds)/speed);
+    playVoice(voices, {hue, index, at, when, strength}, speed);
+  }
+
+  function playVoice(group, note, rate) {
+    const {hue, index, at, strength} = note;
     const player = ctx.createBufferSource();
     const level = ctx.createGain();
-    const at = ctx.currentTime + Math.max(0, (when - seconds)/speed);
-    const voice = {player, level, hue, index, at, when, strength};
+    const voice = {player, level, ...note};
     player.buffer = instruments[hue];
-    player.playbackRate.value = speed * 2**(scale[index] / (hue === 3 ? 32 : 12));
-    level.gain.value = strength * [0, .62, .49, .68][hue];
+    player.playbackRate.value = rate * 2**(scale[index] / (hue === 3 ? 32 : 12));
+    level.gain.value = strength * gains[hue];
     player.connect(level);
     level.connect(output);
-    voices.add(voice);
+    group.add(voice);
     player.onended = () => {
       level.disconnect();
-      voices.delete(voice);
+      group.delete(voice);
     };
     player.start(at);
   }
-  function playBlock(hue, pitchIndex = 0, delaySeconds = 0, strength = 1) {
-    if (!audible() || !instruments || ![1,2,3].includes(hue) || !Number.isFinite(pitchIndex)
+  function playBlock(hue, pitch = 0, delaySeconds = 0, strength = 1) {
+    if (!audible() || !instruments || !validNote(hue, pitch)
       || !Number.isFinite(delaySeconds) || !(strength > 0) || voices.size >= 24) return;
     advance();
-    const index = ((Math.round(pitchIndex) % scale.length) + scale.length) % scale.length;
-    schedule(hue, index, seconds + Math.max(0, delaySeconds) * speed, Math.min(1.25, strength));
+    schedule(hue, pitchIndex(pitch), seconds + Math.max(0, delaySeconds) * speed, Math.min(1.25, strength));
+  }
+
+  // The sketchbook can open in any world, even with the street paused.
+  // Reading a print must never start the backing or move the game clock.
+  function previewBlock(hue, pitch = 0, rate = 1) {
+    if (!canPlay() || !validNote(hue, pitch) || !validRate(rate) || previews.size >= 24) return;
+    prepareInstruments();
+    playVoice(previews, {hue, index:pitchIndex(pitch), at:ctx.currentTime, strength:1}, rate);
   }
 
   return {
-    connect, boogieTime, resetBoogie, tempo, playBlock,
+    connect, boogieTime, resetBoogie, tempo, playBlock, cancelBlocks, boogieFocus,
+    previewBlock, stopPreview: () => release(previews),
     boogiePause: value => state(!!value, muted, hidden),
     mute: value => state(paused, !!value, hidden),
     hide: value => state(paused, muted, !!value),
     update(world, eyes) {
-      if (active && world !== 4) resetBoogie();
-      if (source) source.level.gain.setTargetAtTime(eyes ? .11 : .32, ctx.currentTime, .085);
+      if (world !== 4) {
+        if (active) resetBoogie();
+        return;
+      }
+      // The visual eye animation eases towards zero without reaching it.
+      // Quantize only the mix target and let AudioParam smooth the steps.
+      lids = Math.round(Math.max(0, Math.min(1, Number(eyes) || 0)) * 16) / 16;
+      mixBed();
     }
   };
 }

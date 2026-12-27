@@ -28,12 +28,12 @@ Välj Piet Mondrian med G eller gå genom ramen. Du är rektangeln i mitten av e
 
 Följ pilen eller tryck H eller målet upptill för att gå till nästa kvarter. Vid stationen kan du trycka mellanslag för att börja. Du får svara i egen takt. L spelar upp frasen igen och Esc tar dig till gatan. Varje instrument har en egen silhuett, så att hela kapitlet kan spelas med ljudet avstängt.
 
-1. Vid Gula torget härmar du Piets fras. Efter mötet hör du honom svara i dina fotspår.
-2. I Blå kvarteren flyttar du toner genom att välja två rutor i din rad. Lyssna på båda raderna och fortsätt byta plats tills de stämmer överens. Här väljer tangenterna 1–4 rutornas position.
+1. Vid Gula torget härmar du Piets fras. Tryck på en enskild ruta för att höra tonen, eller på Hör Piet för hela frasen. Efter mötet hör du honom svara i dina fotspår.
+2. I Blå kvarteren kan du dra en ruta till en annan eller trycka på två rutor i din rad. Ångra med Backsteg eller ångraknappen. Lyssna på båda raderna och fortsätt byta plats tills de stämmer överens. Här väljer tangenterna 1–4 rutornas position.
 3. Vid Röda kajen spegelvänder du frasen.
-4. I Sista takten väljer du fyra egna toner. Piet svarar och lämnar en ruta vit. Du kan ångra med Backsteg och prova olika slut innan du väljer Spela duetten.
+4. I Sista takten väljer du fyra egna toner. Piet svarar på de tre första och lämnar den sista rutan vit. Tryck på en ton i din rad och välj ett annat instrument för att ändra den. Du kan ångra med Backsteg och prova olika slut innan du väljer Spara duetten.
 
-Gatorna böjer sig och skissboken får ett gemensamt verk av dina toner och din väg genom staden. Det finns kvar i Ateljé även i museet. Välj en tidigare station för att lyssna igen. Gå fram till den öppna ramen söder om Gula torget och välj Till museet för att lämna tavlan. Pausmenyns Spela om Broadway återställer bara detta kapitel efter bekräftelse. Spelare med den tidigare korta Mondrianstudien får börja vid första frasen. Framstegen i andra målningar finns kvar.
+Gatorna böjer sig och skissboken får ett gemensamt verk av dina toner och din väg genom staden. Det finns kvar i Ateljé även i museet. Spela, pausa och fortsätt lyssna där. Fälten i verket tänds i takt med tonerna. Välj en tidigare station för att lyssna igen. Gå fram till den öppna ramen söder om Gula torget och välj Till museet för att lämna tavlan. Pausmenyns Spela om Broadway återställer bara detta kapitel efter bekräftelse. Spelare med den tidigare korta Mondrianstudien får börja vid första frasen. Framstegen i andra målningar finns kvar.
 
 ## Bygga och kontrollera
 
@@ -59,9 +59,10 @@ Himlen finns färdig i `dist/assets/firmament.jpg`. För en separat omritning, k
 
 - `src/works.js` knyter målningarna till kartan och de flyttbara ramarna.
 - `src/monet.js`, `src/winter.js`, `src/boogie.js` och `src/dream.js` innehåller respektive värld.
-- `src/score.js` hanterar fraser, svar, omkastningar och sparning. `src/scoreView.js` samordnar instrument, vägvisning och Piets svar.
+- `src/score.js` hanterar fraser, svar, omkastningar och sparning. `src/scoreView.js` samordnar instrument, vägvisning och Piets svar. `src/scoreGesture.js` hanterar drag och byten. `src/streets.js` ger rörelser och tryck samma koordinater.
+- `src/playPrint.js` spelar den sparade duetten och markerar turordningen i skissboken.
 - `src/boogieAudio.js` synkroniserar spelets befintliga jazzkomp med tre syntetiserade instrument genom Web Audio. Tempot påverkar tonhöjden som på en skivspelare.
-- `test/score.mjs` provar stadens gångvägar och samtliga 81 slutfraser. `test/instruments.mjs` kontrollerar ljudklockan, klangerna och avbrott.
+- `test/score.mjs` provar stadens gångvägar och samtliga 81 slutfraser. `test/instruments.mjs` kontrollerar ljudklockan, klangerna och avbrott. `test/scoreView.mjs` provar interaktioner och vägvisning. `test/print.mjs` testar uppspelningen i skissboken.
 - `src/passage.js`, `src/sky.js`, `src/shade.js` och `src/lens.js` sköter övergångar, himmel, skuggor och bildbehandling.
 - `src/traces.js` lämnar penseldrag i oljefärgen, krusningar i dammen och skoavtryck i snön. Skuggans fördröjning finns i `src/shade.js` och Mondrians färgspår i `src/scoreView.js`.
 

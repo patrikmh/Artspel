@@ -64,6 +64,18 @@ const style=`
 #folio .jb-print svg{width:100%;height:auto;stroke:none}
 #folio .jb-print figcaption{display:flex;align-items:center;justify-content:space-between;font:italic 600 21px Ink,Georgia,serif;color:#342f2b}
 #folio .jb-print canvas{width:80px;height:32px}
+#folio .jb-print [aria-current]{stroke:#28221f;stroke-width:1.15;stroke-linejoin:miter}
+#folio .jb-print [aria-current].jb-rest{stroke-dasharray:1.5 1.5}
+#folio .jb-listen{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 20px;width:100%}
+#folio .jb-listen button{padding:0 6px;min-width:102px}
+#folio .jb-listen button::before{content:'▶';margin-right:8px;font-size:12px}
+#folio .jb-listen button.playing::before{content:'Ⅱ';font-weight:bold}
+#folio .jb-duet-row{display:grid;align-items:center;grid-template-columns:37px repeat(4,26px);gap:10px;font:600 19px Ink,Georgia,serif}
+#folio .jb-duet-row+.jb-duet-row{margin-top:9px}
+#folio .jb-duet-row [aria-current]{outline:2px solid #34231b;outline-offset:2px;background:#fff9e9;transform:scale(1.09)}
+#folio .jb-duet-row .jb-rest path{stroke-dasharray:3 2;stroke:#513f34}
+#folio .jb-status{flex-basis:100%;text-align:center;min-height:1.3em;font:14px/1.3 system-ui}
+@media(prefers-reduced-motion:no-preference){#folio .jb-duet-row span{transition:transform .12s}}
 #folio .board{background:linear-gradient(to right,transparent 46%,#75412519 49.7%,#642a1933 50%,#fff5d426 50.3%,transparent 55%)}
 #folio .board label{background-color:#ebdcbcdd;padding:3px 6px}
 #folio .board .row{gap:7px}
@@ -158,30 +170,62 @@ function mapPage(state,overview){
  return `<div class="jb-map"><svg aria-label="Karta" viewBox="${mini?'-19 -19 38 36':valley?(wide?'-117 -109 234 198':'-52 -56 104 90'):'-16 -14 32 33'}">${mini?vignette:valley?terrain():galleryPlan()}${map}${you}</svg><div class="jb-index"><h3>${mini?works[state.world].title:valley?(wide?'Hela dalen':'Byn'):'Museet'}</h3>${valley?'<button class="jb-route" id="widen">'+(wide?'Visa byn':'Visa hela dalen')+'</button>':''}<div class="jb-legend">${ix}</div><p class="jb-caption"><b style="color:#932419">●</b> Du är här. Välj en plats för att gå dit. Styr själv för att avbryta.</p></div></div>`;
 }
 
-// The streets become a print. The four improvised notes fill its large blocks
-// while the player's footprints are compressed into the left part of the sheet.
+const shapes=['M2 2h22v22H2Z','M8 1h10v24H8Z','M2 3h6v20H2ZM10 3h6v20h-6ZM18 3h6v20h-6Z','M1 8h10v10H1ZM15 8h10v10H15Z'];
+const toneName=id=>instruments[id]?.name||'Paus';
+const shape=id=>`<svg aria-hidden="true" viewBox="0 0 26 26"><title>${toneName(id)}</title><path fill="${instruments[id]?.hex||'#fff'}" d="${shapes[id]}"/></svg>`;
+
+// Keep every coloured footprint, but sketch the line through more widely
+// spaced points. Quadratic curves stay inside the left part of the sheet.
+function journey(trail){
+ const {x:halfWidth,top,bottom}=cityBounds;
+ const anchors=[];
+ const marks=trail.map(([x,z,hue],i)=>{
+   const u=8+Math.round(82*(x+halfWidth)/(2*halfWidth)),v=5+Math.round(78*(z-top)/(bottom-top));
+   const prev=anchors[anchors.length-1];
+   if(!prev||Math.hypot(u-prev[0],v-prev[1])>=7||i===trail.length-1)anchors.push([u,v]);
+   return `<rect x="${u-1.3}" y="${v-1.3}" width="2.6" height="2.6" fill="${instruments[hue].hex}"/>`;
+ }).join('');
+ if(anchors.length<2)return marks;
+ let d='M'+anchors[0];
+ for(let i=1;i<anchors.length;i++){
+   const [x,y]=anchors[i-1],[u,v]=anchors[i];
+   const bend=Math.sin(i*1.6)*1.25;
+   d+='Q'+(x+bend).toFixed(1)+' '+(y-bend).toFixed(1)+' '+(x+u)/2+' '+(y+v)/2;
+ }
+ d+='L'+anchors[anchors.length-1];
+ return marks+`<path d="${d}" stroke="#fffdf3" stroke-width="1.4"/><path d="${d}" stroke="#2b2838" stroke-width=".58"/>`;
+}
+
+// The four improvised notes fill the large blocks. Piet leaves his last
+// square unpainted. Its dashed outline is visible only during the rest.
 function duetPrint(s){
  const notes=s.score?.answers?.[3];
  if(currentPhase(s)!==4||notes?.length!==4)return '';
  const colour=hue=>instruments[Number(hue)]?.hex||'#d9d7d1';
- const blocks=[[9,8,14,10],[64,20,14,11],[29,61,17,12],[80,79,16,9]];
- const {x:halfWidth,top,bottom}=cityBounds;
- const trail=(s.score.trail||[]).map(([x,z,hue])=>{
-   const u=7+Math.round(82*(x+halfWidth)/(2*halfWidth)),v=4+Math.round(78*(z-top)/(bottom-top));
-   return `<rect x="${u}" y="${v}" width="2.6" height="2.6" fill="${colour(hue)}"/>`;
- }).join('');
+ const reply=response(notes);
+ const blocks=[[9,8,14,10],[48,8,10,10],[64,20,14,11],[29,33,9,15],[29,61,17,12],[9,61,14,12],[80,79,16,9],[99,48,13,12]];
+ const row=(who,tones,offset)=>`<div class="jb-duet-row jb-score" role="list" aria-label="${who}"><b aria-hidden="true">${who}</b>${tones.map((id,j)=>
+  `<span role="listitem" class="${id?'':'jb-rest'}" data-beat="${2*j+offset}" aria-label="${who} · ${j+1} · ${toneName(id)}">${shape(id)}</span>`).join('')}</div>`;
  return `<figure class="jb-print">
   <svg role="img" aria-label="Vår duett. Fyra toner och mina steg genom Broadway." viewBox="0 0 120 94">
    <rect width="120" height="94" fill="#fff"/>
    <path d="M8 0V94M24 0V94M28 0V94M47 0V94M63 0V94M79 0V94M97 0V32M97 78V94M112 0V32M112 78V94M0 7H120M0 19H120M0 32H120M0 49H90M0 60H85M0 74H92M0 78H120M0 89H120" stroke="${colour(2)}" stroke-width="2" stroke-linecap="butt"/>
-   <path fill="${colour(1)}" d="M0 20h7v11H0zM29 33h9v15h-9zM48 75h14v13H48zM105 8h6v10h-6zM16 48h4v2h-4z"/>
-   <path fill="${colour(3)}" d="M48 8h10v10H48zM9 61h14v12H9zM80 20h16v6H80zM33 77h4v2h-4zM104 88h3v2h-3z"/>
+   <path fill="${colour(1)}" d="M0 20h7v11H0zM48 75h14v13H48zM105 8h6v10h-6zM16 48h4v2h-4z"/>
+   <path fill="${colour(3)}" d="M80 20h16v6H80zM33 77h4v2h-4zM104 88h3v2h-3z"/>
+   ${blocks.map(([x,y,w,h],i)=>{
+      const hue=(i%2?reply:notes)[Math.floor(i/2)];
+      return `<rect data-beat="${i}" class="${hue?'':'jb-rest'}" x="${x}" y="${y}" width="${w}" height="${h}" fill="${hue?colour(hue):'none'}"/>`;
+   }).join('')}
    <path fill="#d9d7d1" d="M13 64h7v5h-7zM29 38h9v6h-9zM80 27h16v4H80zM30 6h7v2h-7zM64 50h14v9H64z"/>
-   ${blocks.map(([x,y,w,h],i)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${colour(notes[i])}"/>`).join('')}
-   ${trail}
+   ${journey(s.score.trail||[])}
   </svg>
   <figcaption>Piet Mondrian ${s.mark?.length?'<canvas class="jb-duet-sign" width="214" height="83" aria-label="Mitt märke"></canvas>':'<span>Du</span>'}</figcaption>
- </figure>`;
+ </figure>
+ <div class="jb-listen">
+  <button class="thin" type="button" aria-label="Spela duetten">Spela</button>
+  <div>${row('Du',notes,0)}${row('Piet',reply,1)}</div>
+  <div class="jb-status" role="status" aria-atomic="true">Piets sista ruta är en paus.</div>
+ </div>`;
 }
 
 function broadwayNotes(s){
@@ -193,24 +237,20 @@ function broadwayNotes(s){
    'Piet har lagt ner händerna. För första gången väntar han på att jag ska börja.',
    'Jag hittade på fyra toner. Piet vågade improvisera. Till höger lämnade han plats för något vi ännu inte hört.'
  ];
- const shapes=['M2 2h22v22H2Z','M8 1h10v24H8Z','M2 3h6v20H2ZM10 3h6v20h-6ZM18 3h6v20h-6Z','M1 8h10v10H1ZM15 8h10v10H15Z'];
- const name=id=>instruments[id]?.name||'Paus';
- const shape=id=>`<svg aria-hidden="true" viewBox="0 0 26 26"><title>${name(id)}</title><path fill="${instruments[id]?.hex||'#fff'}" d="${shapes[id]}"/></svg>`;
  const key=[1,2,3].map(id=>`<div class="jb-score">${shape(id)}${instruments[id].name}</div>`).join('');
- const row=(title,notes)=>`<div class="jb-note"><p>${title}</p><div class="jb-score" role="img" aria-label="${notes.map(name).join(', ')}">${notes.map(shape).join('')}</div></div>`;
+ const row=(title,notes)=>`<div class="jb-note"><p>${title}</p><div class="jb-score" role="img" aria-label="${notes.map(toneName).join(', ')}">${notes.map(shape).join('')}</div></div>`;
  const answers=s.score?.answers||[];
  const entries=stationList.slice(0,phase).map(({title},i)=>row(title,answers[i]||[])).join('');
- const duet=phase===4&&answers[3]?.length===4;
  return `<div class="spread"><div class="paper">
   <div class="small">Piet Mondrian · ${phase} av 4</div><h2>${works[4].title}</h2>
   <p class="jb-hand">${lines[phase]}</p>
-  ${duet?row('Min fras',answers[3])+row('Piets svar',response(answers[3])):key}
+  ${key}
   <div class="jb-rule"></div><p id="jb-hint"></p>
   <div class="row"><button class="thin" data-tab="1">Visa kartan</button><button class="thin" data-tab="${phase===4?3:2}">${phase===4?'Ateljé':'Rita'}</button></div>
  </div><div class="paper">
   <div class="small">${phase===4?'Vår duett':'Mina svar'}</div>
   ${duetPrint(s)||entries||'<p>Här ritar jag av varje fras som jag spelar med Piet.</p>'+sketch('square')}
-  ${phase===4?'<p class="jb-caption">De fyra stora färgfälten är mina toner. De små rutorna visar vägen jag gick.</p>':''}
+  ${phase===4?'<p class="jb-caption">Mina steg blev en linje genom Piets kvarter.</p>':''}
  </div></div>`;
 }
 
@@ -374,12 +414,66 @@ function pencilPage(host,state,save){
  return ()=>{ro.disconnect();if(active)save()};
 }
 
-export function initBook({state,save,close,target,step,undoArt}){
+// Audio owns the clock. startDuet(onNote, onEnd, offset) returns a cancel
+// function. onNote(row, j) alternates Du (1) and Piet (0) for j = 0..3,
+// including Piet's rest. Resume at the next interleaved beat (offset 0..7).
+function duetControls(host,startDuet){
+ const button=host.querySelector('.jb-listen button');
+ if(!button)return;
+ if(!startDuet){button.hidden=true;return}
+ const status=host.querySelector('.jb-status'),idle=status.textContent;
+ let session,next=0;
+ function label(text){
+   button.textContent=text;
+   button.setAttribute('aria-label',text+' duetten');
+   button.classList.toggle('playing',!!session)
+ }
+ function clearBeat(){
+   for(const node of host.querySelectorAll('[data-beat][aria-current]'))node.removeAttribute('aria-current')
+ }
+ function stop(){
+   const active=session;
+   session=null;
+   active?.cancel?.();
+   clearBeat();next=0;status.textContent=idle;label('Spela');
+ }
+ // Keep the game-wide Space shortcut from suppressing native activation.
+ button.onkeydown=e=>{if(e.code==='Space')e.stopPropagation()};
+ button.onclick=()=>{
+   if(session){
+     const active=session;
+     session=null;
+     active.cancel?.();
+     label('Fortsätt');status.textContent='Duetten är pausad.';
+     return
+   }
+   const run=session={};
+   label('Pausa');
+   run.cancel=startDuet((row,j)=>{
+     if(session!==run)return;
+     clearBeat();
+     const beat=2*j+(row===0?1:0);
+     next=Math.min(7,beat+1);
+     for(const node of host.querySelectorAll(`[data-beat="${beat}"]`)){
+       node.setAttribute('aria-current','step');
+       const note=node.getAttribute('aria-label');
+       if(note)status.textContent=note
+     }
+   },()=>{
+     if(session!==run)return;
+     session=null;stop()
+   },next)
+ };
+ return stop
+}
+
+export function initBook({state,save,close,target,step,undoArt,startDuet}){
  const host=document.getElementById('folio');
  const tabs=[...document.querySelectorAll('#journal .tab')];
  const css=document.createElement('style');css.textContent=style;document.head.append(css);
- let detach;
+ let detach,stopDuet;
  function show(tab=0,overview){
+   show.stopDuet();
    host.parentElement.classList.toggle('afterglow',!!state.afterglow);
    detach?.();detach=null;
    const i=Number(tab)||0;
@@ -398,9 +492,12 @@ export function initBook({state,save,close,target,step,undoArt}){
    }
    const signature=host.querySelector('.jb-duet-sign');
    if(signature)preview(signature,state.mark,true);
+   stopDuet=duetControls(host,startDuet);
    host.scrollTop=0;
  }
+ // The main game can close the journal via Escape, a shortcut or a menu.
+ show.stopDuet=()=>stopDuet?.();
  tabs.forEach((b,j)=>b.onclick=()=>show(j));
- document.getElementById('shut').onclick=()=>{detach?.();detach=null;close()};
+ document.getElementById('shut').onclick=()=>{show.stopDuet();detach?.();detach=null;close()};
  return show;
 }

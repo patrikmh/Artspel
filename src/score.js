@@ -8,16 +8,16 @@ export const cityBounds={x:48,top:-46,bottom:43};
 export const stationList=[
  {id:'moment',title:'Gula torget',x:0,z:-5,phrase:[2,1,2],pitch:[2,0,4],
   line:['I made the streets straight. Can you hear them?','Jag drog gatorna raka. Hör du dem?'],
-  task:'Härma Piet från vänster. Tryck på instrumenten i din egen takt.'},
+  task:'Spela samma tre toner från vänster. Tryck på en av Piets rutor för att höra den igen.'},
  {id:'bass',title:'Blå kvarteren',x:-28,z:-23,phrase:[1,2,1,3],pitch:[0,3,2,5],
   line:['The bass used to hold this street together.','Förr höll basen ihop den här gatan.'],
-  task:'Byt plats på två rutor i din rad tills den låter som Piets.'},
+  task:'Dra en ruta till en annan i din rad, eller tryck på två rutor. Få din rad att låta som Piets.'},
  {id:'drums',title:'Röda kajen',x:29,z:-24,phrase:[3,3,2,1],pitch:[4,0,5,1],
   line:['I remember the river only by its reflection.','Av floden minns jag bara spegelbilden.'],
   task:'Spegla frasen. Börja längst till höger i Piets rad och spela baklänges.'},
  {id:'duet',title:'Sista takten',x:0,z:26,phrase:[],pitch:[0,4,2,5],
   line:['What did the river look like? You lead.','Hur såg floden ut? Du får börja.'],
-  task:'Spela fyra valfria toner. Piet svarar på varje val.'}
+  task:'Välj fyra egna toner. Piet svarar på de tre första och lämnar den sista åt dig.'}
 ];
 export const rates=[1,1.25,.75];
 export const validHue=n=>Number.isInteger(n)&&n>=1&&n<=3;
@@ -35,6 +35,19 @@ export function cityHint(s){
 export const initialRow=i=>i===1?[2,3,1,1]:[];
 // In the last movement Piet leaves the last space to the player.
 export const response=notes=>notes.map((n,j)=>j===3?0:1+(n+(j%2))%3);
+// Both the live score and the saved print play this exact arrangement.
+export function notePitch(station,row,j){
+ const slot=station===2&&row===1?3-j:j;
+ return (stationList[station].pitch[slot]+(station===3&&row===0?2:0))%7
+}
+export const swing=.56;
+export function duetNotes(notes){
+ const reply=response(notes);
+ return notes.flatMap((h,j)=>[
+   {r:1,j,h,at:j,pitch:notePitch(3,1,j)},
+   {r:0,j,h:reply[j],at:j+swing,pitch:notePitch(3,0,j)}
+ ])
+}
 export const targetRow=i=>i===2?stationList[i].phrase.slice().reverse():stationList[i].phrase;
 const matches=(a,b)=>a.length===b.length&&a.every((n,j)=>n===b[j]);
 const complete=(i,row)=>i===3?row.length===4&&row.every(validHue):matches(row,targetRow(i));

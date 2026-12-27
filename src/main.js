@@ -1,3 +1,4 @@
+import {streetLayout} from './streets.js';
 import {crossing,threshold} from './passage.js';
 import {works,slots,slotWorld,slotFor} from './works.js';
 import {makeMonet} from './monet.js';
@@ -11,6 +12,7 @@ import {closeup} from './closeup.js';
 import {makeGuide,lesson,excursions} from './guide.js';
 import {makeLandmarks} from './landmarks.js';
 import {readScore,stationList,instruments,validHue} from './score.js';
+import {playPrint} from './playPrint.js';
 import {makeScoreView} from './scoreView.js';
 import {worldBounds,makeRoute} from './path.js';
 import * as T from 'three';
@@ -63,6 +65,7 @@ function clearInput(){
  keys.clear();detailView.clear();walkTo=null;aim=null;drag.id=null;stick.id=null;stick.x=stick.y=0;$('joystick').firstElementChild.style.transform='';eye=false;held=0;speed=moveX=moveZ=0
 }
 function show(m){
+ if(mode==='journal'&&m!==mode)showBook?.stopDuet?.();
  mode=m;artStill=false;
  if(m==='transit'||m==='art'||m==='dialogue'){detailView.reset();cam.userData.closeView=0}
  document.body.classList.remove('remember');
@@ -320,7 +323,6 @@ function keyboard(e){
  const k=e.code;if(e.target.nodeName==='TEXTAREA'||e.target.nodeName==='INPUT')return;
  if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();
  if(e.repeat)return;
- if(s.world===4&&mode==='play'&&k==='Enter'&&e.target.closest?.('#broadway button'))return;
  if(s.world===4&&mode==='play'&&!eye&&music.key(k)){e.preventDefault();return}
  if(k==='Escape'){
   if(mode==='panel')$('leave').click();
@@ -345,7 +347,7 @@ function keyboard(e){
 }
 window.addEventListener('keydown',keyboard);window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyR')endEye()});
 window.addEventListener('blur',clearInput);
-document.addEventListener('visibilitychange',()=>{if(!started)return;clearInput();save();sound.sleep(document.hidden)});
+document.addEventListener('visibilitychange',()=>{if(!started)return;clearInput();if(document.hidden)showBook?.stopDuet?.();save();sound.sleep(document.hidden)});
 window.addEventListener('pagehide',save);
 const joy=$('joystick');
 function joystick(e){
@@ -380,13 +382,19 @@ view.onpointerup=e=>{
  if(e.pointerId!==drag.id)return;
  drag.id=null;
  if(drag.d>8||mode!=='play')return;
+ if(s.world===4){
+   const dest=streetLayout(s,cam,innerWidth,innerHeight).target(e.clientX,e.clientY);
+   if(!dest.id)walkTo=dest;
+   else if(near(s)===dest.id)doAction();
+   else walkTo=route(dest.id,dest.id==='gate'||stationList.findIndex(a=>a.id===dest.id)<=s.score.progress);
+   return
+ }
  const nx=e.clientX/innerWidth*2-1,ny=1-e.clientY/innerHeight*2;
  const r=new T.Raycaster();r.setFromCamera({x:nx,y:ny},cam);
- let nearest=null,nd=s.world===4?.085:.126;
+ let nearest=null,nd=.126;
  for(let [k,[x,z]] of Object.entries(here(s))){
-   const p=new T.Vector3(x,stage.height(x,z)+(s.world===4?.1:k==='gate'||(!s.world&&slots.includes(k))?2.4:k==='light'?2:1.2),z).project(cam);
+   const p=new T.Vector3(x,stage.height(x,z)+(k==='gate'||(!s.world&&slots.includes(k))?2.4:k==='light'?2:1.2),z).project(cam);
    const d=hypot((p.x-nx)*cam.aspect,p.y-ny);
-   if(s.world===4&&k!=='gate'&&Math.abs((p.x-nx)*cam.aspect)<.32&&Math.abs(p.y-ny)<.095){nearest=k;break}
    if(p.z<1&&d<nd){nearest=k;nd=d}
  }
  if(nearest){
@@ -446,7 +454,7 @@ function move(dt){
  if(!s.world&&abs(s.x)>11.86&&slots.includes(close)&&abs(s.z-here(s)[close][1])<1.98&&abs(s.x)>abs(x0)){enter(slotWorld(close,s));return}
  if(s.world===4){
    const index=stationList.findIndex(a=>a.id===close);
-   if(index>=0)label=index<s.score.progress?'Hör duetten':index>s.score.progress?'Till nästa kvarter':'Spela med Piet';
+   if(index>=0)label=index<s.score.progress?'Hör duetten':index>s.score.progress?'Spela först vid '+stationList[s.score.progress].title:'Spela med Piet';
    if(close===goal(s))label='';
  }else if(s.world>1&&close==='moment'&&s.discoveries[s.world])label=works[s.world].undo;
  if(!s.world&&abs(s.x)<3.16&&s.z<=-10.23){enter();return}
@@ -631,7 +639,7 @@ function frame(now){
  else renderer.render(scene,cam);
  if(mode==='art')artStill=true;
  if(s.world===4&&!travel&&closed<=.008){
-   fx.clearRect(0,0,veil.width,veil.height);music.draw(fx,cam,walkTo?.id);atStart=0;
+   fx.clearRect(0,0,veil.width,veil.height);music.draw(fx,cam,walkTo);atStart=0;
    document.body.classList.remove('remember')
  }else if(!s.world||closed>.008||travel||atStart){effects(elapsed);atStart=closed>.008||travel?1:0}
 }
@@ -691,7 +699,8 @@ async function init(){
  landmarks=makeLandmarks(villageScene,valley);guide=makeGuide(villageScene,valley);
  studios.push([museumScene,museum],[villageScene,valley]);
  s.art.forEach(addArtwork);
- showBook=initBook({state:s,save,close:back,target:point,step:()=>hint(s),undoArt});
+ showBook=initBook({state:s,save,close:back,target:point,step:()=>hint(s),undoArt,
+   startDuet:(...args)=>playPrint(s.score,sound,...args)});
  draw=initPainting({state:s,onFinish:painted,onCancel:back,bristle:sound.bristle});
  act=story({s,lines,paint,enter,book,ending,save,change:updateEcho});
  switchScene();
