@@ -7,9 +7,10 @@ import {makeScoreView} from '../src/scoreView.js';
 
 // Use the actual page's ids, a small DOM stand-in and a deterministic clock.
 const noop=()=>{};
-function element(){
+function element(tag='div'){
   const classes=new Set();
   return {
+    nodeName:tag.toUpperCase(),
     children:[],style:{},dataset:{},hidden:false,
     classList:{
       add:c=>classes.add(c),remove:(...cs)=>cs.forEach(c=>classes.delete(c)),
@@ -38,6 +39,14 @@ const view=makeScoreView({
   toggleSound:noop,reduced:{matches:false}
 });
 const play=h=>ui.scorePads.children[h-1].click();
+// Simulate keydown bubbling from a focused button to the game shortcut.
+function pressButton(button,code){
+  button.focus();
+  let stopped=false;
+  ui.broadway.onkeydown?.({code,target:button,stopPropagation(){stopped=true}});
+  if(!stopped&&view.key(code))return;
+  button.click()
+}
 const heard=()=>notes.splice(0);
 let frame=0;
 function advance(beats){
@@ -106,7 +115,15 @@ assert.deepEqual(heard().map(([h])=>h),improv);
 advance(4);
 assert.deepEqual(heard().map(([h])=>h),response(improv).slice(0,3));
 assert.equal(s.score.progress,3);
-ui.myRow.children[1].click();assert.ok(ui.scoreNext.hidden);
+pressButton(ui.myRow.children[1],'Space');
+assert.equal(s.score.progress,3,'Space on a tile must not save the duet');
+assert.equal(document.activeElement,ui.myRow.children[1]);
+assert.ok(ui.scoreNext.hidden);
+pressButton(document.activeElement,'Space');
+assert.equal(s.score.progress,3);
+assert.ok(!ui.scoreNext.hidden);
+pressButton(document.activeElement,'Enter');
+assert.ok(ui.scoreNext.hidden);
 play(3);assert.deepEqual(s.score.answers[3],[3,3,1,2]);
 view.key('Backspace');assert.deepEqual(s.score.answers[3],improv);
 ui.scoreNext.click();

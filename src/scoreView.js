@@ -68,6 +68,11 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
  $('scoreSound').onclick=()=>{toggleSound();updateBar()};
  $('scoreTempo').onclick=tempo;
  way.onclick=go;
+ // Let the browser activate the focused button before game shortcuts can
+ // submit the whole phrase. On the street Space still talks to Piet.
+ root.onkeydown=e=>{
+   if(e.target.nodeName==='BUTTON'&&(e.code==='Enter'||(active()&&e.code==='Space')))e.stopPropagation()
+ };
  function change(h){
    if(s.hue!==h){s.hue=h;tint();updateBar()}
  }
@@ -113,6 +118,7 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
    const n=duet()?4:call.length;
    for(const [r,row] of [call,answer()].entries()){
      const isSwap=r===1&&station===1&&!done;
+     const focused=Array.from(cells[r].children).indexOf(document.activeElement);
      cells[r].replaceChildren();
      for(let j=0;j<n;j++){
        const h=row[j],canEdit=duet()&&!done&&r&&h;
@@ -144,6 +150,7 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
        if(rest)tile.classList.add('rest');
        cells[r].append(tile)
      }
+     if(focused>=0)cells[r].children[focused]?.focus({preventScroll:true})
    }
    $('scoreUndo').hidden=done||(!changes.length&&(station===1||!answer().length));
    $('scorePlay').hidden=duet()&&!answer().length;

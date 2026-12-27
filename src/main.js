@@ -323,7 +323,6 @@ function keyboard(e){
  const k=e.code;if(e.target.nodeName==='TEXTAREA'||e.target.nodeName==='INPUT')return;
  if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();
  if(e.repeat)return;
- if(s.world===4&&mode==='play'&&k==='Enter'&&e.target.closest?.('#broadway button'))return;
  if(s.world===4&&mode==='play'&&!eye&&music.key(k)){e.preventDefault();return}
  if(k==='Escape'){
   if(mode==='panel')$('leave').click();
