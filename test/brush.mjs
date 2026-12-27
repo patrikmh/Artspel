@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict';
+import {brushExample,guideBounds,identify,initPainting} from '../src/paint.js';
+
+// Check that the demonstration shown above the palette is always an
+// accepted answer, even when the canvas uses a different aspect ratio.
+for(const [w,h,top,bottom] of [[320,568,142,395],[390,844,126,644],[844,390,77,265],[1363,936,119,760],[568,320,85,208]]){
+ globalThis.innerWidth=w;globalThis.innerHeight=h;
+ const b=guideBounds(w,top,bottom);
+ assert.ok(b.top>=top&&b.top+b.height<=bottom&&b.width<=w);
+ const samples=tag=>brushExample(tag,b.width,b.height).map(line=>line.map(([x,y,...rest])=>
+   [(.5*(w-b.width)+x*b.width)/w,(b.top+y*b.height)/h,...rest]));
+ for(const [tag,kind] of [['light','sun'],['wind','wind'],['star','sun']]){
+   const paths=samples(tag);
+   assert.ok(paths.every(l=>l.every(([x,y])=>x>0&&x<1&&y*h>top&&y*h<bottom)));
+   assert.equal(identify(paths,tag).kind,kind);
+ }
+ assert.equal(brushExample('free',w,h).length,0);
+ const [loop]=samples('light'),[first,second]=samples('star');
+ assert.ok(identify([loop.slice(0,53)],'light').error);
+ assert.ok(identify([loop.map(([x,y])=>[x,y,9,'#356fcd'])],'light').error);
+ assert.equal(identify([loop.slice(0,-4)],'light').kind,'sun');
+ assert.ok(identify([first],'star').partial);
+ assert.ok(identify([first,first.map(([x,y,...p])=>[x+.17,y,...p])],'star').error);
+ assert.equal(identify([first,second.toReversed()],'star').kind,'sun');
+}
+
+// Exercise pointer capture, error recovery, the real two-step signature
+// and reduced motion without a DOM dependency or a WebGL context.
+let motions=false,scheduled=0,resize;
+const nodes={},noop=()=>{};
+const ctx=new Proxy({createRadialGradient:()=>({addColorStop:noop})},{get:(v,k)=>v[k]??noop});
+function node(id){
+ return {id,children:[],style:{setProperty:noop},classList:{toggle:noop},
+   setAttribute:noop,getContext:()=>ctx,get clientWidth(){return innerWidth},get clientHeight(){return innerHeight},
+   setPointerCapture(key){this.idHeld=key},hasPointerCapture(key){return this.idHeld===key},
+   appendChild(obj){nodes[obj.id]=obj;this.children.push(obj)},append(...items){items.forEach(o=>this.appendChild(o))},
+   prepend(obj){nodes[obj.id]=obj;this.children.unshift(obj)},
+   getBoundingClientRect(){return {width:innerWidth,height:innerHeight,left:0,top:id==='rack'?innerHeight-159:0,bottom:id==='paintHead'?110:innerHeight}}
+ }
+}
+globalThis.document={head:node('head'),createElement:()=>node(''),getElementById:id=>nodes[id]??=node(id)};
+globalThis.window={addEventListener(key,fn){if(key==='resize')resize=fn}};
+globalThis.devicePixelRatio=2;
+globalThis.matchMedia=()=>({get matches(){return !motions}});
+globalThis.requestAnimationFrame=()=>++scheduled;
+globalThis.cancelAnimationFrame=noop;
+const state={},works=[];
+const open=initPainting({state,onFinish:work=>{works.push(work);state.mark=work.mark},onCancel:noop,bristle:noop});
+const stroke=(line,target=nodes.drawing)=>{
+ const event=([x,y])=>({pointerId:8,button:0,preventDefault:noop,clientX:x*innerWidth,clientY:y*innerHeight});
+ target.onpointerdown(event(line[0]));
+ for(const p of line.slice(1,-1))target.onpointermove(event(p));
+ target.onpointerup(event(line.at(-1)));
+ target.onlostpointercapture(event(line.at(-1)))
+};
+globalThis.innerWidth=390;globalThis.innerHeight=844;
+open('light');
+assert.equal(scheduled,0);
+assert.equal(nodes.brushColour.textContent,'Solgult');
+assert.ok(nodes.finish.disabled&&!nodes.brushGuide.hidden);
+stroke([[.5,.4],[.6,.53]]);
+assert.ok(nodes.brushGuide.hidden&&nodes.finish.disabled);
+assert.match(nodes.brushHint.textContent,/ögla/);
+nodes.paints.children[3].onclick();
+assert.match(nodes.brushHint.textContent,/solgult/);
+nodes.brushReplay.onclick();
+assert.equal(nodes.brushColour.textContent,'Solgult');
+assert.ok(!nodes.brushGuide.hidden&&!nodes.undo.disabled);
+nodes.undo.onclick();
+assert.ok(nodes.undo.disabled);
+stroke(brushExample('light',innerWidth,innerHeight)[0]);
+assert.ok(!nodes.finish.disabled&&nodes.brushGuide.hidden);
+nodes.finish.onclick();
+assert.ok(nodes.confirm.disabled&&!nodes.signature.hidden);
+stroke([[.1,.2],[.4,.7],[.7,.3]],nodes.sign);
+assert.ok(!nodes.confirm.disabled);
+nodes.clear.onclick();
+assert.ok(nodes.confirm.disabled);
+nodes.back.onclick();
+assert.ok(nodes.signature.hidden&&!nodes.finish.disabled);
+nodes.finish.onclick();
+stroke([[.1,.2],[.4,.7],[.7,.3]],nodes.sign);
+nodes.confirm.onclick();
+assert.equal(works[0].kind,'sun');
+assert.equal(works[0].mark.length,1);
+motions=true;
+open('wind');
+assert.equal(nodes.brushColour.textContent,'Isblått');
+assert.ok(scheduled>0);
+globalThis.innerWidth=844;globalThis.innerHeight=390;resize();
+stroke(brushExample('wind',innerWidth,innerHeight)[0]);
+nodes.finish.onclick();
+assert.ok(!nodes.confirm.disabled);
+nodes.confirm.onclick();
+assert.equal(works[1].kind,'wind');
+open('star');
+const [a,b]=brushExample('star',innerWidth,innerHeight);
+stroke(a);
+assert.ok(nodes.finish.disabled);
+assert.match(nodes.brushHint.textContent,/tvärs/);
+stroke(b);
+assert.ok(!nodes.finish.disabled);
+nodes.finish.onclick();nodes.confirm.onclick();
+assert.equal(works[2].tag,'star');
+open('free');
+assert.ok(nodes.brushGuide.hidden&&nodes.brushReplay.hidden);
+nodes.implement.onclick();nodes.paints.children[4].onclick();
+stroke([[.5,.15],[.5,.75]]);
+nodes.finish.onclick();nodes.confirm.onclick();
+assert.equal(works[3].kind,'cypress');
+assert.equal(works[3].color,'#579363');
+
+// Returning from free paint must re-select the right colour. A tap
+// demonstrates the motion again without adding an invisible mark.
+open('light');
+assert.equal(nodes.brushColour.textContent,'Solgult');
+stroke([[.32,.42]]);
+assert.ok(nodes.finish.disabled&&nodes.undo.disabled&&!nodes.brushGuide.hidden);
+nodes.paints.children[3].onclick();
+stroke(brushExample('light',innerWidth,innerHeight)[0]);
+assert.ok(nodes.finish.disabled&&nodes.brushGuide.hidden);
+nodes.paints.children[0].onclick();
+assert.match(nodes.brushHint.textContent,/redan valt/);
+nodes.undo.onclick();
+const held=[];
+for(let i=0;i<=740;i++){
+ const a=i/740*Math.PI*2;
+ held.push([.5+.2*Math.cos(a),.5+.31*Math.sin(a)])
+}
+stroke(held);
+assert.ok(!nodes.finish.disabled);
+nodes.finish.onclick();nodes.confirm.onclick();
+assert.equal(works[4].tag,'light');
+assert.equal(works[4].knots.length,1);
+const [start,last]=[works[4].knots[0][0],works[4].knots[0].at(-1)];
+assert.ok(Math.hypot(start[0]-last[0],start[1]-last[1])<.01);
+console.log('Guides, replay, colour recovery, signature, free painting, reduced motion and long gestures verified.')

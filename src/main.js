@@ -1,0 +1,656 @@
+import {crossing,threshold} from './passage.js';
+import {works,slots,slotWorld,slotFor} from './works.js';
+import {makeMonet} from './monet.js';
+import {makeWinter} from './winter.js';
+import {makeBoogie} from './boogie.js';
+import {makeDream} from './dream.js';
+import {makeTraces,makeDust} from './traces.js';
+import {makeLens} from './lens.js';
+import {makeGrounding} from './shade.js';
+import {makeGuide,lesson,excursions} from './guide.js';
+import {makeLandmarks} from './landmarks.js';
+import {extent,makeRoute} from './path.js';
+import * as T from 'three';
+import {makeRaster} from './software.js';
+import {makeMuseum} from './museum.js';
+import {makeValley} from './valley.js';
+import {makeFigure} from './figure.js';
+import {makeSound} from './audio.js';
+import {starrySky,shadow,clamp,artObject,details,texture,canvas} from './objects.js';
+import {initPainting} from './paint.js';
+import {initBook} from './journal.js';
+import {goal,hint,story,near,signed,here,places} from './story.js';
+const $=id=>document.getElementById(id);
+const {abs,min,max,sin,cos,hypot,PI,atan2,exp}=Math, TAU=2*PI;
+const interactiveTouch=matchMedia('(pointer:coarse)').matches;
+const noop=()=>{},key='efterbild-01-2026',base={x:0,z:6.4,yaw:0,world:0,changes:0,art:[]};
+let lens,ground,landmarks,guide;
+const dust=makeDust(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let mode='cover',started=false,ready=false,haveSave=false,scene,stage,renderer,museum,valley,hero,echo,contact,sky,objTick,draw,showBook,act,hasEntries=false;
+const s=structuredClone(base);
+try{const data=JSON.parse(localStorage.getItem(key));if(data&&Array.isArray(data.art)&&Number.isFinite(data.z)&&Number.isFinite(data.x)){Object.assign(s,data);haveSave=true}}catch{}
+const studios=[],images=[],hues=[0x8c1732,0x2454b9,0xf5c11b,0xe83220];
+s.discoveries??={};s.hue??=0;
+if(!works[s.world])Object.assign(s,{world:0,x:0,z:6.4,yaw:0});
+const sound=makeSound(),cam=new T.PerspectiveCamera(54,1,.05,580),museumScene=new T.Scene(),villageScene=new T.Scene(),gallery=[];
+const keys=new Set(),stick={x:0,y:0,id:null},drag={id:null},view=$('stage'),veil=$('veil'),fx=veil.getContext('2d');
+const mod=(a,b)=>a+atan2(sin(b-a),cos(b-a)),mix=(a,b,t)=>a+(b-a)*t,distance=(x,z)=>hypot(s.x-x,s.z-z);
+let yaw=s.yaw||0,pitch=0,facing=yaw,speed=0,moveX=0,moveZ=0,eye=false,held=0,closed=0,travel=null,hot=null,walkTo=null,aim=null,prompt='',atStart=0,resolution=1,dialogueDone=null,dialog=[],dpos=0,elapsed=0,sceneTime=0,indicator=null,bookPage=0;
+let pauseReturn='cover',press=null,noteTimer,locTimer,freeMarking=false,confirmReset=false,artTag='',startedTime,coverFirst=true;
+for(let i=0;i<88;i++){
+ const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+ for(let [k,v] of Object.entries({cx:Math.random()*1600,cy:Math.random()*820,r:.5+Math.random()*1.8,fill:'#ffeab5'}))c.setAttribute(k,v);
+ c.style.animationDelay=-Math.random()*7+'s';$('motes').appendChild(c)
+}
+function save(){
+ if(!started||travel)return;
+ s.yaw=yaw;
+ try{localStorage.setItem(key,JSON.stringify(s))}catch{if(!s.saveWarned){s.saveWarned=1;note('Lagringen är full. Den här resan finns kvar i den öppna fliken.')}}
+}
+function note(msg,d=3800){
+ clearTimeout(noteTimer);$('note').innerText=msg;$('note').style.opacity=msg?1:0;noteTimer=setTimeout(()=>$('note').style.opacity=0,d)
+}
+function heading(t){
+ $('location').innerText=t;$('location').style.opacity=1;clearTimeout(locTimer);locTimer=setTimeout(()=>$('location').style.opacity=0,3700)
+}
+function clearInput(){
+ keys.clear();walkTo=null;aim=null;drag.id=null;stick.id=null;stick.x=stick.y=0;$('joystick').firstElementChild.style.transform='';eye=false;held=0;speed=moveX=moveZ=0
+}
+function show(m){
+ mode=m;artStill=false;document.body.classList.remove('remember');
+ for(const n of ['cover','dialogue','art','panel','journal'])$(n).hidden=n!==m&&!(n==='cover'&&m==='panel'&&!started);
+ $('hud').hidden=m!=='play';$('paint').hidden=s.world!==1||!s.vincent;$('hue').hidden=s.world!==4;
+ if(m!=='play'){clearInput();note('');if(m!=='transit'){closed=0;fx.clearRect(0,0,veil.width,veil.height)}}
+ prompt='';$('act').hidden=true
+}
+function back(){show(started?'play':'cover');if(started)save()}
+function lines(pages,done=null,endText='Fortsätt'){
+ if(!pages.length)return;
+ dialog=pages;dpos=0;dialogueDone=done;show('dialogue');
+ $('next').dataset.last=endText;
+ renderLine()
+}
+function renderLine(){
+ const [name,english,translation]=dialog[dpos];
+ $('speaker').innerText=name;$('quote').innerText=english;$('translation').innerText=translation;
+ $('next').innerText=dpos===dialog.length-1?$('next').dataset.last:'Nästa';
+}
+function next(){
+ if(mode!=='dialogue')return;
+ if(++dpos<dialog.length){renderLine();return}
+ back();const then=dialogueDone;dialogueDone=null;then?.()
+}
+$('next').onclick=next;
+const hotkeys=interactiveTouch?'Dra med vänster tumme för att gå. Svep med höger för att se dig omkring. Tryck på ett namn för att interagera.':'Gå med WASD eller piltangenterna. Dra för att se dig omkring eller vrid med Q och E. Gå nära och tryck på mellanslag för att interagera.';
+function panel(title,body,buttons,go=back){
+ show('panel');$('page').innerHTML='<div class="small">Efterbild</div><h2>'+title+'</h2>'+body;
+ for(let [text,fn,style] of buttons){const b=document.createElement('button');b.textContent=text;b.className=style||'thin';b.onclick=fn;$('page').appendChild(b)}
+ $('leave').onclick=go;$('sheet').scrollTop=0
+}
+function instructions(){
+ const go=started?pause:back;
+ panel('Så spelar du','<p>'+hotkeys+'</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. De andra fyra världarna har var sitt ögonblick att upptäcka. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt färg i Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>I Stjärnenatt leder färgspåret dig till Vincents staffli. Tryck på uppdraget eller H för att gå dit. Vid lyktan målar du en sluten gul ögla, väljer Signera, ritar ditt märke och väljer Ge liv. Du kan ångra ett verk i skissboken.</p>',[['Tillbaka',go,'gold']],go)
+}
+function pause(){
+ save();
+ panel('Paus','<p>'+hint(s)+'</p>',[['Fortsätt',back,'gold'],['Välj tavla',choose],['Karta',()=>book(1)],...(s.world===1?[[s.noGuide?'Visa vägledning':'Dölj vägledning',()=>{s.noGuide=!s.noGuide;back()}]]:[]),['Så spelar du',instructions],[sound.enabled?'Stäng av ljudet':'Slå på ljudet',()=>{toggleSound();pause()}],[s.world?'Tillbaka till museet':'Till salens mitt',()=>{if(s.world){back();enter()}else{teleport(0,6.4,0);back()}}],['Om verket',credits],['Börja om',resetRequest,'text']])
+}
+function credits(){panel('Om verket','<p>Fem tavlor. Ett längre kapitel och fyra korta studier. Mötet med Vincent och byns invånare är fiktion. Alla repliker är skrivna för spelet.</p><p>Stjärnenatt och Självporträtt av Vincent van Gogh. Näckrosor av Claude Monet. Jägarna i snön av Pieter Bruegel den äldre. Broadway Boogie Woogie av Piet Mondrian. Minnets envishet av Salvador Dalí. Reproduktioner från Wikimedia Commons. Dalís motiv visas med en rendering från spelet. Världarna är fria tolkningar.</p><p>Typografi · Cormorant Garamond<br>3D · Three.js</p>',[['Tillbaka',pause,'gold']],pause)}
+function resetRequest(){
+ const go=started?pause:back;
+ panel('Börja om?','<p>Dina skisser, målningar och framsteg i den här webbläsaren raderas.</p>',[['Behåll mitt spel',go,'gold'],['Radera och börja om',()=>{try{localStorage.removeItem(key)}catch{} location.reload()}]],go)
+}
+function ending(){
+ panel('Två händer','<p>Du har nått slutet på det första kapitlet. Pojken ritade något eget, om så bara för ett ögonblick.</p><p>På baksidan av hans blad finns två spår. En näckros och skuggan av ett ur.</p><p>De fyra andra ramarna är öppna för korta besök. Du kan stanna i dalen och fortsätta måla.</p>',[['Stanna i dalen',back,'gold'],['Återvänd till museet',()=>{back();enter()}]])
+}
+function toggleSound(){const on=sound.toggle();document.querySelectorAll('.sound').forEach(e=>{e.classList.toggle('off',!on);e.setAttribute('aria-label',on?'Stäng av ljud':'Sätt på ljud')})}
+document.querySelector('.sound').onclick=toggleSound;$('introHelp').onclick=instructions;$('menu').onclick=pause;$('new').onclick=resetRequest;
+function book(page=0){
+ if(!started||travel)return;
+ sound.rustle();show('journal');bookPage=page;showBook(page)
+}
+$('book').onclick=()=>book();
+function point(id){
+ if(!here(s)[id])return;
+ back();const [x,z,title]=here(s)[id];yaw=atan2(x-s.x,s.z-z);pitch=0;facing=yaw;
+ if(near(s)!==id)walkTo=route(id,false);
+ if(s.world!==1)note(title,1600)
+}
+const pathButton=$('pathButton');
+$('mapButton').onclick=()=>book(1);
+function follow(){
+ if(mode!=='play'||s.world!==1||travel||eye)return;
+ if(walkTo?.id){walkTo=null;moveX=moveZ=0;return}
+ const key=goal(s);
+ if(key==='book')return book(2);
+ if(key==='gate')return book(1);
+ if(near(s)===key)return doAction();
+ point(key)
+}
+pathButton.onclick=follow;
+let lastTip='';
+function updateWay(t){
+ if(s.world!==1||mode!=='play'||s.noGuide||eye){
+   pathButton.hidden=true;guide.reset();return
+ }
+ const id=goal(s),walk=walkTo?.id,close=near(s);
+ const target=walk||id;
+ const side=!!excursions[close]||close==='grove'||close==='bridge';
+ const hereGoal=close===id;
+ const auto=!!walk;
+ const visible=auto||(!hereGoal&&!side&&!s.finished);
+ pathButton.hidden=!visible;
+ const mark=auto?target:!visible||id==='gate'?null:id;
+ guide.tick(s,mark,t,reduced.matches);
+ if(!visible)return;
+ const [title,action]=lesson(s,id);
+ const text=auto?places[walk][2].replace(/^Väck kråkorna$/,'Vetefältet').replace(/^Sätt himlen i rörelse$/,'Observatoriet').replace(/^Tänd hamnens ljus$/,'Hamnen').replace(/^Låt mandelträden blomma$/,'Mandellunden'):title;
+ const caption=auto?'Stanna':action;
+ const token=text+caption;
+ if(lastTip!==token){
+   lastTip=token;$('pathTitle').textContent=text;$('pathAction').textContent=caption;
+   pathButton.setAttribute('aria-label',caption);pathButton.classList.toggle('walking',auto);
+ }
+ $('pathRange').textContent=places[target]?Math.ceil(distance(...places[target]))+' m':''
+}
+function updateEcho(){
+ if(!echo)return;echo.root.visible=s.changes>0||s.mirror||s.world===1
+}
+function addArtwork(work){const object=artObject(work);gallery.push(object);villageScene.add(object)}
+function removeObject(object){object.removeFromParent();object.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})}
+function undoArt(){
+ const a=s.art.pop();if(!a){back();return}
+ removeObject(gallery.pop());
+ if(a.tag!=='free'){s[a.tag]=false;s.finished=false;s.linked=false;s.returned=false;}
+ back();note('Det senaste verket är borttaget.');save();
+}
+function paint(tag){
+ if(s.world!==1||!s.vincent||travel)return;
+ if(tag==='free'&&s.art.filter(k=>k.tag==='free').length>=16){note('Ateljén är full. Ångra ett verk i skissboken.');return}
+ if(tag!=='free'){
+   const [x,z]=places[tag==='star'?'boy':tag];if(distance(x,z)>.45)yaw=atan2(x-s.x,s.z-z);
+ }
+ pitch=tag==='wind'?-.07:0;facing=yaw;artTag=tag;show('art');draw(tag)
+}
+function penAction(){
+ if(s.world!==1)return;
+ if(!s.vincent){if(near(s)==='vincent')doAction();else point('vincent');return}
+ const id=near(s);
+ if(id==='light'&&!s.light||id==='wind'&&!s.wind||id==='boy'&&!s.star){act(id);return}
+ if(!s.light&&!s.noGuide){
+   panel('Tänd lyktan','<p>Gå fram till lyktan i byn. Där kan du måla en sluten ögla med solgult och signera den för att tända ljuset.</p>',
+     [['Gå till lyktan',()=>point('light'),'gold'],['Måla fritt här',()=>{back();paint('free')}],['Tillbaka',back]]);
+   return
+ }
+ paint('free')
+}
+$('paint').onclick=penAction;
+function painted(work){
+ const {tag,kind}=work;
+ let x=s.x+3.1*sin(yaw),z=s.z-3.1*cos(yaw),offset=kind==='cypress'?1:1.75;
+ if(tag==='free'){
+  for(let d=3;d>.33;d-=.15){
+   const tx=s.x+d*sin(yaw),tz=s.z-d*cos(yaw);
+   if(!blocked(tx,tz)){x=tx;z=tz;break}
+  }
+ }
+ if(tag==='light'){x=2;z=-4;offset=2.95}
+ if(tag==='wind'){x=5;z=-18;offset=4.2}
+ if(tag==='star'){x=-20;z=-22.6;offset=2.9}
+ work.xyz=[x,valley.height(x,z)+offset,z];work.yaw=-yaw;work.scale=tag==='wind'?5:tag==='light'?1.02:tag==='star'?1.42:2.24;
+ s.mark=work.mark;s.art.push(work);if(tag!=='free')s[tag]=true;
+ addArtwork(work);sound.portal();back();const msg=signed(tag,kind);
+ if(msg)lines(msg);else note({sun:'En ny sol över dalen',wind:'Ett vinddrag av färg',cypress:'En cypress rotar sig i färgen',ink:'Ett nytt penseldrag'}[kind],2400)
+}
+function teleport(x,z,a){
+ s.x=x;s.z=z;facing=yaw=a;pitch=0;speed=moveX=moveZ=0;if(hero)hero.root.rotation.y=-facing
+}
+function choose(){
+ if(travel||!ready)return;
+ const go=()=>{back();if(started)heading(works[s.world].title)};
+ panel('Välj tavla','<div id="catalog"></div>',[],go);
+ for(let i=1;i<=5;i++){
+   const k=works[i],b=document.createElement('button');
+   b.className='folioWork';b.setAttribute('aria-label',k.by+' · '+k.title);
+   const done=i===1?s.finished:s.discoveries[i];
+   b.innerHTML='<img alt="" src="assets/'+k.src+'.jpg"><span><small>'+k.by+'</small><strong>'+k.title+'</strong><em>'+ (done?'✓ ':'' )+(i===1?'Huvudkapitel':k.note)+'</em></span>';
+   b.onclick=()=>{if(!started)awaken();back();enter(i)};
+   $('catalog').appendChild(b)
+ }
+ const b=document.createElement('button');b.className='thin';b.textContent='Till museet';
+ b.onclick=()=>{if(!started)awaken();back();if(s.world)enter(0);else teleport(0,6.4,0)};
+ $('page').appendChild(b)
+}
+$('collection').onclick=$('select').onclick=choose;
+function tintPlayer(change=false){
+ if(change&&s.world!==4)return;
+ if(change){s.hue=(s.hue+1)%hues.length;sound.rustle();save()}
+ hero.style(s.world,hues[s.hue]);
+ $('hue').firstElementChild.style.background='#'+hues[s.hue].toString(16).padStart(6,'0')
+}
+$('hue').onclick=()=>tintPlayer(true);
+function switchScene(){
+ if(!studios[s.world]){
+   const lab=new T.Scene();
+   const build=[null,null,makeMonet,makeWinter,makeBoogie,makeDream][s.world];
+   const created=build(lab,images[s.world]);
+   created.threshold=threshold(lab,created,s.world);
+   studios[s.world]=[lab,created];
+ }
+ [scene,stage]=studios[s.world];scene.userData.world=s.world;
+ if(!stage.traces)stage.traces=makeTraces(scene,s.world,stage);
+ stage.traces?.clear();guide?.reset();pathButton.hidden=true;$('mapButton').hidden=s.world!==1;
+ scene.add(hero.root,contact,ground.body);tintPlayer();updateEcho();
+ $('vignette').style.opacity=[1,.94,.33,.52,0,.54][s.world];
+ document.body.dataset.world=s.world;
+ const eyesTitle=s.world===5?'Håll för att se spelmotivet':s.world?'Håll för att se originalet':'Håll för att blunda';
+ $('eyes').setAttribute('aria-label',eyesTitle);$('eyes').title=eyesTitle+' (R)';
+ cam.up.set(0,1,0);sceneTime=0;
+}
+function enter(to=s.world?0:1){
+ if(travel||!started)return;
+ travel={t:0,swapped:false,from:s.world,to};show('transit');sound.portal();if(navigator.vibrate)navigator.vibrate(12);
+}
+function tickTransition(dt){
+ const q=travel;q.t+=dt;
+ if(q.t>.94&&!q.swapped){
+   q.swapped=true;s.world=q.to;
+   if(s.world===1){teleport(0,22,.012);s.visited=true}
+   else if(s.world>1)teleport(0,s.world===4?0:10,0);
+   else if(q.from>1){
+    const [x,z]=here(s)[slotFor(q.from,s)];
+    teleport((z===5?7.43:7.85)*Math.sign(x),z,Math.sign(x)*PI/2);
+   }else teleport(0,-7.2,PI);
+   switchScene()
+ }
+ if(q.t>2.05){
+   travel=null;fx.clearRect(0,0,veil.width,veil.height);back();heading(works[s.world].title);
+   if(s.world===1&&!s.vincent&&s.noGuide)note(hint(s),5500);
+   if(s.world>1&&!s.discoveries[s.world])note(hint(s),5200)
+ }
+}
+function doAction(){
+ if(mode==='dialogue'){next();return}
+ if(mode!=='play'||eye||closed>.3)return;walkTo=null;
+ const id=near(s);
+ if(s.world>1&&id==='moment'){
+   if(s.world!==4){const [tx,tz]=works[s.world].target;yaw=facing=atan2(tx-s.x,s.z-tz);pitch=s.world===2?.18:s.world===5?.26:0}
+   const awake=s.discoveries[s.world]=!s.discoveries[s.world];
+   sound.portal();save();note(awake?works[s.world].done:works[s.world].lead,3300);
+   return
+ }
+ if(s.world===1&&excursions[id]){
+   [yaw,pitch]=excursions[id];facing=yaw;act(id);return
+ }
+ if(id){if(id!=='gate'){const [x,z]=here(s)[id];facing=atan2(x-s.x,s.z-z)}act(id)}
+ else if(goal(s)==='book')book(2);
+ else note(hint(s))
+}
+$('act').onclick=doAction;
+function beginEye(){if(mode==='play'&&!eye){walkTo=null;eye=true;held=0}}
+function endEye(){
+ if(held>.44&&!s.world){s.changes+=Math.min(3,Math.max(1,Math.floor(held/1.35)));museum.change(s.changes);updateEcho();save()}
+ eye=false;held=0
+}
+$('eyes').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);beginEye()};$('eyes').onlostpointercapture=endEye;
+let lastSaved=0;
+function keyboard(e){
+ if(e.altKey||e.ctrlKey||e.metaKey)return;
+ const k=e.code;if(e.target.nodeName==='TEXTAREA'||e.target.nodeName==='INPUT')return;
+ if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();
+ if(e.repeat)return;
+ if(k==='Escape'){
+  if(mode==='panel')$('leave').click();
+  else if(mode==='play')pause();
+  else if(mode==='journal')back();
+  else if(mode==='art'){if(!$('signature').hidden)$('back').click();else back()}
+  else if(mode==='dialogue')next();
+  return
+ }
+ if(mode==='cover'&&k==='KeyG'){choose();return}
+ if(mode==='cover'&&(k==='Enter'||k==='Space')){$('begin').click();return}
+ if(mode==='dialogue'&&['Enter','Space','KeyF','KeyE'].includes(k)){e.preventDefault();next();return}
+ if((mode==='play'||mode==='journal')&&(k==='KeyB'||k==='KeyM')){if(mode==='journal')back();else book(k==='KeyM'?1:0);return}
+ if(mode!=='play')return;
+ if(k==='KeyG'){choose();return}
+ if(k==='KeyH'){follow();return}
+ if(k==='KeyC'){tintPlayer(true);return}
+ if(k==='KeyP'){penAction();return}
+ if(k==='Space'||k==='KeyF'||k==='Enter'){e.preventDefault();doAction();return}
+ if(k==='KeyR'){beginEye();return}
+ keys.add(k);walkTo=null
+}
+window.addEventListener('keydown',keyboard);window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyR')endEye()});
+window.addEventListener('blur',clearInput);
+document.addEventListener('visibilitychange',()=>{if(!started)return;clearInput();save();sound.sleep(document.hidden)});
+window.addEventListener('pagehide',save);
+const joy=$('joystick');
+function joystick(e){
+ if(e.pointerId!==stick.id)return;
+ const r=joy.getBoundingClientRect();const dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
+ const d=max(r.width*.35,hypot(dx,dy));
+ stick.x=dx/d;stick.y=-dy/d;joy.firstElementChild.style.transform='translate('+stick.x*r.width*.33+'px,'+(-stick.y*r.width*.33)+'px)'
+}
+joy.onpointerdown=e=>{stick.id=e.pointerId;walkTo=null;joy.setPointerCapture(e.pointerId);joystick(e)};
+joy.onpointermove=joystick;joy.onlostpointercapture=()=>{stick.id=null;stick.x=stick.y=0;joy.firstElementChild.style.transform=''};
+view.onpointerdown=e=>{
+ if(mode!=='play'||drag.id!==null)return;
+ drag.id=e.pointerId;drag.x=e.clientX;drag.y=e.clientY;drag.d=0;view.setPointerCapture(e.pointerId);walkTo=null
+};
+view.onpointermove=e=>{
+ if(e.pointerId!==drag.id||mode!=='play')return;
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.d+=abs(dx)+abs(dy);drag.x=e.clientX;drag.y=e.clientY;
+ if(s.world===4)return;
+ yaw+=dx*3.1/min(innerWidth*1.35,920);pitch=clamp(pitch+dy*1.7/innerHeight,-.36,.71)
+};
+view.onpointerup=e=>{
+ if(e.pointerId!==drag.id)return;
+ drag.id=null;
+ if(drag.d>8||mode!=='play')return;
+ const nx=e.clientX/innerWidth*2-1,ny=1-e.clientY/innerHeight*2;
+ const r=new T.Raycaster();r.setFromCamera({x:nx,y:ny},cam);
+ let nearest=null,nd=s.world===4?.085:.126;
+ for(let [k,[x,z]] of Object.entries(here(s))){
+   const p=new T.Vector3(x,stage.height(x,z)+(s.world===4?.1:k==='gate'||(!s.world&&slots.includes(k))?2.4:k==='light'?2:1.2),z).project(cam);
+   const d=hypot((p.x-nx)*cam.aspect,p.y-ny);
+   if(p.z<1&&d<nd){nearest=k;nd=d}
+ }
+ if(nearest){
+  if(near(s)===nearest)doAction();
+  else walkTo=route(nearest)
+  return
+ }
+ for(let d=.55;d<=85;d+=.22){const pt=r.ray.at(d,new T.Vector3());if(pt.y<=stage.height(pt.x,pt.z)+.05){walkTo={x:pt.x,z:pt.z};break}}
+};
+view.onlostpointercapture=()=>drag.id=null;
+function route(id,activate=true){
+ const p=here(s)[id],tail=makeRoute(s.world,stage.colliders,s,p);
+ if(!tail.length)return null;
+ return {...tail.shift(),tail,id,activate}
+}
+function blocked(x,z){
+ for(const b of stage.colliders)if(abs(b.x-x)<b.w*.5+.32&&abs(b.z-z)<b.d*.5+.32)return true;
+ return false
+}
+function move(dt){
+ const down=(...ks)=>+ks.some(k=>keys.has(k));
+ let sx=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+stick.x,sy=down('KeyW','ArrowUp')-down('KeyS','ArrowDown')+stick.y;
+ if(s.world===4)yaw=pitch=0;
+ else if(!eye){yaw+=(down('KeyE')-down('KeyQ'))*dt*1.77}
+ let dx=sx*cos(yaw)+sy*sin(yaw),dz=sx*sin(yaw)-sy*cos(yaw);
+ if(walkTo){
+  dx=walkTo.x-s.x;dz=walkTo.z-s.z;
+  if(hypot(dx,dz)<.44){
+    if(walkTo.tail?.length){
+     Object.assign(walkTo,walkTo.tail.shift());dx=walkTo.x-s.x;dz=walkTo.z-s.z;
+    }else{
+     const {id,activate}=walkTo;walkTo=null;dx=dz=0;moveX=moveZ=0;
+     if(id){
+       const [tx,tz]=here(s)[id];yaw=atan2(tx-s.x,s.z-tz);facing=yaw;
+       if(activate&&near(s)===id){doAction();return}
+     }
+    }
+  }
+  if(walkTo?.id&&s.world!==4){yaw=mix(yaw,mod(yaw,atan2(dx,-dz)),1-exp(-5*dt));pitch=0}
+
+ }
+ const farWalk=walkTo?.id&&s.world===1&&distance(...places[walkTo.id])>26;
+ const maxSpeed=(farWalk?7.3:s.world===5?(s.x< -3?2.1:s.x>3?6.6:4.15):s.world?4.7:3.85)*(down('ShiftLeft','ShiftRight')?1.44:1);
+ const factor=eye?0:maxSpeed/max(walkTo?.44:1,hypot(dx,dz)),ease=walkTo?1:1-exp(-13*dt);
+ moveX=mix(moveX,dx*factor,ease);moveZ=mix(moveZ,dz*factor,ease);
+ const x0=s.x,z0=s.z,X=s.world>1?16:s.world?extent.x:12.06,zMin=s.world>1?-16:s.world?extent.top:-10.44,zMax=s.world>1?13:s.world?extent.bottom:14.94;
+ const x=clamp(s.x+moveX*dt,-X,X),z=clamp(s.z+moveZ*dt,zMin,zMax);
+ if(!blocked(x,s.z))s.x=x;
+ if(!blocked(s.x,z))s.z=z;
+ speed=hypot(s.x-x0,s.z-z0)/Math.max(.0001,dt);
+ if(walkTo&&speed<.025){walkTo=null;note('Vägen är skymd. Prova att gå runt.',2100)}
+ if(speed>.14)facing=atan2(moveX,-moveZ);
+ const close=near(s);let label=close?here(s)[close][2]:'';
+ if(!s.world&&abs(s.x)>11.86&&slots.includes(close)&&abs(s.z-here(s)[close][1])<1.98&&abs(s.x)>abs(x0)){enter(slotWorld(close,s));return}
+ if(s.world>1&&close==='moment'&&s.discoveries[s.world])label=works[s.world].undo;
+ if(!s.world&&abs(s.x)<3.16&&s.z<=-10.23){enter();return}
+ if(s.world>1&&abs(s.x)<1&&z0<(s.world===4?4:12.75)&&s.z>=(s.world===4?4:12.75)){enter(0);return}
+ if(s.world===1&&(!walkTo?.id||walkTo.id==='gate')&&abs(s.x)<1.17&&abs(s.z-27)<.37&&s.z>z0){enter();return}
+ if(s.world===1&&close==='vincent')label=s.vincent?'Tala med Vincent':'Hämta penseln';
+ if(s.world===1&&excursions[close]&&s[close])label='Minns platsen';
+ if(s.world&&close==='wind'&&!s.wind&&s.vincent)label='Måla vinden';
+ if(s.world&&close==='light'&&!s.light&&s.vincent)label='Tänd lyktan';
+ if(s.world&&close==='boy'&&s.boy&&!s.star&&s.light&&s.wind&&s.woman)label='Rita en stjärna';
+ if(!close&&goal(s)==='book')label='Förbind skisserna';
+ if(walkTo?.id)label='';
+ if(label!==prompt){
+  prompt=label;$('act').hidden=!label;
+  $('act').innerHTML='<kbd>␣</kbd>'+label;
+ }
+ hot=close;
+ if(elapsed-lastSaved>3){save();lastSaved=elapsed}
+}
+function moveCam(dt,bob,nearGate){
+ const y=hero.root.position.y;
+ if(s.world===4){
+    yaw=pitch=0;cam.up.set(0,0,-1);
+    cam.position.set(s.x,cam.aspect<.85?14.7:17.2,s.z);
+    cam.lookAt(s.x,0,s.z);cam.updateMatrixWorld();hero.root.visible=true;return
+ }
+ const long=cam.aspect<.87;
+ // The angle on the ridge is composed around the moon, church and cypress.
+ const ridge=s.world===1&&(mode==='play'||travel)?clamp((s.z-12.5)/8.5)*clamp((34-s.z)/8.5)*clamp((10-abs(s.x))/6)*clamp((cos(yaw)-.12)/.74):0;
+ const vista=ridge*ridge*(3-2*ridge);
+ const arm=(s.world===3?7.46:s.world===2?6.4:long?5.52:s.world?5.12:4.23)*(mode==='art'?.83:1)+vista*.95;
+ const angle=pitch+[-.031,.152,.342,.336,.152,.103][s.world]-vista*.077;
+ const aimY=y+(s.world?1.47:1.54)+bob;
+ let sinY=sin(yaw),cosY=cos(yaw);
+ let back=arm*cos(angle),ox=-back*sinY,oz=back*cosY,oy=arm*sin(angle);
+ let lim=1;const shoulder=(mode==='art'?-1.15:s.world?-.53-.76*vista:(long?-.84:-.96))*(long&&s.world?.46:1);
+ for(let i=2;i<=18;i++){
+  const u=i/18,cx=s.x+u*(ox+cosY*shoulder),cz=s.z+u*(oz+sinY*shoulder);
+  if(!s.world&&(abs(cx)>12.24||cz>15.31||cz< -10.76)){lim=max(.15,u-.071);break}
+  const wall=stage.colliders.find(b=>b.low?false:b.canopyRadius?
+     ((cx-b.x)**2+(cz-b.z)**2 < b.canopyRadius*b.canopyRadius && (cx-b.x)**2+(cz-b.z)**2 < (s.x-b.x)**2+(s.z-b.z)**2):
+     (abs(cx-b.x)<b.w*.5+.15&&abs(cz-b.z)<b.d*.5+.15&&b.w+b.d>2.2));
+  if(wall){lim=max(.20,u-.08);break}
+ }
+ const shift=shoulder*lim;
+ const cx=s.x+ox*lim+cosY*shift,cz=s.z+oz*lim+sinY*shift;
+ // Sample all the way from the boots to the camera. The ridge behind the
+ // easel can be higher than either endpoint of this sight line.
+ let cy=max(stage.height(cx,cz)+.59,aimY+oy*lim);
+ if(s.world){
+   for(let i=2;i<=16;i++){
+     const t=i/16,tx=mix(s.x,cx,t),tz=mix(s.z,cz,t);
+     const required=stage.height(tx,tz)+.12+t*.66;
+     cy=max(cy,y+.15+(required-y-.15)/t);
+   }
+ }
+ const lift=cy-(aimY+oy*lim);
+ const adjust=s.world?lift*min(.78,2.7/(back*lim))*.92:0;
+ cam.position.set(cx,cy,cz);
+ cam.userData.focus=hypot(cx-s.x,cy-y-1.22,cz-s.z);
+ cam.lookAt(s.x+sinY*2.7+cosY*shift,aimY-Math.tan(angle)*1.51+vista*1.01+(s.world?0:.124)-adjust,s.z-cosY*2.7+sinY*shift);
+ hero.root.visible=lim>=.23;
+ // The last conversation is framed around two versions of the player's own drawing.
+ if(mode==='dialogue'&&s.world===1){
+   const site=near(s);
+   if(excursions[site]){
+     const [x,z]=places[site],H=stage.height(x,z),up=site==='orbit'?4.36:site==='almond'?2.78:2.05;
+     cam.position.set(x-4.9*sinY,H+1.57,z+4.9*cosY);cam.lookAt(x+4*sinY,H+up,z-4*cosY);hero.root.visible=false;cam.updateMatrixWorld();return
+   }
+   const location=near(s);
+   if(location==='pond'&&s.linked){
+    hero.root.visible=false;cam.position.set(29.35,cam.aspect<.87?6:4, -26.15);cam.lookAt(29.4,-.78,-30.05);
+   }else if(location==='vincent'&&dialog[dpos][0]==='Vincent'){
+    const y=stage.height(-3,15);
+    hero.root.visible=false;cam.position.set(-1.68,y+1.83,18.34);cam.lookAt(-3.06,y+.91,15);
+   }else if(location==='boy'&&dialog[dpos][0]==='Pojken'){
+    const y=stage.height(-20,-22.6);
+    hero.root.visible=false;cam.position.set(-19.33,y+1.66,-19.98);cam.lookAt(-19.97,y+1.05,-22.65)
+   }
+ }
+ cam.updateMatrixWorld()
+}
+
+// The same closed-eye gesture that rebuilds the gallery reveals the
+// flat source in the paintings. The whole canvas always fits the viewport.
+function remember(g,w,h,t){
+ const id=s.world,img=images[id].image;
+ const caption=id===5?'Spelstudie efter Salvador Dalí':works[id].by+'  ·  '+works[id].year;
+ const fit=min((w-32)/img.width,(h-106)/img.height);
+ if(fit<=0)return;
+ const W=img.width*fit,H=img.height*fit,x=(w-W)*.5,y=(h-H)*.5-9;
+ const a=clamp(closed*1.08);g.save();
+ g.globalAlpha=a;g.fillStyle=['','#0c182b','#17272e','#202119','#171a25','#120f15'][id];
+ g.fillRect(0,0,w,h);
+ // Recede from the living scene into the still painting in the dark.
+ const v=clamp((closed-.11)*1.25);
+ const scale=1+(reduced.matches?0:.19)*(1-v)**2;
+ g.translate(w/2,h/2);g.scale(scale,scale);g.translate(-w/2,-h/2);
+ g.globalAlpha=v;
+ g.shadowColor='#000b';g.shadowBlur=27;g.shadowOffsetY=9;
+ g.drawImage(img,x,y,W,H);g.shadowColor='transparent';
+ g.strokeStyle='#e2cc9c88';g.lineWidth=.85;g.strokeRect(x-.5,y-.5,W+1,H+1);
+ g.globalAlpha=v*v;g.textAlign='center';g.fillStyle='#ffedcd';
+ g.font='500 '+min(28,max(20,w*.041))+'px Ink, serif';
+ g.fillText(works[id].title,w*.5,y+H+29,w-35);
+ g.font='13px system-ui, sans-serif';g.fillStyle='#edd8b8cd';
+ g.fillText(caption,w*.5,y+H+51,w-38);g.restore()
+}
+
+function effects(t){
+ const w=veil.width,h=veil.height;fx.clearRect(0,0,w,h);
+ if(travel){crossing(fx,w,h,travel,images);return}
+ if(!s.world&&!reduced.matches)dust(fx,w,h,t,cam);
+ document.body.classList.toggle('remember',s.world>0&&closed>.21&&!travel);
+ if(closed<.008)return;
+ if(s.world){remember(fx,w,h,t);return}
+ fx.globalAlpha=closed;fx.fillStyle='#061425';fx.fillRect(0,0,w,h);
+ fx.globalCompositeOperation='lighter';
+ for(let i=0;i<26;i++){
+  const R=w*.4,X=w*(sin(t*.19+i*2.51)*.59+.5),Y=h*(cos(t*.29+i*6.66)*.69+.5);
+  const gr=fx.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,['#ce853748','#218a9f66','#3d53a777','#aa27386c'][i%4]);gr.addColorStop(1,'#00000000');
+  fx.fillStyle=gr;fx.fillRect(X-R,Y-R,2*R,2*R)
+ }
+ for(let i=0;i<86;i++){
+  const a=i*6.69+t*.106,x=w*(.5+.36*cos(a)),y=h*(.5+.33*sin(a*1.12));
+  fx.lineWidth=.5+(i%9)*.3;fx.strokeStyle=['#ffe2b533','#789dbb23','#f9a45730'][i%3];
+  fx.beginPath();fx.moveTo(x,y);fx.bezierCurveTo(x+.24*w*cos(a),y+.48*h*sin(a),x+.25*w*cos(a+2),y+.3*h*sin(a+1.5),x+.28*w*cos(a+.5),y+.24*h*sin(a+1));fx.stroke()
+ }
+ fx.globalAlpha=1;fx.globalCompositeOperation='source-over'
+}
+function resize(){
+ if(!renderer)return;artStill=false;
+ cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.9?68:cam.aspect>2?57:55;cam.updateProjectionMatrix();
+ renderer.setPixelRatio(Math.min(1.7,devicePixelRatio,Math.sqrt(2350000/(innerWidth*innerHeight)))*resolution);
+ renderer.setSize(innerWidth,innerHeight);
+ veil.width=innerWidth;veil.height=innerHeight
+}
+window.addEventListener('resize',resize);
+let last=0,frames=0,avg=0,artStill=false;
+function frame(now){
+ requestAnimationFrame(frame);
+ let raw=min(.65,(now-last)/1000);last=now;
+ if(document.hidden||!ready||!started||['panel','journal','cover'].includes(mode))return;
+ if(renderer.software&&mode==='art'&&artStill)return;
+ let dt=clamp(raw,.001,renderer.software?.55:.085);elapsed+=dt;sceneTime+=dt;
+ if(mode==='play'){
+   frames++;avg+=raw;
+   if(!renderer.software&&frames>=60){if(avg>2.42&&resolution>.64){resolution*=.85;resize()}frames=avg=0}
+   if(eye)held+=dt;
+   closed=mix(closed,eye?1:0,1-exp(-5*dt));const reps=Math.ceil(dt/.05);for(let n=0;n<reps&&mode==='play';n++)move(dt/reps)
+ }
+ if(travel)tickTransition(dt);
+ const nearGate=s.world?0:clamp((8-distance(0,-11))/7);
+ const touching=!s.world&&slots.includes(hot)&&distance(...here(s)[hot])<2;
+ const y=stage.height(s.x,s.z);hero.root.position.set(s.x,y,s.z);contact.position.set(s.x,y+.044,s.z);
+ const gradient=.3;contact.rotation.order='YXZ';contact.rotation.x=-PI/2-Math.atan((stage.height(s.x,s.z+gradient)-stage.height(s.x,s.z-gradient))/(gradient*2));
+ hero.root.rotation.y=mix(hero.root.rotation.y,mod(hero.root.rotation.y,-facing),1-exp(-13*dt));
+ const phase=travel?mix(+!!travel.from,+!!travel.to,clamp((travel.t-.15)/1.52)):+!!s.world;
+ hero.tick(elapsed,dt,speed,phase,eye?'eyes':mode==='art'?'paint':travel||nearGate>.74||touching?'touch':mode==='dialogue'?'listen':speed>.22?'walk':hot?'look':'idle');
+ moveCam(dt,.013*sin(elapsed*1.6),nearGate);
+ if(s.world>1){
+  stage.threshold(cam);
+  stage.tick(s.world===4?sound.clock(sceneTime):sceneTime,{awake:!!s.discoveries[s.world],x:s.x,z:s.z,speed,eyes:closed},cam)
+ }else if(s.world===1){
+  sky(cam,elapsed,s.wind,s.afterglow);valley.tick(elapsed,s,cam);landmarks(elapsed,s,cam);updateWay(sceneTime);objTick(elapsed,s,mode==='dialogue'&&near(s)==='pond'?dpos:-1,cam);
+  for(let i=0;i<gallery.length;i++){const m=gallery[i];m.position.y=m.userData.base+.045*sin(i+elapsed*1.3);if(m.userData.kind==='wind')m.rotation.z=.07*sin(elapsed*1.08+i)}
+ }else{
+  museum.tick(elapsed,nearGate,cam);
+  if(echo.root.visible){echo.tick(elapsed*.8,dt,0,.4,'paint');echo.root.position.x=sin(elapsed*.55)*.34}
+  if(surface){surface.uniforms.clock.value=elapsed;surface.uniforms.gate.value=nearGate;surface.uniforms.shift.value=s.x/14}
+ }
+ sound.update(dt,s.world,nearGate,speed,closed,s.world===2?.7:s.world===1?clamp((10-distance(26,-13))/10):0);
+ contact.visible=hero.root.visible&&s.world!==4;
+ ground.update(s,stage,speed,dt,contact.visible);
+ stage.traces?.(sceneTime,s.x,s.z);
+ if(lens)lens(scene,cam,s.world,mode==='dialogue');
+ else renderer.render(scene,cam);
+ if(mode==='art')artStill=true;
+ if(!s.world||closed>.008||travel||atStart){effects(elapsed);atStart=closed>.008||travel?1:0}
+}
+let surface;
+function portalShader(map){
+ surface=new T.ShaderMaterial({uniforms:{art:{value:map},gate:{value:0},clock:{value:0},shift:{value:0}},
+ vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`
+ uniform sampler2D art;uniform float gate,clock,shift;varying vec2 v;
+ void main(){
+  vec2 q=v;
+  float top=smoothstep(.25,.55,q.y);
+  vec2 r=q-vec2(.55,.78);float l=length(r);
+  q+=vec2(-r.y,r.x)*sin(20.*l-clock*.74)*(.022+gate*.18)*exp(-l*5.)*top;
+  q.x+=sin(v.y*34.+clock)*.004*gate+shift*(.39-v.y)*gate*.38;
+  q.y+=sin(q.x*24.+clock)*.006*gate;
+  vec3 c=texture2D(art,clamp(q,0.,1.)).rgb;gl_FragColor=vec4(c*(1.+.14*gate),1.);
+  #include <colorspace_fragment>
+ }`});
+ const screen=new T.Mesh(new T.PlaneGeometry(6.316,5),surface);screen.position.set(0,2.7,-10.984);museumScene.add(screen)
+}
+function awaken(){
+ if(!ready||started)return;
+ if(sound.enabled)sound.start();started=true;switchScene();show('play');save();heading(works[s.world].title);
+ if(s.world!==1||s.noGuide)note(haveSave?hint(s):interactiveTouch?'Vänster tumme går. Svep till höger för att se dig omkring.':'Gå med WASD eller piltangenterna. Dra för att se dig omkring.',5000);
+ last=performance.now();requestAnimationFrame(frame)
+}
+async function init(){
+ const loader=new T.TextureLoader();
+ const [art,monet,hunt,portrait,boogie,dream,night]=await Promise.all(['night','nymph','hunters','portrait','boogie','dream','firmament'].map(async name=>{
+   const tex=await loader.loadAsync('assets/'+name+'.jpg');tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex
+ }));
+ const el=document.createElement('canvas'),context=el.getContext('webgl2',{antialias:false,powerPreference:'high-performance',alpha:false});
+ renderer=context?new T.WebGLRenderer({canvas:el,context,antialias:false,alpha:false}):await makeRaster();
+ renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NoToneMapping;renderer.setClearColor(0x1b2b48);
+ view.appendChild(renderer.domElement);resize();
+ if(!renderer.software)lens=makeLens(renderer);ground=makeGrounding();
+ images.push(null,art,monet,hunt,boogie,dream);
+ // A linen mount keeps the full artwork at its native aspect when frames
+ // trade places behind the visitor's back.
+ const mounted=images.slice(2).map(({image})=>texture(canvas(1024,887,(g,w,h)=>{
+   const q=min((w-8)/image.width,(h-8)/image.height),W=image.width*q,H=image.height*q;
+   g.fillStyle='#38231e';g.fillRect(0,0,w,h);
+   for(let i=0;i<w;i+=3){g.fillStyle='#ffd98712';g.fillRect(i,0,1,h)}
+   g.fillStyle='#d6ac68';g.fillRect((w-W)/2-4,(h-H)/2-4,W+8,H+8);
+   g.drawImage(image,(w-W)/2,(h-H)/2,W,H)
+ })));
+ museum=makeMuseum(museumScene,art,mounted);museum.height=()=>0;
+ // An earlier save may be standing on the newly placed painter's case.
+ if(!s.world&&abs(s.x+2.62)<1.1&&abs(s.z-6.65)<.78)s.x=-1.49;
+ portalShader(art);museum.change(s.changes);
+ echo=makeFigure();echo.root.position.set(0,.35,15.46);echo.root.scale.set(.98,1.13,.035);museumScene.add(echo.root);
+ hero=makeFigure();hero.root.rotation.y=-facing;contact=shadow(museumScene,0,0,0,1.3,1.05);
+ await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,10)));
+ valley=makeValley(villageScene);sky=starrySky(villageScene,art,night);objTick=details(villageScene,valley,portrait);
+ landmarks=makeLandmarks(villageScene,valley);guide=makeGuide(villageScene,valley);
+ studios.push([museumScene,museum],[villageScene,valley]);
+ s.art.forEach(addArtwork);
+ showBook=initBook({state:s,save,close:back,target:point,step:()=>hint(s),undoArt});
+ draw=initPainting({state:s,onFinish:painted,onCancel:back,bristle:sound.bristle});
+ act=story({s,lines,paint,enter,book,ending,save,change:updateEcho});
+ switchScene();
+ // Keep progress when a prop added in a later version covers a saved position.
+ if(haveSave&&blocked(s.x,s.z))teleport(0,[6.4,22,10,10,0,10][s.world],s.world===1?.012:0);
+ updateEcho();ready=true;
+ $('select').disabled=false;$('begin').disabled=false;$('begin').textContent=haveSave?'Fortsätt':'Stig in';$('new').hidden=!haveSave;$('begin').onclick=awaken
+}
+init().catch(err=>{
+ console.error(err);$('begin').innerText='Ladda om';$('begin').disabled=false;$('begin').onclick=()=>location.reload();
+ $('topError').hidden=false;$('topError').textContent=String(err).includes('WebGL')?'Öppna spelet i en webbläsare med WebGL 2 aktiverat.':'Spelet kunde inte läsas in. '+err.message
+})

@@ -1,0 +1,77 @@
+// node test/paths.mjs
+import * as T from 'three';
+import { strict as assert } from 'node:assert';
+import { makeValley } from '../src/valley.js';
+import { makeLandmarks } from '../src/landmarks.js';
+import { makeRoute } from '../src/path.js';
+import { near, places } from '../src/story.js';
+
+// The only DOM dependency of the geometry builders is procedural canvas paint.
+globalThis.document = {
+  createElement(type) {
+    assert.equal(type, 'canvas');
+    const noop = () => {};
+    const gradient = () => ({ addColorStop: noop });
+    const canvas = {};
+    const ctx = new Proxy({ canvas, createLinearGradient: gradient, createRadialGradient: gradient }, {
+      get: (target, key) => target[key] ?? noop
+    });
+    canvas.getContext = () => ctx;
+    return canvas;
+  }
+};
+const { details } = await import('../src/objects.js');
+const scene = new T.Scene();
+const valley = makeValley(scene);
+details(scene, valley, new T.Texture());  // adds easel, table and lamp colliders
+makeLandmarks(scene, valley);
+delete globalThis.document;
+const obstacles = valley.colliders;
+const blocked = (x,z) => obstacles.some(o => Math.abs(o.x-x) < o.w*.5+.32 && Math.abs(o.z-z) < o.d*.5+.32);
+const start = {x: 0, z: 22, world: 1};
+const ids = Object.keys(places);
+
+// main.js move() checks X and Z independently, accepts a .44 m radius at
+// each waypoint and splits slow frames into substeps of at most .05 s.
+// Arrivals here are fed back as starts instead of teleporting through props.
+let walked=0;
+function walk(source, from, id, dt) {
+  const pos={...source};
+  const route=makeRoute(1, obstacles, pos, places[id]);
+  const fault = reason => assert.fail(
+    `${reason} on ${from} → ${id} at (${pos.x}, ${pos.z}), dt=${dt}`
+  );
+  if(!route.length) return fault('No route');
+  let i=0;
+  for(let f=0;f<5000;f++){
+    const dx=route[i].x-pos.x, dz=route[i].z-pos.z;
+    const dist=Math.hypot(dx,dz);
+    if(dist<.44){
+      if(++i<route.length) continue;
+      if(near(pos)!==id) return fault('Outside trigger');
+      walked++;
+      return pos;
+    }
+    const step=(Math.hypot(pos.x-places[id][0],pos.z-places[id][1])>26?7.3:4.7)*dt/Math.max(.44,dist);
+    const x=pos.x+dx*step,z=pos.z+dz*step;
+    const x0=pos.x,z0=pos.z;
+    if(!blocked(x,pos.z))pos.x=x;
+    if(!blocked(pos.x,z))pos.z=z;
+    if(Math.hypot(pos.x-x0,pos.z-z0)/dt<.025) return fault('Blocked');
+    if(Math.abs(pos.x)<1.17&&Math.abs(pos.z-27)<.37&&pos.z>z0 && id!=='gate')return fault('Gate');
+  }
+  return fault('Timeout');
+}
+for(const dt of [1/120,1/60,1/40,1/30,1/24,.05]){
+  for(const a of ids){
+    const from = walk(start,'start',a,dt);
+    for(const b of ids) if(a!==b) walk(from,a,b,dt);
+  }
+  let pos=start, prev='start';
+  for(const id of ['vincent','light','woman','wind','boy','vincent','bridge','pond','gate']){
+    pos=walk(pos,prev,id,dt);
+    prev=id;
+  }
+}
+console.log(`${walked} walks passed across ${ids.length} destinations and ${obstacles.length} obstacles.`);
+

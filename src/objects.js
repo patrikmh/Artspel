@@ -1,0 +1,162 @@
+import * as T from 'three';
+import {makeVillager} from './figure.js';
+const TAU=Math.PI*2;
+export const clamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
+export function canvas(w,h,draw){
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ const ctx=c.getContext('2d');draw?.(ctx,w,h);return c
+}
+export function texture(c){
+ const m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;m.anisotropy=4;return m
+}
+export {starrySky} from './sky.js';
+const bright=c=>new T.MeshBasicMaterial({color:c}),mat=c=>new T.MeshLambertMaterial({color:c});
+function mesh(parent,geo,material,x,y,z){const obj=new T.Mesh(geo,material);obj.position.set(x,y,z);parent.add(obj);return obj}
+function cube(p,x,y,z,w,h,d,m){return mesh(p,new T.BoxGeometry(w,h,d),m,x,y,z)}
+function flat(p,x,y,z,w,h,map){
+ return mesh(p,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,side:T.DoubleSide,transparent:true,alphaTest:.02}),x,y,z)
+}
+const blur=texture(canvas(128,128,c=>{let b=c.createRadialGradient(64,64,0,64,64,64);b.addColorStop(0,'#fff');b.addColorStop(.24,'#ffffff8a');b.addColorStop(.62,'#ffffff19');b.addColorStop(1,'#ffffff00');c.fillStyle=b;c.fillRect(0,0,128,128)}));
+export function shine(g,x,y,z,w,color=0xffc241){
+ const s=new T.Sprite(new T.SpriteMaterial({map:blur,color,transparent:true,opacity:.6,depthWrite:false,blending:T.AdditiveBlending}));s.position.set(x,y,z);g.add(s);s.scale.set(w,w,1);return s
+}
+export function shadow(p,x,y,z,w=2,d=1.6){
+ const f=flat(p,x,y+.02,z,w,d,blur);f.rotation.x=-Math.PI*.5;f.material.color.setHex(0x000008); f.material.opacity=.89;f.material.depthWrite=false;return f
+}
+const wood=mat(0x9d5940),light=mat(0xf5bd5a),bronze=mat(0x836044),black=mat(0x302b56),ivory=mat(0xffebad);
+export function details(scene,land,portrait){
+ function at(x,z,rot=0){let root=new T.Group();root.position.set(x,land.height(x,z),z);root.rotation.y=rot;scene.add(root);return root}
+ for(const material of [wood,light,bronze,black,ivory])material.map=land.pigment;
+ const easel=at(-3,15,.36);
+ for(const dir of [-1,1])cube(easel,.37*dir,1.06,-.13,.088,2.38,.1,wood).rotation.z=dir*.22;
+ cube(easel,0,1.2,-.28,.12,2.54,.12,wood).rotation.x=.14;
+ cube(easel,0,1.48,0,1.25,1.5,.09,wood);
+ flat(easel,0,1.48,.05,1.21,1.47,portrait);
+ cube(easel,0,.72,.05,1.54,.08,.28,light);
+ cube(easel,0,2.245,.02,.4,.06,.17,bronze);
+ for(let i=0;i<5;i++)cube(easel,i*.15-.36,.778,.13,.12,.033,.08,bright([0xfac34b,0x3e84a7,0x254588,0xf2e5ad,0x558a61][i]));
+ shadow(easel,0,.01,0);
+ const easelGlow=new T.PointLight(0xffc56a,3.8,5,2);easelGlow.position.set(-1.3,1,.91);easel.add(easelGlow);
+ land.colliders.push({x:-3,z:15,w:1.26,d:.63});
+ const woman=at(-4.2,-11,.38);woman.add(makeVillager());shadow(woman,0,0,0);
+ const pot=mat(0xd87944);pot.map=land.pigment;
+ mesh(woman,new T.SphereGeometry(.16,14,10),pot,.04,.89,.35).scale.y=1.07;
+ mesh(woman,new T.CylinderGeometry(.091,.118,.098,14),pot,.04,1.036,.35);
+ mesh(woman,new T.CylinderGeometry(.09,.09,.007,14),black,.04,1.087,.35);
+ mesh(woman,new T.TorusGeometry(.098,.014,7,18),light,.04,1.09,.35).rotation.x=Math.PI/2;
+ mesh(woman,new T.TorusGeometry(.089,.019,6,14),pot,.147,.986,.35);
+ const post=at(2,-4);
+ cube(post,0,1.28,0,.16,2.56,.16,black);
+ cube(post,0,2.54,0,.79,.07,.09,bronze);
+ for(let i of [0,.16,.28,2.24,2.46,2.65])mesh(post,new T.CylinderGeometry(.13,.16,.08,6),bronze,0,i,0);
+ const glass=bright(0x494871);glass.map=land.pigment;mesh(post,new T.CylinderGeometry(.34,.235,.62,6),glass,0,2.93,0);
+ for(let i=0;i<6;i++)cube(post,.286*Math.sin(i*TAU/6),2.93,.286*Math.cos(i*TAU/6),.028,.68,.028,black);
+ mesh(post,new T.ConeGeometry(.5,.4,6),black,0,3.46,0);mesh(post,new T.SphereGeometry(.09),bronze,0,3.67,0);
+ const lightRef=new T.PointLight(0xffb03f,0,10,1.6);lightRef.position.y=2.65;post.add(lightRef);const beam=shine(post,0,2.93,0,5);
+ land.colliders.push({x:2,z:-4,w:.25,d:.25});
+ const table=at(-20,-22.6,.1);
+ cube(table,0,.87,0,2.36,.1,1,wood);
+ for(let a of [-1,1])for(let b of [-1,1])cube(table,a*.95,.41,b*.366,.1,.84,.12,bronze);
+ cube(table,-.41,.94,.06,1.04,.04,.69,ivory).rotation.y=.22;
+ const paper=texture(canvas(512,600,c=>{
+ c.fillStyle='#ffe2a1';c.fillRect(0,0,512,600);
+ c.fillStyle='#ae753b';for(let i=0;i<12000;i++){c.globalAlpha=Math.random()*.23;c.fillRect(Math.random()*512,Math.random()*600,1,3)}c.globalAlpha=1;
+ // A small charcoal silhouette, pencil lines, and the same unfinished sun on both pages.
+ c.translate(0,50);c.fillStyle='#51341f';c.beginPath();c.moveTo(100,460);c.bezierCurveTo(120,400,123,338,190,322);c.lineTo(193,292);c.bezierCurveTo(110,242,151,73,276,114);c.lineTo(348,156);c.lineTo(326,159);c.lineTo(324,186);c.lineTo(316,202);c.lineTo(343,237);c.lineTo(324,241);c.lineTo(324,254);c.lineTo(318,259);c.lineTo(323,264);c.bezierCurveTo(320,309,306,286,267,300);c.lineTo(276,324);c.quadraticCurveTo(362,371,388,460);c.closePath();c.fill();
+ c.strokeStyle='#69462d';for(let a=0;a<90;a++){c.lineWidth=.9+Math.random()*2;c.beginPath();c.moveTo(242+80*Math.random(),129);c.quadraticCurveTo(110+Math.random()*90,42+Math.random()*70,144+Math.random()*49,235+Math.random()*57);c.stroke()}
+ c.strokeStyle='#ffcb6e';for(let i=0;i<130;i++){c.lineWidth=Math.random()*.87;c.beginPath();c.moveTo(153+Math.random()*212,460);c.lineTo(253+Math.random()*60,360+Math.random()*84);c.stroke()}
+ c.strokeStyle='#744624';for(let k=0;k<14;k++){c.lineWidth=1+Math.random()*2;c.beginPath();c.arc(402+Math.random()*6,81+Math.random()*7,25+k,0,4.7);c.stroke()}
+ }));
+ const portraitBoy=flat(table,0,1.46,-.22,.91,1.07,paper);portraitBoy.rotation.x=-.14;cube(table,0,1.44,-.33,1.02,1.17,.052,wood).rotation.x=-.14;
+ cube(table,.76,1.138,0,.1,.42,.1,ivory);mesh(table,new T.SphereGeometry(.069),bright(0xffe6a3),.76,1.42,0).scale.y=1.5;shine(table,.76,1.43,0,1);
+ const candle=new T.PointLight(0xffa646,3,4);candle.position.set(.66,1.56,.3);table.add(candle);land.colliders.push({x:-20,z:-22.6,w:2.4,d:1});
+ const returnGate=at(0,27,Math.PI);
+ for(const s of [-1,1]){
+ cube(returnGate,1.27*s,1.97,0,.17,4.18,.19,light);cube(returnGate,1.17*s,1.97,.1,.027,4,.02,bright(0xffdd8d));cube(returnGate,0,1.96+1.98*s,0,2.73,.18,.19,light);
+ }
+ const dust=new T.BufferGeometry();const v=new Float32Array(600*3);
+ for(let i=0;i<v.length;i+=3){v[i]=(Math.random()-.5)*95;v[i+2]=Math.random()*80-52;v[i+1]=land.height(v[i],v[i+2])+Math.random()*4+.54}
+ dust.setAttribute('position',new T.BufferAttribute(v,3));
+ const seeds=new T.Points(dust,new T.PointsMaterial({color:0xffe390,size:.11,map:blur,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));scene.add(seeds);
+ // The far shutter of the house to the right swings open in response to the lamp.
+ const shutters=at(5.93,-6.5);
+ shutters.position.y=land.height(9.2,-5)+1.375;shutters.rotation.y=-Math.PI*.5;
+ cube(shutters,0,0,0,.91,1.04,.04,bright(0xffcd6b));
+ cube(shutters,0,0,.038,.045,1.03,.026,bronze);
+ cube(shutters,0,.04,.038,.91,.04,.026,bronze);
+ const doors=[-1,1].map(side=>{
+  const hinge=new T.Group();hinge.position.set(side*.464,0,.08);shutters.add(hinge);
+  cube(hinge,-side*.231,0,0,.464,1.11,.04,mat(0x244059));
+  for(let y of [-.4,-.2,0,.2,.4])cube(hinge,-side*.231,y,.028,.44,.037,.014,mat(0x456279));
+  return hinge
+ });
+ let open=0;
+ const haze=shine(shutters,0,0,.19,4.7);
+ // The two reflected copies use exactly the mark the player made with the boy.
+ const glassWater=new T.Group();scene.add(glassWater);glassWater.position.set(29.4,.15,-30.75);
+ const flower=new T.Group();glassWater.add(flower);flower.position.set(0,.01,-.45);
+ for(let i=0;i<16;i++){
+   const a=TAU*i/16,r=i%2?.17:.32,l=mesh(flower,new T.SphereGeometry(.18,8,6),bright(i%2?0xffdda8:0xfff0d7),r*Math.sin(a),.04+.06*(i%2),r*Math.cos(a));
+   l.scale.set(.55,.41,1.54);l.rotation.order='YXZ';l.rotation.y=a;l.rotation.x=-(.13+.36*(i%2))
+ }
+ const glint=shine(flower,0,.18,0,2.4,0xffd5ab);
+ let copies=[],prior=null;
+ return function(t,s,waterPage=-1,cam){
+  // If the return frame sits directly between the traveller and camera, look past it.
+  if(cam)returnGate.visible=(cam.position.z-27)*(s.z-27)>=0||Math.abs(cam.position.x)>2.6;
+
+  const star=s.art.find(a=>a.tag==='star');
+  if(star!==prior){
+   for(const c of copies){glassWater.remove(c);c.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})}
+   copies=[];prior=star;
+   if(star)for(const side of [-1,1]){
+    const c=artObject({...star,xyz:[0,0,0],scale:1.36,yaw:0,mark:null});
+    c.rotation.x=-1.24;c.scale.set(1,.95,.27);glassWater.add(c);copies.push(c)
+   }
+  }
+  glassWater.visible=!!s.linked;flower.scale.setScalar(waterPage===3||s.finished?.86:.33);
+  for(const [i,c] of copies.entries()){
+   const separated=waterPage===1||waterPage===2;
+   c.position.set((i?1:-1)*(separated?1.18:.56)+.1*Math.sin(t*1.41),.23+.045*Math.sin(t*2+i),.09*Math.sin(t+i));
+   c.rotation.z=.12*Math.sin(t)+(i&&separated?.88:0);
+  }
+  glint.material.opacity=.57+.23*Math.sin(t*2);
+  open+=(Number(!!s.light)-open)*.16;
+  doors[0].rotation.y=-open*2.85;doors[1].rotation.y=open*2.85;haze.visible=!!s.light;
+ 
+  glass.color.setHex(s.light?0xffde70:0x494871);beam.visible=!!s.light;lightRef.intensity=s.light?15+Math.sin(t*5):0;candle.intensity=2.9+Math.sin(t*10)*.45;
+  seeds.position.set(Math.sin(t*.47)*(s.wind?2.4:.3),Math.cos(t*.56)*.27,Math.sin(t*.4)*.79);seeds.material.opacity=.77+.14*Math.cos(t);
+ }
+}
+export function artObject(work){
+ const g=new T.Group();g.position.set(...work.xyz);g.rotation.y=work.yaw;
+ const {color,kind,knots,tag}=work;
+ const points=knots.flat().map(p=>p);
+ if(!points.length)return g;
+ const xmin=Math.min(...points.map(p=>p[0])),xmax=Math.max(...points.map(p=>p[0])),ymin=Math.min(...points.map(p=>p[1])),ymax=Math.max(...points.map(p=>p[1]));
+ let sw=Math.max(.12,xmax-xmin),sh=Math.max(.12,ymax-ymin);
+ const scale=work.scale||2.45;
+ const w=scale*sw/Math.max(sw,sh),h=scale*sh/Math.max(sw,sh);
+ for(const [i,path] of knots.entries()){
+  if(path.length<2)continue;
+  const pts=path.map((pt,j)=>new T.Vector3((pt[0]-(xmin+xmax)/2)*w/sw,-(pt[1]-(ymin+ymax)/2)*h/sh,.115*Math.sin(j/path.length*7)+i*.013));
+  if(pts.length<2)continue;
+  const line=new T.CatmullRomCurve3(pts),col=path[0][3]||color;
+  const thick=path.reduce((sum,p)=>sum+(p[2]||1),0)/path.length;
+  const tube=new T.TubeGeometry(line,Math.min(96,pts.length*2),thick*.0054,6,false);
+  g.add(new T.Mesh(tube,bright(col)));
+  if(i<6){const sheen=new T.Mesh(new T.TubeGeometry(line,48,.011,4),bright(0xffeda4));sheen.position.set(.01,.024,.035);g.add(sheen)}
+ }
+ if(kind==='sun'||tag==='light'||tag==='star'){
+  const core=mesh(g,new T.IcosahedronGeometry(.2,2),bright(color),0,0,0);core.scale.set(1,1,.48);shine(g,0,0,.1,scale*1.6,color);
+ }else if(kind==='cypress'){
+  for(let i=0;i<4;i++){const m=mesh(g,new T.ConeGeometry(.16+i*.039,1.4-i*.2,7),mat(color),.15*Math.sin(i*1.7),-.06*i,0);m.rotation.z=.19*i-.3}
+ }
+ const signature=work.mark;
+ if(signature?.length)for(let path of signature){
+  if(path.length<2)continue;
+  const pts=path.map(p=>new T.Vector3(.26*scale+.56*p[0],-.59*scale-.24*p[1],.12));
+  g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),Math.min(50,pts.length*2),.009,4),bright(0xffecba)))
+ }
+ g.userData.base=g.position.y;g.userData.kind=kind;return g;
+}
