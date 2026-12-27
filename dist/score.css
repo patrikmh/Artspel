@@ -1,0 +1,156 @@
+/* Broadway's square keys and moving staff share the geometry of the city. */
+body[data-world="4"] #hud{--black:#151819;--paper:#fffdf5;--yellow:#ffce12;--blue:#1749a4;--red:#d63324}
+body[data-world="4"] #location,body.playingScore #hud>:not(#broadway){display:none}
+body[data-world="4"] #corner{gap:3px}
+body[data-world="4"] #hud .icon{border-radius:0;border:0;background:var(--black);color:var(--paper)}
+body[data-world="4"] #go{bottom:calc(var(--b) + 88px);padding:0}
+body[data-world="4"] #act{background:var(--black);border:0;border-radius:0;font:600 15px/1.1 Arial;color:var(--paper);max-width:90vw}
+#broadway{position:absolute;inset:0;color:var(--black);font:500 16px/1.22 Arial,Helvetica,sans-serif}
+#broadway button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+#scoreWay,#scoreConsole{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;background:var(--paper);box-shadow:0 3px 0 #15181926}
+#scoreWay{top:var(--t);padding:10px 18px;gap:12px;min-width:254px;justify-content:space-between;text-align:left;border-left:7px solid var(--black)}
+#scoreWay.near{background:var(--black);color:var(--paper);border-color:var(--yellow)}
+#scoreWay strong{font-size:19px;letter-spacing:-.03em}
+#scoreNavPhase,#scoreNumber,#scoreWords b{font-size:10px;display:block;font-weight:800;text-transform:uppercase;letter-spacing:.14em;margin-bottom:3px}
+#scoreArrow{margin-left:auto;width:20px;height:20px;stroke-width:2.5}
+#scoreRange{font-size:13px;font-weight:bold;font-variant-numeric:tabular-nums}
+#scoreConsole{bottom:var(--b);padding:5px;gap:4px;z-index:2}
+#scorePads{display:flex;gap:4px}
+#scoreConsole button{height:60px;position:relative;font-size:13px;font-weight:bold;padding:0 10px}
+#scorePads button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;width:94px;color:white}
+#scorePads button[data-hue="2"]{color:var(--black)}
+#scorePads button small{position:absolute;top:5px;left:7px;font-size:11px}
+#scorePads button svg,.beatCell svg{stroke:none;width:25px;height:25px}
+#scorePads button[aria-pressed=true]:after{content:'';position:absolute;inset:0;border:3px solid var(--black)}
+#scorePads button[aria-pressed=true]:before{content:'';position:absolute;top:-8px;width:14px;height:8px;background:var(--black)}
+#scorePads .suggest{outline:4px solid var(--black);outline-offset:-6px}
+#scorePads button.playing svg{transform:scale(1.23)}
+#scoreConsole #scoreTempo{display:grid;place-content:center;gap:6px;font-size:10px}
+#tempoBpm{font:800 16px/1 Arial}
+#beatMeter{display:flex;gap:3px}
+#beatMeter i{background:#dcdcd5;width:11px;height:9px}
+#beatMeter .lit{background:var(--black)}
+#scoreSound{background:var(--black);color:var(--paper)}
+#scoreSound.muted:after{content:'';position:absolute;left:6px;right:6px;top:50%;background:var(--paper);height:2px;transform:rotate(45deg)}
+#scoreBoard{pointer-events:auto;position:absolute;inset:0;display:grid;justify-items:center;align-content:center;background:#171b2559;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(var(--b) + 84px)}
+#broadway.perform #scoreWay,.arrange #scorePads{display:none}
+#scorePaper{background:var(--paper);width:min(92vw,566px);padding:22px 30px 24px;box-shadow:9px 10px 0 #151819;position:relative}
+.scoreTop{display:flex;align-items:center;border-bottom:3px solid var(--black);gap:16px;padding-bottom:10px;margin-bottom:16px}
+#scoreNumber{margin:0;white-space:nowrap;font-size:12px}
+#scoreTitle{font:800 33px/1 Arial;letter-spacing:-.045em}
+#scoreClose{min-width:44px;font:32px/1 Arial;padding:0;color:var(--paper);background:var(--black);margin-left:auto}
+#scoreWords{display:grid;gap:2px;margin:0 0 18px;line-height:1.24}
+#scoreLine{font:600 23px/1.1 Ink,Georgia,serif}
+#scoreTranslation{font-size:14px;color:#434440}
+.scoreTrack{display:flex;gap:8px;align-items:center;margin-top:8px}
+.scoreTrack strong{width:42px}
+.scoreTrack div{flex:1;display:flex;gap:8px}
+.beatCell{display:grid;place-items:center;flex:1;min-width:0;height:68px;padding:0;position:relative}
+.beatCell svg{width:32px;height:32px}
+button.beatCell:after{content:'↔';position:absolute;background:var(--paper);color:var(--black);font-size:16px;bottom:0;right:0;width:20px}
+.beatCell.empty{color:#454442;background:#efede7;border:1px dashed #afaea8;font-size:23px}
+.beatCell.hit,.beatCell[aria-pressed=true]{outline:3px solid var(--black);outline-offset:1px}
+.beatCell.hit svg{transform:scale(1.27)}
+.beatCell[aria-pressed=true]::after{content:'✓'}
+#scoreTask{font-size:16px;line-height:1.25;font-weight:600;min-height:2.55em;margin:19px 0 10px;text-wrap:pretty}
+#scoreButtons{display:flex;gap:6px}
+#scoreButtons button{border:1.5px solid var(--black);padding:6px 12px;font-size:14px;line-height:1.1;font-weight:600}
+#scorePlay:before,#myPlay:before{content:'▶';font-size:10px;margin-right:6px}
+#scoreNext{background:var(--black);color:var(--paper);margin-left:auto}
+@media(hover:hover){
+ #scoreWay:hover,#scoreButtons button:hover,#scoreClose:hover,#scoreTempo:hover,body[data-world="4"] #hud .icon:hover{background:var(--yellow);color:var(--black)}
+ #scorePads button:hover,button.beatCell:hover{outline:3px solid var(--black);outline-offset:-3px}
+}
+@media(max-width:750px){
+ #scoreWay{top:calc(var(--t) + 55px);min-width:230px;padding:8px 14px}
+ #scoreWay strong{font-size:17px}
+ #scorePaper{padding:18px}
+ #scoreTitle{font-size:27px}
+ .scoreTop{gap:10px}
+ #scoreLine{font-size:21px}
+ .beatCell{height:58px}
+ .scoreTrack strong{width:32px;font-size:14px}
+ #scorePads button{width:68px}
+ #scoreButtons button{font-size:13px;padding:6px 8px}
+}
+@media(pointer:coarse),(max-width:780px){
+ #scoreConsole button{height:52px;font-size:12px}
+ #scorePads button small{display:none}
+ #scoreConsole{gap:3px;padding:4px}
+ #scorePads{gap:3px}
+ #scorePads button{width:clamp(54px,16vw,84px)}
+ body[data-world="4"] #go{bottom:calc(var(--b) + 73px)}
+}
+@media(max-width:620px) and (min-height:521px){
+ #broadway:not(.perform) #scoreConsole{bottom:calc(var(--b) + 2px);left:auto;right:var(--r);transform:none}
+ #broadway:not(.perform) #scorePads button{width:clamp(54px,15.3vw,75px)}
+ #broadway:not(.perform) #scoreSound{position:absolute;right:0;bottom:calc(100% + 10px);width:46px;height:46px}
+ #scoreConsole #scoreTempo{padding:0 6px}
+ body[data-world="4"] #eyes{bottom:calc(var(--b) + 126px);width:46px;height:46px}
+ body[data-world="4"] #go{bottom:calc(var(--b) + 124px)}
+ body[data-world="4"] #act{max-width:58vw}
+}
+@media(max-width:380px) and (min-height:521px){
+ body[data-world="4"] #joystick{height:75px;width:75px}
+ #scoreNumber{font-size:10px;letter-spacing:.08em}
+ #scoreTitle{font-size:23px}
+ #scoreButtons button{font-size:12px;padding:5px}
+ #broadway:not(.perform) #scorePads button{width:clamp(44px,13.4vw,54px)}
+}
+@media(max-height:650px){
+ .scoreTop{padding:0 0 5px;margin:0 0 6px}
+ #scorePaper{padding:12px 18px}
+ #scoreWords{margin:0 0 8px}
+ #scoreTask{margin:10px 0 6px;font-size:14px}
+ #scoreBoard{padding-bottom:calc(var(--b) + 70px)}
+ .beatCell{height:48px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #scoreWay{top:var(--t);padding:6px 10px;min-width:214px;gap:5px}
+ #scoreWay strong{font-size:15px}
+ body[data-world="4"] #corner{gap:2px}
+ body[data-world="4"] #hud .icon{width:44px;height:44px}
+ #scorePaper{width:min(88vw,560px);box-shadow:5px 5px 0 #151819;padding:7px 14px}
+ #scoreBoard{padding:6px 8px 65px}
+ #scoreConsole{bottom:max(5px,env(safe-area-inset-bottom))}
+ #scoreConsole button{height:45px}
+ #scorePads button{flex-direction:row;width:90px;gap:5px}
+ #scorePads button svg,.beatCell svg{width:21px;height:21px}
+ .scoreTop{padding:0 0 2px;border-width:2px;gap:10px}
+ #scoreTitle{font-size:23px}
+ #scoreWords{grid-template-columns:100px 1fr;gap:0;align-items:center;margin:0}
+ #scoreWords b{grid-row:span 2;font-size:9px;letter-spacing:.08em}
+ #scoreLine{font:600 16px/1.1 Ink,Georgia,serif}
+ #scoreTranslation{font-size:12px}
+ .scoreTrack{margin-top:5px}
+ .beatCell{height:44px}
+ #scoreTask{margin:7px 0;min-height:auto;font-size:13px;line-height:1.12}
+ #scoreButtons button{font-size:13px}
+}
+@media(max-height:380px) and (orientation:landscape){
+ #scoreBoard{padding:4px max(var(--r),12px) 4px max(var(--l),148px)}
+ .perform #scoreConsole{left:var(--l);bottom:50%;transform:translateY(50%);flex-direction:column}
+ .perform #scorePads{flex-direction:column}
+ .perform #scoreConsole button{width:92px;display:grid;place-items:center}
+ .perform #scoreConsole #scoreSound{place-content:center}
+ #scorePaper{width:min(100%,520px)}
+ #scoreWords b{display:none}
+ #scoreWords{grid-template-columns:auto}
+}
+@media(prefers-reduced-motion:reduce){#broadway *{transition:none!important;animation:none!important}}
+
+#streetHint{position:absolute;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);background:var(--black);color:var(--paper);font-size:13px;font-weight:600;white-space:normal;width:max-content;max-width:90vw;padding:6px 10px;text-align:center}
+.perform #streetHint{display:none}
+@media(max-width:620px) and (min-height:521px){
+ #streetHint{left:auto;right:53px;transform:none;width:min(64vw,300px);bottom:calc(100% + 13px);font-size:12px}
+ body[data-world="4"] #go{bottom:calc(var(--b) + 125px)}
+}
+@media(max-width:375px) and (min-height:521px){
+ #broadway:not(.perform) #scorePads button{width:calc((100vw - 199px)/3);min-width:42px}
+ #broadway:not(.perform) #scorePads button span{font-size:10px}
+ #broadway:not(.perform) #scoreConsole #scoreTempo{padding:0 3px}
+ #streetHint{width:54vw;font-size:11px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #streetHint{font-size:11px;padding:4px 8px;max-width:55vw}
+}

@@ -1,6 +1,7 @@
 import {goal,places} from './story.js';
 import {excursions} from './guide.js';
 import {works,slots,slotWorld,miniMap} from './works.js';
+import {stationList,instruments,currentPhase,cityBounds,response} from './score.js';
 // Graphite studies. These strokes are shared by the margin sketches, atlas and
 // the two motifs on the drawing spread, so their silhouettes stay recognisable.
 const marks={
@@ -55,10 +56,19 @@ const style=`
 #folio .jb-note{padding-bottom:10px;border-bottom:1px solid #82513140;width:100%}
 #folio .jb-swatch{display:flex;gap:9px;flex-wrap:wrap}
 #folio .jb-swatch i{width:34px;height:29px;display:inline-block;border-radius:40% 24% 54% 26%;box-shadow:inset -2px -2px 3px #24111f47;transform:rotate(-7deg)}
+#folio .jb-city g[data-id]:hover rect{stroke:#8b3525;stroke-width:.9}
+#folio .jb-city i{border-radius:0}
+#folio .jb-score{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#folio .jb-score svg{stroke:#30220855;stroke-width:.7;stroke-linejoin:miter}
+#folio .jb-print{width:min(100%,350px);padding:10px 12px 6px;background:#fffdf6;box-shadow:0 3px 8px #55320e44;align-self:center;transform:rotate(-1deg)}
+#folio .jb-print svg{width:100%;height:auto;stroke:none}
+#folio .jb-print figcaption{display:flex;align-items:center;justify-content:space-between;font:italic 600 21px Ink,Georgia,serif;color:#342f2b}
+#folio .jb-print canvas{width:80px;height:32px}
 #folio .board{background:linear-gradient(to right,transparent 46%,#75412519 49.7%,#642a1933 50%,#fff5d426 50.3%,transparent 55%)}
 #folio .board label{background-color:#ebdcbcdd;padding:3px 6px}
 #folio .board .row{gap:7px}
 @media(min-width:681px) and (max-height:530px){#folio .jb-index{padding:4px 0}#folio .jb-map .jb-row{min-height:36px}}
+@media(max-width:680px){#folio .jb-keepsake{order:-1}}
 @media(max-width:680px) and (orientation:portrait){
 #folio .jb-map{grid-template-columns:1fr;grid-template-rows:minmax(191px,1fr) auto;gap:0;align-items:stretch}
 #folio .jb-map>svg{height:100%}
@@ -92,7 +102,38 @@ function galleryPlan(){
  [-5.8,5.8].flatMap(x=>[-10,-4,2,8,14].map(y=>`<rect x="${x-.65}" y="${y-.65}" fill="#96754d" width="1.3" height="1.3"/><circle cx="${x}" cy="${y}" r=".47" fill="#f3e4c5"/>`)).join('')+'</g>';
 }
 
+function broadwayMap(s){
+ const phase=currentPhase(s),[x,z]=miniMap(s).gate;
+ const stops=[...stationList,{id:'gate',x,z,title:'Museet'}];
+ const pins=stops.map(({id,title,x,z},i)=>{
+   const active=i===phase;
+   return `<g data-id="${id}" transform="translate(${x} ${z})">
+    <title>${title}</title>
+    <rect x="-3.8" y="-3.8" width="7.6" height="7.6" fill="${active?'#8b3525':'#fffdf5'}" stroke="#382f21" stroke-width=".43"/>
+    <text text-anchor="middle" y="1.8" fill="${active?'#fff':'#32261d'}" style="font:bold 5.2px Georgia,serif">${i+1}</text>
+   </g>`;
+ }).join('');
+ const rows=stops.map(({id,title},i)=>`<button data-id="${id}" class="jb-row ${i===phase?'current':''}"><i>${i+1}</i>${title}<small>${i<phase?'✓':i===phase?'Nästa':''}</small></button>`).join('');
+ return `<div class="jb-map jb-city">
+  <svg aria-label="Karta över Broadway" viewBox="-53 -51 106 99">
+   <g stroke="none">
+    <rect x="-48" y="-46" width="96" height="89" fill="#fffdf5"/>
+    <path d="M-39-46V43M-28-46V43M-12-46V43M0-46V43M17-46V43M29-46V43M38-46V43M-48-36H48M-48-23H48M-48-5H48M-48 4H48M-48 14H48M-48 26H48M-48 35H48" stroke="${instruments[2].hex}" stroke-width="1.9" stroke-linecap="butt"/>
+    <path fill="${instruments[1].hex}" d="M-38-35h9v24h-9zM-22 8h9v5h-9zM1 27h11v7H1zM30-35h7v10h-7zM17-24h3v2h-3z"/>
+    <path fill="${instruments[3].hex}" d="M-18-35h5v11h-5zM-38 15h9v10h-9zM23-13h5v7h-5zM30 7h7v10h-7zM-12 25h5v2h-5z"/>
+    ${pins}
+    <g transform="translate(${Number(s.x)||0} ${Number(s.z)||0})" pointer-events="none">
+     <circle r="2.65" stroke="#fff" stroke-width="1.5"/><circle r="2.65" stroke="#8b2018" stroke-width=".85"/>
+    </g>
+   </g>
+  </svg>
+  <div class="jb-index"><h3>Broadway</h3><div class="jb-legend">${rows}</div>
+  <p class="jb-caption">Den röda ringen visar var du är. Välj en plats för att gå dit. Styr själv för att avbryta.</p></div>
+ </div>`;
+}
+
 function mapPage(state,overview){
+ if(state.world===4)return broadwayMap(state);
  const mini=state.world>1,valley=state.world===1,spots=mini?Object.entries(miniMap(state)).map(([key,[x,z]])=>[key,x,z]):valley?sites:gallery;
  const label=id=>mini?(id==='moment'?works[state.world].mark:'Museet'):!valley&&slots.includes(id)?works[slotWorld(id,state)].by:!valley&&id==='gate'?'Vincent van Gogh':known[id];
  const vignette=mini?'<rect x="-16" y="-16" width="32" height="29" stroke="#764221" fill="none" stroke-width=".15"/><path stroke-width=".17" stroke-dasharray=".46 .39" d="M'+state.x+' '+state.z+'L'+spots[0][1]+' '+spots[0][2]+'" stroke="#82361f"/>':'';
@@ -117,7 +158,64 @@ function mapPage(state,overview){
  return `<div class="jb-map"><svg aria-label="Karta" viewBox="${mini?'-19 -19 38 36':valley?(wide?'-117 -109 234 198':'-52 -56 104 90'):'-16 -14 32 33'}">${mini?vignette:valley?terrain():galleryPlan()}${map}${you}</svg><div class="jb-index"><h3>${mini?works[state.world].title:valley?(wide?'Hela dalen':'Byn'):'Museet'}</h3>${valley?'<button class="jb-route" id="widen">'+(wide?'Visa byn':'Visa hela dalen')+'</button>':''}<div class="jb-legend">${ix}</div><p class="jb-caption"><b style="color:#932419">●</b> Du är här. Välj en plats för att gå dit. Styr själv för att avbryta.</p></div></div>`;
 }
 
+// The streets become a print. The four improvised notes fill its large blocks
+// while the player's footprints are compressed into the left part of the sheet.
+function duetPrint(s){
+ const notes=s.score?.answers?.[3];
+ if(currentPhase(s)!==4||notes?.length!==4)return '';
+ const colour=hue=>instruments[Number(hue)]?.hex||'#d9d7d1';
+ const blocks=[[9,8,14,10],[64,20,14,11],[29,61,17,12],[80,79,16,9]];
+ const {x:halfWidth,top,bottom}=cityBounds;
+ const trail=(s.score.trail||[]).map(([x,z,hue])=>{
+   const u=7+Math.round(82*(x+halfWidth)/(2*halfWidth)),v=4+Math.round(78*(z-top)/(bottom-top));
+   return `<rect x="${u}" y="${v}" width="2.6" height="2.6" fill="${colour(hue)}"/>`;
+ }).join('');
+ return `<figure class="jb-print">
+  <svg role="img" aria-label="Vår duett. Fyra toner och mina steg genom Broadway." viewBox="0 0 120 94">
+   <rect width="120" height="94" fill="#fff"/>
+   <path d="M8 0V94M24 0V94M28 0V94M47 0V94M63 0V94M79 0V94M97 0V32M97 78V94M112 0V32M112 78V94M0 7H120M0 19H120M0 32H120M0 49H90M0 60H85M0 74H92M0 78H120M0 89H120" stroke="${colour(2)}" stroke-width="2" stroke-linecap="butt"/>
+   <path fill="${colour(1)}" d="M0 20h7v11H0zM29 33h9v15h-9zM48 75h14v13H48zM105 8h6v10h-6zM16 48h4v2h-4z"/>
+   <path fill="${colour(3)}" d="M48 8h10v10H48zM9 61h14v12H9zM80 20h16v6H80zM33 77h4v2h-4zM104 88h3v2h-3z"/>
+   <path fill="#d9d7d1" d="M13 64h7v5h-7zM29 38h9v6h-9zM80 27h16v4H80zM30 6h7v2h-7zM64 50h14v9H64z"/>
+   ${blocks.map(([x,y,w,h],i)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${colour(notes[i])}"/>`).join('')}
+   ${trail}
+  </svg>
+  <figcaption>Piet Mondrian ${s.mark?.length?'<canvas class="jb-duet-sign" width="214" height="83" aria-label="Mitt märke"></canvas>':'<span>Du</span>'}</figcaption>
+ </figure>`;
+}
+
+function broadwayNotes(s){
+ const phase=currentPhase(s);
+ const lines=[
+   'Varje gång Piet spelar en ton tänds en form. Kan jag svara med samma färger i samma ordning?',
+   'Jag hör basen borta i de blå kvarteren. Några toner har bytt plats.',
+   'Piet minns bara flodens spegelbild. Kanske hör han också musiken baklänges.',
+   'Piet har lagt ner händerna. För första gången väntar han på att jag ska börja.',
+   'Jag hittade på fyra toner. Piet vågade improvisera. Till höger lämnade han plats för något vi ännu inte hört.'
+ ];
+ const shapes=['M2 2h22v22H2Z','M8 1h10v24H8Z','M2 3h6v20H2ZM10 3h6v20h-6ZM18 3h6v20h-6Z','M1 8h10v10H1ZM15 8h10v10H15Z'];
+ const name=id=>instruments[id]?.name||'Paus';
+ const shape=id=>`<svg aria-hidden="true" viewBox="0 0 26 26"><title>${name(id)}</title><path fill="${instruments[id]?.hex||'#fff'}" d="${shapes[id]}"/></svg>`;
+ const key=[1,2,3].map(id=>`<div class="jb-score">${shape(id)}${instruments[id].name}</div>`).join('');
+ const row=(title,notes)=>`<div class="jb-note"><p>${title}</p><div class="jb-score" role="img" aria-label="${notes.map(name).join(', ')}">${notes.map(shape).join('')}</div></div>`;
+ const answers=s.score?.answers||[];
+ const entries=stationList.slice(0,phase).map(({title},i)=>row(title,answers[i]||[])).join('');
+ const duet=phase===4&&answers[3]?.length===4;
+ return `<div class="spread"><div class="paper">
+  <div class="small">Piet Mondrian · ${phase} av 4</div><h2>${works[4].title}</h2>
+  <p class="jb-hand">${lines[phase]}</p>
+  ${duet?row('Min fras',answers[3])+row('Piets svar',response(answers[3])):key}
+  <div class="jb-rule"></div><p id="jb-hint"></p>
+  <div class="row"><button class="thin" data-tab="1">Visa kartan</button><button class="thin" data-tab="${phase===4?3:2}">${phase===4?'Ateljé':'Rita'}</button></div>
+ </div><div class="paper">
+  <div class="small">${phase===4?'Vår duett':'Mina svar'}</div>
+  ${duetPrint(s)||entries||'<p>Här ritar jag av varje fras som jag spelar med Piet.</p>'+sketch('square')}
+  ${phase===4?'<p class="jb-caption">De fyra stora färgfälten är mina toner. De små rutorna visar vägen jag gick.</p>':''}
+ </div></div>`;
+}
+
 function notesPage(s){
+ if(s.world===4)return broadwayNotes(s);
  const notes=[];
  if(s.mirror)notes.push('I spegeln höll jag boken i handen. Själv hade jag lagt undan den.');
  if(s.vincent)notes.push('På höjden står ett staffli. Vincent ser hela dalen härifrån.');
@@ -171,6 +269,7 @@ function preview(c,lines,isMark){
 
 function atlasOfArt(host,s,undoArt){
  const art=(s.art||[]).slice().reverse();
+ const duet=duetPrint(s);
  const palette=Array.from(document.querySelectorAll('#paints .swatch'));
  const tags={light:'Lyktans låga',wind:'Vind över kyrkan',star:'Pojkens stjärna',boy:'Pojkens stjärna'};
  const kinds={sun:'Solen',wind:'Virvel',cypress:'Cypress',ink:'Fri studie'};
@@ -181,8 +280,10 @@ function atlasOfArt(host,s,undoArt){
  <div class="jb-rule"></div><div class="small">Färger från duken</div>
  <div class="jb-swatch" aria-hidden="true"></div><p class="jb-caption" id="jb-pigments"></p>
  <p>Låt handen vila i ett långsamt drag för tjockare färg. Prova att breda ut den med palettkniven.</p>
- </div><div class="paper"><div class="small">Egna verk</div>
- ${art.length?'<button class="thin" id="jb-undo-art">Ångra senaste verket</button><div class="jb-works"></div>':'<h3>En tom sida</h3><p>Här samlas de verk du signerar i Stjärnenatt.</p>'+sketch('vincent')}
+ </div><div class="paper ${duet?'jb-keepsake':''}"><div class="small">${duet?'Vår duett på Broadway':'Egna verk'}</div>
+ ${duet}
+ ${duet&&art.length?'<div class="jb-rule"></div><div class="small">Stjärnenatt</div>':''}
+ ${art.length?'<button class="thin" id="jb-undo-art">Ångra senaste verket</button><div class="jb-works"></div>':duet?'':'<h3>En tom sida</h3><p>Här samlas de verk du signerar i Stjärnenatt.</p>'+sketch('vincent')}
  </div></div>`;
  if(s.mark?.length)preview(host.querySelector('#jb-sign'),s.mark,true);
  const names=[];
@@ -295,6 +396,8 @@ export function initBook({state,save,close,target,step,undoArt}){
      host.querySelector('#jb-hint').textContent=step();
      for(const b of host.querySelectorAll('[data-tab]'))b.onclick=()=>show(+b.dataset.tab);
    }
+   const signature=host.querySelector('.jb-duet-sign');
+   if(signature)preview(signature,state.mark,true);
    host.scrollTop=0;
  }
  tabs.forEach((b,j)=>b.onclick=()=>show(j));

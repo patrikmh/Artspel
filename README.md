@@ -1,10 +1,10 @@
 # Efterbild · Fem målningar
 
-En museisal med fem spelbara målningar. Stjärnenatt innehåller det längre kapitlet. Näckrosor, Jägarna i snön, Broadway Boogie Woogie och Minnets envishet är mindre studier med var sin reversibel interaktion. Dialogen och situationerna i spelet är fiktiva. Det finns en museisal, en öppen dal, tre målningspussel och en avslutande upptäckt. Huvudpersonens symbol och de signerade penseldragen ingår i det lokala sparläget.
+En museisal med fem spelbara målningar. Stjärnenatt och Broadway Boogie Woogie har egna kapitel. Näckrosor, Jägarna i snön och Minnets envishet är kortare studier. Dialogen och situationerna i spelet är fiktiva. Det finns en museisal, en öppen dal, tre målningspussel och en avslutande upptäckt. Huvudpersonens symbol och de signerade penseldragen ingår i det lokala sparläget.
 
 ## Spela
 
-Gå genom en tavla eller tryck G för att välja verk direkt. I Mondrians värld växlar C rektangelns färg. Tryck M för att hitta berättelsens nästa plats eller den tomma ramen som leder tillbaka. Gå med WASD eller piltangenterna. Dra för att se dig omkring. Håll inne ögonsymbolen eller R för att blunda i museet och för att se förlagan inne i en målning (i Dalís fall en bild från spelet), tryck på B för skissboken och M för kartan. Interagera med mellanslag, måla med P, pausa med Esc. På pekskärm använder du styrspaken, sveper i vyn och trycker på symbolerna. Välj ett namn i kartan för att gå till platsen. Du kan avbryta promenaden genom att styra själv.
+Gå genom en tavla eller tryck G för att välja verk direkt. Tryck M för att hitta berättelsens nästa plats eller den tomma ramen som leder tillbaka. Gå med WASD eller piltangenterna. Dra för att se dig omkring. Håll inne ögonsymbolen eller R för att blunda i museet och för att se förlagan inne i en målning (i Dalís fall en bild från spelet), tryck på B för skissboken och M för kartan. Interagera med mellanslag, måla med P, pausa med Esc. På pekskärm använder du styrspaken, sveper i vyn och trycker på symbolerna. Välj ett namn i kartan för att gå till platsen. Du kan avbryta promenaden genom att styra själv.
 
 Framsteg sparas i samma webbläsare under `efterbild-01-2026`. Rensa dem genom att välja Börja om och bekräfta. Hela spelupplevelsen körs lokalt i webbläsaren.
 
@@ -13,6 +13,25 @@ Framsteg sparas i samma webbläsare under `efterbild-01-2026`. Rensa dem genom a
 Välj Stjärnenatt. Följ spåret av färg eller tryck H för att gå till Vincent. Hämta penseln och lyssna på honom. Vid lyktan följer du den gula öglan med ett sammanhängande drag. Välj Signera, rita en egen symbol och tryck på Ge liv. Stäng av vägledningen i pausmenyn om du hellre vill leta själv.
 
 Kartan växlar mellan byn och hela dalen. Där finns tretton mål, varav fyra är valfria utflykter med egna förändringar i landskapet. Din vandring avbryts om du styr manuellt.
+
+## Broadway Boogie Woogie
+
+Välj Piet Mondrian med G eller gå genom ramen. Du är rektangeln i mitten av ett spelområde på 96 × 89 enheter. Varje steg lämnar ett klingande färgspår. Rör dig uppåt eller nedåt för att byta tonhöjd. Byt instrument med C, siffertangenterna eller knapparna på skärmen. Tryck på tempot eller T för att växla mellan 81, 108 och 135 slag per minut. Hela staden följer pulsen.
+
+| Tangent | Form | Instrument |
+| --- | --- | --- |
+| 1 | En blå stav | Kontrabas |
+| 2 | Tre gula tangenter | Piano |
+| 3 | Två röda rutor | Trummor med vispar |
+
+Följ pilen eller tryck H eller målet upptill för att gå till nästa kvarter. Vid stationen kan du trycka mellanslag för att börja. Du får svara i egen takt. L spelar upp frasen igen och Esc tar dig till gatan. Varje instrument har en egen silhuett, så att hela kapitlet kan spelas med ljudet avstängt.
+
+1. Vid Gula torget härmar du Piets fras. Efter mötet hör du honom svara i dina fotspår.
+2. I Blå kvarteren flyttar du toner genom att välja två rutor i din rad. Lyssna på båda raderna och fortsätt byta plats tills de stämmer överens. Här väljer tangenterna 1–4 rutornas position.
+3. Vid Röda kajen spegelvänder du frasen.
+4. I Sista takten väljer du fyra egna toner. Piet svarar och lämnar en ruta vit. Du kan ångra med Backsteg och prova olika slut innan du väljer Spela duetten.
+
+Gatorna böjer sig och skissboken får ett gemensamt verk av dina toner och din väg genom staden. Det finns kvar i Ateljé även i museet. Välj en tidigare station för att lyssna igen. Gå fram till den öppna ramen söder om Gula torget och välj Till museet för att lämna tavlan. Pausmenyns Spela om Broadway återställer bara detta kapitel efter bekräftelse. Spelare med den tidigare korta Mondrianstudien får börja vid första frasen. Framstegen i andra målningar finns kvar.
 
 ## Bygga och kontrollera
 
@@ -36,10 +55,13 @@ Himlen finns färdig i `dist/assets/firmament.jpg`. För en separat omritning, k
 - `src/audio.js` blandar omgivningsljud med syntetiserade steg, hjärtslag och kontaktljud. Nattmiljön är skapad för spelet.
 - `test/paths.mjs` provar gångvägar med olika tidssteg, `test/chapter.mjs` testar villkoren för målning och kapitlets olika steg.
 
-- `src/works.js` knyter de fyra korta studierna till kartan och de flyttbara ramarna.
+- `src/works.js` knyter målningarna till kartan och de flyttbara ramarna.
 - `src/monet.js`, `src/winter.js`, `src/boogie.js` och `src/dream.js` innehåller respektive värld.
+- `src/score.js` hanterar fraser, svar, omkastningar och sparning. `src/scoreView.js` samordnar instrument, vägvisning och Piets svar.
+- `src/boogieAudio.js` synkroniserar spelets befintliga jazzkomp med tre syntetiserade instrument genom Web Audio. Tempot påverkar tonhöjden som på en skivspelare.
+- `test/score.mjs` provar stadens gångvägar och samtliga 81 slutfraser. `test/instruments.mjs` kontrollerar ljudklockan, klangerna och avbrott.
 - `src/passage.js`, `src/sky.js`, `src/shade.js` och `src/lens.js` sköter övergångar, himmel, skuggor och bildbehandling.
-- `src/traces.js` lämnar penseldrag i oljefärgen, krusningar i dammen och skoavtryck i snön. Skuggans fördröjning finns i `src/shade.js` och Mondrians färgspår i `src/boogie.js`.
+- `src/traces.js` lämnar penseldrag i oljefärgen, krusningar i dammen och skoavtryck i snön. Skuggans fördröjning finns i `src/shade.js` och Mondrians färgspår i `src/scoreView.js`.
 
 
 ## Konst och teknik
