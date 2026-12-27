@@ -23,7 +23,7 @@ body[data-world="4"] #act{background:var(--black);border:0;border-radius:0;font:
 #scorePads button svg,.beatCell svg{stroke:none;width:25px;height:25px}
 #scorePads button[aria-pressed=true]:after{content:'';position:absolute;inset:0;border:3px solid var(--black)}
 #scorePads button[aria-pressed=true]:before{content:'';position:absolute;top:-8px;width:14px;height:8px;background:var(--black)}
-#scorePads .suggest{outline:4px solid var(--black);outline-offset:-6px}
+.perform #scorePads .suggest{outline:4px solid var(--black);outline-offset:-6px}
 #scorePads button.playing svg{transform:scale(1.23)}
 #scoreConsole #scoreTempo{display:grid;place-content:center;gap:6px;font-size:10px}
 #tempoBpm{font:800 16px/1 Arial}
