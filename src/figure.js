@@ -79,23 +79,33 @@ function swatch(painted){
       }
     }
   }else{
-    // Short, curved, overlapping strokes. Paint a dark ridge, the flat, then
-    // lifted edges and trails left by the filaments of a loaded hog brush.
-    const ivory=['#eaebd6','#faf6d8','#aebadb','#abbfcd','#e5ebf7','#eeeee7','#8faacb','#dfeded'];
-    for(let i=0;i<550;i++){
-      const x=rand()*512,y=rand()*512,w=6+rand()*13,h=37+rand()*100;
-      const arc=21*sin(2*TAU*x/512+1.6*sin(TAU*y/512))+8*rand()-4;
-      const curl=12*cos(TAU*x/512-1.6*sin(TAU*y/512));
+    // Wet paint leaves a local shadow, a slab of pigment, and a broken edge
+    // of raised filaments. Let a few stray hairs run past the end of the dab.
+    // The amber/blue split also carries the pigment loading into the shader.
+    const ivory=['#adbeee','#f5e489','#b1eff3','#6d94d3','#bbc8ee','#e8dabe','#cdcbe7','#f4e3ba'];
+    for(let i=0;i<1390;i++){
+      const x=rand()*512,y=rand()*512,w=4+rand()**2*14,h=12+rand()**1.5*78;
+      const arc=9*sin(2*TAU*x/512+1.6*sin(TAU*y/512))+4*rand()-2;
+      const curl=11*cos(TAU*x/512-1.6*sin(TAU*y/512));
       const ink=ivory[Math.floor(rand()*ivory.length)];
-      for(const dx of x<48?[0,512]:x>464?[0,-512]:[0])for(const dy of y+h>510?[0,-512]:[0]){
-        const stroke=(k,t,thick,color)=>{
-          g.beginPath();g.strokeStyle=color;g.lineWidth=thick;
-          g.moveTo(x+dx+k,y+dy+t);
-          g.bezierCurveTo(x+dx+k+arc,y+dy+h*.24,x+dx+k+arc*.6+curl,y+dy+h*.77,x+dx+k+curl,y+dy+h-t*.5);g.stroke()
+      const marks=[[-.09,0,1.18,'#142555bd',1],[0,0,.96,ink,.96]];
+      for(let j=0;j<9;j++){
+        const side=rand()-.5,k=rand(),t=.26*rand();
+        const c=j===0?'#344577cc':j===1?'#fffbd9f2':k>.78?'#ffe87d90':k>.42?'#222b6980':'#ffffffe0';
+        marks.push([j===0?-.41:j===1?.36:side,t,(j<2?.1:.016+rand()*.096),c,min(1.09,t+.25+rand()*.78)])
+      }
+      for(const dx of x<32?[0,512]:x>480?[0,-512]:[0])for(const dy of y+h*1.1>506?[0,-512]:[0]){
+        const stroke=(k,t,thick,color,end)=>{
+          g.beginPath();g.strokeStyle=color;g.lineWidth=max(.46,w*thick);
+          for(let j=0;j<=5;j++){
+            const f=t+(end-t)*j/5;
+            const X=x+dx+curl*f+sin(PI*f)*arc+(.3*sin(13*f+4*k)+w*k)*(.71+.31*sin(3*f));
+            const Y=y+dy+h*f+3*k;
+            if(!j)g.moveTo(X,Y);else g.lineTo(X,Y)
+          }
+          g.stroke()
         };
-        stroke(-1,0,w*1.12,'#23325472');stroke(0,1,w*.92,ink);
-        stroke(w*.41,4,1.9,'#fff5b9cc');stroke(-w*.26,5,1.22,'#4256888e');
-        stroke(0,9,.85,'#fffdfabb')
+        for(const m of marks)stroke(...m)
       }
     }
   }
@@ -114,8 +124,8 @@ function oil(value=0){
     shader.uniforms.uFresco=m.userData.oil;
     shader.uniforms.uArtist=m.userData.artist;
     shader.uniforms.uBare=m.userData.skin;
-    shader.vertexShader='varying vec2 clothUV;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nclothUV=uv;');
-    shader.fragmentShader='varying vec2 clothUV; uniform float uFresco, uArtist, uBare;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    shader.vertexShader='attribute float glazeWeight; varying float underpaint; varying vec2 clothUV;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nclothUV=uv; underpaint=glazeWeight;');
+    shader.fragmentShader='varying float underpaint; varying vec2 clothUV; uniform float uFresco, uArtist, uBare;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
       vec3 paint=diffuseColor.rgb;
       vec3 eye=normalize(vViewPosition);
       float rim=clamp(1.0-abs(dot(normal,eye)),0.,1.);
@@ -173,6 +183,33 @@ function oil(value=0){
       thick+=mix(vec3(.39,.46,.34),vec3(.44,.16,.07),wool)*lip*(.37+.42*sunEdge);
       thick=mix(thick,vec3(.009,.021,.063),.79*smoothstep(.51,.91,rim));
       thick+=vec3(.66,.62,.27)*sunEdge*max(0.,rim-.63)*1.3;
+      // Bristles have their own colour. Zinc whites catch the skylight
+      // between the ultramarine grooves. Read the same tile at a different
+      // scale to scumble small broken dashes over the larger sculpted ridges.
+      #ifdef USE_MAP
+      if(uArtist==1.){
+        vec3 dab=sampledDiffuseColor.rgb;
+        vec3 over=texture2D(map,vMapUv*vec2(2.2,2.7)+vec2(.65,.39)).rgb;
+        float loaded=smoothstep(.15,.55,abs(dab.r-dab.b));
+        vec3 cool=mix(vec3(.135,.23,.49),vec3(.039,.21,.56),indigo);
+        cool=mix(cool,vec3(.22,.015,.098),wool);
+        vec3 ochre=mix(vec3(.98,.48,.12),vec3(.76,.82,.47),indigo);
+        ochre=mix(ochre,vec3(.94,.104,.032),wool);
+        vec3 pigment=mix(cool,ochre,smoothstep(-.19,.25,dab.r-dab.b));
+        thick=mix(thick,pigment,loaded*(.15+.16*sunEdge));
+        float pressure=dot(over,vec3(.42,.51,.07));
+        thick*=clamp(.19+pressure*1.03,.39,1.28);
+        float scrape=smoothstep(.87,.99,pressure);
+        thick+=mix(vec3(.97,.76,.39),vec3(.76,.91,.98),indigo)*scrape*(.046+.08*sunEdge);
+        // Use the vertex underpainting more directly on eyelids, cheekbones,
+        // hands and hardware. Keep a few short touches of the loaded brush.
+        vec3 base=vColor.rgb*(.82+.13*sunEdge+.17*loft);
+        vec3 under=base*(.68+.37*pressure)+.068*pigment*(.38+loaded);
+        under+=vec3(.011,.005,.033)*(.95-sunEdge)+.025*scrape;
+        thick=mix(thick,under,underpaint);
+        thick=mix(thick,vec3(.003,.011,.085),smoothstep(.59,.87,rim)*.48);
+      }
+      #endif
       outgoingLight=mix(natural,thick,uFresco);
       if(uArtist==2.){
         float patchLight=.5+.5*sin(clothUV.y*145.+sin(39.*clothUV.x)*2.1);
@@ -197,23 +234,59 @@ function oil(value=0){
 // The software renderer reads positions, texture and vertex colour directly.
 // Palette variants reuse animated position and normal buffers.
 function pigmentVariant(g){
-  const out=new T.BufferGeometry(),a=g.attributes.color.clone(),uv=g.attributes.uv;
+  const out=new T.BufferGeometry(),a=g.attributes.color.clone(),uv=g.attributes.uv.clone();
+  const part=g.userData.pigment,xyz=g.attributes.position;
+  const glaze=new Uint8Array(a.count);
   for(let i=0;i<a.count;i++){
     const r=a.getX(i),green=a.getY(i),b=a.getZ(i);
     const u=uv.getX(i),t=uv.getY(i);
     const dab=sin(84*u+3.1*sin(19*t+u*5)+.6*sin(67*t))+sin(174*u+15*t);
     const light=1+.18*dab;
+    const x=xyz.getX(i),y=xyz.getY(i),z=xyz.getZ(i);
+    if(part==='face'&&i<g.userData.brow){
+      glaze[i]=210;
+      if(r<.19){a.setXYZ(i,r*.65,green*.62,b+.02);continue}
+      // Change the direction of the brush at the cheekbone. Violet half
+      // tones turn to pale peach beneath the eyes and on the nasal bridge.
+      const blush=exp(-(((abs(x)-.045)/.027)**2+((y-.104)/.023)**2));
+      const core=sat((.14-y)*32)*sat((.075-abs(x))*50);
+      const side=sat((.095+z)*27), lip=y<.073&&abs(x)<.024&&z<-.094;
+      // More angular direction changes at the jaw, stiller paint at the eyes.
+      uv.setXY(i,4.41*(y+abs(x)*(.23+.52*core)+.016*sin(67*x)),x*5.25);
+      glaze[i]=139;
+      const crease=sat((.166-y)*68)*sat((y-.13)*68)*sat((abs(x)-.011)*54)*(1-.59*side);
+      a.setXYZ(i,lip?.37:r*(.73+.21*core+.14*blush-.41*side-.36*crease),
+        lip?.037:green*(.82+.24*core-.09*blush-.23*side-.42*crease),
+        lip?.032:b*.61+.09*side+.022*crease);
+      continue
+    }
+    if(part==='bag'&&z>.015){
+      // Around the clasp the painter curved the marks in short half rings.
+      if(i<g.userData.clasp){
+        uv.setXY(i,1.67*(y-.031*cos(19*x)+.011*sin(37*y+12*x)),x*1.59+z);
+      }else{
+        glaze[i]=121;
+        if(r>.37){a.setXYZ(i,1.48*r,green+.17,.89*b+.061);continue}
+      }
+    }else if(part==='hair'||part==='face')uv.setXY(i,u*2.7+sin(53*t)*.009,t*1.73+.55*x);
+    else if(part==='eyes'){glaze[i]=227;a.setXYZ(i,r*.77,green*.78,b*.88);continue}
+    else if(part==='hand'){glaze[i]=91;uv.setXY(i,u*2.7,.67*t);continue}
+    else if(part==='coat')uv.setXY(i,u+sin(13*t+u*5)*.032+sin(7*u)*.022,t*.73+.04*cos(9*u));
+    else if(part==='wrap')uv.setXY(i,y*1.3+.04*sin(t*4)+x*.19,t*1.07);
+    else if(part==='scarf')uv.setXY(i,u*1.26+sin(7*t+u*4)*.023,t*.93);
     if(b>r*1.19){
       const k=sat((b-.009)*5.3),edge=max(0,dab-.92);
-      a.setXYZ(i,(.009+k*.066+edge*.084)*light,(.033+k*.17+edge*.106)*light,(.095+k*.33+edge*.15)*light);
+      a.setXYZ(i,(.007+k*.047+edge*.066)*light,(.024+k*.145+edge*.085)*light,(.105+k*.38+edge*.15)*light);
     }else if(r>green*4&&b>green*1.6){
       a.setXYZ(i,r*light,green*light,b*light)
     }else if(r>green*1.2){
       const k=sat(.91*r+.53*green);
-      a.setXYZ(i,(.027+k*.835)*light,(.018+k*.468)*light,(.039+k*.145)*light)
+      const amber=part==='bag'||part==='face'||part==='hair';
+      a.setXYZ(i,(.017+k*(amber?1.13:.835))*light,(.014+k*(amber?.39:.468))*light,(.039+k*(amber?.056:.145))*light)
     }
   }
-  for(const [name,att] of Object.entries(g.attributes))out.setAttribute(name,name==='color'?a:att);
+  for(const [name,att] of Object.entries(g.attributes))out.setAttribute(name,name==='color'?a:name==='uv'?uv:att);
+  out.setAttribute('glazeWeight',new T.BufferAttribute(glaze,1,true));
   out.setIndex(g.index);return out
 }
 
@@ -381,6 +454,7 @@ function head(parent,mat,villager=false){
       s.oval(x,y,z,.00125,.00123,.0016,0xbf7651,5);
     }
   }
+  const brow=s.p.length/3;
   // Swept copper-brown locks are built as separate curls, with a loose part
   // on the left. The arcs taper at the temples and gather behind the nape.
   s.loft([[.045,.052,.04,0,.064],[.122,.096,.082,0,.038],[.19,.102,.107,0,.013],
@@ -501,17 +575,26 @@ function head(parent,mat,villager=false){
   }
   if(!villager){
     node.scale.set(1.21,1.145,1.2);
+    // Continue each ochre flick along the lock rather than carrying
+    // the same broad band of metal-like gold over every strand.
+    for(let i=0;i<wisps.uv.length;i+=2){
+      const offset=wisps.p[i*1.5],d=wisps.uv[i+1];
+      wisps.uv[i]=.74*offset+3.1*wisps.uv[i]+.014*sin(46*d);
+      wisps.uv[i+1]=d*1.95+offset*2.1;
+    }
     const glints=wisps.mesh(node,mat);
+    glints.geometry.setAttribute('glazeWeight',new T.BufferAttribute(new Uint8Array(wisps.p.length/3),1,true));
     glints.visible=false;glints.userData.impasto=true;glints.userData.artist=1;
   }
   const crown=s.mesh(node,mat),gaze=eyes.mesh(node,mat);gaze.position.y=.136;
+  crown.geometry.userData.brow=brow;crown.geometry.userData.pigment='face';gaze.geometry.userData.pigment='eyes';
   if(!villager)crown.userData.natural=gaze.userData.natural=satin;
   // Loose fibres lag behind the animated head, their anchored roots
   // stay attached to the scalp without skinning the entire hair volume.
   let breeze;
   if(!villager){
     const curls=stray.mesh(node,mat),p=curls.geometry.attributes.position,rest=p.array.slice();
-    curls.userData.natural=satin;
+    curls.geometry.userData.pigment='hair';curls.userData.natural=satin;
     const weights=new Float32Array(p.count);
     for(let i=0;i<p.count;i++){
       const y=p.getY(i);
@@ -545,6 +628,7 @@ function bag(parent,mat){
   // rounded gusset, saddle stitching, belt closures and a quiver of brushes
   s.loft([[-.221,.105,.044],[-.211,.136,.056],[-.174,.143,.06],[-.037,.137,.064],[-.01,.128,.05],[-.008,0,0]],0x793919,22);
   s.loft([[-.115,.122,.018,0,.053],[-.104,.137,.025,0,.054],[-.021,.142,.03,0,.051],[.005,.13,.057,0,.01],[.012,0,0]],leather,20);
+  const clasp=s.p.length/3;
   s.tube([[-.121,-.104,.058],[-.087,-.112,.073],[.003,-.117,.076],[.083,-.112,.073],[.121,-.104,.058]],.004,0xf4b261);
   for(const a of [-1,1]){
     const x=.078*a;
@@ -596,7 +680,7 @@ function bag(parent,mat){
     const z=-.022+i*.0047;
     s.tube([[-.104,.009,z],[-.082,.022,z],[.079,.017,z],[.092,.007,z]],.0033,i===0||i===4?0x974737:0xf9cf91,4);
   }
-  b.scale.set(1.155,1.155,1.155);s.mesh(b,mat);return b
+  b.scale.set(1.155,1.155,1.155);Object.assign(s.mesh(b,mat).geometry.userData,{pigment:'bag',clasp});return b
 }
 function torso(node,mat,yarn){
   const c=new Surface();
@@ -661,6 +745,7 @@ function torso(node,mat,yarn){
   }
   belt(c);
   const body=c.mesh(node,mat);
+  body.geometry.userData.pigment='coat';
   relief(body,32,9,mat,false,85)();
   relief(body,32,5,mat,false,50,330)();
   // Rounded coils of the scarf overlap with a lifted, folded edge.
@@ -690,6 +775,7 @@ function torso(node,mat,yarn){
     neck.uv[2*i+1]=u*1.43;
   }
   const knot=neck.mesh(node,mat);knot.userData.natural=yarn;knot.userData.collar=true;
+  knot.geometry.userData.pigment='wrap';
   relief(knot,48,10,mat,true,32)()
 }
 function makeArm(parent,mat,a,withBrush=false){
@@ -715,7 +801,7 @@ function makeArm(parent,mat,a,withBrush=false){
     palm.tube([[0,-.079,z],[a*.002,-.107,z],[-.009*a,-l+.008,z],[-.017*a,-l,z]],[.009,.0088,.008,.003],skin,6)
   }
   palm.tube([[0,-.041,-.021],[-.006*a,-.072,-.046],[-.017*a,-.091,-.046],[-.019*a,-.092,-.041]],[.015,.013,.01,.004],skin);
-  palm.mesh(wrist,mat);
+  palm.mesh(wrist,mat).geometry.userData.pigment='hand';
   let brush;
   if(withBrush){
     brush=new Surface().tube([[-.013,-.181,.078],[-.014,-.042,-.13]],.006,leather)
@@ -761,11 +847,11 @@ function relief(base,n,h,material,fabric,count,first=0){
 }
 function paintLayer(base,n,h,material,fabric,count,first,monet){
   const reverse=fabric&&!base.userData.collar;
-  const scroll=n===92&&!monet;
+  const scroll=n===92&&!monet, wrapped=!!base.userData.collar&&!monet;
   const marks=[],s=new Surface(), ink=fabric?
    [0xea5a48,0xb43850,0x651439,0x74132d,0xc5293c,0x9c1837,0xf07450]:
    monet?[0x598c9a,0x438281,0x9fc3b4,0x60bfb3,0x7d7fb8,0xa590ce,0x9fafd4,0xded7c7,0xdcaacd,0x57999a]:
-   [0x7bb3cc,0x547b9e,0x71b9aa,0x1f376c,0x203865,0x132445,0x355486,0x5e88a4,0xb6b979,0x3e6089,0x2c537e];
+   [0x7dbbe5,0x4777b9,0x76b8b2,0x1b2b6b,0x21428b,0x111e4e,0x3a57a6,0x7faebb,0xd7b661,0x3d66a6,0x265188];
   let seed=58293+n*7+first+(monet?41071:0);
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   for(let i=0;i<count;i++){
@@ -782,26 +868,30 @@ function paintLayer(base,n,h,material,fabric,count,first,monet){
     s.net(monet?2:3,monet?3:5,(q,t)=>{
       const f=sin(t*PI),half=f**.55;
       const wake=scroll?.049*sin(PI*t)*sin((u-.471)*16)*sat(2.2-5*abs(u-.48)-2*v):0;
-      const x=(monet?sat(u+(t-.5)*travel):sat(u+wake+arc*sin(t*PI+phase)+(2*q-1)*w*(.04+half)))*(n-.0001);
-      const y=(monet?sat(v+(1-2*q)*height*(.45+.55*half)+.009*sin(t*4+phase)):sat(v+t*length))*(h-.0001);
+      // Follow each coil of the neck wrap across the shoulders. The
+      // trailing scarf ends keep their longer strokes along the warp.
+      const along=wrapped?.114+.064*sin(phase):travel;
+      const x=((wrapped||monet)?sat(u+(t-.5)*along):sat(u+wake+arc*sin(t*PI+phase)+(2*q-1)*w*(.04+half)))*(n-.0001);
+      const y=(wrapped?sat(v+(1-2*q)*w*(.14+.86*half)+.035*sin(t*4+phase)):
+        monet?sat(v+(1-2*q)*height*(.45+.55*half)+.009*sin(t*4+phase)):sat(v+t*length))*(h-.0001);
       const a=Math.floor(x),b=Math.floor(y),p=b*(n+1)+a;
       const d=x-a,e=y-b;
       const lift=monet?.003+.005*f:.003+height*(.27+.73*f)*(q>.2&&q<.8?1:.14);
       marks.push([p+first,(1-d)*(1-e),d*(1-e),(1-d)*e,d*e,lift]);
-      return [0,0,0,pigment,q*.016,t*length,monet?.82+.11*q+.1*f:q<.1?.43:q<.5?.96:q<.86?1.39:.76];
+      return [0,0,0,pigment,monet?q*.016:u+(.055+.025*cos(phase))*q,monet?t*length:v+t*length*1.38,monet?.82+.11*q+.1*f:q<.1?.43:q<.5?.96:q<.86?1.39:.76];
     })
   }
   if(scroll){
     // A reduced echo of the sky winds around the pleats. These are
     // separate tapered ridges of paint with their own cast shadows.
-    const blues=[0x213765,0x36609c,0x79aabb,0x32527c,0x132d65,0x548393,0x9fc3be];
+    const blues=[0x1f3166,0x3169b6,0x92c4dd,0x48559b,0x112877,0x6a9ec2,0xc0dfc8];
     const lights=[0xb09d46,0xf5c553,0xf9df82,0xfaeea7,0xa6955f];
     for(let i=0;i<53;i++){
-      const centre=i>=42, radius=centre?.034*rand():.026+.13*(i/42)**.71;
+      const centre=i>=42, radius=centre?.043*rand():.032+.127*(i/42)**.71;
       const angle=i*2.39,travel=1.48+rand()*.84;
       const pigment=centre?lights[i%5]:blues[(3*i)%7];
-      const width=centre?.006+.004*rand():.006+.014*rand();
-      const depth=.012+.001*(i%9)+.003*centre;
+      const width=centre?.009+.006*rand():.006+.014*rand();
+      const depth=.012+.001*(i%9)+.008*centre;
       s.net(3,8,(q,t)=>{
         const arc=angle+travel*(t-.5),f=sin(PI*t)**.54;
         const r=max(0,radius*(.73+.54*t)+width*(2*q-1)*f);
@@ -812,12 +902,21 @@ function paintLayer(base,n,h,material,fabric,count,first,monet){
         const d=x-a,e=y-b;
         const lift=depth+f*(q===0||q===1?.001:.012);
         marks.push([p,(1-d)*(1-e),d*(1-e),(1-d)*e,d*e,lift]);
-        return [0,0,0,pigment,.011*q,.138*t, q===0?.37:q<.55?.92:q<.93?1.41:.76]
+        return [0,0,0,pigment,i*.029+.068*q,angle*.11+.219*t, q===0?.37:q<.55?.92:q<.93?1.41:.76]
       })
     }
   }
   const m=s.mesh(base,material);m.frustumCulled=false;
   m.userData.impasto=true;m.userData.artist=monet?2:1;
+  if(!monet){
+    const col=m.geometry.attributes.color,glaze=new Uint8Array(col.count);
+    for(let i=0;i<col.count;i++){
+      if(scroll&&col.getX(i)>.23&&col.getX(i)>col.getZ(i)*1.3){
+        glaze[i]=87;col.setXYZ(i,col.getX(i)*1.57,col.getY(i)*1.38,col.getZ(i)*1.31)
+      }else glaze[i]=fabric?53:29;
+    }
+    m.geometry.setAttribute('glazeWeight',new T.BufferAttribute(glaze,1,true));
+  }
   // Animated brush weights are immutable. Pack them once to avoid
   // chasing a separate JS array for each bristle on each frame.
   const weights=new Float32Array(marks.length*6);
@@ -873,6 +972,7 @@ function tails(parent,mat,yarn){
       s.net(4,4,(q,t)=>[q,t,0,i%3?0x821634:0xaf2842,.014*q,.051*t,1+.31*sin(TAU*q)]);
     }
     const m=s.mesh(parent,mat);m.frustumCulled=false;m.userData.natural=yarn;
+    m.geometry.userData.pigment='scarf';
     meshes.push({m,n,h,short,tufts,tangents:new Float32Array(8*(h+1)),
       detail:relief(m,n,h,mat,true,short?23:43)})
   }

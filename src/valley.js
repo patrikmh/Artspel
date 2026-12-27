@@ -1,7 +1,9 @@
+import {makeNightLight} from './nightlight.js';
 import * as T from 'three';
+import {paintSoil} from './ground.js';
 
 // Saint-Rémy, remembered in fragments. Drawing and collision use the same local metres.
-export function makeValley(scene) {
+export function makeValley(scene,masonry,software=false) {
   let seed = 620314;
   const rand = () => ((seed = Math.imul(seed,1664525)+1013904223>>>0) / 4294967296);
   const R=(a,b)=>a+(b-a)*rand(), pick=a=>a[Math.floor(rand()*a.length)];
@@ -498,6 +500,72 @@ export function makeValley(scene) {
       pos.needsUpdate=true
     }
   }
+  // A single painted atlas. Each cell has its own direction field, curving
+  // around a light, descending a roof or following the lintel of a door.
+  // Place the strokes in the plane of the architecture, before the final
+  // shear. Batch everything together, including the thin ridges of paint.
+  const oils=new Batch(masonry||pigment),crests=new Batch(oils.map);
+  let brickSeed=1901;
+  const jitter=(a,b)=>a+(b-a)*((brickSeed=Math.imul(brickSeed,1664525)+1013904223>>>0)/4294967296);
+  function oilQuad(id,a,b,c,d,lo,hi=lo,x=0,y=0,X=1,Y=1,flip=false,batch=oils){
+    const first=batch.v.length/3,ux=id%3,vy=2-Math.floor(id/3);
+    const u=q=>(ux+.007+.986*(flip?1-q:q))/3,v=q=>(vy+.007+.986*q)/3;
+    batch.pt(a,lo,u(x),v(y));batch.pt(b,lo,u(X),v(y));
+    batch.pt(c,hi,u(X),v(Y));batch.pt(d,hi,u(x),v(Y));
+    batch.ids.push(first,first+1,first+2,first,first+2,first+3)
+  }
+  function loaded(F,u,v,du,dv,r,l,c,bend=0,steps=4){
+    const k=r/(hypot(du,dv)||1),dx=-dv*k,dy=du*k;
+    const P=(f,b,t)=>F(u+du*f+dx*b,v+dv*f+dy*b,l+t);
+    const X=jitter(0,.35),Y=jitter(.08,.81),W=jitter(.17,.61),H=min(.11,r*.86);
+    const depth=min(r*.18,.015);
+    // Simplify narrow strokes and software meshes to a single face.
+    // The relief still follows the same path and consumes the same seed.
+    let a,b,d;
+    for(let i=0;i<=steps;i++){
+      const f=i/steps,z=.42*sin(PI*f)+.33+jitter(-.11,.12),q=4*f*(1-f)*bend;
+      const A=P(f,q-.65*z,0),B=P(f,q+.21*z,depth*z),D=P(f,q+.50*z,.001);
+      if(i){
+        const off=X+W*(f-1/steps);
+        const ridge=r>.085&&!software;
+        oilQuad(6,a,A,ridge?B:D,ridge?b:d,scale(c,.73),scale(c,1.66),off,Y,X+W*f,Y+H,false,crests);
+        if(ridge)oilQuad(6,b,B,D,d,scale(c,2.38),c,off,Y+H,X+W*f,Y+H*1.35,false,crests);
+      }
+      a=A;b=B;d=D;
+    }
+  }
+  function bay(F,u,v,width,h,style,clay,side){
+    const lit=style===1||style===2||style===5;
+    const shade=[1,.72,.69,.95][side];
+    const left=u-width/2,foot=v||-.25;
+    const high=min(h,v+2.28+(v+2.94>h?.55:0)),height=high-foot;
+    // Warp the middle of the stroke around each pane and anchor the
+    // corners, so adjacent patches still fit after the wall is tilted.
+    const warp=jitter(-.12,.13),phase=jitter(-.18,.18),flip=jitter(0,1)<.47;
+    const P=(s,t)=>F(left+width*s+warp*sin(PI*s)*sin(TAU*t),foot+height*t+phase*sin(s*TAU)*sin(t*PI),.009);
+    // Ochre buildings retain their warm limewash, even in the blue shadow.
+    const earth=clay===0xbb935c||clay===0x83684f;
+    const pigment=tint(0xffffff,clay,.54).multiplyScalar(shade*(lit?1:1.13));
+    if(earth)pigment.multiply(new T.Color().setRGB(1.71,1.08,.61));
+    else if(clay===0x54818c)pigment.multiply(new T.Color().setRGB(.76,1.23,.94));
+    else if(clay===0x6b71a3)pigment.multiply(new T.Color().setRGB(1.17,.82,1.19));
+    const ny=5,nx=3;
+    const factors=[.43,.66,.97,1.06,1.03,.86];
+    for(let j=0;j<ny;j++){
+      const y=j/ny,Y=(j+1)/ny;
+      const lo=scale(pigment,v&&j<2?.92:factors[j]),hi=scale(pigment,v&&!j?.98:factors[j+1]);
+      for(let i=0;i<nx;i++){
+        const x=i/nx,X=(i+1)/nx;
+        oilQuad(style,P(x,y),P(X,y),P(X,Y),P(x,Y),lo,hi,x,y,X,Y,flip)
+      }
+    }
+    const strokes=lit?[0xae7635,0xf2da90,0xf6c244,0x5987be,0xac9f66]:[0x8496b9,0x31416b,0x1b2b65,0x628dc5,0x73684e];
+    for(let i=0;i<6;i++){
+      const top=(i&1)?v+jitter(2.07,2.29):v+jitter(.33,.56);
+      const n=jitter(-.43,.18)*width,dist=min(width*.46-n,jitter(.38,1.17));
+      if(style!==4||abs(n)>.57)loaded(F,u+n,top,dist,jitter(-.105,.135),jitter(.057,.12),.024+i*.0016,strokes[Math.floor(jitter(0,5))],jitter(-.95,.94),3);
+    }
+  }
   const panes=[0xf1df51,0xffd347,0xcba522,0xffef89,0xe79923,0xcfb339];
   const shutters=[0x213241,0x325269,0x384556,0x163a43,0x334a4c,0x165555];
   const tiles=[0x293d81,0x50464d,0x733727,0x374b7a,0x69634d,0x141d3c];
@@ -506,7 +574,7 @@ export function makeValley(scene) {
   // Little changes of pitch keep the gables aligned with their windows, even
   // where tall houses lean in towards the street. Paint is stored in world space.
   function crooked(x,y,z,lean,height,slant){
-    const first=paint.v.length,second=ink.v.length,blobs=golden.length,shadows=residents.v.length,flues=smokepipes.length;
+    const first=paint.v.length,oilStart=oils.v.length,crestStart=crests.v.length,second=ink.v.length,blobs=golden.length,shadows=residents.v.length,flues=smokepipes.length;
     return ()=>{
       for(let i=flues;i<smokepipes.length;i++){
         const p=smokepipes[i],dx=p[0]-x,dy=p[1]-y,dz=p[2]-z;
@@ -514,7 +582,7 @@ export function makeValley(scene) {
         p[1]=y+dy*height+slant*dx+dz*lean*.32;
         p[2]-=dy*lean*.35;
       }
-      for(const [a,i] of [[paint.v,first],[ink.v,second],[golden,blobs],[residents.v,shadows]]){
+      for(const [a,i] of [[paint.v,first],[oils.v,oilStart],[crests.v,crestStart],[ink.v,second],[golden,blobs],[residents.v,shadows]]){
         for(let j=i;j<a.length;j+=3){
           let dx=a[j]-x,dy=a[j+1]-y,dz=a[j+2]-z;
           a[j]+=dy*lean;
@@ -551,8 +619,12 @@ export function makeValley(scene) {
     }
     C.globalAlpha=1;
   }
-  function windowAt(F,u,v,w,h,sh,lamp,special=false){
-    const gold=special?0xffffa4:pick(panes),windowColor=lamp?gold:0x34446e;
+  function windowAt(F,u,v,w,h,sh,lamp,special,hinged){
+    // One opening carries its own moving shutters in objects.js. Consume
+    // the same layout decisions but omit static glazing and its light.
+    const streams=hinged?[golden,gestures,...[paint,ink,oils,crests,residents].flatMap(b=>[b.v,b.uv,b.rgb,b.ids])]:null;
+    const cut=streams?.map(a=>a.length);
+    const gold=special?0xffffa4:pick(panes);
     if(!special){
       const f=F,s=smear(-.07,.07),d=smear(-.09,.09);
       F=(x,y,t)=>f(x+(y-v)*s,y+(x-u)*d,t);
@@ -567,13 +639,18 @@ export function makeValley(scene) {
     }
     ink.quad(F(u-w*.65,v-.055,.051),F(u+w*.65,v-.055,.051),F(u+w*.65,v-.055,.16),F(u-w*.65,v-.055,.16),lamp?0xf9cb72:0x576398);
     panel(F,u,v-.066,w+.18,h+.16,.036,0x0c1124);
-    panel(F,u,v,w,h,.047,lamp?0xf29d30:0x192f4e,paint,windowColor);
-    if(lamp)panel(F,u,v+h*.62,w,h*.36,.05,windowColor,ink,tint(windowColor,0xffffd6,.33));
+    const x0=u-w/2,x1=u+w/2;
+    oilQuad(lamp?8:7,F(x0,v,.047),F(x1,v,.047),F(x1,v+h,.047),F(x0,v+h,.047),
+       lamp?tint(0xffba57,gold,.42):0x6d76a2,lamp?scale(tint(gold,0xffffff,.48),1.55):0xbcc9da);
     for(let i of [-1,1]){
       const side=u+i*(w*.72+.07);
       panel(F,side,v-.016,w*.36,h+.05,.06,dark);
-      panel(F,side,v,w*.32,h,.074,sh,paint,scale(sh,1.38));
-      for(let j=1;j<=3;j++)panel(F,side,v+j*h/4,w*.29,.037,.082,scale(sh,1.79));
+      const a=side-w*.16,b=side+w*.16;
+      oilQuad(7,F(a,v,.074),F(b,v,.074),F(b,v+h,.074),F(a,v+h,.074),tint(sh,0xffffff,.37),tint(sh,0xffffff,.74),.16,.19,.57,.99);
+      for(let j=1;j<=3;j++)loaded(F,a,v+j*h/4,w*.29,jitter(-.02,.022),.055,.082,scale(sh,1.94),jitter(-.32,.24),1);
+      loaded(F,side-w*i*.14,v+.03,.02*i,h-.02,.055,.10,lamp?0xb88646:0x6786ab,.74*i);
+      loaded(F,side+w*i*.13,v+.024,.017*i,h,.072,.10,0x101b43,-.54*i);
+      loaded(F,side,v+.03,.015*i,h*.67,.061,.10,lamp?0x8c7555:0x42608a,.34*i,2);
     }
     const bar=lamp?0x603c2b:0x151f2c;
     panel(F,u,v,.052,h,.076,bar);
@@ -602,6 +679,14 @@ export function makeValley(scene) {
           tint(0xe1aa57,0x753323,j*.22));
       }
     }
+    loaded(F,u-.61*w,v+h+.061,w*1.31,-.02,.119,.133,lamp?0xb97f42:0x3e5b97,.77,5);
+    loaded(F,u-w*.62,v-.071,w*1.28,-.022,.114,.185,lamp?0xffda73:0x7d99cb,-.55,5);
+    for(let i of [-1,1]){
+      const x=u+w*.5*i;
+      loaded(F,x,v-.01,-.021*i,h+.046,.05,.106,lamp?0xeabc62:0x455994,-.22*i);
+      loaded(F,x+.052*i,v-.05,.01*i,h+.063,.084,.144,lamp?0x613530:0x111c39,-.32*i);
+    }
+    if(hinged)streams.forEach((a,i)=>a.length=cut[i]);
     if(special){
       // A folded linen curtain, warm candle & night-blue pot with a yellow stem.
       for(let i of [-1,1]){
@@ -617,14 +702,27 @@ export function makeValley(scene) {
   function entrance(F,u,v,w,h,sh){
     panel(F,u,v-.2,w+.35,h+.34,.049,0x374460);
     panel(F,u,v-.18,w+.13,h+.22,.06,dark);
-    panel(F,u,v-.15,w,h+.14,.071,sh,paint,scale(sh,1.18));
+    const l=u-w/2,r=u+w/2;
+    oilQuad(7,F(l,v-.15,.071),F(r,v-.15,.071),F(r,v+h,.071),F(l,v+h,.071),0x6a8098,0xb7dacb);
+    for(let i of [-1,1]){
+      loaded(F,u+i*w*.57,v-.11,-.019*i,h+.18,.155,.091,0x132543,-.44*i,6);
+      loaded(F,u+i*w*.48,v,.019*i,h+.02,.078,.099,0x8097aa,-.39*i,5);
+    }
+    loaded(F,l-.19,v+h+.055,w+.28,-.029,.21,.115,0x263967,.62,6);
+    loaded(F,l-.08,v+h+.12,w+.31,-.04,.086,.121,0x829bb6,1.13,5);
+    for(let i=0;i<8;i++){
+      const u0=l+jitter(.06,w-.12),k=jitter(.11,.83);
+      loaded(F,u0,v+k,.027,jitter(.34,1.47-k),.075,.079,i%4?0x35548b:0x596a70,jitter(-.82,.81),4);
+    }
     for(let j=1;j<6;j++)panel(F,u+w*(j/6-.5),v-.2,.018,h+.21,.086,dark);
-    panel(F,u,v+h-.42,w-.12,.33,.09,0xb07439,paint,0xffd852);
+    oilQuad(8,F(l+.06,v+h-.42,.09),F(r-.06,v+h-.42,.09),F(r-.06,v+h-.09,.09),F(l+.06,v+h-.09,.09),0xb07439,0xffdc85,.16,.22,.85,.61);
+    loaded(F,l,v+h-.43,w,-.01,.066,.105,0xfbc252,-.42);
+    loaded(F,u+.29*w,v+.665,.01,.18,.117,.103,0x0b1635,-.31);
     for(let j=1;j<4;j++)panel(F,u+w*(j/4-.5),v+h-.45,.045,.36,.096,dark);
     panel(F,u+w*.31,v+.73,.099,.085,.097,0xd5a95b);
   }
   function ridge(x,y,z,w,d,r,roof,flip=false,layoutWidth=w){
-    const sag=w>4?.113*sin(x*.37+z*2.9):.032;
+    const sag=w>4?.163*sin(x*.37+z*2.9):.032;
     const P=(u,v,t)=>{
       const Y=y+v+sag*(1-(u/W)**2)+.026*sin(2.84*u+z);
       return flip?[x+t,Y,z+u]:[x+u,Y,z+t]
@@ -639,7 +737,8 @@ export function makeValley(scene) {
       const c=scale(roof,i>0?1.09:.74);
       for(let m=0;m<9;m++){
         const a=W*(m*2/9-1),b=W*((m+1)*2/9-1);
-        paint.quad(P(a,0,D*i),P(b,0,D*i),P(b,r,off),P(a,r,off),scale(c,.64+.1*sin(m*3.1)),w*.074,d*.31,scale(c,1.19));
+        const tile=tint(c,0xffffff,.63);
+        oilQuad(7,P(a,0,D*i),P(b,0,D*i),P(b,r,off),P(a,r,off),scale(tile,.85),scale(tile,1.79),m/9,0,(m+1)/9,1);
       }
       // A ragged blue-black arc closes the ridge even where the eaves sag.
       if(i===1)for(let m=0;m<7;m++){
@@ -657,7 +756,7 @@ export function makeValley(scene) {
         const e=smear(.081,.32),lift=smear(.016,.095),end=smear(.68,1.03);
         const slant=max(-W+.06,min(j+tilt+smear(-.09,.09),W-.1));
         const color=tint(c,dab(brushSet),smear(.3,.96));
-        paint.quad(face(j,lift,.046),face(j+e*.93,lift+.05,.046),face(slant+e*.55,end,.046),face(slant,end-.078,.046),color,.29,.68,scale(color,2.1));
+        loaded(face,j,lift,slant-j,end-lift,e*1.25,.069,scale(color,1.38),jitter(-.58,.54),3);
         const f=oilRand(.12,.81),a=mix(j,slant,f);
         ink.quad(face(a,f,.079),face(a+.056,f,.079),face(a+.05+tilt*.113,f+.13,.079),face(a+tilt*.095,f+.145,.079),tint(color,0xf5edce,.15));
         ink.quad(face(j-.03,lift,.048),face(j+.043,lift,.048),face(slant+.03,end,.048),face(slant,end,.048),variation()<.67?0x101627:scale(color,1.7));
@@ -673,12 +772,17 @@ export function makeValley(scene) {
           const l=q*ratio;
           q=min(W/ratio,q+R(.55,2.1));
           const b=q*ratio;
-          ink.quad(P(l,h+.008,a),P(b,h+.008,a),P(b,h+R(.045,.1),a),P(l,h+.064,a),edge);
-          if(rand()<.43)ink.quad(P(l,h+.09,a),P(b,h+.09,a),P(b,h+.115,a),P(l,h+.105,a),scale(c,1.48));
+          const s=R(.045,.1);
+          ink.quad(P(l,h+.008,a),P(b,h+.008,a),P(b,h+s*.64,a),P(l,h+.046,a),edge);
+          if(rand()<.43)ink.quad(P(l,h+.056,a),P(b,h+.06,a),P(b,h+.071,a),P(l,h+.086,a),scale(c,1.84));
 
         }
       }
-      paint.quad(P(-W,-.23,D*i),P(W,-.2,D*i),P(W,.078,D*i),P(-W,.042,D*i),0x151829);
+      for(let j=0;j<9;j++){
+        const l=W*(2*j/9-1),q=W*(2*(j+1)/9-1);
+        oilQuad(6,P(l,-.23,D*i),P(q,-.23,D*i),P(q,.05,D*i),P(l,.05,D*i),0x101534,0x273c6b,.11,.44,.74,.66);
+        loaded((u,v,t)=>P(u,v,(D+t)*i),l,-.159,q-l,.03,.066,.016,j%2?0x6889bc:0x6a6c85,jitter(-.28,.34),3)
+      }
       for(let j=-W;j<W;){
         const end=min(j+smear(.47,2),W);
         ink.quad(P(j,-.07,(D+.012)*i),P(end,-.11,(D+.012)*i),P(end,.04,(D+.012)*i),P(j,.015,(D+.012)*i),dab([0x0c0d19,0x151423,0x38467a]));
@@ -688,7 +792,7 @@ export function makeValley(scene) {
 
   }
   const walls=[];
-  // Lay colour over the underpainting once, during construction. These
+  // Lay colour over the underpainting once, during construction.
   // Cooler edges and sulphur-yellow reflected lights extend
   // onto shutters, sills and individual chips of plaster in the same space.
   function colourStreet(start,base,centre,w,d,h,windowStart){
@@ -758,12 +862,18 @@ export function makeValley(scene) {
         panel(F,-W/2+.033,.29,.066,h-.335,.033,hero?0xf9bc69:0x7d9bb5);
         for(let l=0;l<15;l++){
           const u=R(-W*.49,W*.37),v=R(.3,h-.15);
-          stick(F(u,v,.013),F(u+R(.23,.84),v+R(-.12,.14),.013),R(.014,.054),scale(clay,R(.48,1.34)),[sin(a),0,cos(a)],.014);
+          const dx=R(.23,.84),dy=R(-.12,.14),width=R(.014,.054),col=scale(clay,R(.48,1.34));
+          if(l<6)loaded(F,u,v,dx,dy,width*2.27,.015,col,jitter(-.63,.69),2);
         }
       }
       if((side%2===0)===flip){
         const gable=r*(flip?1.31:1);
-        paint.tri(F(-W/2,h-.05,.004),F(W/2,h-.05,.004),F(0,h+gable+.07,.004),scale(clay,.92));
+        oilQuad(0,F(-W/2,h-.05,.004),F(W/2,h-.05,.004),F(.027,h+gable+.07,.004),F(-.027,h+gable+.07,.004),
+          tint(clay,0xffffff,.32),tint(clay,0xffffff,.64),.01,.22,.98,.89);
+        for(let i of [-1,1]){
+          loaded(F,W*.48*i,h+.02,-W*.48*i,gable*.89,.16,.031,0x24386c,-.45*i,7);
+          loaded(F,W*.43*i,h-.06,-W*.43*i,gable*.9,.11,.029,0x799cca,-.68*i,6);
+        }
         sweep(F,-W*.48,h-.12,W*.47,gable+.1,.12,.02,0x151828);
         sweep(F,W*.48,h-.12,-W*.47,gable+.1,.13,.02,0x151828);
         sweep(F,.01,h+.04,.03,gable*.64,.22,.025,dark);
@@ -771,30 +881,46 @@ export function makeValley(scene) {
       // A cool line of oil along each corner and falling eave shadows.
       sweep(F,-W*.49,.04,.056,h-.12,.17,.036,0x11162f);
       sweep(F,W*.49,.23,-.036,h-.27,.18,.036,0x17203e);
-      sweep(F,-W*.5,h-.28,W,smear(-.07,.12),.22,.037,0x171c38);
+      loaded(F,-W*.5,h-.23,W,smear(-.07,.12),.30,.037,0x151f45,jitter(-.41,.52),7);
+      loaded(F,-W*.5,h-.31,W,-.02,.082,.041,0x7087aa,jitter(-.68,.64),8);
+      for(let dir of [-1,1]){
+        const end=W*.474*dir;
+        loaded(F,end,.36,.013*dir,h-.63,.154,.049,scale(clay,1.21),.55*dir,7);
+        loaded(F,end,.72,-.03*dir,h-.86,.09,.056,0x293d63,-.52*dir,5);
+      }
       for(let i=0;i<(side===0?37:16);i++){
         const u=smear(-W*.49,W*.37),v=smear(.36,h-.23),d=min(W*.49-u,smear(.28,1.31));
         const c=tint(clay,dab([0x181b4a,0x315494,0x8f9eb0,0x534b33,0x96a1b5]),smear(.26,.86));
-        sweep(F,u,v,d,d*smear(-.17,.23),smear(.04,.18),.014+i*.00018,c);
+        const rise=d*smear(-.17,.23),size=smear(.04,.18);
+        if(i<6)loaded(F,u,v,d,rise,size,.019,c,jitter(-.72,.68),2);
       }
       for(let t=0;t<stories;t++){
         const count=side===0?bays:2, v=t*2.28;
         for(let j=0;j<count;j++){
           let u=W*((j+.5)/count-.5);
           if(t===0&&side===0&&j===(hero?0:Math.floor(count*.5))){
+            bay(F,u,v,W/count,h,4,clay,side);
             entrance(F,u,0,1.08,1.96,sh);
             rect(x+u,y-.11,z+d/2+.24,1.55,.19,.52,0x656e79);continue;
           }
           const special=hero&&!t&&!side&&j===1;
           const lamp=special||rand()<(hero?.31:side===0?.66:.43);
-          windowAt(F,u,v+(special?.79:.86),special?1.46:R(.68,.92),special?1.33:1.04,sh,lamp,special);
+          const hinged=x===9.2&&side===3&&!t&&!j;
+          const style=hinged||!lamp?3:special?5:jitter(0,1)<.5?1:2;
+          bay(F,u,v,W/count,h,style,clay,side);
+          windowAt(F,u,v+(special?.79:.86),special?1.46:R(.68,.92),special?1.33:1.04,sh,lamp,special,hinged);
           if(!t&&lamp){
             const p=F(u,0,1.11),door=F(u,0,.18);
+            // The first window is dark until the player's sun is signed.
+            // Keep the random sequence of the other windows intact.
+            if(hinged){C.save();C.beginPath();C.rect(0,0,0,0);C.clip()}
             light(p[0],p[2],special?3.5:1.63,special?2.75:1.61);
-            spill(door[0],door[2],sin(a),cos(a),special?2.9:1.84,special?3.2:1.97,special)
+            spill(door[0],door[2],sin(a),cos(a),special?2.9:1.84,special?3.2:1.97,special);
+            if(hinged)C.restore()
           }
         }
-        panel(F,0,v+2.32,W,.056,.03,scale(clay,.55));
+        loaded(F,-W*.5,v+2.29,W,-.036,.138,.03,tint(clay,0x142144,.77),jitter(-.42,.84),8);
+        loaded(F,-W*.49,v+2.312,W*.97,.014,.077,.034,tint(clay,0x799ac6,.61),jitter(-.62,.76),8);
         for(let j of [-1,1])for(let l=0;l<5;l++)
           panel(F,j*(W/2-.17),v+l*.43,R(.16,.42),.34,.017,scale(clay,R(.62,1.15)),paint);
       }
@@ -803,6 +929,12 @@ export function makeValley(scene) {
       const off=rand()<.5?1:-1,X=x+(flip?.03:.29*w*off),Z=z+(flip?d*.29*off:.3),Y=y+h+r*(flip?1.31:1);
       rect(X,Y-.68,Z,.56,1.52,.57,0x635455);
       rect(X,Y+.81,Z,.68,.17,.68,0x303047);
+      for(let i=0;i<4;i++){
+        const a=i*PI/2,F=wall(X+.289*sin(a),Y,Z+.289*cos(a),i);
+        oilQuad(0,F(-.283,-.63),F(.283,-.63),F(.283,.798),F(-.283,.798),0x6b4342,0xfdb273,.18,.12,.43,.98);
+        loaded(F,-.237,-.34,.04,1.19,.114,.032,i===1?0x283055:0xd08b4d,-.48);
+        loaded(F,-.31,.76,.58,-.026,.111,.022,0x151f41,-.49);
+      }
       if(rand()<.71)smokepipes.push([X,Y+1,Z]);
     }
     colourStreet(start,y,[x,z],w,d,h,windowStart);
@@ -829,6 +961,17 @@ export function makeValley(scene) {
     hit(x,z,w,d);
     const colour=pick(plaster);
     rect(x,y-2,z,w,h+2,d,scale(colour,.68));
+    for(let side=0;side<4;side++){
+      const W=(side%2?d:w),a=side*PI/2,F=wall(x+sin(a)*(side%2?w:d)/2,y,z+cos(a)*(side%2?w:d)/2,side);
+      const n=side===0?2:1;
+      for(let m=0;m<n;m++){
+        const left=(m/n-.5)*W,right=((m+1)/n-.5)*W;
+        oilQuad(n>1?m+1:0,F(left,-.2,.008),F(right,-.2,.008),F(right,h,.008),F(left,h,.008),
+          scale(0x9ca9b9,.59),scale(tint(colour,0xffffff,.57),side===0?1:.81),0,0,1,1,m===0);
+      }
+      loaded(F,-W*.49,.04,.027,h-.05,.18,.024,0x203162,.51);
+      loaded(F,-W*.5,h-.13,W,-.06,.213,.042,0x101833,-.61,5);
+    }
     for(let k=0;k<8;k++){
       const u=oilRand(-w*.48,w*.15),t=oilRand(.45,h-.09);
       sweep(wall(x,y,z+d/2,0),u,t,oilRand(.56,w*.28),oilRand(-.11,.12),.13,.027,
@@ -838,12 +981,23 @@ export function makeValley(scene) {
       const P=wall(x+w*.5*side,y,z,side===1?1:3);
       paint.tri(P(-2.31,h-.2,0),P(2.31,h-.2,0),P(0,h+1.6,0),scale(colour,.55));
     }
-    for(let u of [-.22,.22])panel(wall(x,y,z+d/2,0),w*u,h*.52,.75,.9,.03,pick(panes));
+    for(let a of [-.22,.22]){
+      const F=wall(x,y,z+d/2,0),u=w*a,v=h*.54-.38,gold=pick(panes);
+      panel(F,u,v-.08,.93,1.08,.035,0x162046);
+      oilQuad(8,F(u-.375,v,.05),F(u+.375,v,.05),F(u+.375,v+.9,.05),F(u-.375,v+.9,.05),gold,0xfffcb1);
+      panel(F,u,v,.056,.89,.064,0x704128);panel(F,u,v+.48,.75,.05,.068,0x513121);
+      for(let i of [-1,1]){
+        loaded(F,u+i*.51,v-.08,-.05*i,1.02,.27,.078,0x293b5c,-.28*i);
+        loaded(F,u+i*.43,v-.07,-.04*i,1.03,.053,.085,0xc5985d,-.41*i);
+      }
+      loaded(F,u-.51,v-.09,1,.05,.137,.077,0xecbe66,-.49);
+      loaded(F,u-.49,v+.97,1.09,-.03,.141,.081,0x293259,.47);
+    }
     for(let side of [-1,1]){
       const roof=pick(tiles),slope=oilRand(-.51,.49);
       const P=(u,v,t)=>[x+u,y+h+1.55*v+t+slope*u/w,z+side*2.65*(1-v)];
       const l=-w*.54,r=w*.54;
-      paint.quad(P(l,0,0),P(r,0,0),P(r,1,0),P(l,1,0),roof,1,.6,scale(roof,1.41));
+      oilQuad(7,P(l,0,0),P(r,0,0),P(r,1,0),P(l,1,0),tint(roof,0xffffff,.53),0xf7daa5);
       ink.quad(P(l,0,.08),P(r,0,.12),P(r,0,-.25),P(l,0,-.24),0x071429);
       for(let j=0;j<11;j++){
         const u=(j/11-.5)*w;
@@ -870,6 +1024,11 @@ export function makeValley(scene) {
       const X=x+sign*4,F=wall(X,0,z,sign>0?1:3);
       for(let i=-2;i<=2;i++){
         const u=i*2.45;
+        oilQuad(4,F(u-1.225,-.12,.011),F(u+1.225,-.12,.011),F(u+1.225,6.41,.011),F(u-1.225,6.41,.011),0x8597bc,0xfdf6c9);
+        for(let side of [-1,1]){
+          loaded(F,u+.81*side,1.58,.035*side,3.35,.116,.065,0x5e759e,side*.69,6);
+          loaded(F,u+.67*side,4.78,-.67*side,.84,.13,.083,0xb28e66,side*.41);
+        }
         rect(X+sign*.11,0,z+u-1.12,.66,5.7,.54,trim);
         rect(X+sign*.11,5.7,z+u-1.12,.85,.23,.74,0xa3a591);
         pointed(F,u,1.6,1.44,4,.02,dark);
@@ -885,6 +1044,7 @@ export function makeValley(scene) {
       sweep(facade,3.89,6.22,-3.95,4.08,.27,.02,0x15162b);
       for(const sign of [-1,1]){
         const u=sign*2.9;
+        oilQuad(4,facade(u-1.09,0,.01),facade(u+1.09,0,.01),facade(u+1.09,6.36,.01),facade(u-1.09,6.36,.01),0x667faa,0xffefdb);
         pointed(facade,u,.72,1.3,4.76,.04,0x353b56);
         pointed(facade,u,.86,.89,4.34,.066,0x0f1226);
         for(let j=0;j<4;j++)sweep(facade,u-.44+j*.21,1,.04,smear(2.4,3.75),.1,.078,j===3?0xab9f55:0x374367);
@@ -902,14 +1062,30 @@ export function makeValley(scene) {
     pointed(F,0,-.046,2.16,3.13,.089,0x4c3a34);
     for(let i=-5;i<=5;i++)panel(F,i*.18,0,.033,2.68-.078*abs(i),.105,0x211c28);
     panel(F,0,.05,.024,2.93,.112,0xffbd4b);
+    for(let i of [-1,1]){
+      loaded(F,1.58*i,.04,-.05*i,2.08,.17,.086,0x0f1734,.45*i,6);
+      loaded(F,1.58*i,2.01,-1.58*i,1.96,.21,.091,0x223269,.51*i,6);
+      loaded(F,1.43*i,2.03,-1.44*i,1.72,.123,.093,0x6f88b8,.59*i,6);
+      loaded(F,1.13*i,1.99,-1.12*i,1.29,.135,.095,0xac824d,.82*i,6);
+      for(let j=0;j<7;j++){
+        const u=i*(.18*j+.04);
+        loaded(F,u,0,-.013*i,2.97-abs(u)*.86,.107,.099,tint(0x293459,0xba6635,jitter(.07,.82)),.43*i,6);
+      }
+    }
     rect(x,.21,-20.48,3.96,.21,.97,0x7f8490);
     light(x,-20,2.5,2.1);
     for(let i=0;i<4;i++){
       const f=wall(x+sin(i*PI*.5)*1.95,y,-23.15+cos(i*PI*.5)*2.215,i);
+      const width=i%2?2.206:1.95;
+      for(const [a,b,id] of [[-.56,4.48,4],[4.48,7.99,5],[7.99,11.96,3]]){
+        oilQuad(id,f(-width,a,.008),f(width,a,.008),f(width,b,.008),f(-width,b,.008),0x99a9c5,0xfffdea);
+        loaded(f,-width,b-.21,width*2,.031,.17,.05,0x233876,.4,8);
+      }
       for(let j=0;j<68;j++){
         const u=smear(-1.88,1.73),v=smear(.25,11.55);
         const c=dab([0x92acf1,0x464d73,0x6a82a5,0xa8abc1,0xabaa95,0x79849b]);
-        sweep(f,u,v,smear(-.14,.083),min(11.57-v,smear(.4,2.18)),smear(.055,.218),.011+.00008*j,c);
+        const w=smear(-.14,.083),h=min(11.57-v,smear(.4,2.18)),d=smear(.055,.218);
+        if(j<26&&abs(v-6.16)>1.65)loaded(f,u,v,w,h,d,.011+.00008*j,scale(c,.74),jitter(-.62,.62),3);
       }
       sweep(f,-1.92,.1,.047,11.7,.17,.026,0x161b48);
       sweep(f,1.9,.15,-.063,11.55,.18,.026,0x2d3363);
@@ -924,6 +1100,13 @@ export function makeValley(scene) {
         const a=TAU*j/12;stick(f(0,6.16,.13),f(.95*cos(a),6.16+.95*sin(a),.13),.045,0x35384b,[sin(i*PI*.5),0,cos(i*PI*.5)]);
       }
       circle(f,0,6.16,.44,.155,0x383c50);circle(f,0,6.16,.32,.17,0xffed94);
+      for(let j=0;j<24;j++){
+        const a=j*TAU/24,b=a+jitter(.235,.47);
+        for(let k=0;k<3;k++){
+          const r=.97+.21*k,shade=[0xfdd352,0x67554f,0xebb969][k];
+          loaded(f,cos(a)*r,6.16+sin(a)*r,r*(cos(b)-cos(a)),r*(sin(b)-sin(a)),jitter(.061,.155),.116,scale(shade,jitter(.48,1.36)),-.34,3);
+        }
+      }
       golden.push(...f(0,6.15,.22));
     }
     const S=(a,h,r)=>[x+r*sin(a)-h*.042,12.08+h,-23.15+r*cos(a)];
@@ -966,6 +1149,20 @@ export function makeValley(scene) {
     rect(x,y+2.37,z,.44,.091,.44,dark);rect(x,y+2.46,z,.306,.49,.306,0xffdc58,0,ink);
     for(let i of [-1,1])for(let j of [-1,1])rect(x+i*.15,y+2.43,z+j*.15,.034,.53,.034,0x131d31);
     rect(x,y+2.94,z,.48,.12,.48,0x162338);rect(x,y+3.06,z,.23,.09,.23,0x202841);
+    // A lantern repeats the sky in miniature. Lay four upright dabs of
+    // chrome yellow inside the cage and a bent stroke on the cast-iron stem.
+    const savePigment=brickSeed;
+    for(let i=0;i<4;i++){
+      const a=i*PI/2,F=wall(x+.154*sin(a),y,z+.154*cos(a),i);
+      oilQuad(8,F(-.127,2.46),F(.127,2.46),F(.127,2.936),F(-.127,2.936),0xf98e28,0xfffcab,.17,.13,.61,.90);
+      loaded(F,-.069,2.51,.018,.38,.07,.008,0xffee8d,.51,3);
+      loaded(F,.06,2.477,-.026,.425,.046,.006,0xffb52f,-.5,4);
+      loaded(F,-.154,2.414,.31,-.02,.054,.072,0x765221,.48,4);
+      loaded(F,-.159,3.027,.314,.001,.038,.091,0x91a1ab,-.24,2);
+      loaded(F,.03,.35,-.016,1.98,.039,-.085,0x4467a9,-.41,7);
+      loaded(F,-.046,.6,.01,1.71,.018,-.082,0x93806d,.21,5);
+    }
+    brickSeed=savePigment;
     golden.push(x,y+2.74,z+.21,x,y+2.74,z-.21);
     light(x,z,3.54,3.46);hit(x,z,.25,.25);
     for(let side of [-1,1]){
@@ -1294,13 +1491,18 @@ export function makeValley(scene) {
   const wheat=[0xc9a339,0xd4a948,0xe9c765,0xb9974c,0x93a050,0xc3b45e];
   const flowers=[0xe8c06a,0xffd341,0xf5c686,0xe48e41,0x95ace9];
   function tuft(x,z,inW,flower=false){
+    // Bare stone at the doors and footpaths. Consume the same sequence of
+    // colours even when a tuft is omitted, so the surrounding fields persist.
+    const town=abs(x)<26&&z<5.4&&z>-31;
+    const skip=town||(!inW&&z<15&&abs(x)<26&&onLane(x,z));
     const base=meadow.v.length, y=soil(x,z)-.071,h=(inW?R(.34,1.04):R(.17,.55));
-    const a=R(-.79,.27),w=R(.023,.063);
+    const a=R(-.79,.27),w=R(.014,.042);
     for(let i=0;i<3;i++){
       let k=.087*(i-1),t=h*R(.73,1.19);
-      const x1=x+k,z1=z+k*.7;
-      const X=x1+k+t*(inW?.23:a-.17),Z=z1+k*.34;
+      const x1=x+k*.7,z1=z+k*.42;
+      const X=x1+k+t*(inW?.26+.18*sin(x+z*.48):a-.14),Z=z1+k*.34;
       const c=pick(inW?wheat:greens);
+      if(skip){if(flower&&i===1)pick(flowers);continue}
       if(abs(x)<16&&z>3||i===0&&abs(x)<26&&z>-32){
         const mid=[(x1+X)*.5+sin(x*.5+z)*.074,y+t*.58,(z1+Z)*.5+.043];
         const left=plus(mid,-w*.67,0,k*.43),right=plus(mid,w*.67,0,-k*.43);
@@ -1334,24 +1536,14 @@ export function makeValley(scene) {
     const x=(rand()>.46?1:-1)*R(3.1,5.1),z=R(10,24); if(hypot(x+3,z-15)<1.9)continue;
     tuft(x,z,false,rand()<.24);
   }
-  // Foreshortened paint ridges along the curves of the road, lit on one side.
-  for(const [a,w] of path.slice(0,oldPaths))for(let i=3;i<a.length;i+=2){
-    let [x,z]=a[i],[cx,cz]=a[i-2];
-    let theta=Math.atan2(z-cz,x-cx);
-    for(let j=0;j<(z>3?5:2);j++){
-      const d=(j%2?1:-1)*smear(.36,.63)*w, t=theta+smear(-.31,.31);
-      const X=x+d*sin(theta),Z=z-d*cos(theta),len=smear(.23,.93);
-      if(bank(X,Z)<.35)continue;
-      const a0=X-len*cos(t)*.5,b0=Z-len*sin(t)*.5;
-      const depth=smear(.026,.054);
-      const h=(u,v)=>{
-        const x1=a0+cos(t)*u*len+sin(t)*v*depth,z1=b0+sin(t)*u*len-cos(t)*v*depth;
-        return [x1,soil(x1,z1)+.027+(v===0?.025:0),z1];
-      };
-      const c=dab([0x2f4078,0x0f1734,0x2e5495,0xa1a179,0x8e8643,0x58817d]);
-      paint.quad(h(0,-.8),h(.93,-1.11),h(1,0),h(.09,0),scale(c,.48),1,1,c);
-      paint.quad(h(.09,0),h(1,0),h(.92,.51),h(.11,.76),scale(c,1.7),1,1,c);
-    }
+  // Match the exact triangles of each terrain square so that the raised
+  // pigment is rooted even on steep slopes and at the edge of a terrace.
+  const elevation=new Float32Array((size+1)**2);
+  for(let j=0;j<=size;j++)for(let i=0;i<=size;i++)elevation[i+j*(size+1)]=soil(X0+i,Z0+j)-.018;
+  function paintLevel(x,z){
+    const u=x-X0,v=z-Z0,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j;
+    const k=j*(size+1)+i, A=elevation[k],B=elevation[k+1],C=elevation[k+size+1],D=elevation[k+size+2];
+    return a+b<=1?A+(B-A)*a+(C-A)*b:D+(C-D)*(1-a)+(B-D)*(1-b)
   }
   // Paint laid so heavily it stands above the underdrawing. A sweep is a
   // shallow sculpted ribbon with a loaded lip, a trough and dry ragged end.
@@ -1370,13 +1562,15 @@ export function makeValley(scene) {
         const f=j/steps,l=f-.5,m=4*f*(1-f);
         const width=w*(.3+.71*m+f*bias),dy=m*b;
         const u=x+l*len*vx-vz*dy,t=z+l*len*vz+vx*dy;
-        const y=soil(u,t)+amount+.006+degree*w*m*.27;
-        const slope=(soil(u-vz*width,t+vx*width)-soil(u+vz*width,t-vx*width))*.5;
-        const point=(k,h)=>[u-k*vz*width,y+k*slope+w*h,t+k*vx*width];
-        const q=[point(-1,-.28),point(-.54,.07),point(.35,.25),point(.51,.28),point(1,-.16)];
+        const point=(k,h)=>{
+          const dx=u-k*vz*width,dz=t+k*vx*width;
+          const thickness=m*(.24*amount+.08*w*degree)+h*w*(.26+.74*m);
+          return [dx,paintLevel(dx,dz)+thickness, dz]
+        };
+        const q=[point(-1,-.23),point(-.71,.016),point(.44,.084),point(.6,.129),point(1,-.21)];
         if(prev){
           const base=scale(c,(.68+m*.47)*r(.90,1.12));
-          const face=[scale(c,.29),base,tint(c,0xf5edbd,.14+.30*degree*m),scale(c,.61)];
+          const face=[scale(c,.54),scale(base,1.28),tint(c,0xffedb5,.13+.24*degree*m),scale(c,.84)];
           for(let k=0;k<4;k++)laid.quad(prev[k],q[k],q[k+1],prev[k+1],face[k],.179,.053,k===1?scale(base,1.43):face[k]);
         }
         prev=q;
@@ -1391,24 +1585,44 @@ export function makeValley(scene) {
       const angle=Math.atan2(.71*cos(a),-sin(a))+.31*sin(radius*3.1)+r(-.19,.19);
       const light=sin(8.7*radius-.77*cos(3*a)+.19*x)> .65;
       const c=side?choose(grassMix):next()<(light?.47:.052)?choose(pale):choose(road);
-      stroke(x,z,angle,r(.023,.077),r(.21,1.1),-.033-r(.006,.084),c,r(.008,.045),4);
+      stroke(x,z,angle,r(.033,.098),r(.21,1.06),-.033-r(.006,.084),c,r(.008,.045),4);
     }
     for(const [a,w] of path.slice(0,oldPaths))for(let i=1;i<a.length;i+=3){
       const [x,z]=a[i],[cx,cz]=a[i-1];
       if(abs(x)>40||z< -40||z>19||bank(x,z)<1.17)continue;
       const t=Math.atan2(z-cz,x-cx);
       for(let k=0;k<4;k++){
-        const d=r(-.71,.71)*w;
-        stroke(x-sin(t)*d,z+cos(t)*d,t+.47*sin(x+z*.76)+r(-.48,.48),
-          r(.026,.092),r(.27,1.21),r(-.16,.16),choose(next()<.10?pale:road),r(.004,.032),3);
+        const d=r(-.58,.58)*w;
+        stroke(x-sin(t)*d,z+cos(t)*d,t+.18*sin(x+z*.76)+r(-.24,.24),
+          r(.026,.079),r(.2,.6),r(-.039,.039),choose(next()<.10?pale:road),r(.004,.032),3);
       }
     }
     for(let i=1;i<=360;i++){
       const radius=1.1+Math.sqrt(next())*4.34,a=r(0,TAU);
       const x=4+radius*cos(a),z=-16+radius*sin(a);
-      stroke(x,z,a+PI*.5+r(-.18,.18),r(.014,.059),r(.14,.94),-.05,choose(i%8?road:pale),r(.005,.029),3);
+      stroke(x,z,a+PI*.5+r(-.18,.18),r(.026,.073),r(.16,.88),-.05,choose(i%8?road:pale),r(.005,.029),3);
     }
-    tile(laid.finish('Ryggen på ett penseldrag'),11,18);
+    // Bring some of the paint underneath up onto the crest. In particular
+    // don't leave cold blue shards lying loose across a pool of warm light.
+    const crests=laid.finish('Ryggen på ett penseldrag');
+    if(software===true){
+      crests.material.transparent=true;crests.material.opacity=.52;
+      crests.renderOrder=-4;
+    }
+    crests.material.onBeforeCompile=shader=>{
+      shader.uniforms.street={value:tex};
+      shader.vertexShader=shader.vertexShader.replace('#include <common>',
+         '#include <common>\n varying vec2 streetUV;').replace('#include <begin_vertex>',
+         '#include <begin_vertex>\n streetUV=(position.xz-vec2('+X0+'.,'+Z0+'.))/'+size+'.; streetUV.y=1.-streetUV.y;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>',
+         '#include <common>\n varying vec2 streetUV; uniform sampler2D street;').replace('#include <color_fragment>',
+         `#include <color_fragment>
+         vec3 ground=texture2D(street,streetUV).rgb;
+         float dry=clamp(dot(diffuseColor.rgb,vec3(.75,1.58,.47)),.06,.91);
+         diffuseColor.rgb=mix(ground*(.82+dry),diffuseColor.rgb,.21+dry*.43);
+         `);
+    };
+    tile(crests,11,18);
 
     // Dense reed-like irises, twisted by the same wind as the cypress.
     // The paint is broken into facets down each leaf and speckled with
@@ -1473,9 +1687,9 @@ export function makeValley(scene) {
         const c=sample([0xd1bb5a,0x93a3ba,0x375186,0x334986,0x5e759b,0x767d73]);
         const P=(q,l,h)=>{
           const a=u+q*len*vx+l*w*vz,b=p+q*len*vz-l*w*vx;
-          return [a,soil(a,b)+h,b]
+          return [a,paintLevel(a,b)+h,b]
         }
-        trail.quad(P(0,0,.044),P(.76,-1,.014),P(1,.17,.055),P(.05,1,.014),c,.51,.22,scale(c,.51));
+        trail.quad(P(0,0,-.003),P(.64,-1,.011),P(1,.17,.001),P(.29,1,.008),c,.51,.22,scale(c,.51));
       }
     }
   }
@@ -1508,11 +1722,12 @@ export function makeValley(scene) {
   const pts=g.attributes.position;
   for(let i=0;i<pts.count;i++){
     const x=pts.getX(i)+X0+size*.5,z=pts.getZ(i)+Z0+size*.5;
-    pts.setXYZ(i,x,soil(x,z)-.018,z);
+    pts.setXYZ(i,x,elevation[i],z);
   }
   // The field of view can now encompass several hills. Tiles keep their
   // shared border vertices, switching the interior to a coarser net at range.
   const earth=new T.MeshBasicMaterial({map:tex}), patches=[],side=34;
+  const oilLight=software===true?{value:0}:paintSoil(earth,path,X0,Z0,size);
   for(let v=0;v<n;v+=side)for(let u=0;u<n;u+=side){
     const geometry=new T.BufferGeometry(),simp=[],raw=[],uv=[],points=[];
     for(let j=0;j<=side;j++)for(let i=0;i<=side;i++){
@@ -1539,62 +1754,64 @@ export function makeValley(scene) {
     land.frustumCulled=land.matrixAutoUpdate=false;
     scene.add(land);patches.push({land,near:geometry,far:coarse});
   }
-  // The wide landscape atlas is too coarse to show the hairs of the brush
-  // under the player's feet. Drape a second, fine transparent glaze over it.
-  const coat=document.createElement('canvas');coat.width=coat.height=768;
-  const fine=coat.getContext('2d');fine.lineCap='round';
-  for(let i=0;i<3800;i++){
-    const x=smear(0,768),z=smear(0,768);
-    const theta=.52*sin(x*TAU/768)+.71*cos(z*TAU/384)+smear(-.15,.15);
-    const len=smear(12,86),dx=len*cos(theta),dz=len*sin(theta),w=smear(.97,7.3);
-    const bend=smear(-4,4);
-    for(const xx of [x,x>677?x-768:x+768]){
-      if(xx>768)continue;
-      for(const zz of [z,z>677?z-768:z+768]){
-        if(zz>857||zz>768&&z>89)continue;
-        function line(y,width,col){
-          fine.beginPath();fine.strokeStyle=col;fine.lineWidth=width;fine.moveTo(xx,zz+y);
-          fine.quadraticCurveTo(xx+.56*dx-bend,zz+.54*dz+bend+y,xx+dx,zz+dz+y);fine.stroke();
+  let followGround;
+  if(software===true){
+    // The wide landscape atlas is too coarse to show the hairs of the brush
+    // under the player's feet. Drape a second, fine transparent glaze over it.
+    const coat=document.createElement('canvas');coat.width=coat.height=768;
+    const fine=coat.getContext('2d');fine.lineCap='round';
+    for(let i=0;i<3800;i++){
+      const x=smear(0,768),z=smear(0,768);
+      const theta=.52*sin(x*TAU/768)+.71*cos(z*TAU/384)+smear(-.15,.15);
+      const len=smear(14,86),dx=len*cos(theta),dz=len*sin(theta),w=smear(1.82,8.48);
+      const bend=smear(-4,4);
+      for(const xx of [x,x>677?x-768:x+768]){
+        if(xx>768)continue;
+        for(const zz of [z,z>677?z-768:z+768]){
+          if(zz>857||zz>768&&z>89)continue;
+          function line(y,width,col){
+            fine.beginPath();fine.strokeStyle=col;fine.lineWidth=width;fine.moveTo(xx,zz+y);
+            fine.quadraticCurveTo(xx+.56*dx-bend,zz+.54*dz+bend+y,xx+dx,zz+dz+y);fine.stroke();
+          }
+          line(w*.57,w*1.26,'#060d29a6');line(0,w,i%4?'#3857a261':'#b9ae555c');
+          line(-w*.54,1.3,i%3?'#acccf698':'#fbe9a6b0');
+          line(w*.07,.76,'#abd4ff4e');
+            line(w*.24,.87,'#0e174a8f');
         }
-        line(w*.57,w*1.26,'#060d29a6');line(0,w,i%4?'#3857a261':'#b9ae555c');
-        line(-w*.54,1.3,i%3?'#acccf698':'#fbe9a6b0');
-        line(w*.07,.76,'#abd4ff4e');
       }
     }
-  }
-  const oil=texture(fine,true);oil.repeat.set(26,26);
-  // Only keep the fine glaze around the viewer. Reuse an indexed patch with
-  // exactly the same world-space grid as the terrain so the glaze never lifts.
-  const span=50,glaze=new T.PlaneGeometry(span,span,span,span);
-  const relief=new T.Mesh(glaze,new T.MeshBasicMaterial({map:oil,transparent:true,opacity:.48,
-    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,depthWrite:false}));
-  relief.frustumCulled=false;
-  // Fade the glints into the painted base at the far end of the glaze.
-  // Local fog here would also shift the colour at the transition.
-  relief.material.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
-      '#include <map_fragment>\n diffuseColor.a*=1.-smoothstep(8.,21.,gl_FragCoord.z/gl_FragCoord.w);')
-  };
-  let previousX,previousZ;
-  function followGround(x,z){
-    const dx=max(X0+span/2,min(X0+n-span/2,Math.round(x/4)*4)),dz=max(Z0+span/2,min(Z0+n-span/2,Math.round(z/4)*4));
-    if(previousX===dx&&previousZ===dz)return;
-    previousX=dx;previousZ=dz;
-    const pos=glaze.attributes.position,uv=glaze.attributes.uv,src=g.attributes.uv;
-    for(let j=0;j<=span;j++)for(let i=0;i<=span;i++){
-      const k=i+j*(span+1),ix=i+dx-span/2-X0,iz=j+dz-span/2-Z0;
-      const p=ix+iz*(n+1);
-      pos.setXYZ(k,pts.getX(p),pts.getY(p),pts.getZ(p));
-      uv.setXY(k,src.getX(p),src.getY(p));
+    const oil=texture(fine,true);oil.repeat.set(37,37);
+    // Only keep the fine glaze around the viewer. Reuse an indexed patch with
+    // exactly the same world-space grid as the terrain so the glaze never lifts.
+    const span=50,glaze=new T.PlaneGeometry(span,span,span,span);
+    const relief=new T.Mesh(glaze,new T.MeshBasicMaterial({map:oil,transparent:true,opacity:.56,
+      polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,depthWrite:false}));
+    relief.frustumCulled=false;
+    let previousX,previousZ;
+    followGround=(x,z)=>{
+      const dx=max(X0+span/2,min(X0+n-span/2,Math.round(x/4)*4)),dz=max(Z0+span/2,min(Z0+n-span/2,Math.round(z/4)*4));
+      if(previousX===dx&&previousZ===dz)return;
+      previousX=dx;previousZ=dz;
+      const pos=glaze.attributes.position,uv=glaze.attributes.uv,src=g.attributes.uv;
+      for(let j=0;j<=span;j++)for(let i=0;i<=span;i++){
+        const k=i+j*(span+1),ix=i+dx-span/2-X0,iz=j+dz-span/2-Z0;
+        const p=ix+iz*(n+1);
+        pos.setXYZ(k,pts.getX(p),pts.getY(p),pts.getZ(p));
+        uv.setXY(k,src.getX(p),src.getY(p));
+      }
+      pos.needsUpdate=uv.needsUpdate=true;
     }
-    pos.needsUpdate=uv.needsUpdate=true;
+    followGround(0,22);
+    relief.renderOrder=-5;relief.name='Strån i den våta färgen';scene.add(relief);
   }
-  followGround(0,22);
-  relief.renderOrder=-5;relief.name='Strån i den våta färgen';scene.add(relief);
   tile(trees,32,115);tile(grass,21,34);
+  tile(oils.finish('Fönster i olja'),26,126);
+  // Cull subpixel relief independently from the painted walls and roofs.
+  tile(crests.finish('Upphöjda kanter'),14,software?17:31);
   tile(paint.finish('Saint-Rémy'),32,126);tile(ink.finish('Penseldrag'),26,93);
   water.finish('Bäck och kvarndamm');
-  motes(golden,0xffab35,4.7,.53);
+  const catchLight=makeNightLight(scene,golden,height);
+  motes(golden,0xffab35,4.7,.41);
   // Light feathered along the line of the shutters. The neighbouring
   // windows flicker out of phase and the silhouette remains readable.
   const windowGlints=motes(new Float32Array(golden.length),0xfcd051,1.79,.31);
@@ -1618,9 +1835,18 @@ export function makeValley(scene) {
   }
   const lamp=new T.Mesh(lampG,new T.MeshBasicMaterial({map:glowTex,color:0xffad48,depthWrite:false,transparent:true,blending:T.AdditiveBlending}));
   lamp.name='Lyktsken';scene.add(lamp);
+  const paneG=new T.PlaneGeometry(3.43,2.47,12,10);paneG.rotateX(-PI*.5);
+  const a=paneG.attributes.position;
+  for(let i=0;i<a.count;i++){
+    const x=4.47+a.getX(i),z=-6.5+a.getZ(i);
+    a.setXYZ(i,x,paintLevel(x,z)+.041,z)
+  }
+  const pane=new T.Mesh(paneG,new T.MeshBasicMaterial({map:glowTex,color:0xffbd54,
+    transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:0}));
+  pane.name='Ljus under fönstret';scene.add(pane);
   function tick(t,state,camera){
     if(camera){
-      followGround(camera.position.x,camera.position.z);
+      followGround?.(camera.position.x,camera.position.z);
       clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       frustum.setFromProjectionMatrix(clip);
       for(const {land,near,far} of patches){
@@ -1634,6 +1860,7 @@ export function makeValley(scene) {
         m.visible=frustum.intersectsBox(box)&&(m.userData.reach===Infinity||box.distanceToPoint(camera.position)<m.userData.reach);
       }
     }
+    catchLight(t,state,camera);
     wake(t);
     for(let i=0;i<golden.length;i+=3){
       const q=t*.67+i*4.74;
@@ -1641,6 +1868,8 @@ export function makeValley(scene) {
     }
     windowGlints.needsUpdate=true;
     seconds.value=t;breeze.value+=(Number(!!state?.wind)-breeze.value)*.045;
+    oilLight.value=state?.light?1:0;
+    pane.visible=!!state?.light;pane.material.opacity=.55+.018*cos(4.5*t);
     lamp.visible=!!state?.light;lamp.material.opacity=.84+.053*cos(t*5);
     wheel.rotation.x=t*.35;
     current.offset.set(-t*.042,-t*.095);
@@ -1654,5 +1883,5 @@ export function makeValley(scene) {
     }
     lights.needsUpdate=true;
   }
-  tick(0);return {height,colliders,tick,pigment};
+  tick(0);return {height,colliders,tick,pigment,masonry};
 }

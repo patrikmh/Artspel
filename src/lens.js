@@ -102,7 +102,10 @@ void main(){
   vec3 low=at(v-side*1.4);
   float dab=luma(c-low);
   float land=1.-smoothstep(105.,250.,z);
-  vec3 oil=mix(c,bristles,.28*land+.195);
+  // Preserve the irregular lips of actual pigment up close. At the
+  // horizon the direction filter can gather into broader strokes.
+  float nearPaint=1.-smoothstep(4.,16.,z);
+  vec3 oil=mix(c,bristles,.28*land+.195-.16*nearPaint);
   oil+=.22*(c-m);
   float ink=clamp(max(0.,luma(m)-luma(c))*2.2,0.,.56);
   oil*=1.-ink*land;
@@ -116,6 +119,13 @@ void main(){
   float l=luma(oil);
   oil=mix(vec3(l),oil,1.064);
   oil+=land*vec3(.001,.002,.013)*(1.-smoothstep(.01,.21,l));
+  // Let reflected blue and cadmium strokes retain their own hue under
+  // warm lamplight, with a deeper ultramarine line in the recesses.
+  float blue=smoothstep(.018,.165,oil.b-oil.r);
+  float ochre=smoothstep(.05,.46,oil.r-oil.b);
+  oil+=land*blue*vec3(-.004,.008,.045)*smoothstep(.018,.26,l);
+  oil+=land*ochre*vec3(.09,.046,-.016)*smoothstep(.05,.54,l);
+  oil*=1.-nearPaint*.06*(1.-smoothstep(.008,.142,l));
   oil+=glow*vec3(.27,.20,.086);
   vec2 paper=p/width;
   float grain=sin(2.1*paper.x+.5*sin(paper.y*.27))+sin(2.348*paper.y+sin(.41*paper.x));

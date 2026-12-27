@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import {closeup} from '../src/closeup.js';
 import {makeFigure} from '../src/figure.js';
 import {starrySky} from '../src/sky.js';
 import {makeGrounding} from '../src/shade.js';
@@ -109,3 +110,41 @@ const delayed=sh.getX(3);shadowState.discoveries[5]=true;
 for(let i=0;i<120;i++)ground.update(shadowState,stage,0,1/30,true);
 assert.ok(delayed-sh.getX(3)>.91);
 console.log('Traces, spacing, re-entry and the time-delayed shadow verified.');
+
+
+// All three controls share one zoom distance. A pinch must not also tap
+// the ground, even if its second finger is lifted before the first.
+{
+ const view=closeup(), snap=()=>view.tick(0,true);
+ const touch=(pointerId,clientX)=>({pointerId,pointerType:'touch',clientX,clientY:100});
+ assert.equal(snap(),0);
+ view.toggle();
+ const mid=view.tick(1/60,false);
+ assert.ok(mid>0 && mid<1);
+ assert.equal(snap(),1);
+ view.toggle();
+ assert.equal(snap(),0);
+ view.wheel({deltaY:-500,deltaMode:0});
+ assert.equal(snap(),1);
+ view.wheel({deltaY:30,deltaMode:1});
+ assert.equal(snap(),0);
+ assert.equal(view.down(touch(1,0)),false);
+ assert.equal(view.move(touch(1,8)),false);
+ assert.equal(view.up(touch(1,8)),false);
+ view.down(touch(1,0));
+ assert.ok(view.down(touch(2,100)));
+ assert.ok(view.move(touch(2,300)));
+ assert.equal(snap(),1);
+ view.move(touch(2,100));
+ assert.equal(snap(),0);
+ assert.ok(view.up(touch(2,100)));
+ assert.ok(view.move(touch(1,10)));
+ assert.ok(view.up(touch(1,10)));
+ assert.equal(view.active,false);
+ view.toggle();
+ view.down(touch(3,10));
+ view.down(touch(4,120));
+ view.reset();
+ assert.equal(view.active,false);
+ assert.equal(snap(),0);
+}

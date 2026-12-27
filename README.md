@@ -10,6 +10,8 @@ Framsteg sparas i samma webbläsare under `efterbild-01-2026`. Rensa dem genom a
 
 ## Stjärnenatt
 
+Tryck på Z för att växla mellan vanlig vy och närbild. Du kan också zooma steglöst med mushjulet eller genom att dra isär och nypa ihop två fingrar på skärmen. Prova att stå vid det stängda fönstret medan du tänder lyktan. Ljuset fångar färgen på både väggen, vägen och rocken.
+
 Välj Stjärnenatt. Följ spåret av färg eller tryck H för att gå till Vincent. Hämta penseln och lyssna på honom. Vid lyktan följer du den gula öglan med ett sammanhängande drag. Välj Signera, rita en egen symbol och tryck på Ge liv. Stäng av vägledningen i pausmenyn om du hellre vill leta själv.
 
 Kartan växlar mellan byn och hela dalen. Där finns tretton mål, varav fyra är valfria utflykter med egna förändringar i landskapet. Din vandring avbryts om du styr manuellt.
@@ -43,7 +45,7 @@ Kör `npm ci`, `npm test` och `npm run build` med en aktuell installation av Nod
 zig cc -target wasm32-freestanding -O3 -nostdlib -Wl,--no-entry -Wl,--export-dynamic src/soft.c -o dist/assets/soft.wasm
 ```
 
-Himlen finns färdig i `dist/assets/firmament.jpg`. För en separat omritning, kör `npm install --no-save --package-lock=false @napi-rs/canvas@1.2.1` och sedan `node scripts/firmament.cjs`.
+Himlen finns färdig i `dist/assets/firmament.jpg`. För en separat omritning, kör `npm install --no-save --package-lock=false @napi-rs/canvas@1.2.1` och sedan `node scripts/firmament.cjs`. Med samma beroende kan du köra `node scripts/maison.cjs` för att återskapa byns nio målade ytor i `dist/assets/maison.jpg`.
 
 ## Innehåll
 

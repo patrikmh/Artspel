@@ -44,7 +44,7 @@ export async function makeRaster(){
     }
    }
   }
-  const ent={pos:data(a.position.array),idx:data(g.index?.array,true),uv:data(a.uv?.array),col:data(colors),version:a.position.version,uvVersion:a.uv?.version,n:N,k:g.index?.count||N};
+  const ent={pos:data(a.position.array),idx:data(g.index?.array,true),uv:data(a.uv?.array),col:data(colors),version:a.position.version,uvVersion:a.uv?.version,colVersion:a.color?.version,n:N,k:g.index?.count||N};
   objects.set(g,ent);return ent
  }
  function draw(m,cam,world,texture=m.material.map){
@@ -52,6 +52,12 @@ export async function makeRaster(){
   const ent=objects.get(g)||create(m,world);
   if(attr.position.version!==ent.version){new Float32Array(heap.buffer,ent.pos,ent.n*3).set(attr.position.array);ent.version=attr.position.version}
   if(attr.uv&&attr.uv.version!==ent.uvVersion){new Float32Array(heap.buffer,ent.uv,ent.n*2).set(attr.uv.array);ent.uvVersion=attr.uv.version}
+  // Paint and glints may change colour without the underlying mesh moving.
+  if(attr.color&&attr.color.version!==ent.colVersion){
+    const from=attr.color.array,buffer=new Float32Array(heap.buffer,ent.col,ent.n*3);
+    for(let i=0;i<buffer.length;i++)buffer[i]=srgb(from[i]);
+    ent.colVersion=attr.color.version
+  }
   mv.multiplyMatrices(cam.matrixWorldInverse,m.matrixWorld);new Float32Array(heap.buffer,transform,16).set(mv.elements);
   const c=mat.color||white,im=bitmap(texture);
   engine.draw(transform,ent.pos,ent.uv,ent.col,ent.idx,ent.n,ent.k,srgb(c.r),srgb(c.g),srgb(c.b),

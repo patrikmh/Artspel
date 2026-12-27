@@ -19,6 +19,18 @@ export function makeGrounding(){
    oval(77,351,14,18,.21);oval(114,350,13,19,-.25);
    oval(56,130,8,66,.31)
  }
+ // Broken strokes in the valley shadow. Keep some light between the hairs.
+ const oil=document.createElement('canvas');oil.width=192;oil.height=384;
+ const brush=oil.getContext('2d');brush.drawImage(atlas,0,0);
+ brush.globalCompositeOperation='source-atop';
+ for(let i=0;i<74;i++){
+   const k=i*12.7,x=3+(i*137)%183,y=(i*313)%384;
+   brush.beginPath();brush.moveTo(x,y);
+   brush.quadraticCurveTo(x+Math.sin(k)*26,y-25,x+Math.cos(k)*8,y-104);
+   brush.strokeStyle=['#14387297','#392d6c95','#040d36eb','#435581a3'][i%4];
+   brush.lineWidth=2+(i*13)%6;brush.stroke()
+ }
+ const oilShadow=new T.CanvasTexture(oil);oilShadow.colorSpace=T.SRGBColorSpace;
  const map=new T.CanvasTexture(atlas);map.colorSpace=T.SRGBColorSpace;
  const geo=new T.PlaneGeometry(1,1,6,18);
  const surface=new T.MeshBasicMaterial({transparent:true,map,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
@@ -31,6 +43,7 @@ export function makeGrounding(){
    if(!visible)return;
    walk+=dt*velocity*2.88;
    const dream=world===5;
+   surface.map=world===1?oilShadow:map;
    // In the slow half of the coast the shadow retains the previous instant.
    // The sundial releases it. Its feet catch up as local time converges.
    if(previous!==world||Math.hypot(sx-x,sz-z)>4){sx=x;sz=z;lag=0}
@@ -43,6 +56,7 @@ export function makeGrounding(){
    const length=span*(world?1:.94+.06*Math.cos(z*1.04));
    surface.opacity=world?.50:.44+.15*Math.cos(z*1.05-.7);
    const turn=dream?.52:world?.33:-.26;
+   if(world===1)surface.opacity=.74;
    if(dream)surface.opacity=.81;
    for(let i=0;i<positions.count;i++){
     const u=uv.getX(i)-.5,v=uv.getY(i),stride=Math.max(0,1-v*3.1)*s*Math.sign(u);

@@ -24,15 +24,31 @@ export function shadow(p,x,y,z,w=2,d=1.6){
  const f=flat(p,x,y+.02,z,w,d,blur);f.rotation.x=-Math.PI*.5;f.material.color.setHex(0x000008); f.material.opacity=.89;f.material.depthWrite=false;return f
 }
 const wood=mat(0x9d5940),light=mat(0xf5bd5a),bronze=mat(0x836044),black=mat(0x302b56),ivory=mat(0xffebad);
+// Cut a piece out of the oil study in the same orientation as the wood
+// grain. The unwrapped coordinates work both in Three.js and in software.
+function daub(geo,cell,x=0,y=0,w=1,h=1,across=false){
+ const uv=geo.attributes.uv;
+ for(let i=0;i<uv.count;i++){
+   const a=uv.getX(i),b=uv.getY(i);
+   const u=x+w*(across?b:a),v=y+h*(across?a:b);
+   uv.setXY(i,(cell%3+.009+.982*u)/3,(2-Math.floor(cell/3)+.009+.982*v)/3);
+ }
+ return geo
+}
 export function details(scene,land,portrait){
  function at(x,z,rot=0){let root=new T.Group();root.position.set(x,land.height(x,z),z);root.rotation.y=rot;scene.add(root);return root}
  for(const material of [wood,light,bronze,black,ivory])material.map=land.pigment;
+ const field=land.masonry||land.pigment;
+ const plank=(parent,x,y,z,w,h,d,m,i=0)=>mesh(parent,daub(new T.BoxGeometry(w,h,d),6,.01,.16*(i%4),.96,.29,h>w),m,x,y,z);
+ const oil=c=>new T.MeshBasicMaterial({map:field,color:c});
+ const cool=oil(0x637dc5),edging=oil(0x182446),copper=oil(0xeda64d),grain=oil(0xc28852);
  const easel=at(-3,15,.36);
- for(const dir of [-1,1])cube(easel,.37*dir,1.06,-.13,.088,2.38,.1,wood).rotation.z=dir*.22;
+ for(const dir of [-1,1])plank(easel,.37*dir,1.06,-.13,.088,2.38,.1,grain,1+dir).rotation.z=dir*.22;
  cube(easel,0,1.2,-.28,.12,2.54,.12,wood).rotation.x=.14;
  cube(easel,0,1.48,0,1.25,1.5,.09,wood);
  flat(easel,0,1.48,.05,1.21,1.47,portrait);
- cube(easel,0,.72,.05,1.54,.08,.28,light);
+ plank(easel,0,.72,.05,1.54,.08,.28,copper);
+ plank(easel,0,.69,.19,1.54,.025,.026,edging,3);
  cube(easel,0,2.245,.02,.4,.06,.17,bronze);
  for(let i=0;i<5;i++)cube(easel,i*.15-.36,.778,.13,.12,.033,.08,bright([0xfac34b,0x3e84a7,0x254588,0xf2e5ad,0x558a61][i]));
  shadow(easel,0,.01,0);
@@ -46,17 +62,21 @@ export function details(scene,land,portrait){
  mesh(woman,new T.TorusGeometry(.098,.014,7,18),light,.04,1.09,.35).rotation.x=Math.PI/2;
  mesh(woman,new T.TorusGeometry(.089,.019,6,14),pot,.147,.986,.35);
  const post=at(2,-4);
- cube(post,0,1.28,0,.16,2.56,.16,black);
+ plank(post,0,1.28,0,.16,2.56,.16,edging);
  cube(post,0,2.54,0,.79,.07,.09,bronze);
  for(let i of [0,.16,.28,2.24,2.46,2.65])mesh(post,new T.CylinderGeometry(.13,.16,.08,6),bronze,0,i,0);
- const glass=bright(0x494871);glass.map=land.pigment;mesh(post,new T.CylinderGeometry(.34,.235,.62,6),glass,0,2.93,0);
+ const glass=oil(0x494871);
+ const chimney=mesh(post,daub(new T.CylinderGeometry(.34,.235,.62,6),6,.03,.01,.94,.96,true),glass,0,2.93,0);
+ const embers=daub(new T.CylinderGeometry(.34,.235,.62,6),8),unlit=chimney.geometry;
  for(let i=0;i<6;i++)cube(post,.286*Math.sin(i*TAU/6),2.93,.286*Math.cos(i*TAU/6),.028,.68,.028,black);
  mesh(post,new T.ConeGeometry(.5,.4,6),black,0,3.46,0);mesh(post,new T.SphereGeometry(.09),bronze,0,3.67,0);
  const lightRef=new T.PointLight(0xffb03f,0,10,1.6);lightRef.position.y=2.65;post.add(lightRef);const beam=shine(post,0,2.93,0,5);
  land.colliders.push({x:2,z:-4,w:.25,d:.25});
  const table=at(-20,-22.6,.1);
- cube(table,0,.87,0,2.36,.1,1,wood);
- for(let a of [-1,1])for(let b of [-1,1])cube(table,a*.95,.41,b*.366,.1,.84,.12,bronze);
+ plank(table,0,.87,0,2.36,.1,1,grain,3);
+ plank(table,0,.906,.507,2.36,.031,.018,copper);
+ plank(table,.01,.77,.395,2,.119,.074,grain,2);
+ for(let a of [-1,1])for(let b of [-1,1])plank(table,a*.95,.41,b*.366,.1,.84,.12,grain,1+a);
  cube(table,-.41,.94,.06,1.04,.04,.69,ivory).rotation.y=.22;
  const paper=texture(canvas(512,600,c=>{
  c.fillStyle='#ffe2a1';c.fillRect(0,0,512,600);
@@ -79,20 +99,37 @@ export function details(scene,land,portrait){
  dust.setAttribute('position',new T.BufferAttribute(v,3));
  const seeds=new T.Points(dust,new T.PointsMaterial({color:0xffe390,size:.11,map:blur,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));scene.add(seeds);
  // The far shutter of the house to the right swings open in response to the lamp.
- const shutters=at(5.93,-6.5);
- shutters.position.y=land.height(9.2,-5)+1.375;shutters.rotation.y=-Math.PI*.5;
- cube(shutters,0,0,0,.91,1.04,.04,bright(0xffcd6b));
- cube(shutters,0,0,.038,.045,1.03,.026,bronze);
- cube(shutters,0,.04,.038,.91,.04,.026,bronze);
+ const shutters=at(5.888,-6.5,-Math.PI*.5);
+ shutters.position.y=land.height(9.2,-5)+1.375;shutters.rotation.z=.026;
+ const glow=oil(0xfff29c),oak=oil(0x324579),lapis=oil(0x415ea1);
+ // The dark, bevelled inset masks the gap below the sill at glancing angles.
+ plank(shutters,0,0,-.074,1.154,1.291,.204,edging);
+ mesh(shutters,daub(new T.BoxGeometry(.91,1.04,.037),8),glow,0,0,.042);
+ for(const side of [-1,1]){
+  plank(shutters,side*.499,0,.049,.093,1.18,.148,oak);
+  plank(shutters,side*.47,0,.126,.026,1.15,.011,copper);
+ }
+ plank(shutters,0,0,.092,.043,1.09,.046,grain,3);
+ plank(shutters,0,.05,.083,.91,.041,.046,grain);
+ plank(shutters,0,.622,.073,1.29,.125,.18,lapis,2);
+ plank(shutters,0,-.644,.121,1.32,.132,.29,cool);
+ plank(shutters,0,-.69,.258,1.33,.038,.042,edging);
  const doors=[-1,1].map(side=>{
-  const hinge=new T.Group();hinge.position.set(side*.464,0,.08);shutters.add(hinge);
-  cube(hinge,-side*.231,0,0,.464,1.11,.04,mat(0x244059));
-  for(let y of [-.4,-.2,0,.2,.4])cube(hinge,-side*.231,y,.028,.44,.037,.014,mat(0x456279));
+  const hinge=new T.Group();hinge.position.set(side*.464,0,.18);shutters.add(hinge);
+  plank(hinge,-side*.231,0,0,.465,1.12,.061,oak,2+side);
+  for(let i=0;i<4;i++){
+    const x=-side*(.064+.113*i);
+    plank(hinge,x,0,.032,.105,1.088,.014,i%3===0?lapis:cool,i);
+  }
+  for(const height of [-.358,.345]){
+    const batten=plank(hinge,-side*.229,height,.046,.446,.073,.023,edging,3);
+    batten.rotation.z=.06*side;
+    plank(hinge,-side*.099,height,.063,.17,.028,.021,copper);
+  }
   return hinge
  });
- let open=0;
- const haze=shine(shutters,0,0,.19,4.7);
- // The two reflected copies use exactly the mark the player made with the boy.
+ let open,previous;
+ const haze=shine(shutters,0,0,.25,3.8);
  const glassWater=new T.Group();scene.add(glassWater);glassWater.position.set(29.4,.15,-30.75);
  const flower=new T.Group();glassWater.add(flower);flower.position.set(0,.01,-.45);
  for(let i=0;i<16;i++){
@@ -121,10 +158,14 @@ export function details(scene,land,portrait){
    c.rotation.z=.12*Math.sin(t)+(i&&separated?.88:0);
   }
   glint.material.opacity=.57+.23*Math.sin(t*2);
-  open+=(Number(!!s.light)-open)*.16;
+  open??=Number(!!s.light);
+  open+=(Number(!!s.light)-open)*(1-Math.exp(-3.1*clamp(t-(previous??t),0,.12)));
+  previous=t;glow.color.setRGB(.052+1.41*open,.067+1.15*open,.17+.63*open);
+  haze.material.opacity=.57*open;
+  chimney.geometry=s.light?embers:unlit;
   doors[0].rotation.y=-open*2.85;doors[1].rotation.y=open*2.85;haze.visible=!!s.light;
  
-  glass.color.setHex(s.light?0xffde70:0x494871);beam.visible=!!s.light;lightRef.intensity=s.light?15+Math.sin(t*5):0;candle.intensity=2.9+Math.sin(t*10)*.45;
+  glass.color.setHex(s.light?0xfffacc:0x5c76a9);beam.visible=!!s.light;lightRef.intensity=s.light?15+Math.sin(t*5):0;candle.intensity=2.9+Math.sin(t*10)*.45;
   seeds.position.set(Math.sin(t*.47)*(s.wind?2.4:.3),Math.cos(t*.56)*.27,Math.sin(t*.4)*.79);seeds.material.opacity=.77+.14*Math.cos(t);
  }
 }

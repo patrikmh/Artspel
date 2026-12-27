@@ -22,10 +22,32 @@ globalThis.document = {
 };
 const { details } = await import('../src/objects.js');
 const scene = new T.Scene();
-const valley = makeValley(scene);
-details(scene, valley, new T.Texture());  // adds easel, table and lamp colliders
+const valley = makeValley(scene, new T.Texture());
+const updateObjects = details(scene, valley, new T.Texture());  // adds easel, table and lamp colliders
 makeLandmarks(scene, valley);
 delete globalThis.document;
+
+// The river and village share a scene. Exercise the painted window and the
+// moving pools of lamplight both before and after restoring an earlier save.
+const camera = new T.PerspectiveCamera(55, 1.5, .05, 580);
+camera.position.set(3.2, 2, -6.5);
+camera.lookAt(6.3, 1.8, -6.5);
+camera.updateMatrixWorld();
+for (const [t, light] of [[0, false], [1, true], [2, false]]) {
+  const state = {world:1, x:4, z:-6.5, art:[], light};
+  valley.tick(t, state, camera);
+  updateObjects(t, state, -1, camera);
+  for (const name of ['Ljus under fönstret', 'Lyktsken']) {
+    assert.equal(scene.getObjectByName(name).visible, light);
+  }
+  for (const name of ['Fönster i olja', 'Upphöjda kanter', 'Ryggen på ett penseldrag', 'Kring ljusen']) {
+    const mesh = scene.getObjectByName(name);
+    assert.ok(mesh?.geometry.attributes.position.count > 0, name);
+    for (const [key, attr] of Object.entries(mesh.geometry.attributes)) {
+      assert.ok(attr.array.every(Number.isFinite), name + ' ' + key);
+    }
+  }
+}
 const obstacles = valley.colliders;
 const blocked = (x,z) => obstacles.some(o => Math.abs(o.x-x) < o.w*.5+.32 && Math.abs(o.z-z) < o.d*.5+.32);
 const start = {x: 0, z: 22, world: 1};
