@@ -8,6 +8,12 @@ Gå genom en tavla eller tryck G för att välja verk direkt. Tryck M för att h
 
 Framsteg sparas i samma webbläsare under `efterbild-01-2026`. Rensa dem genom att välja Börja om och bekräfta. Hela spelupplevelsen körs lokalt i webbläsaren.
 
+### Stillbilder
+
+Stanna upp och låt kameran vila. På ungefär två sekunder tonar reglagen bort och bilden stannar i det utsnitt du själv har valt. Vänta tills eventuella meddelanden har visats klart. Rör musen eller styr för att fortsätta. På pekskärm räcker ett tryck för att ta fram reglagen. Välj **Stäng av stillbilder** i pausmenyn om du vill följa en rörelse utan att själv gå.
+
+Alla fem målningar har sin egen behandling av ytan. I Stjärnenatt följer färgen formernas riktning, i Näckrosor möts lodräta speglingar och korta, vågräta drag. Jägarna i snön får mörka konturer mot den ljusa snön. I Broadway Boogie Woogie syns väven mellan färgfälten och på Dalís strand ligger tunna färgskikt över de skarpa skuggorna.
+
 ## Stjärnenatt
 
 Tryck på Z för att växla mellan vanlig vy och närbild. Du kan också zooma steglöst med mushjulet eller genom att dra isär och nypa ihop två fingrar på skärmen. Prova att stå vid det stängda fönstret medan du tänder lyktan. Ljuset fångar färgen på både väggen, vägen och rocken.
@@ -66,6 +72,8 @@ Himlen finns färdig i `dist/assets/firmament.jpg`. För en separat omritning, k
 - `src/passage.js`, `src/sky.js`, `src/shade.js` och `src/lens.js` sköter övergångar, himmel, skuggor och bildbehandling.
 - `src/traces.js` lämnar penseldrag i oljefärgen, krusningar i dammen och skoavtryck i snön. Skuggans fördröjning finns i `src/shade.js` och Mondrians färgspår i `src/scoreView.js`.
 
+
+Bergskedjan runt Stjärnenatt målas i tre lager. Bilden `dist/assets/alpilles.jpg` ingår i spelet och kan återskapas med `node scripts/alpilles.cjs` när `@napi-rs/canvas` finns installerat.
 
 ## Konst och teknik
 

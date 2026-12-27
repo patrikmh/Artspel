@@ -158,9 +158,22 @@ function field(parent,{height,pigment}){
     const heel=pick([0x78531e,0x734a1f,0x526324,0xb06318]);
     grain.face(root,tip,add(tip,...span),add(root,...span),heel,c,.81,.053);
     if(i%3===0)grain.tri(add(root,.01,.037,.012),add(tip,-.14,.017,-.15),add(tip,.05,-.27,.023),0x6a640c,0xeca821);
-    const head=add(tip,.071*dx+.19,.275,dz*.46);
-    grain.face(add(tip,-.031,0,-width*.31),add(head,-.015,.043,-.063),head,add(tip,.11,.08,width*1.41),c,pick([0xffea62,0xfff09d,0xf5c82b]));
-    if(i%3===0)grain.tri(add(tip,0,-.08,-.035),add(head,-.093,.16,-.075),add(head,-.021,-.088,.041),0xc47b18,0xffef73);
+    const light=pick([0xffea62,0xfff09d,0xf5c82b]);
+    // Break the line at each ear. Split the tips along the direction of
+    // the wind and let the occasional awn catch the light edge-on.
+    const sway=.066*sin(5*x+z*2),lean=.095+.61*dx+.088*cos(z*3.1+x);
+    const head=add(tip,lean,.265+sway,dz*.46),heart=mid(tip,head,.49);
+    const l=add(heart,-.061,.012,-.043),r=add(heart,.073,-.026,.041);
+    const foot=add(tip,-.031,-.018,-width*.31);
+    grain.face(foot,l,add(head,-.015,.043,-.043),head,heel,light,.68,.086);
+    grain.tri(foot,head,r,c,light);
+    if(i%3===0){
+      grain.tri(l,add(head,-.031,.15,-.065),add(heart,.032,.011,-.014),0xbc7013,light);
+      for(let j=0;j<3;j++){
+        const a=mid(tip,head,j*.22+.09),b=add(a,lean*.41,.139,-.086);
+        grain.tri(a,b,add(a,.051,.041,.013),0x823c16,light)
+      }
+    }
     corn.push([b,grain.p.length/3,x,z,y,k]);
   }
   const stalks=animated(grain.mesh(parent,'Ockra i motvind'));
@@ -515,7 +528,8 @@ const orchard=[[-3.61,1.46,6.04],[1.41,4.54,5.48],[6.79,1.88,6.17],[1.42,-4.7,5.
 function grove(parent,{height,pigment}){
   const R=random(6141332),pick=R.pick;
   const h=(x,z)=>height(62+x,49+z)-parent.position.y;
-  const wood=new Oil(pigment),flowers=new Oil(),sky=new Oil(pigment),carpet=new Oil(pigment);
+  const wood=new Oil(pigment),flowers=new Oil(pigment),sky=new Oil(pigment),carpet=new Oil(pigment);
+  const touch=random(1818);
   const bark=[0x132339,0x423e28,0x303324,0x6a6127,0x171b29,0x403d2a],sun=[0xf8e39f,0x93aa65,0xf2ab4b,0x51af95,0xa5bc81];
   const white=[0xfffce5,0xfcfada,0xffd9ba,0xecfff9,0xc0e1e3],leaf=[0x198f7b,0x7d9d4c,0x738a39,0x3f785c,0x2d8779];
   const buds=[];
@@ -523,14 +537,19 @@ function grove(parent,{height,pigment}){
   function bloom(o,r,angle,droop,full=true){
     const c=pick(white),phase=R(0,turn);
     for(let i=0;i<5;i++){
-      const a=i/5*turn+phase,k=r*R(.87,1.08),w=k*.461;
-      const pt=(s,t)=>{const u=s*cos(a)+t*sin(a),v=s*sin(a)-t*cos(a);
-        return add(o,u*cos(angle)-v*sin(droop)*sin(angle),v*cos(droop),u*sin(angle)+v*sin(droop)*cos(angle))
+      const a=i/5*turn+phase+touch(-.13,.13),k=r*R(.87,1.08),w=k*touch(.412,.605);
+      const pt=(s,t,depth=0)=>{const u=s*cos(a)+t*sin(a),v=s*sin(a)-t*cos(a);
+        return add(o,u*cos(angle)-v*sin(droop)*sin(angle)-depth*sin(angle),v*cos(droop),u*sin(angle)+v*sin(droop)*cos(angle)+depth*cos(angle))
       };
       const l=pt(k*.54,w),m=pt(k,0),n=pt(k*.54,-w);
       if(full){
-        flowers.tri(o,l,n,0xa66c70,c);
-        flowers.face(l,pt(k*.94,w*.54),pt(k*.96,-w*.61),n,c,0xfffefa)
+        const ridge=pt(k*.67,.073*w,.116*k);
+        const first=pt(k*.98,w*.56,.009),last=pt(k*.93,-w*.65,-.005);
+        flowers.face(o,l,first,ridge,0xdd8a7a,0xfffbe4,.42,.066);
+        flowers.face(o,ridge,last,n,0xffcbb6,tint(c,1.54),.37,.095);
+        flowers.tri(ridge,first,last,c,0xfffce9);
+        flowers.tri(pt(k*.39,0,.011),pt(k*.99,.14*w,.01),ridge,0xffc06d,0xffffff);
+        flowers.tri(pt(k*.15,0),pt(k*.62,.52*w,.02),pt(k*.34,.079*w,.017),0xcf5c43,0xffe387)
       }else flowers.face(o,l,m,n,0xc9947d,c)
     }
     const p=add(o,.002,.025,.002);
@@ -570,6 +589,15 @@ function grove(parent,{height,pigment}){
       wood.pull(add(base,.512*v,0,.548*d),add(bend,.437*v,.033,.441*d),add(crotch,.279*v,.062,.293*d),R(.078,.149),pick(bark),7,.72,.28,k%3===0?pick(sun):pick(bark));
       if(k%2===0)wood.pull(add(base,0,.71,0),add(base,.35*v,.173,.43*d),[x+1.21*v,h(x+1.21*v,z+1.24*d)+.018,z+1.24*d],.152,pick(bark),3,.71)
     }
+    // Curl blue shadow and copper slivers around the knot of the wood.
+    for(let j=0;j<32;j++){
+      const a=j*turn/32,cosine=cos(a),sine=sin(a),side=touch(-.11,.12);
+      const foot=add(base,.574*cosine,.09,.582*sine);
+      const fork=add(crotch,.285*cos(a+side),.085,.29*sin(a+side));
+      const knot=add(bend,.459*cosine+.13*sine*side,.052,.452*sine-.11*cosine*side);
+      const color=touch.pick([0x121b31,0xb68846,0x307175,0x514934,0x102e4c,0x465338,0x99894a]);
+      wood.pull(foot,knot,fork,touch(.018,.053),color,6,.6,.16,touch.pick(sun),.82)
+    }
     for(let j=0;j<5;j++)limb(add(crotch,.06*j-.16,-j*.061,0),R(.11,.52)+turn*j/5,R(.78,1.98),R(.124,.312),H*R(.125,.482),tree<5?2:1,tree)
   }
   for(let i=0;i<76;i++){
@@ -584,7 +612,10 @@ function grove(parent,{height,pigment}){
     const spin=a+.87+.6*sin(r*.73);
     const x1=x-.38*cos(spin+.47),z1=z-.39*sin(spin-.53);
     const x2=x-1.024*cos(spin+.33),z2=z-1.07*sin(spin-.23);
-    carpet.skim([x,h(x,z)+.049,z],[x1,h(x1,z1)+.094,z1],[x2,h(x2,z2)+.052,z2],R(.069,.232),pick(ground),2,.25,.14,pick(leaf))
+    const width=R(.069,.232),under=pick(ground),tip=pick(leaf);
+    const a0=[x,h(x,z)+.042,z],a1=[x1,h(x1,z1)+.068,z1],a2=[x2,h(x2,z2)+.04,z2];
+    carpet.skim(a0,a1,a2,width*.87,under,2,.19,.14,tip);
+    if(i%3===0)carpet.skim(a0,add(a1,.044,.032,0),a2,width*.29,tip,2,.32,.11,touch.pick(sun))
   }
   // A cool turquoise sweep between the trunks makes the almond trees
   // conspicuous all the way from the far hillside.
@@ -622,7 +653,7 @@ function grove(parent,{height,pigment}){
   }
   const petals=animated(falling.mesh(parent,'Kronbladsregn'));
   return (t,q,cam)=>{
-    crown.material.color.setRGB(.69+.37*q,.69+.291*q,.77+.28*q);
+    crown.material.color.setRGB(.93+.37*q,.92+.291*q,1.05+.28*q);
     bloomPulse.visible=q>.02;bloomPulse.material.opacity=q;
     const P=petals.pos.array;
     for(const [j,{x,z,r,a,freq,off,base}] of leaves.entries()){

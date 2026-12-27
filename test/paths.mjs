@@ -22,7 +22,14 @@ globalThis.document = {
 };
 const { details } = await import('../src/objects.js');
 const scene = new T.Scene();
-const valley = makeValley(scene, new T.Texture());
+const mountains = new T.Texture();
+const valley = makeValley(scene, new T.Texture(), false, mountains);
+const ranges = scene.children.filter(m => m.name === 'Les Alpilles');
+assert.equal(ranges.length, 3);
+for (const mesh of ranges) {
+  assert.equal(mesh.material.map, mountains);
+  assert.ok(mesh.geometry.attributes.uv.array.every(Number.isFinite));
+}
 const updateObjects = details(scene, valley, new T.Texture());  // adds easel, table and lamp colliders
 makeLandmarks(scene, valley);
 delete globalThis.document;
@@ -40,13 +47,27 @@ for (const [t, light] of [[0, false], [1, true], [2, false]]) {
   for (const name of ['Ljus under fönstret', 'Lyktsken']) {
     assert.equal(scene.getObjectByName(name).visible, light);
   }
-  for (const name of ['Fönster i olja', 'Upphöjda kanter', 'Ryggen på ett penseldrag', 'Kring ljusen']) {
+  for (const name of ['Fönster i olja', 'Upphöjda kanter', 'Ryggen på ett penseldrag', 'Kring ljusen', 'Två lågor', 'Iris i vinden', 'Bladens riktning', 'Vind över åkern']) {
     const mesh = scene.getObjectByName(name);
     assert.ok(mesh?.geometry.attributes.position.count > 0, name);
     for (const [key, attr] of Object.entries(mesh.geometry.attributes)) {
       assert.ok(attr.array.every(Number.isFinite), name + ' ' + key);
     }
   }
+}
+// Each neighbour must return to the detailed model after stepping away.
+for (const name of ['Kvinnan vid brunnen', 'Apelsinplockaren', 'Solrosen']) {
+  const root = scene.getObjectByName(name);
+  const study = distance => {
+    camera.position.copy(root.position);
+    camera.position.z += distance;
+    updateObjects(1, { world:1, x:4, z:-6.5, art:[] }, -1, camera);
+    return root.children[0].geometry.attributes.position.count;
+  };
+  const full = study(2), far = study(22);
+  assert.ok(full > far && far > 0, name);
+  assert.equal(study(17), far);
+  assert.equal(study(14), full);
 }
 const obstacles = valley.colliders;
 const blocked = (x,z) => obstacles.some(o => Math.abs(o.x-x) < o.w*.5+.32 && Math.abs(o.z-z) < o.d*.5+.32);

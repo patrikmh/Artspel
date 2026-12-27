@@ -106,3 +106,7 @@ body[data-world="1"] #location{display:none}
 @media(max-height:500px) and (min-width:666px){#pathButton{padding-block:3px}#pathTitle{font-size:19px}}
 .notebook.afterglow{position:relative}
 .notebook.afterglow:after{content:'';position:absolute;pointer-events:none;left:0;top:17%;width:9px;height:53%;background:repeating-linear-gradient(86deg,#24152052 0 1px,transparent 1px 3px),linear-gradient(#c89924 24%,#784028 24% 26%,#3f72be 26% 49%,#784028 49% 51%,#459b9b 51% 74%,#784028 74% 76%,#dc998e 76%);clip-path:polygon(0 0,99% 2%,63% 15%,97% 28%,70% 41%,100% 52%,68% 76%,85% 98%,0 100%)}
+
+/* Keep the canvas clear while the painting rests. */
+body.still #hud,body.still #note{visibility:hidden}
+body.still #hud *{pointer-events:none!important}

@@ -1,3 +1,4 @@
+import {stillSoftware} from './stillSoftware.js';
 import * as T from 'three';
 // Software rendering path for WebGL-free browsers. Same positions, meshes, art,
 // skinned character hierarchy, journal, interactions and collision simulation.
@@ -97,7 +98,8 @@ export async function makeRaster(){
    for(let m of fx)draw(m,cam,world);
    for(let m of dust)motes(m,cam);
    if(!screen||screen.width!==W||screen.height!==H||screen.data.buffer!==heap.buffer)screen=new ImageData(new Uint8ClampedArray(heap.buffer,base,W*H*4),W,H);
-   engine.finish(+world,cam.userData.focus??4.25);out.putImageData(screen,0,0)
+   engine.finish(+world,cam.userData.focus??4.25);if(world&&cam.userData.still>0)stillSoftware(screen,world,cam.userData.still);
+   out.putImageData(screen,0,0)
   }
  }
 }

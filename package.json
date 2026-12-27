@@ -1,7 +1,7 @@
 {
   "name": "efterbild",
   "type": "module",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "scripts": {
     "build": "esbuild src/main.js --format=esm --bundle --target=es2020 --minify --outfile=dist/efterbild.js",

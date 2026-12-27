@@ -1,4 +1,5 @@
 import {streetLayout} from './streets.js';
+import {playPrint} from './playPrint.js';
 import {crossing,threshold} from './passage.js';
 import {works,slots,slotWorld,slotFor} from './works.js';
 import {makeMonet} from './monet.js';
@@ -8,11 +9,11 @@ import {makeDream} from './dream.js';
 import {makeTraces,makeDust} from './traces.js';
 import {makeLens} from './lens.js';
 import {makeGrounding} from './shade.js';
+import {attachContemplation} from './contemplation.js';
 import {closeup} from './closeup.js';
 import {makeGuide,lesson,excursions} from './guide.js';
 import {makeLandmarks} from './landmarks.js';
 import {readScore,stationList,instruments,validHue} from './score.js';
-import {playPrint} from './playPrint.js';
 import {makeScoreView} from './scoreView.js';
 import {worldBounds,makeRoute} from './path.js';
 import * as T from 'three';
@@ -41,6 +42,7 @@ if(!works[s.world])Object.assign(s,{world:0,x:0,z:6.4,yaw:0});
 const sound=makeSound(),cam=new T.PerspectiveCamera(54,1,.05,580),museumScene=new T.Scene(),villageScene=new T.Scene(),gallery=[];
 const detailView=closeup();
 const keys=new Set(),stick={x:0,y:0,id:null},drag={id:null},view=$('stage'),veil=$('veil'),fx=veil.getContext('2d');
+const canvasRest=attachContemplation($('hud'),view);
 const mod=(a,b)=>a+atan2(sin(b-a),cos(b-a)),mix=(a,b,t)=>a+(b-a)*t,distance=(x,z)=>hypot(s.x-x,s.z-z);
 let yaw=s.yaw||0,pitch=0,facing=yaw,speed=0,moveX=0,moveZ=0,eye=false,held=0,closed=0,travel=null,hot=null,walkTo=null,aim=null,prompt='',atStart=0,resolution=1,dialogueDone=null,dialog=[],dpos=0,elapsed=0,sceneTime=0,indicator=null,bookPage=0;
 let pauseReturn='cover',press=null,noteTimer,locTimer,freeMarking=false,confirmReset=false,artTag='',startedTime,coverFirst=true;
@@ -56,9 +58,11 @@ function save(){
  try{localStorage.setItem(key,JSON.stringify(s))}catch{if(!s.saveWarned){s.saveWarned=1;note('Lagringen är full. Den här resan finns kvar i den öppna fliken.')}}
 }
 function note(msg,d=3800){
+ if(msg)canvasRest.wake(Math.max(0,d/1000-.82));
  clearTimeout(noteTimer);$('note').innerText=msg;$('note').style.opacity=msg?1:0;noteTimer=setTimeout(()=>$('note').style.opacity=0,d)
 }
 function heading(t){
+ canvasRest.wake(2.9);
  $('location').innerText=t;$('location').style.opacity=1;clearTimeout(locTimer);locTimer=setTimeout(()=>$('location').style.opacity=0,3700)
 }
 function clearInput(){
@@ -66,6 +70,7 @@ function clearInput(){
 }
 function show(m){
  if(mode==='journal'&&m!==mode)showBook?.stopDuet?.();
+ canvasRest.wake();
  mode=m;artStill=false;
  if(m==='transit'||m==='art'||m==='dialogue'){detailView.reset();cam.userData.closeView=0}
  document.body.classList.remove('remember');
@@ -100,11 +105,11 @@ function panel(title,body,buttons,go=back){
 }
 function instructions(){
  const go=started?pause:back;
- panel('Så spelar du','<p>'+hotkeys+'</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. På Broadway spelar du med Piet Mondrian. De tre andra världarna har var sitt ögonblick att upptäcka. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt instrument hos Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>På Broadway är du rektangeln i mitten. Rör dig för att spela. Tonhöjden ändras när du går uppåt eller nedåt. Byt instrument med färgknapparna eller 1–3. Tryck på tempot eller T för att byta hastighet. Följ pilen eller tryck på målet för att gå till Piet. Härma, flytta och spegla hans toner. Välj fyra egna till er duett.</p><p>I Stjärnenatt kan du zooma med mushjulet eller två fingrar. Tryck Z för att växla mellan närbild och normal vy.</p><p>I Stjärnenatt leder färgspåret dig till Vincents staffli. Tryck på uppdraget eller H för att gå dit. Vid lyktan målar du en sluten gul ögla, väljer Signera, ritar ditt märke och väljer Ge liv. Du kan ångra ett verk i skissboken.</p>',[['Tillbaka',go,'gold']],go)
+ panel('Så spelar du','<p>'+hotkeys+'</p><p>Stå stilla en stund så blir vyn en målning. Rör musen eller tryck en gång för att få tillbaka kontrollerna.</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. På Broadway spelar du med Piet Mondrian. De tre andra världarna har var sitt ögonblick att upptäcka. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt instrument hos Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>På Broadway är du rektangeln i mitten. Rör dig för att spela. Tonhöjden ändras när du går uppåt eller nedåt. Byt instrument med färgknapparna eller 1–3. Tryck på tempot eller T för att byta hastighet. Följ pilen eller tryck på målet för att gå till Piet. Härma, flytta och spegla hans toner. Välj fyra egna till er duett.</p><p>I Stjärnenatt kan du zooma med mushjulet eller två fingrar. Tryck Z för att växla mellan närbild och normal vy.</p><p>I Stjärnenatt leder färgspåret dig till Vincents staffli. Tryck på uppdraget eller H för att gå dit. Vid lyktan målar du en sluten gul ögla, väljer Signera, ritar ditt märke och väljer Ge liv. Du kan ångra ett verk i skissboken.</p>',[['Tillbaka',go,'gold']],go)
 }
 function pause(){
  save();
- panel('Paus','<p>'+hint(s)+'</p>',[['Fortsätt',back,'gold'],['Välj tavla',choose],['Karta',()=>book(1)],...(s.world===1?[[s.noGuide?'Visa vägledning':'Dölj vägledning',()=>{s.noGuide=!s.noGuide;back()}]]:[]),['Så spelar du',instructions],[sound.enabled?'Stäng av ljudet':'Slå på ljudet',()=>{toggleSound();pause()}],[s.world?'Tillbaka till museet':'Till salens mitt',()=>{if(s.world){back();enter()}else{teleport(0,6.4,0);back()}}],...(s.world===4?[['Spela om Broadway',restartCity]]:[]),['Om verket',credits],['Börja om',resetRequest,'text']])
+ panel('Paus','<p>'+hint(s)+'</p>',[['Fortsätt',back,'gold'],['Välj tavla',choose],['Karta',()=>book(1)],[s.keepMoving?'Slå på stillbilder':'Stäng av stillbilder',()=>{s.keepMoving=!s.keepMoving;back()}],...(s.world===1?[[s.noGuide?'Visa vägledning':'Dölj vägledning',()=>{s.noGuide=!s.noGuide;back()}]]:[]),['Så spelar du',instructions],[sound.enabled?'Stäng av ljudet':'Slå på ljudet',()=>{toggleSound();pause()}],[s.world?'Tillbaka till museet':'Till salens mitt',()=>{if(s.world){back();enter()}else{teleport(0,6.4,0);back()}}],...(s.world===4?[['Spela om Broadway',restartCity]]:[]),['Om verket',credits],['Börja om',resetRequest,'text']])
 }
 function credits(){panel('Om verket','<p>Fem tavlor. Två kapitel och tre korta studier. Mötena med Vincent, byborna och Piet är fiktiva. Alla repliker är skrivna för spelet.</p><p>Stjärnenatt och Självporträtt av Vincent van Gogh. Näckrosor av Claude Monet. Jägarna i snön av Pieter Bruegel den äldre. Broadway Boogie Woogie av Piet Mondrian. Minnets envishet av Salvador Dalí. Reproduktioner från Wikimedia Commons. Dalís motiv visas med en rendering från spelet. Världarna är fria tolkningar.</p><p>Typografi · Cormorant Garamond<br>3D · Three.js</p>',[['Tillbaka',pause,'gold']],pause)}
 function restartCity(){
@@ -378,10 +383,11 @@ view.onpointermove=e=>{
  yaw+=dx*3.1/min(innerWidth*1.35,920);pitch=clamp(pitch+dy*1.7/innerHeight,-.36,.71)
 };
 view.onpointerup=e=>{
+ const restoring=canvasRest.consume(e);
  if(detailView.up(e))return;
  if(e.pointerId!==drag.id)return;
  drag.id=null;
- if(drag.d>8||mode!=='play')return;
+ if(restoring||drag.d>8||mode!=='play')return;
  if(s.world===4){
    const dest=streetLayout(s,cam,innerWidth,innerHeight).target(e.clientX,e.clientY);
    if(!dest.id)walkTo=dest;
@@ -532,6 +538,9 @@ function moveCam(dt,bob,nearGate){
    }else if(location==='vincent'&&dialog[dpos][0]==='Vincent'){
     const y=stage.height(-3,15);
     hero.root.visible=false;cam.position.set(-1.68,y+1.83,18.34);cam.lookAt(-3.06,y+.91,15);
+   }else if(location==='woman'){
+    const y=stage.height(-4.2,-11);
+    hero.root.visible=false;cam.position.set(-3.55,y+1.54,-9.6);cam.lookAt(-4.2,y+1.19,-11);
    }else if(location==='boy'&&dialog[dpos][0]==='Pojken'){
     const y=stage.height(-20,-22.6);
     hero.root.visible=false;cam.position.set(-19.33,y+1.66,-19.98);cam.lookAt(-19.97,y+1.05,-22.65)
@@ -567,6 +576,7 @@ function remember(g,w,h,t){
 }
 
 function effects(t){
+ veil.style.opacity='';
  const w=veil.width,h=veil.height;fx.clearRect(0,0,w,h);
  if(travel){crossing(fx,w,h,travel,images);return}
  if(!s.world&&!reduced.matches)dust(fx,w,h,t,cam);
@@ -588,7 +598,7 @@ function effects(t){
  fx.globalAlpha=1;fx.globalCompositeOperation='source-over'
 }
 function resize(){
- if(!renderer)return;artStill=false;
+ if(!renderer)return;artStill=false;canvasRest.wake();
  cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.9?68:cam.aspect>2?57:55;cam.updateProjectionMatrix();
  renderer.setPixelRatio(Math.min(1.7,devicePixelRatio,Math.sqrt(2350000/(innerWidth*innerHeight)))*resolution);
  renderer.setSize(innerWidth,innerHeight);
@@ -601,7 +611,7 @@ function frame(now){
  let raw=min(.65,(now-last)/1000);last=now;
  if(document.hidden||!ready||!started||['panel','journal','cover'].includes(mode))return;
  if(renderer.software&&mode==='art'&&artStill)return;
- let dt=clamp(raw,.001,renderer.software?.55:.085);elapsed+=dt;sceneTime+=dt;
+ let dt=clamp(raw,.001,renderer.software?.55:.085);
  if(mode==='play'){
    frames++;avg+=raw;
    if(!renderer.software&&frames>=60){if(avg>2.42&&resolution>.64){resolution*=.85;resize()}frames=avg=0}
@@ -609,6 +619,20 @@ function frame(now){
    closed=mix(closed,eye?1:0,1-exp(-5*dt));const reps=Math.ceil(dt/.05);for(let n=0;n<reps&&mode==='play';n++)move(dt/reps)
  }
  if(travel)tickTransition(dt);
+ // The playing field and the lens settle together. Keep the metronome
+ // independent so a held note can ring out after the last visible step.
+ const zoom=detailView.tick(dt,reduced.matches);
+ const busy=s.keepMoving||mode!=='play'||!!travel||eye||closed>.008||speed>.008||!!walkTo||stick.id!==null||
+   drag.id!==null||detailView.active||keys.size>0||abs(zoom-(cam.userData.closeView||0))>.0001||music.active();
+ const still=canvasRest.tick(raw,s.world,busy,reduced.matches);
+ const frozen=still===1 && cam.userData.still===1;
+ cam.userData.still=still;
+ cam.userData.closeView=zoom;
+ if(frozen){
+   if(s.world===4)music.tick(sound.boogieTime(sceneTime),0,null,hot,true);
+   return
+ }
+ elapsed+=dt*(1-still);sceneTime+=dt*(1-still);
  const nearGate=s.world?0:clamp((8-distance(0,-11))/7);
  const touching=!s.world&&slots.includes(hot)&&distance(...here(s)[hot])<2;
  const y=stage.height(s.x,s.z);hero.root.position.set(s.x,y,s.z);contact.position.set(s.x,y+.044,s.z);
@@ -616,15 +640,14 @@ function frame(now){
  hero.root.rotation.y=mix(hero.root.rotation.y,mod(hero.root.rotation.y,-facing),1-exp(-13*dt));
  const phase=travel?mix(+!!travel.from,+!!travel.to,clamp((travel.t-.15)/1.52)):+!!s.world;
  hero.tick(elapsed,dt,speed,phase,eye?'eyes':mode==='art'?'paint':travel||nearGate>.74||touching?'touch':mode==='dialogue'?'listen':speed>.22?'walk':hot?'look':'idle');
- cam.userData.closeView=detailView.tick(dt,reduced.matches);
- moveCam(dt,.013*sin(elapsed*1.6),nearGate);
+ moveCam(dt,.013*sin(elapsed*1.6)*(1-still),nearGate);
  if(s.world>1){
   stage.threshold(cam);
   const t=s.world===4?sound.boogieTime(sceneTime):sceneTime;
   const state=s.world===4?music.tick(t,speed,walkTo?.id,hot,mode==='play'&&!eye):{awake:!!s.discoveries[s.world]};
   stage.tick(t,{...state,x:s.x,z:s.z,speed,eyes:closed},cam)
  }else if(s.world===1){
-  sky(cam,elapsed,s.wind,s.afterglow);valley.tick(elapsed,s,cam);landmarks(elapsed,s,cam);updateWay(sceneTime);objTick(elapsed,s,mode==='dialogue'&&near(s)==='pond'?dpos:-1,cam);
+  sky(cam,elapsed,s.wind,s.afterglow);valley.tick(elapsed,s,cam);landmarks(elapsed,s,cam);updateWay(sceneTime);guide.trail.material.opacity=.93*(1-still);objTick(elapsed,s,mode==='dialogue'&&near(s)==='pond'?dpos:-1,cam);
   for(let i=0;i<gallery.length;i++){const m=gallery[i];m.position.y=m.userData.base+.045*sin(i+elapsed*1.3);if(m.userData.kind==='wind')m.rotation.z=.07*sin(elapsed*1.08+i)}
  }else{
   museum.tick(elapsed,nearGate,cam);
@@ -639,7 +662,9 @@ function frame(now){
  else renderer.render(scene,cam);
  if(mode==='art')artStill=true;
  if(s.world===4&&!travel&&closed<=.008){
-   fx.clearRect(0,0,veil.width,veil.height);music.draw(fx,cam,walkTo);atStart=0;
+   fx.clearRect(0,0,veil.width,veil.height);if(still<1){veil.style.opacity=String(1-still);music.draw(fx,cam,walkTo)}
+   else veil.style.opacity='';
+   atStart=0;
    document.body.classList.remove('remember')
  }else if(!s.world||closed>.008||travel||atStart){effects(elapsed);atStart=closed>.008||travel?1:0}
 }
@@ -669,7 +694,7 @@ function awaken(){
 }
 async function init(){
  const loader=new T.TextureLoader();
- const [art,monet,hunt,portrait,boogie,dream,night,masonry]=await Promise.all(['night','nymph','hunters','portrait','boogie','dream','firmament','maison'].map(async name=>{
+ const [art,monet,hunt,portrait,boogie,dream,night,masonry,mountains]=await Promise.all(['night','nymph','hunters','portrait','boogie','dream','firmament','maison','alpilles'].map(async name=>{
    const tex=await loader.loadAsync('assets/'+name+'.jpg');tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex
  }));
  const el=document.createElement('canvas'),context=el.getContext('webgl2',{antialias:false,powerPreference:'high-performance',alpha:false});
@@ -695,7 +720,7 @@ async function init(){
  hero=makeFigure();hero.root.rotation.y=-facing;contact=shadow(museumScene,0,0,0,1.3,1.05);
  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,10)));
  masonry.wrapS=masonry.wrapT=T.RepeatWrapping;
- valley=makeValley(villageScene,masonry,!!renderer.software);sky=starrySky(villageScene,art,night);objTick=details(villageScene,valley,portrait);
+ valley=makeValley(villageScene,masonry,!!renderer.software,mountains);sky=starrySky(villageScene,art,night);objTick=details(villageScene,valley,portrait);
  landmarks=makeLandmarks(villageScene,valley);guide=makeGuide(villageScene,valley);
  studios.push([museumScene,museum],[villageScene,valley]);
  s.art.forEach(addArtwork);

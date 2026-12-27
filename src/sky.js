@@ -9,20 +9,33 @@ function backdrop(art,night){
  const w=c.width=source.width,h=c.height=source.height;
  const g=c.getContext('2d');
  g.drawImage(source,0,0);
- const regions=[[.04,.179,.213],[.155,.173,.209],[.283,.174,.221],[.338,.146,.236],[.504,.138,.256],[.582,.128,.294],[.717,.101,.34]];
- // Extend the dark blue and pale arcs to meet underneath the actual 3D cypress.
- const src=g.getImageData(0,0,w,h),dst=g.getImageData(0,0,w,h);
- for(let j=Math.round(.04*h);j<.717*h;j++){
-  const y=j/h,i=Math.max(1,regions.findIndex(v=>y<=v[0]));
+ // Trace the space behind the two trunks in the 1568-wide reference.
+ // Continue the slope of each coloured band from either side. Keep the
+ // bordering stars in place, never fold them back through the gap.
+ const regions=[[48,295,301],[83,290,314],[116,280,326],[165,277,326],
+   [210,276,315],[267,274,309],[301,278,318],[338,289,334],[364,287,345],
+   [382,231,350],[433,225,354],[486,224,356],[526,226,378],[569,235,384],
+   [599,241,386],[631,230,390],[707,214,397],[825,214,410],[892,216,420]];
+ const scale=w/1568,src=g.getImageData(0,0,w,h),dst=g.getImageData(0,0,w,h);
+ for(let j=Math.ceil(48*scale);j<890*scale;j++){
+  const y=j/scale,i=regions.findIndex(v=>y<v[0]);
   const [a,l,r]=regions[i-1],[b,x,z]=regions[i],t=(y-a)/(b-a);
-  const u=Math.floor((l+(x-l)*t)*w),v=Math.ceil((r+(z-r)*t)*w);
-  for(let ix=u-24;ix<=v+24;ix++){
-   const k=(ix-u)/(v-u),taper=max(0,min(1,(ix-u+24)/24,(v-ix+24)/24,(y-.04)*58));
-   const wobble=sin(ix*.083+sin(j*.21))*4+sin(ix*.43+j*.012)*1.5;
-   const overlap=max(0,min(1,k+.056*sin(j*.91+ix*.07)+.013*wobble));
-   const yl=Math.round(j+max(0,k)*(-20*sin(y*13)+wobble*1.6));
-   const yr=Math.round(j+max(0,1-k)*(27*sin(y*13)+wobble*1.6));
-   const p=(j*w+ix)*4,al=(yl*w+u-1-abs(ix-u)%51)*4,ar=(yr*w+v+1+abs(v-ix)%34)*4;
+  const u=l+(x-l)*t,v=r+(z-r)*t;
+  const left=ease((y-189)/61)*(1-ease((y-469)/58))+ease((y-665)/85);
+  const right=ease((y-226)/48)*(1-ease((y-438)/93))+1-ease((y-111)/45);
+  const L=left*51+14,D=right*48+17;
+  const start=u-L,end=v+D,mid=u+(v-u)*(.5+.32*(left-right)-.44*ease((y-491)/48)*(1-ease((y-636)/43)));
+  for(let ix=Math.floor(start*scale);ix<=end*scale;ix++){
+   const X=ix/scale,k=(X-start)/(end-start);
+   const taper=ease((y-48)/9)*ease((X-start)/L)*ease((end-X)/D);
+   const jitter=sin(.043*X+.61*y+sin(.064*y))*5.3+sin(y*2.7+.023*X)*1.25;
+   const overlap=ease(.5+(X-mid+jitter*.98)/(18+(v-u)*.3));
+   const q=max(0,min(1,k));
+   const dy=sin(PI*q)*(4.7*sin(.023*y)+1.85*sin(y*.147+X*.104));
+   const yl=Math.round((y+dy-11*q*sin(y*.015)+.4*jitter*q)*scale);
+   const yr=Math.round((y+dy+(1-q)*(17*sin(y*.016)+.22*jitter))*scale);
+   const A=start+(L-4)*min(1,(X-start)/(mid+16-start)),B=end-(D-4)*min(1,(end-X)/(end-mid+16));
+   const p=(j*w+ix)*4,al=(yl*w+Math.round(A*scale))*4,ar=(yr*w+Math.round(B*scale))*4;
    for(let c=0;c<3;c++)dst.data[p+c]=src.data[p+c]*(1-taper)+taper*(src.data[al+c]*(1-overlap)+src.data[ar+c]*overlap);
   }
  }

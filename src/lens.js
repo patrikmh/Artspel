@@ -1,3 +1,5 @@
+import {otherStudies} from './studies.js';
+import {impasto} from './impasto.js';
 import * as T from 'three';
 const vertexShader=`
 varying vec2 v;
@@ -34,12 +36,14 @@ void main(){
 const finishShader=`
 uniform sampler2D beauty,field,zMap;
 uniform vec2 pixel;
-uniform float painting,focus;
+uniform float painting,focus,still;
 varying vec2 v;
 float luma(vec3 x){return dot(x,vec3(.27,.65,.08));}
 float noise(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float eyeDistance(vec2 uv){return .05/(1.-texture2D(zMap,uv).r*.9999137931);}
 vec3 at(vec2 m){return texture2D(beauty,m).rgb;}
+${otherStudies}
+${impasto}
 void main(){
  vec2 p=gl_FragCoord.xy;
  vec3 c=at(v),glow=texture2D(field,v).rgb;
@@ -165,6 +169,10 @@ void main(){
    c+=amber+blue;
    c+=vec3(.004,.002,.003)*rand;
  }
+ if(still>0. && painting>.5){
+   vec3 painted=painting<1.5?wetOil(c,z):finishStudy(c,z);
+   c=mix(c,painted,still);
+ }
  gl_FragColor=vec4(max(c,vec3(0.)),1.);
  #include <colorspace_fragment>
 }`;
@@ -177,7 +185,7 @@ export function makeLens(renderer){
  const target=new T.WebGLRenderTarget(1,1,{samples,colorSpace:T.SRGBColorSpace,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)});
  const A=new T.WebGLRenderTarget(1,1,{depthBuffer:false}),B=A.clone();
  const u={beauty:{value:target.texture},zMap:{value:target.depthTexture},field:{value:A.texture},
-   painting:{value:0},pixel:{value:new T.Vector2()},strideUV:{value:new T.Vector2()},focus:{value:5}};
+   painting:{value:0},still:{value:0},pixel:{value:new T.Vector2()},strideUV:{value:new T.Vector2()},focus:{value:5}};
  const mat=fragmentShader=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,depthWrite:false,depthTest:false});
  const collect=mat(lightShader),blur=mat(blurShader),finish=mat(finishShader);
  const quad=new T.Mesh(geometry,collect);quad.frustumCulled=false;screen.add(quad);
@@ -192,7 +200,7 @@ export function makeLens(renderer){
      u.pixel.value.set(1/w,1/h)
    }
    if(!world&&renderer.isWebGLRenderer)reflect(scene,cam,w,h);
-   u.painting.value=world;u.focus.value=close?3.3:cam.userData.focus??4.25;
+   u.still.value=world?(cam.userData.still??0):0;u.painting.value=world;u.focus.value=close?3.3:cam.userData.focus??4.25;
    renderer.setRenderTarget(target);renderer.render(scene,cam);
    pass(A,collect);
    u.strideUV.value.set(.82/A.width,0);u.field.value=A.texture;pass(B,blur);

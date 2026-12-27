@@ -132,7 +132,20 @@ export function paintSoil(material,path,x0,z0,size){
       c*=1.-nearPaint*.19*smoothstep(.04,.77,hairs.b);
       c+=lip*(.068*h.r+1.23*h.g)*contrast;
       c+=fire*vec3(.82,.34,.031)*(.07+.17*h.r+h.g*.47);
-      diffuseColor.rgb=mix(base,c,1.-smoothstep(12.,38.,gl_FragCoord.z/gl_FragCoord.w));`);
+      float distanceToCamera=gl_FragCoord.z/gl_FragCoord.w;
+      float hills=smoothstep(42.,60.,-p.y)*smoothstep(13.,42.,distanceToCamera);
+      vec3 rock=grooves(warp*.26,k*.785398);
+      if(hills>0.){
+        float edge=rock.r+rock.g-rock.b*.92;
+        vec3 veins=base*(.39+edge)+vec3(.11,.19,.41)*rock.g;
+        base=mix(base,veins,.87*hills);
+      }
+      diffuseColor.rgb=mix(base,c,1.-smoothstep(12.,38.,distanceToCamera));`).replace('#include <fog_fragment>',`
+      #ifdef USE_FOG
+        float depth=vFogDepth*(1.-.32*hills);
+        float haze=1.-exp(-fogDensity*fogDensity*depth*depth);
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,haze);
+      #endif`);
   };
   return light;
 }

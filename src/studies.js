@@ -1,0 +1,159 @@
+// The wet layer in the pond, the fine dark drawing on a winter panel,
+// enamel squares and a transparent glaze on the shore. All take their
+// marks from the current view, including the traveller and moving objects.
+export const otherStudies = `
+float studyWash(vec2 p){
+ vec2 a=floor(p),f=fract(p);
+ f=f*f*(3.-2.*f);
+ return mix(mix(noise(a),noise(a+vec2(1.,0.)),f.x),
+   mix(noise(a+vec2(0.,1.)),noise(a+1.),f.x),f.y);
+}
+
+// A broken sideways touch on the water and an upright touch of reflected
+// colour. Offset rows and unequal ends keep the marks from forming a grid.
+vec3 lilyBrush(vec2 p,vec2 size,float tilt,vec2 unit,vec3 under){
+ vec2 dir=vec2(cos(tilt),sin(tilt));
+ mat2 basis=mat2(dir,vec2(-dir.y,dir.x));
+ vec2 q=(p*basis)/size;
+ float bend=.26*sin(q.x*1.31+q.y*.57)+.26*sin(q.x*.54+q.y*.28);
+ // Change the pitch gradually from one run of paint to the next.
+ q.y+=bend+.53*sin(q.y*.66+q.x*.13)+.074*sin(q.y*3.1-q.x*.69);
+ q.x+=.51*sin(q.x*.62+q.y*.074)+.21*cos(q.y*.73);
+ float row=floor(q.y);
+ q.x+=noise(vec2(row,21.))+.11*sin(q.y*4.3);
+ vec2 id=floor(q),local=fract(q)-.5;
+ float tint=noise(id+63.),roll=noise(id+95.);
+ vec2 offset=(vec2(tint,roll)-.5)*.51-local;
+ vec2 centre=v+basis*(offset*size)*unit;
+ vec2 tip=dir*size.x*.245*unit;
+ vec3 pick=.5*at(centre)+.25*(at(centre+tip)+at(centre-tip));
+ float pressure=local.y+.26*local.x*(tint-.5)+.013*sin(local.x*8.);
+ float edge=1.-smoothstep(.17+.16*roll,.53,length(vec2(local.x*.85,pressure)));
+ float bristle=sin(38.*pressure+tint*35.+local.x*2.);
+ float lip=exp(-92.*abs(pressure+.32))-.53*exp(-65.*abs(pressure-.32));
+ vec3 glaze=mix(vec3(.48,.16,.53),vec3(.18,.58,.36),roll);
+ vec3 shift=glaze-vec3(luma(glaze));
+ pick=pick*(.73+.51*tint+.08*bristle+.29*lip)+(.058+.31*luma(pick))*shift;
+ return mix(under,pick,edge);
+}
+
+vec3 finishStudy(vec3 c,float z){
+ float scale=clamp(1./(pixel.y*750.),.84,2.1);
+ vec2 unit=pixel*scale,p=gl_FragCoord.xy/scale;
+ float grain=noise(gl_FragCoord.xy)-.5;
+ if(painting<2.5){
+   float drift=studyWash(p*.021)-.5;
+   // Bending the ground keeps long streaks intact at wide aspects.
+   vec2 paper=p+vec2(13.9*drift+1.58*sin(.083*p.y)+.48*grain,1.86*sin(.091*p.x+.033*p.y)+.52*grain);
+   paper.y+=8.51*(studyWash(p*.026+28.)-.5);
+   vec3 reed=lilyBrush(paper,vec2(19.,5.4),1.49,unit,c);
+   vec3 gleam=lilyBrush(paper,vec2(14.,4.5),-.033,unit,c);
+   // Shadows carry vertical reflections. The pads, blossoms and light
+   // interrupt them with flatter strokes on the surface.
+   float pad=smoothstep(.055,.34,luma(c)+.55*(c.r-c.b));
+   vec3 paint=mix(reed,gleam,.21+.68*pad);
+   vec3 outColor=mix(c,paint,.73);
+   // Specks of a reflected colour cross a few strokes downwind.
+   vec2 fleck=floor((paper+drift*vec2(0.,2.))/vec2(6.7,2.1));
+   float spark=noise(fleck);
+   vec2 slip=vec2(16.*(spark-.5),4.*(noise(fleck+3.)-.5));
+   vec3 touch=at(v+unit*slip);
+   outColor=mix(outColor,touch, .38*smoothstep(.62,.95,spark));
+   outColor+=vec3(.058,.034,.056)*smoothstep(.95,.995,spark);
+   // The light from the chosen hour falls across the whole dab.
+   vec3 base=at(v);
+   vec3 shift=clamp(c-base,vec3(-.25),vec3(.39));
+   float preserve=1.-smoothstep(.017,.32,length(touch-base));
+   outColor+=shift*(.16+.44*preserve);
+   float lum=luma(outColor);
+   outColor=mix(vec3(lum),outColor,1.16);
+   outColor*=vec3(.945,1.018,.946);
+   outColor+=vec3(.007,.009,.017)*(1.-smoothstep(.03,.34,lum));
+   return outColor*(.943+.081*grain+.117*drift);
+ }
+ if(painting<3.5){
+   // A narrow walnut line on the dark side of the silhouette. Use
+   // asymmetric taps to suggest hatching on the underside of eaves.
+   float brush=studyWash(p/vec2(4.2,1.9))-.5;
+   vec2 w=unit*(1.12+.55*brush);
+   vec3 a=at(v+w*vec2(-.81,1.34)),b=at(v+w*vec2(.81,-1.34));
+   vec3 e=at(v+w*vec2(1.27,.33)),f=at(v-w*vec2(1.27,.33));
+   float L=luma(c),hi=max(max(luma(a),luma(b)),max(luma(e),luma(f)));
+   float ink=smoothstep(.025,.31,hi-L+.037*brush);
+   vec3 panel=mix(c,(a+b+e+f)*.25,.08);
+   // Paint contour irregularities with the same pigment as the
+   // nearby roofs and figures, retaining their black ink line.
+   vec2 tooth=unit*vec2(1.66*brush+.49*grain,1.07*grain-.50*brush);
+   vec3 chip=at(v+tooth);
+   panel=mix(panel,chip,.51*smoothstep(.043,.21,hi-L+.039));
+
+   panel=mix(panel,vec3(.009,.005,.002),.75*ink);
+   float snow=smoothstep(.24,.83,L);
+   float moss=smoothstep(-.018,.052,c.g-c.r);
+   vec3 paper=mix(vec3(.985,.937,.825),vec3(.79,.81,.62),moss);
+   vec3 color=mix(panel,paper*L,.37*snow);
+   color*=mix(vec3(1.09,.995,.936),vec3(.85,.96,.96),moss);
+   color*=.81+.23*smoothstep(.03,.51,L);
+   float hatch=sin(p.x*.27+p.y*1.9+brush*1.2);
+   float mottling=studyWash(vec2(.121*p.x+.038*p.y,.31*p.y+.024*p.x));
+   color*=1.-.094*ink-.16*(1.-snow)*smoothstep(.62,.95,mottling);
+   color*=1.-.079*snow*smoothstep(.65,.94,mottling+brush*.42);
+   // Highlights are small, opaque coats of cream over the underdrawing.
+   float fleck=smoothstep(.36,.79,mottling-.26*brush)*snow;
+   color=mix(color,vec3(1.,.959,.887),fleck*.13);
+   color+=vec3(.012,.017,.021)*smoothstep(.62,.88,mottling)*snow;
+   return color*(.977+.097*grain+.072*brush+.018*hatch)+vec3(.004,.003,.001);
+ }
+ if(painting<4.5){
+   // Keep the edge absolutely square. The light edge of a strip is
+   // thinner than the ridge where adjacent colours have dried.
+   vec3 upper=at(v+unit*vec2(-.55,.55)),lower=at(v-unit*vec2(-.55,.55));
+   float ridge=studyWash(p/vec2(2.1,3.8));
+   float rim=clamp(luma(upper-lower)*.39,-.18,.16);
+   vec3 neighbour=max(upper,lower);
+   vec3 fleck=neighbour*(smoothstep(.65,.96,ridge)*.097);
+   float fibre=sin(p.x*2.7+.71*sin(.052*p.y))*sin(p.y*2.63+.42*sin(.09*p.x));
+   float stain=studyWash(p/vec2(3.2,39.))-.5;
+   float light=smoothstep(.52,.92,min(c.r,min(c.g,c.b)));
+   vec3 pigment=mix(c,vec3(.925,.91,.878),.38*light);
+   pigment=mix(pigment,vec3(.916,.714,.012),.64*smoothstep(.61,.80,c.r-c.b)*smoothstep(.41,.59,c.g));
+   float cobalt=smoothstep(.15,.26,c.b-c.r);
+   float vermilion=smoothstep(.18,.37,c.r-c.g);
+   pigment=mix(pigment,vec3(.037,.081,.315),.27*cobalt);
+   pigment=mix(pigment,vec3(.40,.036,.014),.27*vermilion);
+   pigment+=vec3(.003,.004,.011)*(1.-light);
+   pigment+=fleck*smoothstep(.06,.18,abs(rim));
+   return pigment*(.98+rim+.038*grain+.032*fibre+.085*stain);
+ }
+ // Very thin glazes preserve knife-edged contours against the sea.
+ // Diffuse distant colours towards the same pale, honey-coloured light.
+ vec3 top=at(v+unit*vec2(.39,1.31)),low=at(v-unit*vec2(.39,1.31));
+ vec3 right=at(v+unit*vec2(1.16,.13)),left=at(v-unit*vec2(1.16,.13));
+ vec3 mean=(top+low+right+left)*.25;
+ float grad=length(mean-c);
+ vec3 color=mix(c,mean,.36*(1.-smoothstep(.04,.27,grad)));
+ float L=luma(color),amber=smoothstep(.11,.61,color.r-color.b);
+ float shape=smoothstep(.012,.21,L)*(1.-smoothstep(.37,.84,L));
+ float warmShade=smoothstep(.02,.18,color.r-color.g)*shape;
+ vec3 gold=at(v+unit*vec2(3.2,-2.8));
+ float lit=clamp(luma(gold)-L,-.14,.18);
+ color+=vec3(.032,.014,.003)*warmShade;
+ color+=vec3(.2,.128,.045)*max(0.,lit)*shape;
+ float sea=smoothstep(.021,.32,color.b-color.r);
+ color=mix(vec3(L),color,1.105);
+ color*=mix(vec3(1.06,1.012,.98),vec3(.88,.947,.976),amber);
+ color+=sea*vec3(.002,.021,.051);
+ color=mix(color,vec3(.001,.002,.021),.34*(1.-smoothstep(.021,.15,L)));
+ color+=clamp(c-mean,vec3(-.052),vec3(.061))*.45;
+ float distant=smoothstep(13.,83.,z);
+ // The long curve of the sky carries the eye back to the lit coast.
+ float height=smoothstep(.51,.91,v.y+.035*sin(4.1*v.x));
+ color*=1.-.32*height*distant;
+ color+=vec3(.047,.017,.007)*(.38+amber)*distant*(1.-height);
+ color+=vec3(.017,.018,.021)*distant*(1.-height);
+ color*=1.-.12*abs(v.x-.5)*smoothstep(.24,.48,v.y);
+ color=mix(color,vec3(.92,.78,.51),.031*distant);
+ float weave=sin(1.15*p.x)*sin(2.31*p.y);
+ return color*(1.+.014*weave+.023*grain);
+}
+`;

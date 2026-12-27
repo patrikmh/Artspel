@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {makeVillager} from './figure.js';
+import {neighbours} from './villagers.js';
 const TAU=Math.PI*2;
 export const clamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
 export function canvas(w,h,draw){
@@ -54,13 +54,7 @@ export function details(scene,land,portrait){
  shadow(easel,0,.01,0);
  const easelGlow=new T.PointLight(0xffc56a,3.8,5,2);easelGlow.position.set(-1.3,1,.91);easel.add(easelGlow);
  land.colliders.push({x:-3,z:15,w:1.26,d:.63});
- const woman=at(-4.2,-11,.38);woman.add(makeVillager());shadow(woman,0,0,0);
- const pot=mat(0xd87944);pot.map=land.pigment;
- mesh(woman,new T.SphereGeometry(.16,14,10),pot,.04,.89,.35).scale.y=1.07;
- mesh(woman,new T.CylinderGeometry(.091,.118,.098,14),pot,.04,1.036,.35);
- mesh(woman,new T.CylinderGeometry(.09,.09,.007,14),black,.04,1.087,.35);
- mesh(woman,new T.TorusGeometry(.098,.014,7,18),light,.04,1.09,.35).rotation.x=Math.PI/2;
- mesh(woman,new T.TorusGeometry(.089,.019,6,14),pot,.147,.986,.35);
+ const villagers=neighbours(at,land,shadow);
  const post=at(2,-4);
  plank(post,0,1.28,0,.16,2.56,.16,edging);
  cube(post,0,2.54,0,.79,.07,.09,bronze);
@@ -139,6 +133,7 @@ export function details(scene,land,portrait){
  const glint=shine(flower,0,.18,0,2.4,0xffd5ab);
  let copies=[],prior=null;
  return function(t,s,waterPage=-1,cam){
+  villagers(t,s,cam);
   // If the return frame sits directly between the traveller and camera, look past it.
   if(cam)returnGate.visible=(cam.position.z-27)*(s.z-27)>=0||Math.abs(cam.position.x)>2.6;
 

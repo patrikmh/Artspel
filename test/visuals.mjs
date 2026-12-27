@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import {contemplation,attachContemplation} from '../src/contemplation.js';
+import {stillSoftware} from '../src/stillSoftware.js';
 import {closeup} from '../src/closeup.js';
 import {makeFigure} from '../src/figure.js';
 import {starrySky} from '../src/sky.js';
@@ -65,18 +67,20 @@ const lens=makeLens({
       assert.notEqual(u.field.value,target?.texture,'Avoid read/write feedback');
     }
     if(shader===blurShader)assert.ok(u.strideUV.value.getComponent(passes.length-2)>0);
-    passes.push({texture:target?.texture,shader,world:u.painting.value,focus:u.focus.value});
+    passes.push({texture:target?.texture,shader,world:u.painting.value,focus:u.focus.value,still:u.still.value});
   }
 });
-for(const [world,close] of [[0,false],[1,true]]){
+camera.userData.still=1;
+for(const [world,close] of [[0,false],[1,true],[2,false],[3,false],[4,false],[5,false],[0,false]]){
   [w,h]=world?[391,844]:[1363,936];passes=[];
   lens(scene,camera,world,close);
   assert.equal(target,null);
   assert.deepEqual(passes.slice(1).map(p=>p.shader),[lightShader,blurShader,blurShader,finishShader]);
   assert.equal(passes.at(-1).world,world);
   assert.ok(passes.at(-1).focus>0);
+  assert.equal(passes.at(-1).still,world?1:0);
 }
-console.log('Hero, sky, shadows and lens passes verified in both worlds.');
+console.log('Hero, sky, shadows and lens passes verified in all worlds.');
 
 // A step should land in the same spot on a slow CPU and on a high-refresh
 // phone. The snow must keep the original trail while water and oil disperse.
@@ -148,3 +152,51 @@ console.log('Traces, spacing, re-entry and the time-delayed shadow verified.');
  assert.equal(view.active,false);
  assert.equal(snap(),0);
 }
+
+// It is the player's framing that freezes. The museum and active puzzles
+// should stay live even when input is quiet for a long time.
+{
+  const c=contemplation(),width=32,height=24;
+  const pixels=Uint8ClampedArray.from({length:width*height*4},(_,i)=>i%4===3?255:(i*17)%233);
+  const studies=[pixels];
+  for(let world=1;world<=5;world++){
+    assert.equal(c.tick(.2,world,false),0);
+    const wash=c.tick(1,world,false);
+    assert.ok(wash>0&&wash<1);
+    assert.equal(c.tick(.85,world,false),1);
+    assert.equal(c.tick(4,world,false),1);
+    assert.equal(c.tick(1/60,world,true),0);
+    assert.equal(c.tick(3,world,true),0);
+    const frame={data:pixels.slice(),width,height};
+    stillSoftware(frame,world,0);
+    assert.deepEqual(frame.data,pixels);
+    stillSoftware(frame,world,1);
+    for(const previous of studies)assert.notDeepEqual(frame.data,previous);
+    assert.ok(frame.data.every((v,i)=>i%4!==3||v===255));
+    studies.push(frame.data);
+  }
+  assert.equal(c.tick(10,0,false),0);
+  c.wake(3);
+  assert.equal(c.tick(2,1,false),0);
+  assert.equal(c.tick(1,1,false,true),0);
+  assert.equal(c.tick(.5,1,false,true),1);
+  c.wake();
+  assert.ok(!c.frozen);
+}
+{
+  const events={},hud={style:{}},tap={target:{},pointerId:4};
+  globalThis.window={addEventListener:(type,fn)=>{events[type]=fn}};
+  document.body={classList:{toggle(){}}};
+  const idle=attachContemplation(hud,{contains:el=>tap.target===el});
+  idle.tick(3,3,false);
+  assert.equal(hud.inert,true);
+  events.pointerdown(tap);
+  assert.equal(hud.inert,false);
+  assert.ok(idle.consume(tap));
+  assert.ok(!idle.consume(tap));
+  idle.tick(3,3,false);
+  events.keydown();
+  assert.equal(hud.style.opacity,'');
+  delete globalThis.window;
+}
+console.log('All five paintings settle, retain distinct palettes and resume on input.');
