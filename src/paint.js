@@ -1,114 +1,102 @@
+import {brushWidth,drawLine} from './oil.js';
+import {puzzle as bridge} from './bridge.js';
+import {wind,star,pond} from './villageStudies.js';
+import {puzzle as quay} from './quay.js';
+import {puzzle as almond} from './almond.js';
+import {puzzle as crows} from './crows.js';
+import {puzzle as grove} from './grove.js';
+import {puzzle as orbit} from './orbit.js';
+
 const clamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
 const el=id=>document.getElementById(id);
 const colors=['#ffcb41','#fff1ac','#6bbdd8','#356fcd','#579363','#b46538'];
 const names=['Solgult','Pärlemor','Isblått','Kobolt','Cypress','Bränd sienna'];
-// The same normalized coordinates drive the demonstration, the strokes
-// that survive a resize and the signed drawing placed in the painting.
+const instruments=['Pensel','Palettkniv','Finger'];
 const studies={
  light:{place:'Lyktan vid vägen',ink:0,colors:[0],prompt:'Måla en ögla i solgult',how:'Dra ett helt varv från pricken. Solgult är redan valt.',ok:'Öglan är sluten',give:'tända lyktan'},
- wind:{place:'Kyrkplatsen',ink:2,colors:[2,3],prompt:'Måla vinden med ett långt blått drag',how:'Dra i sidled över himlen utan att lyfta.',ok:'Du har fångat vinden',give:'släppa vinden fri'},
- star:{place:'Det upplysta fönstret',ink:1,colors:[0,1],prompt:'Korsa två ljusa streck',how:'Dra ett streck, lyft och måla tvärs över det.',ok:'Stjärnan är klar',give:'tända stjärnan'},
- free:{place:'Egen studie',ink:0,prompt:'Måla fritt i luften',how:'Prova en cirkel, en virvel eller en hög cypress.',ok:'Din skiss är klar',give:'väcka din målning'}
+ free:{place:'Egen studie',ink:0,prompt:'Måla fritt i luften',how:'Måla långsamt för tjock färg. Snabba drag blir tunna.',ok:'Din skiss är klar',give:'väcka din målning'},
+ wind,star,crows,orbit,quay,almond,bridge,pond,grove
 };
-export function brushExample(tag,w,h){
- const example=(count,f)=>Array.from({length:count+1},(_,i)=>{
-   const [x,y]=f(i/count);
-   return [x/w,y/h,10,colors[studies[tag].ink],0]
- });
- const cx=w*.5,cy=h*.50,r=Math.min(118,w*.257,h*.337);
- if(tag==='light')return [example(92,t=>{
-   const a=t*Math.PI*2;
-   return [cx+r*.89*Math.sin(a)*(1-.16*Math.cos(a))+.09*r*Math.sin(2*a),
-     cy-r*Math.cos(a)+.045*r*Math.sin(3*a)]
- })];
- if(tag==='wind')return [example(83,t=>[cx+(t-.5)*Math.min(520,w*.72),cy+r*(.26*Math.sin(t*6.28)-.71*(t-.5))])];
- if(tag==='star')return [example(46,t=>[cx+r*(t-.5)*1.4,cy+r*(t-.5)*1.87]),
-   example(46,t=>[cx+r*(t-.5)*1.8,cy-r*(t-.5)*1.41])];
- return []
+// The first clue belongs to the scene. The next one names the gesture.
+// A full demonstration is always a conscious choice.
+const observations={
+ wind:'Båda vimplarna hänger stilla. Var börjar vinden?',
+ star:'Fyra små ljus. Pojken väntar på att ditt streck ska möta hans.',
+ bridge:'Båtens lykta visar hur högt valvet behöver nå. Tunn färg bär dåligt.',
+ crows:'Kråkan följer blå färg. Se hur hon väjer för virvlarna.',
+ orbit:'Stjärnan drar med sig färgen. Kan du få den ur sin bana?',
+ quay:'Vilka ljus saknas i vattnet? Lägg märke till hur högt de sitter.',
+ almond:'Tre knoppar väntar på sav. En gren kan bära flera andra.',
+ pond:'Två ljus sitter ihop. Varför målar vattnet samma drag som du?',
+ grove:'Två träd. Ett minne. Vad ser du i mellanrummet?'
+};
+export function brushExample(tag,w,h,ink){
+ if(studies[tag].example)return (tag==='grove'?grove.example(ink):studies[tag].example()).map(l=>l.map(([x,y,i])=>[x,y,10,colors[i],0]));
+ if(tag!=='light')return [];
+ const r=Math.min(118,w*.257,h*.337);
+ return [Array.from({length:93},(_,i)=>{
+  const a=i/92*Math.PI*2;
+  return [.5+r*.89*Math.sin(a)/w,.5-r*Math.cos(a)/h,10,colors[0],0]
+ })]
 }
-// An incomplete drawing may include other, unrelated brush marks. Check
-// the actual paths, allowing a small gap where the edges of the paint meet.
-function cross(a,b){
- const last=l=>l[l.length-1];
- const ux=(last(a)[0]-a[0][0])*innerWidth,uy=(last(a)[1]-a[0][1])*innerHeight;
- const vx=(last(b)[0]-b[0][0])*innerWidth,vy=(last(b)[1]-b[0][1])*innerHeight;
- if(Math.abs(ux*vy-uy*vx)<.19*Math.hypot(ux,uy)*Math.hypot(vx,vy))return false;
- const limit=64;
- // Cap the number of segments checked for very slow, detailed strokes.
- const da=Math.ceil((a.length-1)/limit),db=Math.ceil((b.length-1)/limit);
- for(let i=0;i<a.length-1;i+=da){
-  const u=a[i],v=a[Math.min(i+da,a.length-1)];
-  const dx=(v[0]-u[0])*innerWidth,dy=(v[1]-u[1])*innerHeight,len=Math.hypot(dx,dy);
-  for(let j=0;j<b.length-1;j+=db){
-   const p=b[j],q=b[Math.min(j+db,b.length-1)];
-   const rx=(q[0]-p[0])*innerWidth,ry=(q[1]-p[1])*innerHeight;
-   const det=dx*ry-dy*rx;
-   if(Math.abs(det)<.01)continue;
-   const wx=(p[0]-u[0])*innerWidth,wy=(p[1]-u[1])*innerHeight;
-   const t=(wx*ry-wy*rx)/det,k=(wx*dy-wy*dx)/det;
-   const err=clamp(((u[2]||9)+(p[2]||9))*.4,5,14);
-   if(Math.max(0,-t,t-1)*len+Math.max(0,-k,k-1)*Math.hypot(rx,ry)<=err)return true
+
+const geometry=lines=>lines.filter(l=>l.length>1).map(l=>{
+ const index=colors.indexOf(l[0][3]);
+ return l.map(([x,y,width,,tool])=>[x,y,index,width,tool])
+});
+function bounds(line){
+ const xs=line.map(p=>p[0]*innerWidth),ys=line.map(p=>p[1]*innerHeight);
+ return [Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)]
+}
+// Reject a back-and-forth stroke, even if its ends touch. A real loop has
+// an inside. Users can also close the outline with several shorter marks.
+function closed(l){
+ const [w,h]=bounds(l),small=Math.min(w,h);
+ if(small<13)return false;
+ let length=0,area=0;
+ for(let j=0;j<l.length;j++){
+  const [x,y]=l[j],[u,v]=l[(j+1)%l.length];
+  if(j<l.length-1)length+=Math.hypot((u-x)*innerWidth,(v-y)*innerHeight);
+  area+=x*v-u*y
+ }
+ const gap=distance(l[0],l.at(-1));
+ return gap<Math.min(length*.24,Math.max(16,small*.51))&&
+  Math.abs(area)*innerWidth*innerHeight>.27*w*h
+}
+function distance(a,b){return Math.hypot((a[0]-b[0])*innerWidth,(a[1]-b[1])*innerHeight)}
+function lantern(lines){
+ const paths=lines.filter(l=>l.length>1&&l[0][3]===colors[0]);
+ for(let i=0;i<paths.length;i++){
+  const shape=paths[i].slice();
+  if(closed(shape))return shape;
+  for(let j=i+1;j<paths.length;j++){
+   const l=paths[j],p=shape.at(-1);
+   const gap=distance(p,l[0]),end=distance(p,l.at(-1));
+   if(Math.min(gap,end)>25)continue;
+   shape.push(...(gap<=end?l:l.slice().reverse()));
+   if(closed(shape))return shape
   }
  }
  return false
 }
-const instruments=['Pensel','Palettkniv','Finger'];
-function drawLine(ctx,a,b,w,h,width,colour,tool){
- let ax=a[0]*w,ay=a[1]*h,bx=b[0]*w,by=b[1]*h,ang=Math.atan2(by-ay,bx-ax),sn=Math.sin(ang),cs=Math.cos(ang);
- function streak(shift,thick,c,alpha=1) {
-  ctx.globalAlpha=alpha;ctx.strokeStyle=c;ctx.lineWidth=thick;ctx.beginPath();
-  const dx=sn*shift,dy=-cs*shift;
-  ctx.moveTo(ax+dx,ay+dy);ctx.lineTo(bx+dx,by+dy);ctx.stroke()
- }
- ctx.lineCap=tool===1?'square':'round';
- streak(-width*.065,width*1.1,'#573822',.32);
- streak(0,width,colour,tool===2?.62:.98);
- if(tool!==2){
-  for(let i=0;i<8;i++){let offset=(i/8-.5)*width;
-  streak(offset,Math.max(.4,width*.046),i%3===0?'#52331b':'#f8f4e3',i%4===0?.34:.19)}
-  streak(.35*width,width*.09,'#fffae7',.56)
- }else streak(.21*width,width*.33,'#f9e4c4',.16);
- ctx.globalAlpha=1;
-}
-const extents=lines=>{
- const points=lines.flat(),xs=points.map(p=>p[0]*innerWidth),ys=points.map(p=>p[1]*innerHeight);
- return {w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys),n:points.length}
-}
 export function identify(lines,tag){
- const {w,h,n}=extents(lines);
- if(n<2||Math.max(w,h)<16)return {error:'Håll kvar och dra ett längre streck.'};
- const bright=[];let gold=0,blue=0,circles=0,span=0,heat=0;
- for(const l of lines){
-  if(l.length<2)continue;
-  const {w:a,h:b}=extents([l]); if(Math.max(a,b)<8)continue;
-  const col=l[0][3], idx=colors.indexOf(col);
-  let length=0;for(let i=1;i<l.length;i++)length+=Math.hypot((l[i][0]-l[i-1][0])*innerWidth,(l[i][1]-l[i-1][1])*innerHeight);
-  const gap=Math.hypot((l[0][0]-l.at(-1)[0])*innerWidth,(l[0][1]-l.at(-1)[1])*innerHeight);
-  const loop=Math.min(a,b)>13&&gap<Math.min(length*.24,Math.max(16,Math.min(a,b)*.51))&&length>Math.max(a,b)*1.84;
-  if(loop)circles++;
-  if(idx===0){gold++;if(loop)heat++}
-  if(idx>=0&&idx<2)bright.push(l);
-  if(idx===2||idx===3){blue++;span=Math.max(span,a)}
+ const study=studies[tag];
+ if(study.check){
+  const result=study.check(geometry(lines));
+  if(!result.kind)return result;
+  const pigment=lines.find(l=>l.length>1&&study.colors.includes(colors.indexOf(l[0][3])));
+  return {color:pigment?.[0][3]||colors[study.ink],...result}
  }
- if(tag==='light'&&!heat&&gold>=3){
-  // A closed outline may also be made out of separate straight strokes.
-  const paths=lines.filter(l=>l.length>=2&&l[0][3]===colors[0]);
-  const dist=(a,b)=>Math.hypot((a[0]-b[0])*innerWidth,(a[1]-b[1])*innerHeight);
-  for(let i=0;i<paths.length-2&&!heat;i++){
-    const run=paths.slice(i),{w,h}=extents(run),tol=Math.min(48,.45*Math.min(w,h));
-    if(Math.min(w,h)>24&&run.every((l,j)=>dist(l.at(-1),run[(j+1)%run.length][0])<tol))heat++
-  }
- }
- if(tag==='light'&&!heat)return {error:gold?'Måla en ny ögla som slutar där den började.':'Välj solgult längst till vänster och måla en ögla.'};
- if(tag==='wind'&&span<Math.min(innerWidth*.29,174))return {error:blue?'Låt det blå strecket nå längre i sidled.':'Välj en av de blå färgerna och dra från vänster till höger.'};
- if(tag==='star'){
-  if(!bright.length)return {error:'Välj pärlemor eller solgult.'};
-  if(bright.length===1)return {error:'Måla ett ljust streck tvärs över det första.',partial:true};
-  if(!bright.some((l,i)=>bright.slice(0,i).some(p=>cross(l,p))))return {error:'Måla ett nytt streck som korsar ett av de andra.'}
- }
- const kind=tag==='wind'?'wind':tag!=='free'?'sun':circles?'sun':h>w*1.45?'cypress':w>h*1.4?'wind':'ink';
- return {kind,color:tag==='light'?colors[0]:tag==='wind'?colors[2]:tag==='star'?colors[1]:lines.filter(a=>a.length>1).at(-1)?.[0][3]||colors[0]}
+ const pts=lines.flat();
+ if(pts.length<2)return {error:'Håll kvar och dra ett längre streck.'};
+ const [w,h]=bounds(pts);
+ if(Math.max(w,h)<16)return {error:'Håll kvar och dra ett längre streck.'};
+ if(tag==='light')return lantern(lines)?{kind:'sun',color:colors[0]}:
+  {error:'Slut öglan vid startpunkten. Du kan fylla i glipan med ett nytt drag.'};
+ const kind=lines.some(closed)?'sun':h>w*1.45?'cypress':w>h*1.4?'wind':'ink';
+ return {kind,color:lines.at(-1)[0][3]}
 }
+
 const paintingCSS=`
 #art{--ochre:#ffda8b;background:linear-gradient(180deg,#071325f2 0%,#071325cd 10%,#06163054 29%,#0510244f 69%,#060f24db 98%)}
 #art #cancel{top:var(--t);right:var(--r)}
@@ -123,7 +111,7 @@ const paintingCSS=`
 #art #brushColour{display:flex;align-items:center;gap:8px;white-space:nowrap;color:#fff5da}
 #art #brushColour::before{content:'';display:block;width:17px;height:7px;transform:rotate(-12deg);border-radius:40% 15% 50% 20%;background:var(--inkColour);box-shadow:0 1px 0 #fff6 inset,0 -1px 0 #291b104d inset}
 #art #brushReplay{display:flex;align-items:center;gap:7px;color:var(--ochre);min-height:36px;font:inherit;padding:0 3px}
-#art #brushReplay svg{width:18px;height:18px}
+#art.board #brushHint{min-height:2.66em}
 #art #paints{gap:10px;padding:4px 3px}
 #art .swatch{flex:none;width:34px;height:34px;border-radius:58% 47% 53% 44%;transform:rotate(-7deg);background:linear-gradient(161deg,#fff5 11%,transparent 34%,#20130014 75%,#21120657),var(--color);box-shadow:inset 0 2px 3px #fff5,0 2px 3px #0006;isolation:isolate;position:relative}
 #art .swatch:nth-child(even){transform:rotate(11deg)}
@@ -186,6 +174,40 @@ const paintingCSS=`
  #art #confirm{padding:8px 14px}
  #art #purpose{font-size:13px;letter-spacing:.05em}
 }
+#art #groundStudy{position:absolute;pointer-events:none}
+#art.board #groundStudy{background:#0d1d39;outline:1px solid #e1bc7282;outline-offset:3px;box-shadow:0 12px 55px #020813aa}
+#art.board{background:linear-gradient(#050f1eef,#06142696 45%,#061023ee)}
+#art.board #drawing{inset:auto;cursor:crosshair}
+#art.board #purpose{color:#f4cd83}
+#art #brushLegend{justify-content:flex-start}
+#art #brushReplay{margin-left:auto}
+#art #redo{min-height:32px;min-width:36px;font-size:23px;padding:0 5px}
+#art #redo:disabled{opacity:.34}
+#art #brushReplay[aria-pressed=true]{color:white}
+#art #tools>button:disabled:not(.gold){opacity:.42}
+#art .swatch.suggest{outline-color:#fff1b6}
+#art #brushOptions{min-height:44px}
+#art #implement{min-width:110px}
+#art #brushGuide{z-index:1}
+#art #paintHead,#art #rack{z-index:2}
+#art #paintHead{pointer-events:none}
+#art #lift{font:inherit;padding:0 6px;min-height:32px;color:#ffe1a3;border:1px solid #eac57952;border-radius:4px}
+#art #lift:disabled{opacity:.42}
+#art #lift[aria-pressed=true]{color:#102235;background:#ffdea0}
+#art #tip{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border:1px solid #fff9dbcb;box-shadow:0 0 0 1px #0f173699,0 0 5px #15163066;border-radius:50%}
+#art #tip.blade{border-radius:1px;transform:translate(-50%,-50%) rotate(-32deg)}
+#art.lifting #drawing{cursor:cell}
+@media(max-width:415px){#art #brushLegend{font-size:14px}#art #brushColour{gap:4px}#art #brushReplay{font-size:13px}#art #redo{min-width:28px;padding:0}#art #lift{padding-inline:4px}#art #brushColour::before{display:none}}
+@media(max-width:710px){#art #implement{min-width:0}#art #brushLegend{gap:4px}#art #brushReplay{font-size:14px}}
+@media(max-height:510px){
+ #art.board #purpose{display:none}
+ #art.board #paintHead{width:calc(100% - var(--l) - var(--r) - 102px)}
+ #art.board #brushHint{font-size:14px;line-height:1.15;min-height:2.3em}
+ #art #implement{min-width:0}
+ #art #brushOptions{min-height:38px}
+ #art #rack{padding-block:1px 5px}
+}
+
 `;
 // Restrict the overlay to the free space left by the actual painted
 // heading and palette, including when a line wraps on a narrow phone.
@@ -193,19 +215,21 @@ export function guideBounds(w,top,bottom){
  const h=Math.min(422,Math.max(0,bottom-top-8));
  return {width:Math.min(760,w-16),height:h,top:(top+bottom-h)*.5}
 }
+// The animation illustrates a possible solution. It never writes pigment
+// to the actual painting, including when a hint is requested mid-puzzle.
 function demonstration(overlay){
  const g=overlay.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
  let frame;
  function hide(){cancelAnimationFrame(frame);frame=0;overlay.hidden=true}
- function show(tag){
+ function show(tag,box,ink){
   hide();if(tag==='free'||el('art').hidden)return;
-  const b=guideBounds(innerWidth,el('paintHead').getBoundingClientRect().bottom,el('rack').getBoundingClientRect().top);
+  const b=box||guideBounds(innerWidth,el('paintHead').getBoundingClientRect().bottom,el('rack').getBoundingClientRect().top);
   const w=b.width,h=b.height,d=Math.min(devicePixelRatio,1.7);
   if(h<45)return;
   overlay.width=Math.round(w*d);overlay.height=Math.round(h*d);
   Object.assign(overlay.style,{width:w+'px',height:h+'px',top:b.top+'px'});
   g.setTransform(d,0,0,d,0,0);overlay.hidden=false;
-  const paths=brushExample(tag,w,h),ink=colors[studies[tag].ink],started=performance.now();
+  const paths=brushExample(tag,w,h,ink),started=performance.now();
   function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill()}
   let previous=-Infinity;
   function paint(now){
@@ -213,53 +237,33 @@ function demonstration(overlay){
    const still=reduce.matches;
    if(!still&&now-previous<31){frame=requestAnimationFrame(paint);return}
    previous=now;
-   const tick=still?1:((now-started)%3900)/3900;
+   const duration=paths.length===1?2600:1550;
+   const tick=still?paths.length:((now-started)%(duration*paths.length+1200))/duration;
    g.clearRect(0,0,w,h);
-   const brushSize=clamp(h*.05,6,13);
+   const size=clamp(h*.035,5,11);
    for(const [index,path] of paths.entries()){
-    const progress=still?1:clamp((tick-.1-index*.38)* (paths.length===1?1.54:3.37));
-    const first=path[0],x=first[0]*w,y=first[1]*h;
-    // A soft field of blue behind the strokes keeps the guide visible
-    // against moonlight and the warm windows of the village.
-    if(index===0){
-      g.save();g.translate(w*.5,h*.5);
-      const rx=tag==='wind'?w*.49:Math.min(w*.49,h*.51);
-      g.scale(rx,h*.5);
-      const inkWash=g.createRadialGradient(0,0,.05,0,0,1);
-      inkWash.addColorStop(0,'#06162b63');inkWash.addColorStop(.64,'#05132488');inkWash.addColorStop(1,'#0c182900');
-      dot(0,0,1,inkWash);g.restore()
-    }
-    g.save();
-    g.beginPath();g.lineCap='round';g.lineJoin='round';
+    const progress=clamp((tick-index)*1.13),first=path[0],ink=first[3];
+    g.save();g.beginPath();g.lineCap='round';g.lineJoin='round';
     for(const p of path)g.lineTo(p[0]*w,p[1]*h);
-    g.strokeStyle='#04142b82';g.lineWidth=brushSize+4;g.stroke();
-    g.setLineDash([3,8]);g.lineWidth=2.3;g.strokeStyle='#fff4c9d6';g.stroke();g.restore();
-    // Thin, broken filaments and a warm underpainting keep the guide
-    // visually distinct from the visitor's opaque, persistent paint.
+    g.strokeStyle='#04142b88';g.lineWidth=size+3;g.stroke();
+    g.setLineDash([2,8]);g.lineWidth=2;g.strokeStyle='#fff4c9d6';g.stroke();g.restore();
     const n=Math.floor((path.length-1)*progress);
-    for(let i=1;i<=n;i++){
-     const a=path[i-1],p=path[i];
-     const weight=brushSize*(.66+.23*Math.sin(13*i/path.length)+.09*Math.sin(3.21*i));
-     g.beginPath();g.moveTo(a[0]*w,a[1]*h);g.lineTo(p[0]*w,p[1]*h);
-     g.lineCap='round';g.lineWidth=weight;g.strokeStyle=ink+'8c';g.stroke();
-     g.beginPath();g.moveTo(a[0]*w,a[1]*h-2);g.lineTo(p[0]*w,p[1]*h-2);
-     g.lineWidth=1.6;g.strokeStyle='#fff8cdaa';g.stroke()
-    }
-    const r=clamp(brushSize*.8,6,10);
-    dot(x,y,r+3,'#08132bcc');dot(x,y,r+1,'#fff6d8');dot(x,y,r-1,'#1f283c');dot(x,y,r*.58,ink);
-    if(progress>0&&progress<1){
-      const p=path[n],sx=p[0]*w,sy=p[1]*h;
-      const aura=g.createRadialGradient(sx,sy,1,sx,sy,23);
-      aura.addColorStop(0,ink+'cc');aura.addColorStop(1,ink+'00');dot(sx,sy,23,aura);
-      dot(sx,sy,r*.7,'#fff8df');
-      // Tangential flicks of thick white paint break the leading edge.
-      for(let j=0;j<3;j++){
-       const prev=path[Math.max(0,n-j-2)],px=prev[0]*w,py=prev[1]*h;
-       const a=Math.atan2(sy-py,sx-px),d=(j-1)*5;
-       g.beginPath();g.strokeStyle=j?'#fff5cdcc':ink;g.lineWidth=j?1.5:2.8;
-       g.moveTo(px+Math.sin(a)*d,py-Math.cos(a)*d);
-       g.lineTo(sx+Math.sin(a)*d*.6,sy-Math.cos(a)*d*.6);g.stroke()
+    g.beginPath();
+    for(let i=0;i<=n;i++)g.lineTo(path[i][0]*w,path[i][1]*h);
+    g.lineCap='round';g.lineWidth=size;g.strokeStyle=ink+'c9';g.stroke();
+    g.lineWidth=1.35;g.strokeStyle='#fff9ebbd';g.stroke();
+    const x=first[0]*w,y=first[1]*h;
+    dot(x,y,size+3,'#08132bcc');dot(x,y,size+1,'#fff6d8');dot(x,y,size-1,ink);
+    if(progress>0){
+     const [px,py]=path[n];dot(px*w,py*h,size*.65,'#fff8df');
+     if(progress===1&&tag!=='light'){
+      const [ax,ay]=path[Math.max(0,n-4)],a=Math.atan2((py-ay)*h,(px-ax)*w);
+      g.beginPath();
+      for(const d of [-.57,.57]){
+       g.moveTo(px*w,py*h);g.lineTo(px*w-15*Math.cos(a+d),py*h-15*Math.sin(a+d))
       }
+      g.strokeStyle='#fff9d8';g.lineWidth=3;g.stroke()
+     }
     }
    }
    if(!still)frame=requestAnimationFrame(paint)
@@ -268,7 +272,7 @@ function demonstration(overlay){
  }
  return {show,hide}
 }
-export function initPainting({state,onFinish,onCancel,bristle}){
+export function initPainting({state,onFinish,onCancel,bristle,night}){
  const screen=el('drawing'),ctx=screen.getContext('2d'),sign=el('sign'),pen=sign.getContext('2d');
  const art=el('art'),signature=el('signature'),palette=el('paints');
  function add(parent,type,id='',css=''){
@@ -284,9 +288,15 @@ export function initPainting({state,onFinish,onCancel,bristle}){
  el('paintHead').setAttribute('role','status');
  screen.setAttribute('aria-describedby','direction brushHint');
  sign.setAttribute('aria-label','Rita ditt märke i det ljusa fältet');
+ const ground=add(art,'canvas','groundStudy'),g=ground.getContext('2d');
+ art.prepend(ground);ground.setAttribute('aria-hidden','true');
  const legend=add(el('rack'),'div','brushLegend'),selected=add(legend,'div','brushColour');
+ const redo=add(legend,'button','redo');
+ redo.textContent='↷';redo.title='Gör om';redo.setAttribute('aria-label','Gör om senaste penseldraget');
+ const lift=add(legend,'button','lift');
+ lift.textContent='Lyft';lift.title='Lyft bort ett valfritt penseldrag';lift.setAttribute('aria-label',lift.title);
+ const tip=add(art,'i','tip');tip.hidden=true;tip.setAttribute('aria-hidden','true');
  const replay=add(legend,'button','brushReplay');
- replay.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10a8.6 8.6 0 1 1 1.6 7M4 4v6h6M10 8l6 4-6 4z"/></svg> Visa igen';
  const options=add(el('rack'),'div','brushOptions');options.append(palette,el('tools'));
  const caption=add(signature,'div','sigCaption');
  signature.prepend(caption);caption.appendChild(el('sigLabel'));
@@ -294,40 +304,218 @@ export function initPainting({state,onFinish,onCancel,bristle}){
  signature.setAttribute('role','dialog');signature.setAttribute('aria-modal','true');
  signature.setAttribute('aria-labelledby','sigTitle');signature.setAttribute('aria-describedby','sigHint');
  let tag,study,lines=[],mark=[],colour=0,tool=0,active=null,last=0,pointer=null,can=false;
- function refresh(){
-  ctx.clearRect(0,0,innerWidth,innerHeight);
-  for(const path of lines)for(let i=1;i<path.length;i++){
-    const pt=path[i];drawLine(ctx,path[i-1],pt,innerWidth,innerHeight,pt[2],pt[3],pt[4])
+ let box,board,cacheFrame,history=[],future=[],returnToBook,help=0,lifting=false;
+ const drafts=new Map(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ let time,prev,completed,strokeTime,paths;
+ function stop(){
+  if(cacheFrame!=null)cancelAnimationFrame(cacheFrame);
+  cacheFrame=null;prev=null;tip.hidden=true
+ }
+ function animate(now){
+  cacheFrame=null;
+  if(!can||art.hidden||!signature.hidden||document.hidden){prev=null;return}
+  if(!board||prev===null||now-prev>=1000/25||reduce.matches)underlay(now);
+  else schedule()
+ }
+ function schedule(){
+  if(cacheFrame==null&&can&&signature.hidden&&!art.hidden)cacheFrame=requestAnimationFrame(animate)
+ }
+ function resume(){
+  if(!can||!signature.hidden||art.hidden)return;
+  stop();redraw();if(!overlay.hidden)guide(true)
+ }
+ document.addEventListener?.('visibilitychange',()=>{if(document.hidden)stop();else resume()});
+ reduce.addEventListener?.('change',resume);
+ const finite=n=>Math.round(n*10000)/10000;
+ // Only refresh the underpainting once per frame. The paint itself goes
+ // straight onto its own surface, including high-rate pen samples.
+ function underlay(now){
+  if(!can||art.hidden||!signature.hidden||document.hidden)return;
+  // The actual loop warms from the centre as its ends meet. It lives on
+  // a separate surface so undo removes the light and pigment together.
+  if(tag==='light'){
+   g.setTransform(ground.width/box.width,0,0,ground.height/box.height,0,0);
+   g.clearRect(0,0,box.width,box.height);
+   const shape=lantern(lines);
+   if(!shape){
+    // Leave the two wet ends visible. A second touch can close the gap
+    // even if the player lifted the brush at the far side of the loop.
+    const wet=lines.findLast(l=>l.length>1&&l[0][3]===colors[0]);
+    if(wet){
+     g.save();
+     for(const pt of [wet[0],wet.at(-1)]){
+      const x=pt[0]*box.width,y=pt[1]*box.height;
+      const light=g.createRadialGradient(x,y,0,x,y,27);
+      light.addColorStop(0,'#ffec6dbd');light.addColorStop(1,'#ffba2600');
+      g.fillStyle=light;g.fillRect(x-27,y-27,54,54);
+      g.beginPath();g.arc(x,y,10,0,Math.PI*2);g.strokeStyle='#ffecac';g.lineWidth=1.5;g.stroke()
+     }
+     g.restore()
+    }
+   }else{
+    const xs=shape.map(p=>p[0]*box.width),ys=shape.map(p=>p[1]*box.height);
+    const x=(Math.min(...xs)+Math.max(...xs))*.5,y=(Math.min(...ys)+Math.max(...ys))*.5;
+    const r=Math.max(43,...shape.map(p=>Math.hypot(p[0]*box.width-x,p[1]*box.height-y)))*1.5;
+    const light=g.createRadialGradient(x,y,0,x,y,r);
+    light.addColorStop(0,'#fff6a4');light.addColorStop(.47,'#ffa426b3');light.addColorStop(1,'#ffb63100');
+    g.fillStyle=light;g.fillRect(x-r,y-r,2*r,2*r);
+    g.save();
+    for(let i=0;i<34;i++){
+     const a=i*2.4,inner=r*(.61+.07*Math.sin(a*8)),outer=inner+r*(.12+.09*Math.sin(i*8));
+     g.beginPath();g.moveTo(x+inner*Math.cos(a),y+inner*Math.sin(a));
+     g.lineTo(x+outer*Math.cos(a+.045),y+outer*Math.sin(a+.045));
+     g.strokeStyle=i%2?'#ffde8299':'#fff5bdaa';g.lineCap='round';g.lineWidth=i%3+1;g.stroke()
+    }
+    g.restore()
+   }
+   return
   }
+  if(!board)return;
+  g.setTransform(ground.width/1000,0,0,ground.height/600,0,0);
+  const dt=prev==null?0:clamp((now-prev)/1000,0,.1);
+  time+=dt;prev=now;
+  paths??=geometry(lines);
+  g.save();
+  study.draw(g,paths,night,{time,dt,age:completed==null?0:time-completed,
+   solved:completed!=null,reduced:reduce.matches,painting:!!active,strokeAge:time-strokeTime});
+  g.restore();
+  if(!reduce.matches)schedule()
+ }
+ function redraw(){
+  paths=null;
+  if(board&&!active){
+   if(study.check(paths=geometry(lines)).kind)completed??=time;
+   else completed=null
+  }
+  underlay(performance.now())
+ }
+ function refresh(){
+  ctx.clearRect(0,0,box.width,box.height);
+  for(const path of lines)for(let i=1;i<path.length;i++){
+    const pt=path[i];drawLine(ctx,path[i-1],pt,box.width,box.height,pt[2],pt[3],pt[4])
+  }
+  redraw()
+ }
+ function guide(visible){
+  help=visible?2:0;
+  if(visible)demo.show(tag,board?box:null,colour);else demo.hide();
+  replay.textContent=board?(visible?'Dölj drag':'Ledtråd'):'Visa igen';
+  replay.setAttribute('aria-pressed',String(visible))
  }
  function assess(){
   const check=identify(lines,tag),valid=!!check.kind;
   const wrong=study.colors&&!study.colors.includes(colour);
-  el('purpose').textContent=study.place;
-  el('direction').textContent=valid?study.ok:study.prompt;
-  if(valid)hint.textContent=tag==='free'?'Fortsätt måla eller välj Signera.':'Välj Signera för att '+study.give+'.';
-  else if(wrong)hint.textContent=tag==='light'?'Välj solgult längst till vänster på paletten.':tag==='wind'?'Välj isblått eller kobolt på paletten.':'Välj solgult eller pärlemor på paletten.';
-  else if(lines.length>=25)hint.textContent='Duken är full. Välj Ångra för att få plats.';
-  else {
-    const hasPigment=tag==='free'||lines.some(line=>study.colors.includes(colors.indexOf(line[0][3])));
-    hint.textContent=lines.length&&hasPigment?check.error:study.how
+  el('purpose').textContent=(returnToBook?'Öva · ':'')+study.place;
+  const title=check.vision==='faces'?'Två blickar möts':check.vision==='cup'?'En skål av ljus':study.ok;
+  el('direction').textContent=valid?title:study.prompt;
+  if(valid&&returnToBook)hint.textContent='Övningen är klar. Välj Klar när du vill gå tillbaka.';
+  else if(valid)hint.textContent=tag==='free'?'Fortsätt måla eller välj Signera.':'Välj Signera för att '+study.give+'.';
+  else if(lines.length>=25)hint.textContent='Duken är full. Lyft bort ett drag för att få plats.';
+  else if(wrong)hint.textContent='Välj '+study.colors.map(i=>names[i].toLowerCase()).join(' eller ')+'.';
+  else{
+   const hasPigment=tag==='free'||lines.some(line=>study.colors.includes(colors.indexOf(line[0][3])));
+   hint.textContent=lines.length&&hasPigment?check.error:help?study.how:observations[tag]||study.how
   }
-  el('finish').disabled=!valid;el('undo').disabled=!lines.length;
+  el('finish').disabled=!valid;el('undo').disabled=!history.length;redo.disabled=!future.length;
+  lift.disabled=!lines.length;
+  if(lifting)hint.textContent='Tryck på ett penseldrag för att lyfta bort det. Tryck på Lyft igen för att avbryta.';
   replay.hidden=tag==='free'||valid;
-  Array.from(palette.children).forEach((b,j)=>b.classList.toggle('suggest',!!wrong&&!valid&&j===study.ink));
-  if(valid||wrong)demo.hide()
+  const next=check.ink??study.ink;
+  Array.from(palette.children).forEach((b,j)=>b.classList.toggle('suggest',!valid&&j!==colour&&
+    (wrong&&study.colors.includes(j)||j===next&&check.ink!=null)));
+  if(valid||wrong)guide(false)
  }
- function opening(){
-  pick(tag==='free'?colour:study.ink);
-  if(!el('finish').disabled)return;
-  hint.textContent=study.how;
-  demo.show(tag)
+ function liftingMode(value){
+  lifting=value;lift.setAttribute('aria-pressed',String(lifting));art.classList.toggle('lifting',lifting);tip.hidden=true
+ }
+ function pick(i){
+  liftingMode(false);colour=i;
+  selected.textContent=names[i];selected.style.setProperty('--inkColour',colors[i]);
+  Array.from(palette.children).forEach((b,j)=>{b.classList.toggle('selected',i===j);b.setAttribute('aria-pressed',String(i===j))});
+  assess();if(tag==='grove'&&help===2)guide(true)
  }
  function resize(){
-  const d=Math.min(1.7,devicePixelRatio);screen.width=Math.round(innerWidth*d);screen.height=Math.round(innerHeight*d);ctx.setTransform(d,0,0,d,0,0);
+  const d=Math.min(1.7,devicePixelRatio);
+  const gap=innerHeight<=510?6:14,top=el('paintHead').getBoundingClientRect().bottom+gap;
+  const bottom=el('rack').getBoundingClientRect().top-gap;
+  const height=Math.max(50,Math.min(648,bottom-top,(innerWidth-24)/1.22));
+  const width=Math.min(innerWidth-24,height*2.09,1080);
+  box=board?{width,height,left:(innerWidth-width)/2,top:top+(bottom-top-height)*.5}:
+    {width:innerWidth,height:innerHeight,left:0,top:0};
+  for(const c of [screen,ground]){
+   if(c===ground&&ground.hidden)continue;
+   c.width=Math.round(box.width*d);c.height=Math.round(box.height*d);
+   for(const [k,v] of Object.entries(box))c.style[k]=v+'px'
+  }
+  ctx.setTransform(screen.width/box.width,0,0,screen.height/box.height,0,0);
   refresh();assess();
-  if(signature.hidden&&study.colors?.includes(colour)&&(!lines.length||!overlay.hidden))demo.show(tag)
+  if(signature.hidden&&(!overlay.hidden||tag==='light'&&!lines.length))guide(true)
  }
+ colors.forEach((v,i)=>{
+  const b=add(palette,'button','','swatch');b.style.setProperty('--color',v);b.setAttribute('aria-label',names[i]);b.title=names[i];
+  b.onclick=()=>{
+   if(pointer!==null)return;
+   pick(i);
+   if(tag==='light'&&!lines.length&&i===0)guide(true)
+  }
+ });
+ replay.onclick=()=>{
+  if(pointer!==null)return;
+  liftingMode(false);
+  if(!board||!study.colors.includes(colour))pick(study.ink);
+  if(board&&!help){help=1;hint.textContent=study.how;replay.textContent='Visa drag';return}
+  guide(!board||help===1);assess()
+ };
+ el('implement').onclick=()=>{
+  if(pointer!==null)return;
+  liftingMode(false);tool=(tool+1)%3;el('implement').textContent=instruments[tool];assess()
+ };
+ // A lifted stroke keeps its old layer index. Undoing the lift restores
+ // intersections (and the order of puzzle gestures) exactly.
+ function remember(path,index,removed=false){
+  history.push({path,index,removed});future=[];
+  if(history.length>80)history.shift()
+ }
+ function changed(){
+  liftingMode(false);guide(false);strokeTime=time;refresh();assess();
+  if(!lines.length&&tag==='light'){pick(study.ink);guide(true)}
+ }
+ function revise(back){
+  if(pointer!==null||!can||!signature.hidden)return;
+  const from=back?history:future,to=back?future:history;
+  if(!from.length)return;
+  const op=from.pop();to.push(op);
+  if(op.removed===back)lines.splice(op.index,0,op.path);
+  else lines.splice(op.index,1);
+  changed()
+ }
+ lift.onclick=()=>{
+  if(pointer!==null||!lines.length)return;
+  guide(false);liftingMode(!lifting);assess()
+ };
+ function liftAt([x,y],touch){
+  let nearest=touch?15:8,index=-1;
+  for(let i=lines.length-1;i>=0;i--){
+   const line=lines[i];
+   for(let j=1;j<line.length;j++){
+    const a=line[j-1],b=line[j],dx=(b[0]-a[0])*box.width,dy=(b[1]-a[1])*box.height;
+    const u=(x-a[0])*box.width,v=(y-a[1])*box.height,t=clamp((u*dx+v*dy)/(dx*dx+dy*dy||1));
+    const gap=Math.max(0,Math.hypot(u-dx*t,v-dy*t)-.5*(a[2]+t*(b[2]-a[2])));
+    if(gap<nearest){nearest=gap;index=i}
+   }
+  }
+  if(index<0){hint.textContent='Tryck närmare färgen du vill lyfta bort.';return}
+  remember(lines.splice(index,1)[0],index,true);changed()
+ }
+ el('undo').onclick=()=>revise(true);
+ redo.onclick=()=>revise(false);
+ window.addEventListener('keydown',e=>{
+  if(!can||art.hidden||!signature.hidden||e.altKey||pointer!==null)return;
+  const mod=e.ctrlKey||e.metaKey;
+  if(mod&&(e.code==='KeyZ'||e.code==='KeyY')){
+   e.preventDefault();revise(e.code==='KeyZ'&&!e.shiftKey)
+  }else if(!mod&&/^Digit[1-6]$/.test(e.code))pick(Number(e.code.at(-1))-1)
+ });
  function showMark(renderOnly=false){
   pen.clearRect(0,0,sign.width,sign.height);
   pen.lineWidth=5;pen.strokeStyle='#462a1c';pen.lineCap='round';pen.lineJoin='round';
@@ -343,111 +531,162 @@ export function initPainting({state,onFinish,onCancel,bristle}){
     sigHint.textContent=ready?'Välj Ge liv för att '+study.give+'.':'Dra en liten symbol på det ljusa pappret.'
   }
  }
- function pick(i){
-  colour=i;
-  selected.textContent=names[i];selected.style.setProperty('--inkColour',colors[i]);
-  Array.from(palette.children).forEach((b,j)=>{b.classList.toggle('selected',i===j);b.setAttribute('aria-pressed',String(i===j))});
-  assess()
- }
- colors.forEach((v,i)=>{
-  const b=add(palette,'button','','swatch');b.style.setProperty('--color',v);b.setAttribute('aria-label',names[i]);b.title=names[i];
-  b.onclick=()=>{
-   if(pointer!==null)return;
-   pick(i);
-   if(!el('finish').disabled||tag==='free')return;
-   if(!study.colors.includes(i))demo.hide();
-   else if(!lines.length||!overlay.hidden)demo.show(tag)
-  }
- });
- replay.onclick=()=>{if(pointer===null)opening()};
- el('implement').onclick=()=>{if(pointer!==null)return;tool=(tool+1)%3;el('implement').textContent=instruments[tool]};
- el('undo').onclick=()=>{
-  if(pointer!==null)return;
-  lines.pop();refresh();assess();
-  if(!lines.length)opening()
- };
  function signing(open){
    signature.hidden=!open;
    for(const node of [el('rack'),el('cancel'),el('paintHead'),screen])node.inert=open;
    if(open){
-    demo.hide();
+    stop();demo.hide();
     mark=state.mark?structuredClone(state.mark):[];
     el('sigLabel').textContent=study.place;
     sigTitle.textContent='';showMark()
    }
  }
- el('cancel').onclick=()=>{if(can){can=false;demo.hide();onCancel()}};
- const finite=n=>Math.round(n*10000)/10000;
+ function discard(){
+  if(active)(signature.hidden?lines:mark).pop();
+  active=null;pointer=null;
+  if(signature.hidden){refresh();assess()}else showMark()
+ }
+ function draftKey(){return returnToBook?'study:'+tag:tag}
+ function close(finished=false){
+  if(!can)return;
+  if(active)discard();
+  if(!finished&&(lines.length||future.length))drafts.set(draftKey(),{lines,history,future,tool,colour});
+  else drafts.delete(draftKey());
+  stop();can=false;active=pointer=null;guide(false);
+  if(returnToBook)returnToBook(finished?lines:null);else onCancel()
+ }
+ el('cancel').onclick=()=>close();
  function connect(panel,sig){
-  const pt=e=>{const r=panel.getBoundingClientRect();return [finite(clamp((e.clientX-r.left)/r.width)),finite(clamp((e.clientY-r.top)/r.height))]};
+  let rect;
+  const pt=e=>{
+   const r=rect;
+   return [finite(clamp((e.clientX-r.left)/r.width)),finite(clamp((e.clientY-r.top)/r.height))]
+  };
+  const pressure=e=>e.pointerType==='pen'&&e.pressure>0?e.pressure:null;
   panel.onpointerdown=e=>{
    if(pointer!==null||!can||art.hidden||sig===signature.hidden||e.button!==0)return;
    e.preventDefault();
+   if(!sig&&lifting){rect=panel.getBoundingClientRect();liftAt(pt(e),e.pointerType==='touch');return}
    if(!sig&&lines.length>=25){
-    hint.textContent=el('finish').disabled?'Duken är full. Välj Ångra för att få plats.':'Duken är full. Signera eller ångra ett drag.';return
+    hint.textContent=el('finish').disabled?'Duken är full. Välj Ångra för att få plats.':'Duken är full. Avsluta eller ångra ett drag.';return
    }
-   panel.setPointerCapture(e.pointerId);pointer=e.pointerId;last=performance.now();demo.hide();
-   if(sig){if(mark.length>=9)mark.shift();active=[pt(e)];mark.push(active)}
-   else {
-    active=[[...pt(e),12,colors[colour],tool]];lines.push(active);
-    el('finish').disabled=el('undo').disabled=true;
+   rect=panel.getBoundingClientRect();panel.setPointerCapture(e.pointerId);pointer=e.pointerId;last=e.timeStamp??performance.now();guide(false);
+   if(sig){active=[pt(e)];mark.push(active)}
+   else{
+    active=[[...pt(e),brushWidth(tool,.72,pressure(e)),colors[colour],tool]];lines.push(active);
+    lift.disabled=el('finish').disabled=el('undo').disabled=redo.disabled=true;
     if(tag==='light'&&colour===0){
      hint.textContent='För penseln tillbaka till startpunkten.';
-     // Leave a dab at the actual starting point as the guide dissolves.
-     // A tap alone is erased and never counts as a completed stroke.
-     ctx.beginPath();ctx.fillStyle=colors[0];ctx.arc(active[0][0]*innerWidth,active[0][1]*innerHeight,6,0,Math.PI*2);ctx.fill()
+     ctx.beginPath();ctx.fillStyle=colors[0];ctx.arc(active[0][0]*box.width,active[0][1]*box.height,6,0,Math.PI*2);ctx.fill()
     }
-    else if(study.colors?.includes(colour))hint.textContent=study.how
    }
   };
-  panel.onpointermove=e=>{
-   if(e.pointerId!==pointer||!active||!panel.hasPointerCapture(e.pointerId))return;
-   const a=active.at(-1),q=pt(e),dist=Math.hypot((q[0]-a[0])*panel.clientWidth,(q[1]-a[1])*panel.clientHeight);
-   if(dist<2)return;
-   // Do not truncate a slow loop before the player reaches the starting
-   // point. Retain the newest half at full resolution and thin the rest.
+  function sample(e){
+   const a=active.at(-1),q=pt(e),dist=Math.hypot((q[0]-a[0])*rect.width,(q[1]-a[1])*rect.height);
+   if(dist<1.6)return;
    if(active.length>=350)active.splice(0,174,...active.slice(0,174).filter((_,i)=>!(i%2)));
    if(sig){active.push(q);showMark(true);return}
-   const now=performance.now(),velocity=dist/Math.max(3,now-last);last=now;
-   const width=Math.round(clamp(16/(.84+.54*velocity),4,18)*[1,1.52,1.84][tool]);
+   const now=e.timeStamp??performance.now(),velocity=dist/Math.max(1,now-last);last=now;
+   const width=brushWidth(tool,velocity,pressure(e),a[2]);
    const b=[...q,width,colors[colour],tool];active.push(b);
-   drawLine(ctx,a,b,innerWidth,innerHeight,width,b[3],tool);bristle(velocity,tool)
+   drawLine(ctx,a,b,box.width,box.height,width,b[3],tool);
+   paths=null;
+   if(board||tag==='light')schedule();
+   bristle(velocity,tool)
+  }
+  if(!sig)panel.onpointerleave=()=>tip.hidden=true;
+  panel.onpointermove=e=>{
+   if(!sig&&can&&!lifting&&signature.hidden&&e.pointerType!=='touch'&&(pointer===null||e.pointerId===pointer)){
+    const size=active?.at(-1)?.[2]||brushWidth(tool,.72,pressure(e));
+    tip.hidden=false;tip.classList.toggle('blade',tool===1);
+    Object.assign(tip.style,{left:e.clientX+'px',top:e.clientY+'px',width:size+'px',height:(tool===1?size*.42:size)+'px',background:active?'transparent':colors[colour]+'88'})
+   }
+   if(e.pointerId!==pointer||!active||!panel.hasPointerCapture(e.pointerId))return;
+   for(const event of e.getCoalescedEvents?.()||[])sample(event);
+   sample(e)
   };
-  function end(e){
+  panel.onpointerup=e=>{
    if(pointer!==e.pointerId||!active)return;
+   sample(e);
    const tapped=active.length===1;
    if(tapped)(sig?mark:lines).pop();
    pointer=null;active=null;
-   if(sig)showMark();
-   else {
+   if(sig){if(mark.length>9)mark.shift();showMark()}
+   else{
     if(tapped)refresh();
+    else{remember(lines.at(-1),lines.length-1);strokeTime=time;redraw()}
     assess();
-    if(tapped&&!lines.length&&(!study.colors||study.colors.includes(colour))){hint.textContent='Håll kvar och dra med fingret eller musen.';demo.show(tag)}
+    if(tapped&&!lines.length&&(!study.colors||study.colors.includes(colour))){
+     hint.textContent='Håll kvar och dra med fingret eller musen.';
+     if(tag==='light')guide(true)
+    }
    }
-  }
-  panel.onpointerup=e=>{panel.onpointermove(e);end(e)};
-  panel.onlostpointercapture=panel.onpointercancel=end;
+  };
+  panel.onlostpointercapture=panel.onpointercancel=e=>{if(pointer===e.pointerId)discard()}
  }
  connect(screen,false);connect(sign,true);
  el('finish').onclick=()=>{
   if(pointer!==null||!can)return;
   if(identify(lines,tag).error){assess();return}
+  if(returnToBook){close(true);return}
   signing(true)
  };
  el('clear').onclick=()=>{if(pointer===null){mark=[];showMark()}};
- el('back').onclick=()=>{pointer=null;active=null;signing(false);assess()};
+ el('back').onclick=()=>{pointer=null;active=null;signing(false);assess();resume()};
  el('confirm').onclick=()=>{
   if(!can||pointer!==null||signature.hidden||!mark.some(l=>l.length>1))return;
   const check=identify(lines,tag);if(check.error){signing(false);assess();return}
-  can=false;signing(false);demo.hide();
-  const ratio=innerWidth/innerHeight;
-  const knots=lines.filter(l=>l.length>1).map(l=>l.filter((p,i)=>i%Math.max(1,Math.floor(l.length/80))===0||i===l.length-1).map(p=>[finite(p[0]*ratio),p[1],p[2],p[3]]));
+  stop();can=false;signing(false);demo.hide();drafts.delete(tag);
+  const ratio=board?5/3:innerWidth/innerHeight;
+  const knots=lines.filter(l=>l.length>1).map(l=>l.filter((p,i)=>i%Math.max(1,Math.floor(l.length/80))===0||i===l.length-1)
+   .map(p=>[finite(p[0]*ratio),p[1],p[2],p[3],p[4]]));
   onFinish({tag,...check,knots,mark})
  };
- window.addEventListener('resize',()=>{if(can&&!art.hidden)resize()});
- return mode=>{
-  can=true;tag=mode;study=studies[mode];lines=[];tool=0;pointer=null;active=null;
-  el('implement').textContent=instruments[0];
-  signing(false);pick(study.ink);resize()
+ window.addEventListener('resize',()=>{if(can&&!art.hidden){if(active)discard();resize()}});
+ return (mode,practiceDone=null)=>{
+  returnToBook=practiceDone;el('finish').textContent=returnToBook?'Klar':'Signera';
+  stop();time=strokeTime=0;completed=null;paths=null;
+  can=true;tag=mode;study=studies[mode];pointer=null;active=null;
+  const draft=drafts.get(draftKey());
+  art.classList.toggle('rehearsal',!!returnToBook);
+  lines=draft?.lines||[];history=draft?.history||[];future=draft?.future||[];tool=draft?.tool||0;
+  board=!!study.draw;ground.hidden=!board&&tag!=='light';art.classList.toggle('board',board);
+  el('implement').textContent=instruments[tool];
+  guide(false);signing(false);pick(draft?.colour??study.ink);resize();
+  if(draft)el('purpose').textContent=study.place+' · Utkast'
+ }
+}
+
+// Rebuild the small painting in the journal from the same saved points.
+// No bitmap is stored in localStorage. Old freehand studies still fit.
+export function miniature(canvas,item,night){
+ const study=studies[item.tag];
+ if(!study?.draw||!item.knots?.length||item.knots[0][0]?.length<5)return false;
+ const g=canvas.getContext('2d'),lines=item.knots.map(l=>l.map(([x,...rest])=>[x*.6,...rest]));
+ g.save();g.scale(canvas.width/1000,canvas.height/600);study.draw(g,geometry(lines),night);g.restore();
+ for(const path of lines)for(let i=1;i<path.length;i++){
+  const p=path[i],a=path[i-1];
+  drawLine(g,[a[0],a[1],a[2]*.5],p,canvas.width,canvas.height,p[2]*.5,p[3],p[4])
+ }
+ return true
+}
+
+export function studyPreview(c,tag,night,lines=[]){
+ const g=c.getContext('2d'),study=studies[tag];
+ g.save();g.scale(c.width/1000,c.height/600);
+ if(study.draw)study.draw(g,geometry(lines),night);
+ else{
+  g.drawImage(night,0,0,1000,600);
+  g.fillStyle='#0614296a';g.fillRect(0,0,1000,600);
+  const halo=g.createRadialGradient(500,267,0,500,267,264);
+  halo.addColorStop(0,'#fff291');halo.addColorStop(1,'#ffb32600');
+  g.fillStyle=halo;g.fillRect(0,0,1000,600);
+  g.beginPath();g.ellipse(500,267,98,116,-.24,0,Math.PI*2);
+  g.strokeStyle='#ffcb41';g.lineWidth=14;g.stroke()
+ }
+ g.restore();
+ for(const path of lines)for(let i=1;i<path.length;i++){
+  const p=path[i],a=path[i-1];
+  drawLine(g,[a[0],a[1],a[2]*.4],p,c.width,c.height,p[2]*.4,p[3],p[4])
  }
 }

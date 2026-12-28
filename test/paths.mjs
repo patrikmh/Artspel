@@ -69,6 +69,20 @@ for (const name of ['Kvinnan vid brunnen', 'Apelsinplockaren', 'Solrosen']) {
   assert.equal(study(17), far);
   assert.equal(study(14), full);
 }
+// The reflected arch releases a boat. Undo removes just that boat.
+const boat=scene.getObjectByName('Lyktan på vattnet');
+const onBridge={world:1,x:26,z:-13,art:[{tag:'bridge'}]};
+updateObjects(3,onBridge,-1,camera);
+assert.ok(boat.visible);
+const launch=boat.position.z;
+updateObjects(10,onBridge,-1,camera);
+assert.ok(boat.position.z<launch-4);
+assert.ok(Math.abs(boat.position.x-valley.riverX(boat.position.z))<.001);
+updateObjects(17,onBridge,-1,camera);
+assert.ok(boat.position.z < -27);
+updateObjects(18,{...onBridge,art:[]},-1,camera);
+assert.ok(!boat.visible);
+
 const obstacles = valley.colliders;
 const blocked = (x,z) => obstacles.some(o => Math.abs(o.x-x) < o.w*.5+.32 && Math.abs(o.z-z) < o.d*.5+.32);
 const start = {x: 0, z: 22, world: 1};

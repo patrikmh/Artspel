@@ -1,6 +1,6 @@
 # Efterbild · Fem målningar
 
-En museisal med fem spelbara målningar. Stjärnenatt, Jägarna i snön, Broadway Boogie Woogie och Minnets envishet har egna kapitel. Näckrosor är en kortare studie. Dialogen och situationerna i spelet är fiktiva. Det finns en museisal, en öppen dal, tre målningspussel och en avslutande upptäckt. Huvudpersonens symbol och de signerade penseldragen ingår i det lokala sparläget.
+En museisal med fem spelbara målningar. Stjärnenatt, Jägarna i snön, Broadway Boogie Woogie och Minnets envishet har egna kapitel. Näckrosor är en kortare studie. Dialogen och situationerna i spelet är fiktiva. I Stjärnenatt finns tio målarpussel och en skissbok där du kan upptäcka samband. Huvudpersonens symbol och de signerade penseldragen ingår i det lokala sparläget.
 
 ## Jägarna i snön
 
@@ -32,7 +32,28 @@ Tryck på Z för att växla mellan vanlig vy och närbild. Du kan också zooma s
 
 Välj Stjärnenatt. Följ spåret av färg eller tryck H för att gå till Vincent. Hämta penseln och lyssna på honom. Vid lyktan följer du den gula öglan med ett sammanhängande drag. Välj Signera, rita en egen symbol och tryck på Ge liv. Stäng av vägledningen i pausmenyn om du hellre vill leta själv.
 
-Kartan växlar mellan byn och hela dalen. Där finns tretton mål, varav fyra är valfria utflykter med egna förändringar i landskapet. Din vandring avbryts om du styr manuellt.
+### Tio målarpussel
+
+Välj **Prova pusslen** på startskärmen för att måla direkt. De tio miniatyrerna visar dina färdiga övningar tills du stänger spelet. De påverkar inte äventyret eller skissboken.
+
+Fem målningar för berättelsen framåt. Vid lyktan räcker en gul ögla. En glipa går att fylla med ett nytt drag. Vid kyrkan spelar riktningen roll, och i pojkens teckning är det avgörande var ljusstrålarna möts. När du har förbundit skisserna i boken väntar en båt vid stenbron. Måla ett valv i spegelbilden som både bär och ger plats åt lyktan. Vid kvarndammen följer en andra hand din pensel tills speglingen bryts.
+
+Välj **Karta** och sedan en av fyra målarutflykter. När du har fått Vincents pensel kan du ta dem i vilken ordning du vill. Du kan avbryta promenaden genom att styra själv.
+
+| Plats | Uppgift |
+| --- | --- |
+| Vetefältet | Hjälp en ensam kråka att hitta en väg genom ovädret. |
+| Observatoriet | Sätt stjärnan i rörelse genom att måla en spiral. |
+| Hamnen | Läs av ljuset i tre lyktor och måla deras speglingar. |
+| Mandellunden | Låt tre knoppar dela sav med trädet genom att måla grenar. |
+
+Vid **Cypresserna**, väster om byn, väntar också ett minne. Samma öppning kan bli två olika bilder. Efter att du har hämtat penseln kan du gå direkt dit med kartan. Pröva den andra lösningen i ateljén när du har signerat den första.
+
+Tryck på verktygets namn för att byta mellan pensel, palettkniv och finger. Ett långsamt penseldrag ger tjockare färg. Med en tryckkänslig penna påverkar trycket också bredden. Palettkniven bygger upp färg i ett brett lager, fingret ger en tunn lasyr. Färgerna finns på paletten och på tangenterna 1–6.
+
+Titta först på hur bilden svarar på penseln. Kråkan flyger längs ditt streck, saven söker sig ut i grenarna och båten prövar valvets höjd. **Ledtråd** beskriver rörelsen. **Visa drag** visar ett exempel utan att sätta färg på duken.
+
+Välj **Lyft** och tryck på valfritt penseldrag för att ta bort det. Utkastet ligger kvar om du lämnar en målning och återvänder under samma spelsession. Du kan ångra och göra om drag med knapparna på paletten eller Ctrl/⌘ Z och Ctrl/⌘ Skift Z. Signera för att låta motivet påverka dalen. I skissbokens **Ateljé** kan du ta bort det senaste signerade verket eller välja **Öva igen** för att prova andra lösningar i Stjärnenatt. När du övar finns originalet och framstegen kvar.
 
 ## Broadway Boogie Woogie
 

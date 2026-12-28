@@ -10,10 +10,11 @@ const labels={
  vincent:['Hämta penseln vid staffliet','Gå till Vincent'],
  light:['Tänd lyktan med en solgul ögla','Gå till lyktan'],
  woman:['Tala med kvinnan vid brunnen','Gå till brunnen'],
- wind:['Måla vinden med ett långt blått drag','Gå till kyrkan'],
+ wind:['Ge kyrkans vimplar vind','Gå till kyrkan'],
  boy:['Hjälp pojken att måla en stjärna','Gå till pojken'],
  book:['Förbind staffliet och solen','Öppna skisserna'],
- pond:['Se vad som händer i vattnet','Gå till dammen'],
+ bridge:['Laga bron i spegelbilden','Gå till stenbron'],
+ pond:['Skilj händerna åt i vattnet','Gå till dammen'],
  gate:['Fortsätt utforska dalen','Visa kartan']
 };
 export function lesson(s,id=goal(s)){

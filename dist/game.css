@@ -111,6 +111,21 @@ body:is([data-world="1"],[data-world="3"]) #location{display:none}
 body.still #hud,body.still #note{visibility:hidden}
 body.still #hud *{pointer-events:none!important}
 
+/* The ten small canvases in the open studio are rendered from the game. */
+#studyLink{color:#ffdc91;letter-spacing:.04em}
+#studioLinks{display:flex;align-items:center;gap:21px}
+#studies{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#sheet:has(#studies){width:min(94%,900px)}
+#studies .practice{position:relative;padding:0;border:1px solid #d5ab6999;background:#123057;aspect-ratio:5/3;overflow:hidden}
+.practice canvas{width:100%;height:auto;touch-action:pan-y;pointer-events:none}
+.practice span{position:absolute;inset:auto 0 0;padding:24px 2px 7px;background:linear-gradient(transparent,#071529f2);font:500 clamp(18px,3vw,23px)/1.08 Ink,Georgia,serif;color:#fff4d5;text-shadow:0 1px 5px #090915}
+#studies .practice:hover{border-color:#ffe297}
+#art.rehearsal:not(.board){background:linear-gradient(#091426db,#0b142572,#0a172ee0),url(assets/night.jpg) center/cover}
+@media(min-width:650px){#studies{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:920px){#studies{grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 12px}}
+@media(max-width:465px){#sheet:has(#studies) #page{padding-inline:13px}#studies{gap:9px}}
+@media(max-height:510px){#studioLinks,#startbar{gap:13px}#startbar{flex-wrap:wrap}#begin{min-width:120px}#studioLinks{flex-shrink:0}}
+
 body:not([data-world="3"]) #belfry{display:none}
 #belfry{position:absolute;top:var(--t);right:calc(var(--r) + 56px);width:84px;border-radius:26px;display:flex;justify-content:center;align-items:center;gap:6px;color:#ffefcf;font:500 19px/1 Ink,Georgia,serif;background:#20251fc4;border-color:#e4c78e8a;font-variant-numeric:tabular-nums}
 #belfry:before{content:"";height:13px;width:13px;border:1px solid currentColor;border-radius:50%;background:linear-gradient(currentColor,currentColor) center 2px/1px 5px no-repeat,linear-gradient(currentColor,currentColor) 7px 6px/4px 1px no-repeat}

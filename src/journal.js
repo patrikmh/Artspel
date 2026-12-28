@@ -1,6 +1,7 @@
 import {winterMap,winterNotes} from './decemberBook.js';
 import {coastMap,coastNotes} from "./coastJournal.js";
-import {goal,places} from './story.js';
+import {miniature} from './paint.js';
+import {goal,places,hasStudy,trips} from './story.js';
 import {excursions} from './guide.js';
 import {works,slots,slotWorld,miniMap} from './works.js';
 import {stationList,instruments,currentPhase,cityBounds,response} from './score.js';
@@ -35,6 +36,7 @@ marks.moment='M0-17L4-4 17 0 4 4 0 17-4 4-17 0-4-4Z';
 const icon=id=>'<path d="'+marks[id]+'"/><path opacity=".34" stroke-width=".66" transform="translate(.76 -.42) scale(.977 1.01)" d="'+marks[id]+'"/>';
 const sketch=id=>'<svg aria-hidden="true" class="sketch" viewBox="-35 -31 70 60" style="width:160px;stroke-width:1.04;flex:none">'+icon(id)+'</svg>';
 const style=`
+#folio .jb-trips{grid-column:1/-1;color:#82361f;font:600 19px/1.1 Ink,Georgia,serif;padding:12px 0 4px}
 #folio .jb-map{height:100%;display:grid;grid-template-columns:minmax(0,1fr) clamp(176px,24vw,242px);align-items:center;padding:0 clamp(8px,1.5vw,25px);gap:10px;overflow:auto}
 #folio .jb-index{max-height:100%;overflow:auto;touch-action:pan-y;padding:16px 0}
 #folio .jb-map>svg{width:100%;height:100%;min-height:0;touch-action:pan-y}
@@ -170,7 +172,8 @@ function mapPage(state,overview){
     </g>`;
  }).join('');
  const you=`<g transform="translate(${Number(state.x)||0} ${Number(state.z)||0}) scale(${size})" pointer-events="none"><circle r="10" stroke="#ffedd1" stroke-width="3" fill="#94251e"/><circle r="14" stroke="#92271d" stroke-width="1.8"/></g>`;
- const ix=spots.map(([id],i)=>`<button data-id="${id}" class="jb-row ${id===next?'current':''}"><i>${i+1}</i>${label(id)}${valley?'<small>'+((excursions[id]&&state[id])?'✓':id===next?'Nästa':'')+'</small>':''}</button>`).join('');
+ const tripsHead=valley?'<div class="jb-trips">Målarutflykter · '+trips.filter(k=>hasStudy(state,k)).length+' / 4</div>':'';
+ const ix=spots.map(([id],i)=>(valley&&id===trips[0]?tripsHead:'')+`<button data-id="${id}" class="jb-row ${id===next?'current':''}"><i>${i+1}</i>${label(id)}${valley?'<small>'+(id===next?'Nästa':hasStudy(state,id==='boy'?'star':id)?'✓':(excursions[id]||id==='grove')?'✧':'')+'</small>':''}</button>`).join('');
  return `<div class="jb-map"><svg aria-label="Karta" viewBox="${mini?'-19 -19 38 36':valley?(wide?'-117 -109 234 198':'-52 -56 104 90'):'-16 -14 32 33'}">${mini?vignette:valley?terrain():galleryPlan()}${map}${you}</svg><div class="jb-index"><h3>${mini?works[state.world].title:valley?(wide?'Hela dalen':'Byn'):'Museet'}</h3>${valley?'<button class="jb-route" id="widen">'+(wide?'Visa byn':'Visa hela dalen')+'</button>':''}<div class="jb-legend">${ix}</div><p class="jb-caption"><b style="color:#932419">●</b> Du är här. Välj en plats för att gå dit. Styr själv för att avbryta.</p></div></div>`;
 }
 
@@ -268,8 +271,9 @@ function notesPage(s){
  if(s.light)notes.push('En slinga av solgult räckte. Nu brinner lyktan.');
  if(s.woman)notes.push('Vid brunnen fick jag höra hur det känns att sova under den här himlen.');
  if(s.wind)notes.push('Jag följde vinden med penseln över kyrkan. Hela natten rörde sig.');
- if(s.bridge)notes.push('Vid bron dröjde sig min spegelbild kvar när jag gick.');
- if(s.grove)notes.push('Bara en cypress vänder sig mot staffliet. Doften av kåda väcker ett minne.');
+ if(hasStudy(s,'bridge'))notes.push('I vattnet bär ett valv av oljefärg. En båt med en liten lykta kom förbi.');
+ if(hasStudy(s,'grove'))notes.push(s.art.find(a=>a.tag==='grove').vision==='cup'?'Jag kände igen skålen. Men vem var det som satt mitt emot mig?':'När jag såg bort blev deras ansikten en enda skål av ljus.');
+ else if(s.grove)notes.push('Bara en cypress vänder sig mot staffliet. Doften av kåda väcker ett minne.');
  if(s.pond)notes.push('En näckros vid dammen. Bara i spegelbilden.');
  if(s.boy)notes.push('På bordet vid gavelhuset låg ett ark. Pojken hade börjat teckna en sol.');
  if(s.star)notes.push('Jag ritade en stjärna. Pojken försökte rita en sol.');
@@ -279,6 +283,7 @@ function notesPage(s){
  if(s.orbit)notes.push('Långt ovanför byn står en himmel av mässing och våt färg.');
  if(s.quay)notes.push('I hamnen tändes lyktorna i vattnet. En båt gav sig av.');
  if(s.almond)notes.push('Vinden bar med sig kronblad från mandelträden.');
+ if(hasStudy(s,'pond'))notes.push('I vattnet gick en hand mot stjärnan och en mot blomman.');
  if(s.finished)notes.push('Jag undrar hur byn ser ut i gryningen.');
  if(!notes.length)notes.push('Jag minns färgen på halsduken. Varför minns jag inte ansiktet?');
  for(let n=2;n<=5;n++)if(s.discoveries?.[n])notes.push(works[n].done);
@@ -313,11 +318,11 @@ function preview(c,lines,isMark){
   }
 }
 
-function atlasOfArt(host,s,undoArt){
+function atlasOfArt(host,s,undoArt,night,practice){
  const art=(s.art||[]).slice().reverse();
  const duet=duetPrint(s);
  const palette=Array.from(document.querySelectorAll('#paints .swatch'));
- const tags={light:'Lyktans låga',wind:'Vind över kyrkan',star:'Pojkens stjärna',boy:'Pojkens stjärna'};
+ const tags={grove:'Cypresserna',bridge:'Valvet i vattnet',crows:'Kråkans väg',orbit:'Stjärnans bana',quay:'Tre ljus',almond:'Mandelblom',pond:'Två händer',light:'Lyktans låga',wind:'Vind över kyrkan',star:'Pojkens stjärna',boy:'Pojkens stjärna'};
  const kinds={sun:'Solen',wind:'Virvel',cypress:'Cypress',ink:'Fri studie'};
  host.innerHTML=`<div class="spread"><div class="paper">
  <div class="small">Mitt märke</div><h2>Ateljé</h2>
@@ -343,7 +348,15 @@ function atlasOfArt(host,s,undoArt){
     for(const [i,item] of art.entries()){
        const tile=document.createElement('figure'),cap=document.createElement('figcaption'),c=document.createElement('canvas');
        c.width=312;c.height=198;cap.textContent=(art.length-i)+' · '+(tags[item.tag]||kinds[item.kind]||'Studie');
-       preview(c,item.knots||[],false);tile.append(c,cap);host.querySelector('.jb-works').append(tile)
+       if(!miniature(c,item,night))preview(c,item.knots||[],false);
+       tile.append(c,cap);
+       if(practice&&s.world===1&&tags[item.tag]){
+        const again=document.createElement('button');
+        again.className='thin';again.textContent='Öva igen';again.setAttribute('aria-label','Öva igen · '+tags[item.tag]);
+        again.onclick=()=>practice(item.tag==='boy'?'star':item.tag);
+        tile.append(again)
+       }
+       host.querySelector('.jb-works').append(tile)
     }
  }
 }
@@ -360,7 +373,7 @@ function pencilPage(host,state,save){
  let w,h,r,active=null,id=null,mask=0;
  const xy=k=>[(k>>12)/4095*w,(k&4095)/4095*h];
  function label(){
-   info.textContent=state.linked?(state.returned&&!state.finished?'Samma rörelse i båda händerna. Hur ser de ut i kvarndammen?':'Samma rörelse i båda händerna.'):ready?'Dra en linje mellan staffliet och solen.':'Rita fritt på bladet. Strecken sparas i boken.';
+   info.textContent=state.linked?(state.returned&&!state.finished?(hasStudy(state,'bridge')?'Samma rörelse i båda händerna. Hur ser de ut i kvarndammen?':'Något glimmar under stenbron. Följ spåret österut.'):'Samma rörelse i båda händerna.'):ready?'Dra en linje mellan staffliet och solen.':'Rita fritt på bladet. Strecken sparas i boken.';
    clear.disabled=back.disabled=!notes.length;
  }
  function motif(x,path){
@@ -473,7 +486,7 @@ function duetControls(host,startDuet){
  return stop
 }
 
-export function initBook({state,save,close,target,step,undoArt,startDuet}){
+export function initBook({state,save,close,target,step,undoArt,startDuet,night,practice}){
  const host=document.getElementById('folio');
  const tabs=[...document.querySelectorAll('#journal .tab')];
  const css=document.createElement('style');css.textContent=style;document.head.append(css);
@@ -490,7 +503,7 @@ export function initBook({state,save,close,target,step,undoArt,startDuet}){
      if(widen)widen.onclick=()=>show(1,widen.textContent==='Visa hela dalen');
 
    }else if(i===2)detach=pencilPage(host,state,save);
-   else if(i===3)atlasOfArt(host,state,undoArt);
+   else if(i===3)atlasOfArt(host,state,undoArt,night,practice);
    else{
      host.innerHTML=notesPage(state);
      host.querySelector('#jb-hint').textContent=step();

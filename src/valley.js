@@ -2125,5 +2125,5 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     }
     lights.needsUpdate=true;
   }
-  tick(0);return {height,colliders,tick,pigment,masonry};
+  tick(0);return {height,colliders,tick,pigment,masonry,riverX};
 }
