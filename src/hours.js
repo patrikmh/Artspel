@@ -1,3 +1,4 @@
+import {studyPlaces,studyNames,readMirages,nextStudy,completed,legend} from './mirages.js';
 // The exits are a directed cycle. All three are usable before meeting
 // the painter, so the player can learn the rule by walking through them.
 export const arches=[
@@ -21,17 +22,20 @@ export const coastSites={
  tea:[4.8,-8.8,'Undersök koppen',3.12],
  boat:[-10.64,-12.23,'Undersök seglet',2.94],
  watch:[-4.73,7.77,'Stanna sekunden',1.72],
- gate:[0,12.75,'Tillbaka till museet',1.68]
+ gate:[0,12.75,'Tillbaka till museet',1.68],...studyPlaces
 };
-export const coastNames={moment:'Salvador Dalí',dial:'Soluret',tea:'Bordet för två',boat:'Röda seglet',watch:'Fickuret',gate:'Museet',
+export const coastNames={moment:'Salvador Dalí',dial:'Soluret',tea:'Bordet för två',boat:'Röda seglet',watch:'Fickuret',gate:'Museet',...studyNames,
  ...Object.fromEntries(arches.map(a=>[a.id,a.title]))};
 export const phaseOf=s=>s.hour?.phase??(s.discoveries?.[5]?5:0);
-export const coastGoal=s=>['moment','dial','doors','tea','moment','gate'][phaseOf(s)];
+export const coastGoal=s=>phaseOf(s)===5?
+  (s.hour?.awakened&&!s.hour.farewell?'moment':nextStudy(s.hour||{})):
+  ['moment','dial','doors','tea','moment'][phaseOf(s)];
 export function readHour(data,old=false){
  const phase=Number.isInteger(data?.phase)&&data.phase>=0&&data.phase<=5?data.phase:0;
  // A save from the old sundial study has no conversation yet.
  const sky=[0,1,2].includes(data?.sky)?data.sky:phase===3?0:1;
- return {phase:phase===3&&sky!==0?2:phase,sky,
+ const margins=readMirages(data);
+ return {...margins,farewell:phase===5&&margins.awakened&&data.farewell===true,phase:phase===3&&sky!==0?2:phase,sky,
    letter:[1,2,3].includes(data?.letter)?data.letter:0,
    doors:(data?.doors|0)&7,watch:!!data?.watch,frozen:!!data?.frozen,
    released:phase>=2||!!data?.released||(!data&&old)}
@@ -52,6 +56,11 @@ export function sendLetter(q){
 }
 export function coastHint(s){
  const q=s.hour;
+ if(q?.phase===5){
+   const id=coastGoal(s);
+   if(id==='moment')return 'Det fjärde ögat är öppet. Någon ser dig från porträttet.';
+   if(legend[id])return studyNames[id]+' · '+legend[id]+' Välj platsen på kartan.'
+ }
  return [
    'Ett porträtt väntar bortom olivträdet, till vänster om soluret.',
    'Lossa solurets skugga. Bara den kan bära gårdagen.',
@@ -63,6 +72,7 @@ export function coastHint(s){
 }
 export function coastLabel(s,id){
  const q=s.hour;
+ if(studyPlaces[id]&&completed(q,id))return 'Se målningen igen';
  if(id==='boat')return q.letter===3?'Se ut över havet':q.letter===2?'Läs brevet igen':q.frozen?'Bryt sigillet':'Undersök seglet';
  if(id==='watch'&&q.frozen)return 'Släpp sekunden';
  if(id==='dial'&&q.released&&q.phase!==1)return 'Läs soluret';
@@ -108,7 +118,11 @@ export function conversation(q){
   ...(q.letter>=2?[[q.letter===3?'I saw her letter sail past the moon.':'You carry a whole hour in your pocket.',q.letter===3?'Jag såg hennes brev segla förbi månen.':'Du bär en hel timme i fickan.']]:[]),
   ['One more blemish. My name.','En skönhetsfläck till. Mitt namn.'],
   ['No, leave the knife here. This part is mine.','Nej, lämna kniven här. Det här får jag göra själv.']);
- default:return q.letter>=2?voice(
+ default:return q.awakened?voice(
+  ['She always sat to my left.','Hon satt alltid till vänster om mig.'],
+  ['From here I see I was sitting to her right.','Härifrån ser jag att jag satt till höger om henne.'],
+  ...(q.sailed?[['She used to say a ship ought to be able to leave its shadow behind.','Hon brukade säga att ett skepp borde kunna lämna sin skugga kvar.']]:[]),
+  ['I never painted the view from her chair.','Jag målade aldrig det hon såg från sin stol.']):q.letter>=2?voice(
   ['She always had the last turn.','Hon fick alltid vrida koppen sist.'],
   ['I shall leave it that way.','Så får den stå.']):after
  }

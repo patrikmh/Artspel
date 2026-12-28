@@ -488,7 +488,7 @@ export function initBook({state,save,close,target,step,undoArt,startDuet}){
      host.innerHTML=mapPage(state,overview);
      const widen=host.querySelector('#widen');
      if(widen)widen.onclick=()=>show(1,widen.textContent==='Visa hela dalen');
-     for(const a of host.querySelectorAll('[data-id]'))a.onclick=()=>target(a.dataset.id);
+
    }else if(i===2)detach=pencilPage(host,state,save);
    else if(i===3)atlasOfArt(host,state,undoArt);
    else{
@@ -496,6 +496,7 @@ export function initBook({state,save,close,target,step,undoArt,startDuet}){
      host.querySelector('#jb-hint').textContent=step();
      for(const b of host.querySelectorAll('[data-tab]'))b.onclick=()=>show(+b.dataset.tab);
    }
+   if(i===1||i===0&&state.world===5)for(const a of host.querySelectorAll('[data-id]'))a.onclick=()=>target(a.dataset.id);
    const signature=host.querySelector('.jb-duet-sign');
    if(signature)preview(signature,state.mark,true);
    stopDuet=duetControls(host,startDuet);

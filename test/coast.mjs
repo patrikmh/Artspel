@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {studyView} from '../src/sight.js';
 import * as T from 'three';
 import {findLetter,sendLetter,borrowShadow,approachDoor,arches,coastSites,coastLabel,conversation,crossHour,readHour} from '../src/hours.js';
 import {coastNotes,coastMap} from '../src/coastJournal.js';
@@ -61,7 +62,7 @@ assert.equal(goal({...start,hour:legacy,discoveries:{5:true}}),'moment','A previ
 assert.equal(crossHour(normal,'dial'),null);
 assert.deepEqual(normal,readHour());
 
-const goals=['moment','dial','doors','tea','moment','gate'];
+const goals=['moment','dial','doors','tea','moment','lake'];
 const cycle=['past','noon','future'];
 assert.deepEqual(arches.map(a=>a.id),cycle);
 for(const [phase,target] of goals.entries()){
@@ -214,5 +215,30 @@ const saved=readHour({phase:4,letter:3,sky:0,watch:true,released:true});
 const reloaded=makeDream(reloadedScene,texture(),texture(),texture(),undefined,saved);
 assert.ok(!reloaded.colliders.some(b=>b.x===bx&&b.z===bz),'A save under the departed boat must not send the player back to the entrance');
 assert.ok(reloadedScene.getObjectByName('Brevet från Gala').position.y>rest+4.5,'The boat is already airborne when resuming');
+// Pick real 3D geometry with the same rays used in the canvas. Test
+// portrait, phone landscape and desktop with the camera at each stop.
+for(const aspect of [390/844,844/390,16/9]){
+ const cam=new T.PerspectiveCamera(aspect<.9?68:aspect>2?57:55,aspect,.05,580);
+ function find(id,q,obj,offset=0){
+   studyView(cam,id,q);
+   stage.tick(11,{...q,still:true,study:id},cam);scene.updateMatrixWorld();
+   const pt=scene.getObjectByName(obj).localToWorld(new T.Vector3(0,offset,0)).project(cam);
+   assert.ok(Math.abs(pt.x)<1&&Math.abs(pt.y)<1,obj+' out of frame');
+   const ray=new T.Raycaster();ray.setFromCamera(pt,cam);
+   picked++;
+   return stage.pickStudy(ray,id)
+ }
+ for(const noon of [0,1,2]){
+   assert.equal(find('obelisk',readHour({noon}),'Solens grepp').step,2)
+ }
+ for(const track of ['', 'bggb', 'bggbbbgggbbbgg']){
+   const q=readHour({track});
+   for(let j=0;j<6;j++){
+     const hit=find('sails',q,'Mariposa '+(j+1),.85);
+     const pos=[...q.wire].map((c,k)=>c===(j<3?'b':'g')?k:-1).filter(k=>k!==-1);
+     assert.deepEqual(hit,{id:'sails',perch:pos[j%3],step:j<3?0:1})
+   }
+ }
+}
 delete globalThis.document;
 console.log('Dalí verified: legacy save, six phases, 18 door choices, Gala’s letter, '+picked+' picks and '+routes+' shore routes.');

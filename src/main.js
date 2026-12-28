@@ -1,8 +1,10 @@
+import {makeSight} from './sight.js';
+import {studyPlaces} from './mirages.js';
 import {winterWalk,winterCamera} from './winterWalk.js';
 import {readWinter,firstSnow,winterLabel,onIce} from './december.js';
 import {makeCoast} from './coast.js';
 import {readHour,coastLabel} from './hours.js';
-import {hasPortrait,compose} from './framing.js';
+import {hasPortrait,compose,coastLift,coastRoom} from './framing.js';
 import {streetLayout} from './streets.js';
 import {playPrint} from './playPrint.js';
 import {crossing,threshold} from './passage.js';
@@ -54,6 +56,7 @@ const canvasRest=attachContemplation($('hud'),view);
 const mod=(a,b)=>a+atan2(sin(b-a),cos(b-a)),mix=(a,b,t)=>a+(b-a)*t,distance=(x,z)=>hypot(s.x-x,s.z-z);
 let yaw=s.yaw||0,pitch=0,facing=yaw,speed=0,moveX=0,moveZ=0,eye=false,held=0,closed=0,travel=null,hot=null,walkTo=null,aim=null,prompt='',atStart=0,resolution=1,dialogueDone=null,dialog=[],dpos=0,elapsed=0,sceneTime=0,indicator=null,bookPage=0;
 let pauseReturn='cover',press=null,noteTimer,locTimer,freeMarking=false,confirmReset=false,artTag='',startedTime,coverFirst=true;
+const sight=makeSight({s,save,show,back,sound,point,wake:delay=>canvasRest.wake(delay)});
 const coast=makeCoast({s,show,lines,back,teleport,save,sound,note,near,reduced,panel,pause});
 let portraitArt,capeArt,mirageArt;
 const music=makeScoreView({s,sound,save,tint:tintPlayer,clearInput,go:follow,book,toggleSound,reduced});
@@ -120,7 +123,7 @@ function panel(title,body,buttons,go=back){
 }
 function instructions(){
  const go=started?pause:back;
- panel('Så spelar du','<p>'+hotkeys+'</p><p>Stå stilla en stund så blir vyn en målning. Rör musen eller tryck en gång för att få tillbaka kontrollerna.</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. På Broadway spelar du med Piet Mondrian. På Dalís strand talar du med ett självporträtt. Tryck på målet eller H för att gå dit. Vid de tre valven får du själv välja väg. Vid tebordet drar du palettkniven över guldet. I Jägarna i snön hittar du Pieter bakom värdshuset. Tryck på kartan för att vandra till en plats. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt instrument hos Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>På Broadway är du rektangeln i mitten. Rör dig för att spela. Tonhöjden ändras när du går uppåt eller nedåt. Byt instrument med färgknapparna eller 1–3. Tryck på tempot eller T för att byta hastighet. Följ pilen eller tryck på målet för att gå till Piet. Härma, flytta och spegla hans toner. Välj fyra egna till er duett.</p><p>I de fyra tredimensionella tavlorna kan du zooma med mushjulet eller två fingrar. Tryck Z för att växla mellan närbild och normal vy.</p><p>I Stjärnenatt leder färgspåret dig till Vincents staffli. Tryck på uppdraget eller H för att gå dit. Vid lyktan målar du en sluten gul ögla, väljer Signera, ritar ditt märke och väljer Ge liv. Du kan ångra ett verk i skissboken.</p>',[['Tillbaka',go,'gold']],go)
+ panel('Så spelar du','<p>'+hotkeys+'</p><p>Stå stilla en stund så blir vyn en målning. Rör musen eller tryck en gång för att få tillbaka kontrollerna.</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. På Broadway spelar du med Piet Mondrian. På Dalís strand talar du med ett självporträtt. Tryck på målet eller H för att gå dit. Vid de tre valven får du själv välja väg. Vid tebordet drar du palettkniven över guldet. Öppna kartan för att utforska fyra utsikter och Fjärilsskeppet. Vid varje utsikt provar du med knapparna eller 1–3. Z ångrar, H ger en ledtråd och Esc tar dig tillbaka. I Jägarna i snön hittar du Pieter bakom värdshuset. Tryck på kartan för att vandra till en plats. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt instrument hos Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>På Broadway är du rektangeln i mitten. Rör dig för att spela. Tonhöjden ändras när du går uppåt eller nedåt. Byt instrument med färgknapparna eller 1–3. Tryck på tempot eller T för att byta hastighet. Följ pilen eller tryck på målet för att gå till Piet. Härma, flytta och spegla hans toner. Välj fyra egna till er duett.</p><p>I de fyra tredimensionella tavlorna kan du zooma med mushjulet eller två fingrar. Tryck Z för att växla mellan närbild och normal vy.</p><p>I Stjärnenatt leder färgspåret dig till Vincents staffli. Tryck på uppdraget eller H för att gå dit. Vid lyktan målar du en sluten gul ögla, väljer Signera, ritar ditt märke och väljer Ge liv. Du kan ångra ett verk i skissboken.</p>',[['Tillbaka',go,'gold']],go)
 }
 function pause(){
  save();
@@ -328,7 +331,8 @@ function tickTransition(dt){
  if(q.t>2.05){
    travel=null;fx.clearRect(0,0,veil.width,veil.height);back();heading(works[s.world].title);
    if(s.world===1&&!s.vincent&&s.noGuide)note(hint(s),5500);
-   if(s.world>1&&s.world!==4&&!s.discoveries[s.world])note(hint(s),5200)
+   if(s.world===5)note(interactiveTouch?'Välj en utsikt eller fjärilsskeppet på kartan.':'M · Karta över viken och fjärilsskeppet',4500);
+   else if(s.world>1&&s.world!==4&&!s.discoveries[s.world])note(hint(s),5200)
  }
 }
 function doAction(){
@@ -344,6 +348,10 @@ function doAction(){
  if(s.world===5&&id!=='gate'){
    if(!id){note(hint(s));return}
    const [x,z]=here(s)[id];yaw=facing=atan2(x-s.x,s.z-z);pitch=0;
+   if(studyPlaces[id]){
+     yaw=facing=id==='sails'?PI-.64:studyPlaces[id][1]>20?PI:0;
+     sight.open(id);return
+   }
    coast.interact(id);
    if(id==='watch'&&s.hour.frozen&&s.hour.letter<2){
      yaw=facing=atan2(-8.31-s.x,s.z-5.25);pitch=.24
@@ -382,6 +390,7 @@ function keyboard(e){
  if(s.world===3&&s.winter.skating&&mode==='play'&&e.code==='Escape'){december.stopSkating();return}
  if(e.altKey||e.ctrlKey||e.metaKey)return;
  const k=e.code;if(e.target.nodeName==='TEXTAREA'||e.target.nodeName==='INPUT')return;
+ if(mode==='study')return sight.keyboard(e);
  if(mode==='fold')return;
  if(coast.reading&&k==='Escape'){e.preventDefault();dialogueDone=null;coast.keepLetter();return}
  if(coast.reading&&e.target.nodeName==='BUTTON'&&(k==='Enter'||k==='Space'))return;
@@ -432,7 +441,16 @@ view.addEventListener('wheel',e=>{
  if(mode!=='play'||!hasPortrait(s.world)||e.ctrlKey||e.metaKey)return;
  e.preventDefault();detailView.wheel(e)
 },{passive:false});
+function studyPick(e){
+ const r=new T.Raycaster();
+ r.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);
+ return stage.pickStudy(r,sight.id)
+}
 view.onpointerdown=e=>{
+ if(mode==='study'){
+   if(sight.begin(e,studyPick(e)))view.setPointerCapture(e.pointerId);
+   return
+ }
  if(mode!=='play'||music.active())return;
  if(!(s.world===3&&s.winter.skating)&&hasPortrait(s.world)&&detailView.down(e)){
   view.setPointerCapture(e.pointerId);drag.id=null;walkTo=null;return
@@ -441,6 +459,7 @@ view.onpointerdown=e=>{
  drag.id=e.pointerId;drag.x=e.clientX;drag.y=e.clientY;drag.d=0;view.setPointerCapture(e.pointerId);walkTo=null
 };
 view.onpointermove=e=>{
+ if(mode==='study'){sight.drag(e);return}
  if(detailView.move(e))return;
  if(e.pointerId!==drag.id||mode!=='play')return;
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.d+=abs(dx)+abs(dy);drag.x=e.clientX;drag.y=e.clientY;
@@ -449,6 +468,9 @@ view.onpointermove=e=>{
 };
 view.onpointerup=e=>{
  const restoring=canvasRest.consume(e);
+ if(mode==='study'){
+   sight.end(e,restoring);return
+ }
  if(detailView.up(e))return;
  if(e.pointerId!==drag.id)return;
  drag.id=null;
@@ -482,6 +504,7 @@ view.onpointerup=e=>{
  for(let d=.55;d<=85;d+=.22){const pt=r.ray.at(d,new T.Vector3());if(pt.y<=stage.height(pt.x,pt.z)+.05){walkTo={x:pt.x,z:pt.z};break}}
 };
 view.onlostpointercapture=view.onpointercancel=e=>{
+ sight.cancel(e);
  detailView.up(e);if(drag.id===e.pointerId)drag.id=null
 };
 function route(id,activate=true){
@@ -517,7 +540,7 @@ function move(dt){
 
  }
  const farWalk=walkTo?.id&&s.world===1&&distance(...places[walkTo.id])>26;
- const maxSpeed=(s.world===4?(walkTo?8.7:5.7):farWalk?7.3:s.world===5?(s.x< -3?(walkTo?4.3:2.1):s.x>3?6.6:4.15):s.world?4.7:3.85)*(down('ShiftLeft','ShiftRight')?1.44:1);
+ const maxSpeed=(s.world===4?(walkTo?8.7:5.7):farWalk?7.3:s.world===5?(walkTo?.id&&distance(...here(s)[walkTo.id])>13?9.35:s.x< -3?(walkTo?4.3:2.1):s.x>3?6.6:4.15):s.world?4.7:3.85)*(down('ShiftLeft','ShiftRight')?1.44:1);
  const factor=eye?0:maxSpeed/max(walkTo?.44:1,hypot(dx,dz)),ease=walkTo?1:1-exp(-13*dt);
  const grip=s.world===3&&!walkTo&&onIce(s.x,s.z)?1-exp(-(sx||sy?6.7:4.7)*dt):ease;
  moveX=mix(moveX,dx*factor,grip);moveZ=mix(moveZ,dz*factor,grip);
@@ -539,7 +562,7 @@ function move(dt){
  }else if(s.world===5&&close)label=coastLabel(s,close);
  else if(s.world>1&&s.world!==3&&close==='moment'&&s.discoveries[s.world])label=works[s.world].undo;
  if(!s.world&&abs(s.x)<3.16&&s.z<=-10.23){enter();return}
- if(s.world>1&&s.world!==3&&s.world!==4&&abs(s.x)<1&&z0<12.75&&s.z>=12.75){enter(0);return}
+ if(s.world===2&&abs(s.x)<1&&z0<12.75&&s.z>=12.75){enter(0);return}
  if(s.world===1&&(!walkTo?.id||walkTo.id==='gate')&&abs(s.x)<1.17&&abs(s.z-27)<.37&&s.z>z0){enter();return}
  if(s.world===1&&close==='vincent')label=s.vincent?'Tala med Vincent':'Hämta penseln';
  if(s.world===1&&excursions[close]&&s[close])label='Minns platsen';
@@ -557,6 +580,15 @@ function move(dt){
  if(elapsed-lastSaved>3){save();lastSaved=elapsed}
 }
 function moveCam(dt,bob,nearGate){
+ // Retain the framing for a fraction of a second as the traveller sets off.
+ // The painting itself still wakes up on the very first pointer event.
+ const rest=cam.userData.still||0;
+ cam.userData.coastStill=s.world===5&&mode==='play'&&!reduced.matches?
+   max(rest,(cam.userData.coastStill||0)*exp(-11*dt)):0;
+ if(cam.userData.coastStill<.0005)cam.userData.coastStill=0;
+ const room=s.world===5&&mode==='play'&&!reduced.matches?coastRoom(s,cam,yaw,pitch):0;
+ const fov=(cam.aspect<.9?68:cam.aspect>2?57:55)+7*room;
+ if(fov!==cam.fov){cam.fov=fov;cam.updateProjectionMatrix()}
  if(s.world===3){
    const skating=s.winter?.skating&&mode==='play';
    if((skating||mode==='dialogue'||mode==='frost')&&winterCamera(cam,skating?'skate':december.focus,stage.height)){
@@ -569,6 +601,7 @@ function moveCam(dt,bob,nearGate){
     cam.position.set(s.x,cam.aspect<.85?14.7:17.2,s.z);
     cam.lookAt(s.x,0,s.z);cam.updateMatrixWorld();hero.root.visible=true;return
  }
+ if(mode==='study'){sight.frame(cam,dt,reduced.matches);hero.root.visible=false;return}
  if(mode==='fold'&&coast.threshold(cam,stage.height)){hero.root.visible=false;return}
  if(mode==='dialogue'&&s.world===5&&coast.closeup(cam,stage.height)){hero.root.visible=false;return}
  const long=cam.aspect<.87;
@@ -576,7 +609,7 @@ function moveCam(dt,bob,nearGate){
  const ridge=s.world===1&&(mode==='play'||travel)?clamp((s.z-12.5)/8.5)*clamp((34-s.z)/8.5)*clamp((10-abs(s.x))/6)*clamp((cos(yaw)-.12)/.74):0;
  const close=hasPortrait(s.world)&&mode==='play'?(cam.userData.closeView||0):0;
  const vista=ridge*ridge*(3-2*ridge)*(1-close);
- const arm=mix((s.world===3?7.46:s.world===2?6.4:long?5.52:s.world?5.12:4.23)*(mode==='art'?.83:1)+vista*.95,s.world===3?(long?2.58:2.89):s.world===5?2.52:long?2.16:2.33,close);
+ const arm=1.38*room+mix((s.world===3?7.46:s.world===2?6.4:long?5.52:s.world?5.12:4.23)*(mode==='art'?.83:1)+vista*.95,s.world===3?(long?2.58:2.89):s.world===5?2.52:long?2.16:2.33,close);
  const angle=pitch+[-.031,.152,.342,.209+.078*close,.152,.103][s.world]-vista*.077;
  const aimY=y+(s.world?1.47:1.54)+bob+(s.world===5?.21*close:0)-.26*close;
  let sinY=sin(yaw),cosY=cos(yaw);
@@ -612,7 +645,8 @@ function moveCam(dt,bob,nearGate){
  cam.position.set(cx,cy,cz);
  cam.userData.focus=hypot(cx-s.x,cy-y-1.22,cz-s.z);
  const reach=2.7-close*1.84,focusShift=shift-convergence;
- cam.lookAt(s.x+sinY*reach+cosY*focusShift,aimY-Math.tan(angle)*(1.51-.88*close)+vista*1.01+(s.world?0:.124)-adjust,s.z-cosY*reach+sinY*focusShift);
+ const liftView=s.world===5&&mode==='play'&&!reduced.matches?coastLift(s,cam,angle,sinY,cosY,back*lim,pitch)*(back*lim+reach):0;
+ cam.lookAt(s.x+sinY*reach+cosY*focusShift,aimY+liftView-Math.tan(angle)*(1.51-.88*close)+vista*1.01+(s.world?0:.124)-adjust,s.z-cosY*reach+sinY*focusShift);
  // When the camera backs into a wall, look past the collar instead of clipping the head.
  hero.root.visible=lim*arm>(s.world===0?1.02:1.64);
  // The last conversation is framed around two versions of the player's own drawing.
@@ -709,15 +743,17 @@ function frame(now){
    closed=mix(closed,eye?1:0,1-exp(-5*dt));const reps=Math.ceil(dt/.05);for(let n=0;n<reps&&mode==='play';n++)move(dt/reps)
  }
  if(travel)tickTransition(dt);
+ if(mode==='study')sight.tick(dt);
  // The playing field and the lens settle together. Keep the metronome
  // independent so a held note can ring out after the last visible step.
  const zoom=detailView.tick(dt,reduced.matches);
- const busy=s.keepMoving||mode!=='play'||!!travel||eye||closed>.008||speed>.008||!!walkTo||stick.id!==null||
-   drag.id!==null||detailView.active||keys.size>0||abs(zoom-(cam.userData.closeView||0))>.0001||music.active();
+ const busy=s.keepMoving||mode!=='play'&&mode!=='study'||!!travel||eye||closed>.008||speed>.008||!!walkTo||stick.id!==null||
+   drag.id!==null||sight.dragging||detailView.active||keys.size>0||abs(zoom-(cam.userData.closeView||0))>.0001||music.active();
  const still=canvasRest.tick(raw,s.world,busy,reduced.matches);
  const frozen=still===1 && cam.userData.still===1;
  cam.userData.still=still;
  cam.userData.closeView=zoom;
+ if(mode==='study')sight.fade(still);
  if(frozen){
    if(s.world===4)music.tick(sound.boogieTime(sceneTime),0,null,hot,true);
    return
@@ -737,7 +773,7 @@ function frame(now){
   const t=s.world===4?sound.boogieTime(sceneTime):sceneTime;
   const state=s.world===4?music.tick(t,speed,walkTo?.id,hot,mode==='play'&&!eye):{awake:!!s.discoveries[s.world]};
   if(s.world===5){
-    Object.assign(state,s.hour,{still:reduced.matches,reading:coast.reading});
+    Object.assign(state,s.hour,{still:reduced.matches,reading:coast.reading,study:sight.id,...sight.effects});
     coast.guide(walkTo?.id,t,mode==='play'&&!eye)
   }
   stage.tick(t,{...state,x:s.x,z:s.z,speed,eyes:closed,winter:s.winter,reduced:reduced.matches},cam)

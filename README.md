@@ -63,6 +63,21 @@ Det röda seglet i nordväst hör till ett valfritt sidospår. Prova vad som hä
 
 Uren bär tre olika miniatyrer av kusten. Titta på spelarens väska i närbild för att se vilket håll tiden går åt. Den nya dräkten följer med in i just den här tavlan.
 
+### Bortom viken
+
+Vänd ryggen åt havet och följ spåren ut på slätten. Du kan också trycka M och välja en plats på kartan. De första tre platserna går att besöka i valfri ordning, även före mötet med Dalí.
+
+- Vid **Svansjön** når ringarna på vattnet längre än till den fågel du väcker. Följ guldringarna från en svan till nästa och titta på vad som händer under ytan.
+- Vid **Solbäraren** hör elefantens steg och solens bana ihop. Dra uppåt eller nedåt och tryck på solen för att låsa den. På tangentbordet fungerar pil upp, pil ned och mellanslag. Titta på stenarna i obelisken och visaren på sadeln.
+- I **Minnespalatset** håller lådorna varandra på plats. Titta på de röda spärrarna och de upplysta handtagen när en låda fastnar.
+- Vid **Det brustna ägget** förenas de tre fynden i ett motiv. Svep i sidled och på höjden eller använd piltangenterna. Släpp när du ser en ring dra ihop sig kring ögat. Återvänd sedan till porträttet.
+
+Tryck på knapparna i vyn eller använd 1, 2 och 3 från vänster till höger. Du kan också trycka direkt på svanarna och lådorna. I en pågående gåta ger H en ledtråd, Z ångrar det senaste draget och Esc tar dig tillbaka till vandringen. Dina drag sparas även om du lämnar platsen. När reglagen tonat bort kan du trycka i vyn för att få tillbaka dem.
+
+### Fjärilsskeppet
+
+Följ repen under skeppet i sydost. Sex fjärilar vill byta sida och det finns bara en ledig ring. En fjäril kan flyga ett steg framåt eller hoppa över en fjäril av motsatt färg. Tryck direkt på en vinge eller välj blå med 1 och guld med 2. Vid skeppet minns spelet hela dragföljden, så det går att ångra även efter att ha lämnat platsen. Om vägen är stängd kan H visa hur långt du behöver backa. Överfarten är frivillig och går att göra före det första samtalet med Dalí.
+
 ## Bygga och kontrollera
 
 Kör `npm ci`, `npm test` och `npm run build` med en aktuell installation av Node.js. För lokal körning kan du sedan använda `python3 -m http.server 8080 --directory dist` och öppna [localhost](http://localhost:8080/). Den färdiga webbplatsen finns i `dist` och kräver en statisk HTTP-server. Visningsläget använder Three.js och WebGL 2. Där WebGL saknas ritas samma 3D-geometri med en enklare WebAssembly-renderare i lägre upplösning. Ljus och material är förenklade i reservläget.
@@ -89,6 +104,8 @@ Himlen finns färdig i `dist/assets/firmament.jpg`. För en separat omritning, k
 - `src/monet.js`, `src/winter.js`, `src/boogie.js` och `src/dream.js` innehåller respektive värld.
 - `src/hours.js`, `src/coast.js` och `src/coastJournal.js` sköter Dalís tidsregel, samtalen, vägledningen och kartan. `src/sitting.js`, `src/supper.js`, `src/lacuna.js` och `src/procession.js` bygger porträttet, tebordet, klippbågen och myrorna. `src/patina.js` hanterar palettkniven. `test/coast.mjs` provar bland annat tidsval, äldre sparlägen, synliga förändringar, klickytor och gångvägar.
 - `src/post.js`, `src/letterboat.js` och `src/foreshore.js` sköter brevet, båten och spåren vid vattenbrynet. `src/enamel.js` målar urtavlorna. `src/tailor.js` anpassar kläderna på Dalís strand.
+- `src/plateau.js` bygger slätten och `src/framing.js` anpassar kameran när spelaren stannar. `src/lake.js`, `src/pachyderm.js`, `src/palace.js`, `src/iris.js` och `src/lepidoptera.js` bygger motiven. `src/mirages.js` innehåller reglerna och `src/sight.js` sköter utsnitt och inmatning. `test/mirages.mjs` provar lösbarhet, sparlägen och olika besöksordningar.
+- `src/rigging.js` placerar fjärilarna i riggen och `src/crossing.js` hanterar flygregler och ledtrådar. `test/crossing.mjs` följer alla 101 dragföljder och kontrollerar även direkta gester i gåtorna.
 - `src/score.js` hanterar fraser, svar, omkastningar och sparning. `src/scoreView.js` samordnar instrument, vägvisning och Piets svar. `src/scoreGesture.js` hanterar drag och byten. `src/streets.js` ger rörelser och tryck samma koordinater.
 - `src/playPrint.js` spelar den sparade duetten och markerar turordningen i skissboken.
 - `src/boogieAudio.js` synkroniserar spelets befintliga jazzkomp med tre syntetiserade instrument genom Web Audio. Tempot påverkar tonhöjden som på en skivspelare.

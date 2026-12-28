@@ -1,3 +1,9 @@
+import {makeButterfly} from './lepidoptera.js';
+import {interior,paintPlain,outerCoast} from './plateau.js';
+import {makeLake} from './lake.js';
+import {makePalace} from './palace.js';
+import {makeElephant} from './pachyderm.js';
+import {makeIris} from './iris.js';
 import {paintShore} from './foreshore.js';
 import {paintEnamel} from './enamel.js';
 import {makePost} from './post.js';
@@ -142,14 +148,14 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
   scene.add(new T.HemisphereLight(0xffefd5,0xe19366,1.25));
   const daylight=new T.DirectionalLight(0xffdfaa,2.52);daylight.position.set(-7,4.2,-4.32);scene.add(daylight);
   const bounce=new T.DirectionalLight(0x97e2fa,.53);bounce.position.set(6,3,7);scene.add(bounce);
-  const coast=(x,z)=>min(z+18+.86*sin(x*.53)-1.5*cos(x*.21),22-abs(x)+2*cos(z*.31));
+  const coast=(x,z)=>min(z+18+.86*sin(x*.53)-1.5*cos(x*.21),60-abs(x)+1.4*cos(z*.31),60-z+1.6*sin(x*.31));
   const [bx,bz]=coastSites.boat;
   function height(x,z){
     const d=hypot(x,z);
     const floor=ease((d-4.01)/11)*(.14*cos(x*.41-z*.27)+.14*sin(z*.49+.16*x)+.094*cos(x*.51+z*.43));
     // A flat shelf within the dunes keeps the tidal pool level.
     const shelf=ease((hypot((x-bx)*.72,z-bz)-2.46)/1.44);
-    return mix(-1.44,mix(.032,floor,shelf),ease((coast(x,z)+3.36)/3.96));
+    return mix(-1.44,interior(x,z,mix(.032,floor,shelf)),ease((coast(x,z)+3.36)/3.96));
   }
   const gates=arches.map(({x,z,w,h,a})=>[x,z,w,h,a]);
   // A continuous sea with streaks of reflected sky. The animated UV offset
@@ -182,7 +188,7 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
     for(const [t,c] of [[0,'#fff'],[.27,'#fffa'],[.66,'#fff3'],[1,'#fff0']])fade.addColorStop(t,c);
     g.globalCompositeOperation='destination-in';g.fillStyle=fade;g.fillRect(0,0,w,h);
   });
-  const water=mesh(scene,new T.PlaneGeometry(112,112),new T.MeshBasicMaterial({map:sea,fog:false,transparent:true,depthWrite:false}),0,-.55,0);
+  const water=mesh(scene,new T.PlaneGeometry(172,172),new T.MeshBasicMaterial({map:sea,fog:false,transparent:true,depthWrite:false}),0,-.55,0);
   water.renderOrder=-15;water.rotation.x=-PI*.5;
   const cliffs=batch();
   // The headland is built in thin folded strata. The light/shade bands are
@@ -259,7 +265,7 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
   }
   cliffs.finish(scene,'Klipporna på andra sidan bukten');
   const visitors=[],impressions=makeCompanions(scene,height,visitors);
-  const sand=mapped(2048,2048,(g,w,h)=>{
+  const inlet=mapped(2048,2048,(g,w,h)=>{
     g.setTransform(32,0,0,32,1024,1024);
     g.fillStyle=grad(g,-6,-22,5,21,[[0,'#b59355'],[.22,'#ae7b37'],[.365,'#996132'],[.47,'#774127'],[.61,'#573125'],[.94,'#261e26'],[1,'#30241d']]);g.fillRect(-32,-32,64,64);
     for(let i=0;i<730;i++){
@@ -347,7 +353,20 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
     cast([[11.7,2.44,-6.5],[13.8,1.9,-5.69],[15.9,2.45,-4.9],[15.9,1.31,-4.9],[13.8,.83,-5.66],[11.7,1.3,-6.5]],'#1b0c1bbf');
     impressions(g);
   });
-  const land=new T.PlaneGeometry(64,64,148,148);land.rotateX(-PI*.5);
+  const sand=mapped(3072,2304,(g,w,h)=>{
+    g.setTransform(24,0,0,24,1536,624);
+    paintPlain(g,glow,grad);
+    // Keep fine marks at their original texel density in the old cove.
+    const ctx=inlet.image.getContext('2d');
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.globalCompositeOperation='destination-in';
+    const fade=ctx.createRadialGradient(1024,1024,447,1024,1024,967);
+    fade.addColorStop(0,'#000');fade.addColorStop(1,'#0000');
+    ctx.fillStyle=fade;ctx.fillRect(0,0,2048,2048);
+    g.drawImage(inlet.image,-32,-32,64,64)
+  });
+  inlet.dispose();
+  const land=new T.PlaneGeometry(128,96,192,144);land.rotateX(-PI*.5);land.translate(0,0,22);
   const lev=land.attributes.position;
   for(let i=0;i<lev.count;i++)lev.setY(i,height(lev.getX(i),lev.getZ(i)));
   // Remove submerged faces so the water can fade into the painted reflection.
@@ -834,6 +853,7 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
       ruins.block(x,base,z,D,H,D,ink);
     }
     ruins.block(x+.03,y+.28,z-w*.508,.053,h-y-.56,.014,0xf8cd7b);
+    colliders.push({x,z,w:cap,d:cap,cameraHeight:h});
     const prev=piers.at(-1);
     piers.push([x,h,z]);
     if(!prev||i===5||i===11)continue;
@@ -870,7 +890,7 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
     const [y,left,right]=levels[i],a=TAU*j/56,t=(1-cos(a))*.5;
     const ridge=sin(7*a+.13*y)*.14+sin(a*16+.27*y)*.047;
     const temple=exp(-((y-6.97)**2)*6-((t-.138)**2)*71);
-    return [mix(left,right,t)+ridge,y+ridge*.4,33+(3.87*sqrt((right-left)/8)+ridge-temple*1.44)*sin(a)];
+    return [mix(left,right,t)+ridge,y+ridge*.4,68+(3.87*sqrt((right-left)/8)+ridge-temple*1.44)*sin(a)];
   };
   const limestone=(i,j)=>{
     const y=levels[i][0],a=TAU*j/56;
@@ -921,7 +941,7 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
   strata.wrapT=T.RepeatWrapping;
   arcade.material.map=strata;
   arcade.geometry.setAttribute('uv',new T.Float32BufferAttribute(fluting,2));
-  // The headland becomes a closed eyelid when seen from the cove.
+  // The headland becomes a closed eyelid when seen from the southern plain.
   const capeLid=Array.from({length:13},(_,i)=>{
     const [x,y,z]=point(15,-4-i),arc=sin(PI*i/12);
     return [x-.06,y-.23*arc,z-.17-.34*arc];
@@ -963,7 +983,35 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
   const supper=makeSupper(scene,height,colliders);
   const lacuna=makeLacuna(scene);
   const post=makePost(scene,height,colliders,{mapped,mesh,group});
-  const targets=[['boat',post.boat],['boat',post.water],['moment',sitting.root],['tea',supper.root],['watch',copper],['dial',dial],
+  const kit={mesh,group,strip,mapped,batch,contact,glow,grad,gold,metal};
+  outerCoast(scene,height,colliders,kit);
+  const butterfly=makeButterfly(scene,height,colliders,kit);
+  const lake=makeLake(scene,height,colliders,kit);
+  const palace=makePalace(scene,height,colliders,kit);
+  const elephant=makeElephant(scene,height,colliders,kit);
+  const eye=makeIris(scene,height,colliders,kit);
+  const discs=scene.children.filter(m=>m.userData.site);
+  const rods=scene.children.filter(m=>m.userData.windrose);
+  function pickStudy(ray,id){
+    if(id==='obelisk'&&ray.intersectObject(eye.dialHit)[0])return {id,step:2};
+    if(id==='sails'){
+      const p=ray.intersectObjects(butterfly.crew.map(m=>m.body),true)[0];
+      if(!p)return;
+      for(let o=p.object;o;o=o.parent){
+        const m=butterfly.crew.find(m=>m.body===o);
+        if(m)return {id,step:m.d>0?0:1,perch:m.place}
+      }
+    }
+    const choices=id==='lake'?lake.birds:id==='palace'?palace.drawers:[];
+    const hit=ray.intersectObjects(choices,true)[0];
+    if(!hit)return;
+    for(let o=hit.object;o;o=o.parent){
+      const step=choices.indexOf(o);
+      if(step!==-1)return {id,step}
+    }
+  }
+  const targets=[['sails',butterfly.root],...discs.map(o=>[o.userData.site,o]),['iris',eye.root],['palace',palace.root],
+    ['obelisk',elephant.root],...lake.birds.map(o=>['lake',o]),['boat',post.boat],['boat',post.water],['moment',sitting.root],['tea',supper.root],['watch',copper],['dial',dial],
     ...gates3D.map(({root},j)=>[arches[j].id,root])].filter(([,obj])=>obj);
   function pickSite(ray){
     let dist=Infinity,id=null;
@@ -978,6 +1026,7 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
 
   let wake=0,prev=0,time=0;
   function tick(now,state,camera){
+    arcade.visible=state.study!=='palace';
     const dt=max(0,min(now-prev,.45));if(now<prev)time=0;prev=now;
     const phase=state.phase??(state.awake?5:0),released=state.released||phase>=2;
     const epoch=state.sky??1;
@@ -989,6 +1038,12 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
     sitting.unravel(phase,dt,state.still);
     supper.tick(time,state);
     post.tick(dt,state);
+    butterfly.tick(now,state);
+    lake.tick(time,state,camera);
+    for(const rod of rods)rod.visible=state.study!==rod.userData.windrose;
+    palace.tick(now,state);
+    elephant.tick(now,state);
+    eye.tick(time,state,camera,dt);
     ants(time);
     lacuna(time,state);
     wake=state.still?+released:clamp(wake+dt*(released?.65:-1.5));
@@ -1065,5 +1120,5 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
   }
   // Restore moving obstacles before the saved position is checked.
   tick(0,{...initialHour,still:true});
-  return {height:(x,z)=>height(x,z)+.108*ease((3.36-hypot(x,z))/.36),colliders,cameraObstacles:[...portals,...colliders.slice(gates.length)],tick,pickSite}
+  return {height:(x,z)=>height(x,z)+.108*ease((3.36-hypot(x,z))/.36),colliders,cameraObstacles:[...portals,...colliders.slice(gates.length)],tick,pickSite,pickStudy}
 }

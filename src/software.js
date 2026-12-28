@@ -9,6 +9,7 @@ export async function makeRaster(){
  const canvas=document.createElement('canvas'),out=canvas.getContext('2d',{alpha:false}),objects=new WeakMap(),images=new WeakMap();
  let ptr=engine.base(),W,H,screen;
  function alloc(n){const p=ptr;ptr+=Math.ceil(n/16)*16;if(ptr>heap.buffer.byteLength)heap.grow(Math.ceil((ptr-heap.buffer.byteLength)/65536)+64);return p}
+ const viewVolume=new T.Frustum(),projection=new T.Matrix4();
  const transform=alloc(64),matrix=new T.Matrix4(),mv=new T.Matrix4(),xyz=new T.Vector3(),camPos=new T.Vector3(),white=new T.Color(0xffffff);
  function data(arr,idx=false){
   if(!arr)return 0;const len=arr.length,addr=alloc(len*4);new (idx?Uint32Array:Float32Array)(heap.buffer,addr,len).set(arr);return addr
@@ -81,9 +82,11 @@ export async function makeRaster(){
    const base=engine.start(W,H,H*.5*cam.projectionMatrix.elements[5]);
    scene.updateMatrixWorld();let world=scene.userData.world??+!scene.background;
    const opaque=[],fx=[],dust=[];
+   if(world===5)viewVolume.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
    scene.traverseVisible(m=>{
     if(m.isPoints||m.isSprite)dust.push(m);
     else if(m.isMesh){
+      if(world===5&&m.frustumCulled&&!viewVolume.intersectsObject(m))return;
       if(m.renderOrder===-20)draw(m,cam,true);
       else if(m.material.transparent)fx.push(m);else opaque.push(m);
     }

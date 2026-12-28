@@ -72,7 +72,7 @@ const motifs=[
  [],[[-3,15],[-4.2,-11],[-10.75,-15.58],[-9.57,-14.78],[-20,-22.6],[5.888,-6.5],[2,-4],[5,-18]],
  [[-2.7,3],[0,-6]],
  [[-7.7,14.4],[-15.6,4.2],[-23,-8],[24.42,6.12],[19,-22.6],[5,-24.5],[4,-7.5],[-5.9,9.5],[-2.91,6.6],[-1.71,5.23],[-4.23,7.44],[-4.25,-12.2],[2,-14.5],[12.6,-11.8]],
- [],[[-2.66,-6.42],[4.8,-8.8],[-10.64,-12.23],[0,0],[3.88,4.15],[-4.45,5.32],[-5.84,3.06],[9.33,-15.38],[-16.58,-9.41],[-7.96,18.55],[12.35,5.6],[-12.6,4.2]]
+ [],[[-2.66,-6.42],[4.8,-8.8],[-10.64,-12.23],[0,0],[3.88,4.15],[-4.45,5.32],[-5.84,3.06],[9.33,-15.38],[-16.58,-9.41],[-7.96,18.55],[12.35,5.6],[-12.6,4.2],[-34,3],[32,4],[6,41],[-30,43],[38,39]]
 ];
 export function compose(s,cam,stage,sinY,cosY,arm,angle,shoulder,close,vista){
  const wide=ease((cam.aspect-.48)/1.06);
@@ -111,4 +111,41 @@ export function compose(s,cam,stage,sinY,cosY,arm,angle,shoulder,close,vista){
  const extra=max(0,abs(shift)-abs(parallel));
  if(extra>0)result.convergence=Math.sign(shift)*extra*(.79+.29*(1-wide))*extent;
  return result
+}
+
+// A portrait viewed from the foot of the cliff leaves the crown outside the
+// frame. Ease the aim upwards within a small cone, only in a resting wide shot.
+// We respect an explicit pitch or zoom, and never steer the horizontal yaw.
+const highSubjects=[[32,4,16],[52,-11,11],[6,41,16.9],[-30,40,9],[38,39,15.2],[-34,3,4],[-14,-32,13]];
+export function coastLift(s,cam,angle,sinY,cosY,reach,pitch){
+ const still=cam.userData.coastStill??cam.userData.still??0;
+ if(!still||Math.abs(pitch)>.24)return 0;
+ let rise=0;
+ for(const [x,z,height] of highSubjects){
+   const u=x-s.x,v=z-s.z,forward=u*sinY-v*cosY,lateral=Math.abs(u*cosY+v*sinY);
+   if(forward<1||forward>43)continue;
+   const d=forward+reach;
+   const a=ease((1-lateral/(d*.74))*1.22)*ease(forward/4)*ease((43-forward)/9);
+   const top=Math.atan2(height-2.22,d);
+   const needed=Math.max(0,top-(cam.fov*.43*Math.PI/180-angle));
+   rise=Math.max(rise,Math.min(.285,needed)*a)
+ }
+ return Math.tan(rise)*still*(1-ease((Math.abs(pitch)-.092)/.148))*(1-(cam.userData.closeView||0))
+}
+
+// A little breathing room for the four high, narrow silhouettes. Fold the
+// extra boom length back in as the player moves, zooms or looks away.
+export function coastRoom(s,cam,yaw,pitch){
+ const weight=(cam.userData.coastStill??cam.userData.still??0)*(1-(cam.userData.closeView||0))*(1-ease((Math.abs(pitch)-.1)/.14));
+ if(!weight)return 0;
+ let frame=0;
+ const co=cos(yaw),si=sin(yaw);
+ for(const [x,z,height] of highSubjects){
+   if(height<10)continue;
+   const u=x-s.x,v=z-s.z,d=u*si-v*co,across=Math.abs(u*co+v*si);
+   if(d<=0)continue;
+   const influence=ease(d/6)*ease((29-d)/12)*ease(1.33-across/(.42*d+2));
+   frame=Math.max(frame,influence)
+ }
+ return weight*frame
 }

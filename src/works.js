@@ -12,7 +12,7 @@ export const works=[
   hint:'På höjden bakom värdshuset står en man och tecknar.',done:'Pieter har lämnat höjden för att möta någon i dalen.'},
  {title:'Broadway Boogie Woogie',by:'Piet Mondrian',year:'1942–43',src:'boogie',note:'Spela en duett med Piet i fyra kvarter.',
   target:cityMap.moment,mark:'Gula torget',done:'Piet lämnade den sista rutan vit. Vår duett finns i ateljén.'},
- {title:'Minnets envishet',by:'Salvador Dalí',year:'1931',src:'dream',note:'Träffa Dalí och hitta vägen till i går.',
+ {title:'Minnets envishet',by:'Salvador Dalí',year:'1931',src:'dream',note:'Träffa Dalí och lös fyra gåtor bortom viken.',
   target:coastSites.moment,mark:'Självporträttet',lead:'Hur länge har den här minuten varat?',
   done:'Bara en minut gick. På koppen syns sprickan som Dalí målade över.'}
 ];
