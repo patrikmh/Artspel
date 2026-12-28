@@ -121,6 +121,7 @@ export function conversation(q){
  default:return q.awakened?voice(
   ['She always sat to my left.','Hon satt alltid till vänster om mig.'],
   ['From here I see I was sitting to her right.','Härifrån ser jag att jag satt till höger om henne.'],
+  ...(q.sailed?[['She used to say a ship ought to be able to leave its shadow behind.','Hon brukade säga att ett skepp borde kunna lämna sin skugga kvar.']]:[]),
   ['I never painted the view from her chair.','Jag målade aldrig det hon såg från sin stol.']):q.letter>=2?voice(
   ['She always had the last turn.','Hon fick alltid vrida koppen sist.'],
   ['I shall leave it that way.','Så får den stå.']):after

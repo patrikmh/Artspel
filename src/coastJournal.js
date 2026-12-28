@@ -1,6 +1,7 @@
-import {studies,completed,fragments,studyNames} from './mirages.js';
+import {coastStudies as studies,completed,fragments,studyNames} from './mirages.js';
 import {galaLetter,coastNames,coastGoal,coastSites,coastHint,arches} from './hours.js';
 const views={
+ sails:'M-2 0 Q0 3 2 0 H-2 M0 0V-2L1.5-.7H0M0-2L-1.6-.62H0',
  lake:'M-2 0 Q0 2 2 0 L1 0Q-1-3 -1.5-1.6 Q-2-1 -1.2-.68 M-2 1.7Q-1 1 0 1.6T2 1.7',
  obelisk:'M-.84 2L-.4-1L0-2L.4-1L.84 2Z M-1.65 2H1.65',
  palace:'M-1.25-2h2.5v4h-2.5Z M-1.25-.66h2.5M-1.25.66h2.5',
@@ -36,13 +37,13 @@ export function coastMap(s){
    <g fill="none" stroke="#734730" stroke-width=".34">
    <path fill="#66939951" d="M-58-22H58V-15Q50-18 25-16T-7-15Q-14-18-27-16T-58-17Z"/>
    <path stroke-dasharray=".29 .49" d="M-54-16V55H54V-16"/>
-   <path stroke="#b1744f" stroke-dasharray=".9 .66" d="M0 10Q-22 8-34 12.6Q-39 24-30 31Q-17 26 6 31Q21 27 32 14Q23 10 0 10L6 31"/>
+   <path stroke="#b1744f" stroke-dasharray=".9 .66" d="M0 10Q-22 8-34 12.6Q-39 24-30 31Q-17 26 6 31Q21 27 32 14Q23 10 0 10L6 31M32 14L29.6 27.7"/>
    <circle r="3.42" stroke="#9e6336"/><path d="M-6 3.5l.5-2-.3 1 1.45-.7M3.3 4q.6-1.2 1.5 0"/>
    <ellipse cx="-34" cy="3" rx="12" ry="9" fill="#66939952"/>
    <path d="M-44 4l3-1 2 1m3-1h4m2 1 2-1 3 1 M29 10l2-7 1-12 1 12 2 7M27 1q-2 4-2-1q4-4 9-1l3 2-1 7 M-18 21q2-6 4 0t4 0t4 0t4 0t4 0t4 0t4 0t4 0t4 0"/>
    <path d="M2 45v-8h8v8ZM2 40h8m-8 2h8M-37 42q7-10 14 0q-7 10-14 0Z"/>
    <circle cx="-30" cy="42" r="2.7"/>
-   <g stroke="none" fill="#633620" text-anchor="middle" font-family="Georgia" font-style="italic" font-size="3.6"><text x="-30" y="52">Det brustna ägget</text><text x="6" y="51">Minnespalatset</text><text x="-34" y="-10">Svansjön</text><text x="33" y="-10">Solbäraren</text></g>
+   <g stroke="none" fill="#633620" text-anchor="middle" font-family="Georgia" font-style="italic" font-size="3.6"><text x="-30" y="52">Det brustna ägget</text><text x="6" y="51">Minnespalatset</text><text x="-34" y="-10">Svansjön</text><text x="33" y="-10">Solbäraren</text><text x="35" y="40">Fjärilsskeppet</text></g>
    ${pins}
    <g transform="translate(${s.x} ${s.z})" pointer-events="none"><circle r=".94" fill="#a72915" stroke="#fff9df" stroke-width=".29"/><circle r="1.36" stroke="#a72915"/></g>
    </g></svg><div class="jb-index"><h3>${doors?'Vilket valv?':'Viken'}</h3>
@@ -72,6 +73,7 @@ export function coastNotes(s){
    </svg>
    <p class="jb-note">Bortom viken · ${fragments(q)} av 3 syner</p>
    <div class="jb-study-list">${studies.map(id=>`<button class="thin" data-id="${id}">${completed(q,id)?'✓ ':''}${studyNames[id]}</button>`).join('')}</div>
+   <p class="jb-note">${q.sailed?'Jag såg ett skepp segla från sin skugga.':'I sydost försöker sex fjärilar passera varandra på en enda lina.'}</p>
    ${log||'<p class="jb-note">För varje dörr jag går igenom ska jag skriva upp var jag kommer ut.</p>'}
    ${q.watch?'<p class="jb-note">När jag stannar uret vid trädet börjar båten med det röda seglet röra sig.</p>':''}
    </div></div>`

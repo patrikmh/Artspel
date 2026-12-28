@@ -232,3 +232,37 @@ console.log('All five paintings settle, retain distinct palettes and resume on i
   const ridge=compose({world:1,x:0,z:22},{aspect:1.6},{colliders:[]},0,1,6,.1,-1.29,0,1);
   assert.deepEqual(ridge,{extent:1,shift:-1.29});
 }
+
+// Preserve the instrument's silhouette through colour changes and return trips.
+{
+  const marker=hero.root.getObjectByName('Färgens motstämma');
+  let blue;
+  for(const [hex,count] of [[0x1749a4,1],[0xd63324,2],[0xffce12,3],[0x1749a4,1]]){
+    hero.style(4,hex);
+    assert.ok(marker.parent.visible);
+    assert.equal(marker.geometry.attributes.position.count,(count+1)*4);
+    if(count===1){
+      blue??=marker.geometry;
+      assert.equal(marker.geometry,blue);
+    }
+    hero.style(0);
+    assert.equal(marker.parent.visible,false);
+  }
+}
+
+// Look beside the traveller towards the figures on the shore. A turn away
+// releases the correction, and architecture still takes precedence.
+{
+  const pose={world:5,x:9.33,z:-13.53};
+  const frame=(aspect,cosY,colliders=[])=>compose(pose,{aspect},{colliders},0,cosY,2.52,.1,-.422,1,0);
+  for(const aspect of [.52,1.55,2]){
+    const facing=frame(aspect,1);
+    assert.ok(facing.shift<-.422&&facing.convergence<-.5);
+    assert.deepEqual(frame(aspect,-1),{shift:-.422,extent:1});
+    const behind=frame(aspect,1,[{x:9.33,z:-12,w:8,d:.8}]);
+    assert.ok(behind.extent<.5&&Math.abs(behind.shift)<Math.abs(facing.shift));
+  }
+  const sill={x:2,z:0,w:2,d:4,cameraBox:{x:1.75,z:0,w:2.5,d:4}};
+  assert.ok(clearView([sill],.45,0,3,0,.1,1)<.1);
+  assert.equal(clearView([sill],.45,0,-3,0,.1,1),1);
+}

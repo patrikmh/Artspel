@@ -38,11 +38,36 @@ export function portraits(g,rand){
   field(['#edab5088','#e8884d70','#fff9adb0','#aaa366a0'],131,14,40,258,94,119,-.91);
   field(['#92453573','#b87252a3','#e3893b82','#52534572'],146,12,-124,260,101,135,.62);
   field(['#5447456c','#ffbe6568','#9c563488','#bf624594'],100,10,-86,396,158,88,1.65);
-  const ink=man?'#34212a':'#482731';
+  // The three sitters have different bone structure and colouring.
+  if(man){
+   oil('#ab5b37',15,-50,294,-31,331,-17,357);
+   oil('#7f4239',10,-23,196,-6,205,-4,221);
+   oil('#b57847',8,-42,147,-5,172,26,153);
+   stroke('#76573d',5,1,183,25,180,49,164);
+   for(let i=0;i<30;i++){
+    const x=(i-14)*4.5;
+    stroke(i%2?'#f29146':'#753c35',3,x,424,x*.82,448,x*.73,465+12*cos(i))
+   }
+  }else if(young){
+   for(const side of [-1,1]){
+    oil(side>0?'#e68451':'#ad4345',22,side*27,338,side*51,331,side*61,306);
+    oil(side>0?'#ffcd79':'#d18a60',10,side*23,328,side*49,320,side*54,305);
+    for(let i=0;i<11;i++){
+     const x=side*(21+36*rand()),y=305+31*rand();
+     stroke(side>0?'#b46c48':'#894639',1.9,x,y,x+.5,y+1,x+.72,y+1.6)
+    }
+   }
+  }else{
+   for(let i=0;i<3;i++){
+    stroke('#b8734a',2,-43+i*7,154+13*i,-18,174+11*i,27,166+12*i);
+    stroke('#fff095',3,-21,169+12*i,12,175+12*i,34,168+12*i)
+   }
+  }
+  const ink=man?'#34212a':'#402539';
   for(const s of [-1,1]){
    const cool=s===-1;
    const X=s*(young?33:34),Y=young?270:man?246:251+s*3;
-   const w=young?19:16;
+   const w=young?20:man?18:16;
    const lit=cool?'#ce854d':'#fff09c';
    // From the eye socket into the cheekbone. The reflected blue in the
    // shadow carries across the lower lid in a thin broken stroke.
@@ -62,7 +87,7 @@ export function portraits(g,rand){
    oil(man?'#592827':ink,man?12:7,X-s*21,brow+4,X,brow-9+s*6,X+s*23,brow+2);
    stroke(ink,3,X+s*9,brow-3,X+s*22,brow-5,X+s*31,brow+5);
    stroke(cool?'#b16b43':'#e4a654',5,X-s*12,Y-13,X,Y-23,X+s*15,Y-14);
-   const tilt=young?-4:man?4:1;
+   const tilt=young?-4:man?2:1;
    g.beginPath();g.moveTo(X-w*s,Y+3);
    g.quadraticCurveTo(X,Y-(young?21:17),X+w*s,Y+tilt);g.quadraticCurveTo(X,Y+13,X-w*s,Y+3);
    g.fillStyle=cool?'#e4b979':'#fff8cd';g.fill();
@@ -86,11 +111,11 @@ export function portraits(g,rand){
   stroke('#69282b',6,-15,343,-12,339,-8,344);
   stroke('#77312b',5,9,344,12,339,15,341);
   stroke('#ffe693',6,-2,333,2,336,6,331);
-  const smile=young?-12:man?4:-6;
+  const smile=young?-16:man?-7:-5;
   oil('#aa492f',9,-22,399,-6,385,6,397);
   oil('#9f3b2b',8,3,394,10,388,23,396);
   stroke('#de7452',11,-14,405,1,419,18,402);
-  stroke(ink,4.6,-26,400+smile,-7,403,-2,401);
+  stroke(ink,5.1,-26,400+smile,-7,403,-2,401);
   stroke(ink,5,-2,401,12,402,26,399+smile);
   stroke('#ffbd81',4,-4,409,2,411,12,406);
   stroke('#994137',9,-15,427,4,433,11,424);
@@ -197,4 +222,85 @@ export function sketch(c){
   const a=i*.369,s=Math.sin(a),z=Math.cos(a);
   mark(i%3?'#a96729':'#6d4031',1+rand()*3,401+43*z,113+43*s,404+52*z,117+52*s,401+62*z,113+62*s)
  }
+}
+
+// A profile behind the first pair of shutters. Only the hands and the
+// forehead catch the yellow of the newly lit street. The wool and the hair
+// carry the blue and muted olive of the other side of the glass.
+export function nightReader(g){
+ const ink='#191b39',umber='#703429',lit='#ffcb56',blue='#294671',sky='#78a8c0';
+ let seed=81281;
+ const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ function shape(col,...points){
+  g.beginPath();g.moveTo(...points[0]);
+  for(const p of points.slice(1)){
+   if(p.length===2)g.lineTo(...p);else g.quadraticCurveTo(...p)
+  }
+  g.closePath();g.strokeStyle=ink;g.lineWidth=7;g.stroke();g.fillStyle=col;g.fill()
+ }
+ function paint(color,w,x,y,u,v,X,Y){
+  const k=w/Math.hypot(X-x,Y-y),dx=(Y-y)*k,dy=(x-X)*k;
+  const line=(c,r,t)=>{
+   g.lineWidth=r;g.strokeStyle=c;g.beginPath();g.moveTo(x+t*dx,y+t*dy);
+   g.quadraticCurveTo(u+t*dx,v+t*dy,X+.5*t*dx,Y+.5*t*dy);g.stroke()
+  };
+  line(color,w,0);
+  line('#11153372',.18*w,-.414);
+  line('#fffaa265',.14*w,.27);
+  line('#ffcc824d',.13*w,rnd()-.5)
+ }
+ function field(n,palette,x,y,W,H,dx,dy,w){
+  g.save();g.clip();
+  for(let i=0;i<n;i++){
+   const u=x+rnd()*W,v=y+rnd()*H,k=.41+rnd();
+   paint(palette[i%palette.length],(.41+rnd())*w,u,v,u+dx*k*.49+dy*.2,v+dy*k*.5-dx*.21,u+dx*k,v+dy*k)
+  }
+  g.restore()
+ }
+ g.lineCap='round';g.lineJoin='round';
+ // Apron, rolled sleeve and the sleeve lying across the sill.
+ shape(blue,[18,632],[5,489,116,423],[213,385],[301,405],[364,451,371,617]);
+ field(370,[ink,blue,'#486f73','#173c65','#466892'],32,475,333,200,26,-100,16);
+ shape('#c6783e',[138,305],[218,278],[246,349],[228,401],[303,440],[191,472],[93,418],[145,367]);
+ field(141,['#cf7345',umber,'#83433a','#af6b38'],90,354,181,125,-29,-65,11);
+ // The long ochre profile is seen in three-quarter light.
+ shape('#d47a43',[107,233],[88,156,182,117],[278,84,310,172],[313,222],[319,228,314,238],
+  [331,266,340,270],[348,285,320,284],[318,301],[311,310],[304,333,293,336],
+  [299,355,274,363],[238,377,183,341],[110,299]);
+ field(192,['#f5b760','#b87349','#eb9746','#9f5240','#cb7149'],111,153,220,202,-38,30,17);
+ paint(lit,19,306,213,289,178,286,154);paint('#74372b',14,251,238,276,258,307,244);
+ paint('#ffea8c',12,278,235,288,226,311,237);
+ paint(ink,7,264,234,290,211,305,232);
+ paint(umber,12,249,215,283,189,308,216);
+ paint(ink,8,281,235,291,240,301,230);
+ paint('#f4ba47',9,270,271,252,282,239,279);
+ paint('#743728',9,284,261,274,286,263,301);paint('#fcd583',8,307,234,312,252,338,275);
+ paint(umber,8,300,279,310,286,318,279);paint('#662d35',8,277,303,293,306,316,300);
+ paint('#f99557',8,290,315,307,314,311,309);paint(umber,7,273,329,292,333,300,326);
+ paint('#faad4d',11,267,355,278,355,287,347);paint('#ffdf73',10,253,218,276,201,293,210);
+ // Swept black hair, orange light along the seam of a small blue cap.
+ shape(ink,[128,359],[31,325,65,215],[64,129,173,116],[243,91,312,148],[263,140,246,170],
+  [199,236,206,270],[178,247,168,300],[127,304,128,359]);
+ field(217,[ink,'#413449','#3b3447','#372d34','#152747'],39,124,251,217,-58,65,17);
+ shape('#427582',[41,271],[27,130,114,87],[229,28,318,78],[293,149],[184,123,128,201],[97,236]);
+ field(161,[blue,'#377476',sky,'#205880'],29,117,302,147,21,-125,22);
+ paint('#d66d27',12,44,264,180,102,296,145);paint('#fff4ac',6,84,227,169,123,263,139);
+ shape('#b7613a',[187,261],[153,244,154,276],[165,319,192,307],[205,303,199,279]);
+ paint(umber,9,180,277,174,263,161,274);paint(lit,6,171,292,182,304,191,299);
+ // A strip of red wool, then two open pages illuminated by the lamp.
+ shape('#97321f',[93,401],[117,382],[182,424,243,416],[264,442],[168,483],[97,452]);
+ field(94,['#7d2024','#a83828','#c44c1f'],87,412,177,73,55,-14,12);
+ shape('#deb45d',[231,523],[317,504,389,537],[417,514,475,516],[459,559],[380,602],[261,589]);
+ paint('#f9e393',18,257,535,335,512,383,552);
+ paint('#fff0ad',16,398,548,429,526,469,528);
+ for(let i=0;i<5;i++){
+  const y=542+i*9;
+  paint(umber,4,272+i*4,y,335,y-12,374,y+13);
+  paint('#9b5b36',4,399,y+9,429,y-13,458-i*3,y-13)
+ }
+ shape('#d78247',[222,587],[247,555,273,549],[312,531],[351,538],[344,549],[300,555],[345,567],[304,575],[291,608]);
+ for(let j=0;j<4;j++)paint(j?lit:'#ffdc92',9,267,567+j*12,294,549+j*9,342-j*9,544+j*12);
+ shape(blue,[5,636],[49,546,96,506],[187,523,248,559],[266,614],[202,646]);
+ field(81,['#173a67','#1a506c','#5589a1'],9,510,266,153,69,26,17);
+ paint(sky,14,92,510,193,531,236,564)
 }

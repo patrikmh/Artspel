@@ -224,11 +224,29 @@ function oil(value=0){
         outgoingLight=mix(dusk,vec3(.006,.009,.012),smoothstep(.59,.93,rim)*.91)
                      +sunEdge*vec3(.031,.017,.007);
       }else if(uArtist==5.){
-        float sheen=pow(max(0.,dot(normal,normalize(eye+vec3(-.67,.66,.15)))),39.);
-        float ivory=smoothstep(.86,.95,underpaint);
-        outgoingLight=mix(outgoingLight*.82+paint*.34,paint*(.75+.27*sunEdge),ivory)
-                    +edge*vec3(.11,.18,.23)*(1.-ivory*.67)
-                    +vec3(.96,.72,.39)*(.79*sheen+.16*gloss+.07*sunEdge)*(1.-ivory*.87);
+        // A violet cool side and a narrow honey-coloured light. Let the
+        // folds turn in open shade and reserve the glint for hardware.
+        float cloth=smoothstep(.03,.13,paint.r-paint.b)*smoothstep(.04,.16,paint.r-2.7*paint.g);
+        float diffuse=.57+.55*sunEdge+.14*loft;
+        vec3 ground=paint*(diffuse+.064*gloss);
+        vec3 shadow=vec3(.01,.012,.055)*(1.-sunEdge)*(.71+.26*loft);
+        vec3 halation=vec3(.38,.51,.51)*(.014+.07*edge)*loft;
+        float enamel=1.-.66*cloth;
+        float shine=smoothstep(.65,.94,gloss);
+        vec3 hot=vec3(.97,.62,.29)*(.39*edge+.061*pow(sunEdge,4.)+.095*gloss+.075*shine);
+        float threadRipple=sin(543.*clothUV.x+2.7*sin(clothUV.y*77.));
+        ground*=1.+threadRipple*napMask*(.038+.026*cloth);
+        outgoingLight=ground+shadow+halation+hot*(.17+.83*sunEdge)*enamel;
+      }
+      // Tiny reflected pigments instead of metallic highlights on skin and hair.
+      if(uArtist==3.||uArtist==5.) {
+        float portrait=smoothstep(.55,.72,underpaint);
+        float planes=smoothstep(.83,.94,underpaint);
+        vec3 pigment=vColor.rgb*(.82+.14*loft+.21*sunEdge);
+        pigment+=vec3(.014,.007,.007)*(1.-planes)*sunEdge;
+        if(uArtist==3.)pigment=mix(pigment,vec3(.031,.01,.004),.49*smoothstep(.64,.99,rim));
+        else pigment+=vec3(.04,.043,.063)*rim*(.45+.55*loft);
+        outgoingLight=mix(outgoingLight,pigment,portrait*.97);
       }
       #include <opaque_fragment>`);
   };
@@ -638,7 +656,7 @@ function head(parent,mat,villager=false){
       }
       const sway=-.41-.25*motion+.82*turn+.27*sin(t*3.2);
       for(let i=0;i<p.count;i++){
-        const w=weights[i];if(!w)continue;
+        const w=weights[i]*(brushed?.44:1);if(!w)continue;
         const x=painted[i*3],y=painted[i*3+1],z=painted[i*3+2],a=4.4*t+y*21+x*17;
         p.setXYZ(i,x+w*(sway+.36*sin(a)),y+w*.38*sin(a+1.2),z+w*(.26*cos(a)+motion*.37))
       }
@@ -1168,7 +1186,29 @@ function wardrobes(root,body,upper,head,satchel,arms){
   const pastel=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
   const flat=new T.Mesh(new T.PlaneGeometry(1.23,.74).rotateX(-PI/2),
     new T.MeshBasicMaterial({color:0x8c1732,side:T.DoubleSide,fog:false}));
-  flat.position.y=.12;root.add(flat);
+  flat.position.y=.16;root.add(flat);
+  // A small counter-colour inside the moving field repeats its
+  // instrument even after the HUD has faded into the canvas.
+  function pianoKey(count){
+    const signs=[],ink=[],indices=[];
+    function field(x,z,w,d,y,c){
+      const i=signs.length/3,colour=new T.Color(c);
+      signs.push(x,y,z,x+w,y,z,x+w,y,z+d,x,y,z+d);
+      for(let n=0;n<4;n++)ink.push(colour.r,colour.g,colour.b);
+      indices.push(i,i+1,i+2,i,i+2,i+3);
+    }
+    field(-.67,-.427,1.34,.854,-.013,0xfffcf4);
+    if(count===1)field(-.113,-.26,.226,.52,.011,0xf6d335);
+    if(count===2)for(const x of [-.144,.144])field(x-.103,-.103,.206,.206,.011,0xfbf7ea);
+    if(count===3)for(const x of [-.208,0,.208])field(x-.07,-.19,.14,.38,.011,0x354996);
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(signs,3));
+    geo.setAttribute('color',new T.Float32BufferAttribute(ink,3));
+    geo.setIndex(indices);return geo
+  }
+  const keyShapes=[1,2,3].map(pianoKey);
+  const marker=new T.Mesh(keyShapes[0],new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,fog:false}));
+  marker.name='Färgens motstämma';flat.add(marker);
   let seed=873212;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 
@@ -1181,6 +1221,16 @@ function wardrobes(root,body,upper,head,satchel,arms){
      (a,f)=>[.003*sin(14*a),.013*sin(a+1.6),.83+.14*sin(16*a)]);
   felt.oval(.143,.24,.059,.012,.018,.014,0xc7944c);
   felt.tube([[.143,.24,.06],[.165,.269,.093],[.196,.293,.154],[.213,.303,.174]],[.004,.012,.008,.001],0x9b5430);
+  // Scumbled dots of snow catch in the seams of the felt.
+  for(let i=0;i<32;i++){
+    const a=TAU*(i+.22)/32,r=.161+.003*sin(14*a);
+    const y=.244+.013*sin(a+1.6)+.002*cos(12*a);
+    const hem=t=>[(r+.002)*sin(t),y,(r+.008)*cos(t)];
+    felt.tube([hem(a-.056),hem(a),hem(a+.061)],[.0003,.00163,.0003],
+      i%3?0x866044:0xb09567,4);
+    if(i%3===1)felt.oval(.132*sin(a)-.013,.318+.003*sin(3*a),.132*cos(a)+.002,
+      .0034,.0025,.0048,0xc3ac8c,5)
+  }
   felt.mesh(hat,fur);hat.scale.set(1.075,1.05,1.11);
   pelts.loft([[1.28,.245,.155],[1.3,.275,.175],[1.36,.282,.18],[1.42,.235,.159],[1.466,.145,.12]],
     0x614835,40,(a,f)=>[.004*sin(a*22),.032*sin(a-1)+.013*sin(9*a)*(1-f),.79+.18*cos(a*14)]);
@@ -1210,6 +1260,19 @@ function wardrobes(root,body,upper,head,satchel,arms){
       straw.oval(cx+.017*sin(a),y+.015*cos(a),cz+.009*cos(a+k),.012,.013,.011,petals[(k+i)%4],6)
     }
     straw.oval(cx+.014,y,cz+.013,.01,.01,.01,0xe2af56,7);
+  }
+  // Short marks turn through the straw brim, alternating pale light and
+  // violet occlusion. Keep the paint on the hat as it tips in the wind.
+  for(let i=0;i<87;i++){
+    const a=TAU*(i+.2)/87,r=.213+.001*sin(a*15);
+    const y=.248+.012*sin(2*a+1)+.007*sin(3*a);
+    const rim=t=>[r*sin(t),y,(r+.013)*cos(t)];
+    straw.tube([rim(a-.031),rim(a),rim(a+.038)],[.0005,.004,.0002],
+      [0xf8d088,0xffe6a3,0xe5a858,0xc5927a,0x948198][i%5],4);
+    const h=.275+.005*sin(3*a)-.006*sin(i*1.78);
+    const band=t=>[.139*sin(t),h+.002*sin(8*t),.15*cos(t)];
+    straw.tube([band(a-.034),band(a),band(a+.044)],[.0001,.0038,.0003],
+      [0x526fa1,0x51736d,0x749e86,0x7763a6,0x8cc1b5][i%5],4)
   }
   straw.mesh(garden,pastel);garden.scale.set(1.13,1.066,1.17);
   const spray=new Surface(),glaze=[0x63afae,0xadced9,0xa7cca7,0x9775a8,0xf2cebe,0x70c3c4];
@@ -1242,6 +1305,8 @@ function wardrobes(root,body,upper,head,satchel,arms){
     body.visible=world!==4;flat.visible=!body.visible;
     if(world===4){
       flat.material.color.set(color??0x8c1732);
+      const tint=flat.material.color;
+      marker.geometry=keyShapes[tint.b>tint.r?0:tint.g>.34?2:1];
       flat.rotation.y=-root.rotation.y
     }
     hat.visible=ruff.visible=world===3;

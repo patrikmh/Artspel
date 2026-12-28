@@ -1,4 +1,4 @@
-import {sketch} from './portraits.js';
+import {sketch,nightReader} from './portraits.js';
 import * as T from 'three';
 import {neighbours} from './villagers.js';
 const TAU=Math.PI*2;
@@ -143,6 +143,11 @@ export function details(scene,land,portrait){
  plank(shutters,0,.622,.073,1.29,.125,.18,lapis,2);
  plank(shutters,0,-.644,.121,1.32,.132,.29,cool);
  plank(shutters,0,-.69,.258,1.33,.038,.042,edging);
+ // Just in front of the glass, behind both strips of wood.
+ const reader=flat(shutters,-.145,.048,.066,.637,1.16,texture(canvas(512,640,nightReader)));
+ reader.name='Kvällsläsning';
+ reader.material.depthWrite=false;
+ reader.renderOrder=1;
  const doors=[-1,1].map(side=>{
   const hinge=new T.Group();hinge.position.set(side*.464,0,.18);shutters.add(hinge);
   plank(hinge,-side*.231,0,0,.465,1.12,.061,oak,2+side);
@@ -193,7 +198,11 @@ export function details(scene,land,portrait){
   open??=Number(!!s.light);
   open+=(Number(!!s.light)-open)*(1-Math.exp(-3.1*clamp(t-(previous??t),0,.12)));
   previous=t;glow.color.setRGB(.052+1.41*open,.067+1.15*open,.17+.63*open);
-  haze.material.opacity=.57*open;
+  reader.visible=open>.014;
+  reader.material.opacity=Math.min(1,open*1.12);
+  reader.rotation.z=.027+.031*Math.cos(t*.69);
+  reader.position.y=.048+.01*Math.sin(t*.69);
+  haze.material.opacity=.42*open;
   chimney.geometry=s.light?embers:unlit;
   doors[0].rotation.y=-open*2.85;doors[1].rotation.y=open*2.85;haze.visible=!!s.light;
  

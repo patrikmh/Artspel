@@ -121,10 +121,12 @@ function face(material,kind,far){
   const cheek=Math.exp(-((abs(a)-.58)**2)*14);
   const orbit=Math.exp(-((abs(a)-.33)**2)*29);
   const relief=ridge*Math.exp(-a*a*72)*(young?.55:1)+cheek*(i>6&&i<11?.005:0)-orbit*(i===11?.006:0);
-  const hue=man?0xefd4b1:young?0xfff7f2:0xfff4ec;
-  const x=w*sin(a)*(man?1.06:young?1.07:1);
+  const hue=man?0xffedc9:young?0xf9eac5:0xfff4ec;
+  const jaw=1-(young?.20:man?-.11:0)*Math.max(0,1-i/7);
+  const x=w*sin(a)*(man?1.06:young?1.07:1)*jaw;
+  const chin=(man?.013:young?-.004:.006)*Math.exp(-a*a*11-((i-2)**2)/3);
   const shade=i===0?.37:i===1?.6:i===2?.77:i===11?.93:1;
-  return [x+.002*Math.sin(i*.27),.271*(1-y/512)*(young?.95:1),z+d*cos(a)+relief,shade,hue,
+  return [x+.002*Math.sin(i*.27),.271*(1-y/512)*(young?.95:1),z+d*cos(a)+relief+chin,shade,hue,
     (170+kind*342+Math.max(-164,Math.min(164,a*103)))/1024,1-y/1024]
  },true);
  for(const s of [-1,1]){
@@ -135,6 +137,13 @@ function face(material,kind,far){
    if(!young)dab(s*.092,.076,.008,.006,.011,.006,linen);
   }
   if(!far){
+   // Small ridges of paint follow the light around each orbit,
+   // jaw and ear instead of tracing an unbroken ink outline.
+   const warm=s>0,edge=warm?0xffe087:0x9ba5a2;
+   const eye=young?.124:man?.141:.137;
+   rope([[s*.018,eye+.013,.105,.0002],[s*.036,eye+.014,.102,.0017],[s*.05,eye+.009,.092,.002],[s*.058,eye+.004,.079,.0002]],edge,5);
+   rope([[s*.086,.141,.017,.001],[s*.098,.145,.005,.003],[s*.1,.125,.009,.002],[s*.096,.108,.011,.0003]],edge,5);
+   rope([[s*.014,.024,.094,.0001],[s*.026,.022,.091,.002],[s*.043,.037,.081,.003],[s*.051,.048,.077,.0001]],warm?0xec965d:0x9a5841,5);
    rope([[s*.04,.043,.094,.001],[s*.063,.061,.071,.002],[s*.075,.078,.033,.0001]],0xbd6732,5);
    rope([[s*.043,.115,.102,.0001],[s*.055,.124,.091,.0018],[s*.065,.127,.078,.0003]],s<0?0xc5854e:0xfaca71,5);
   }
@@ -161,6 +170,14 @@ function face(material,kind,far){
    rope([[.088*sin(a),.045+.08*k*k,.122*cos(a)+.002,.008],[.088*sin(a),.025+.047*k*k,.121*cos(a),.015],[.075*sin(a),-.009+.024*k*k,.112*cos(a),.009],[.066*sin(a),-.027+.023*k*k+.005*cos(i),.106*cos(a),.001]],tint,6)
   }
   for(const s of [-1,1])rope([[0,.072,.118,.008],[s*.025,.067,.117,.011],[s*.041,.053,.105,.012],[s*.058,.045,.094,.001]],hair);
+  if(!far){
+   // Cut the brim with sun-facing golden ridges and short cane stitches.
+   for(let j=0;j<35;j++){
+    const a=turn*j/35,k=.006*sin(13*a);
+    rope([[.137*sin(a),.219,.14*cos(a),.001],[.17*sin(a),.22,.175*cos(a),.006],[.201*sin(a)+k,.215,.213*cos(a),.002]],j%3?0xffdf79:0xb8732f,4);
+    rope([[.081*sin(a),.039,.111*cos(a),.001],[.082*sin(a),.025,.124*cos(a),.005],[.069*sin(a),-.013+k,.115*cos(a),.001]],j%2?0x9c5339:0xe88e36,4)
+   }
+  }
   profile(ochre,[[.202,.113,.132,0,night],[.207,.207,.218,0,0x99512f],[.216,.205,.211,0,ochre],[.221,.133,.141,0,0x683733],[.248,.129,.143,0,0x395c78],[.254,.127,.14],[.315,.114,.127],[.328,.088,.096],[.317,.001,.001]],.025)
  }else{
   const c=young?0xcd4531:0x296477;
@@ -182,6 +199,10 @@ function face(material,kind,far){
    rope([[side*.082,.118,-.041,.024],[side*.106,.087,-.029,.025],[side*.092,.045,.009,.019],[side*.082,.014,.027,.014],[side*.10,-.009,.044,.008]],hair,7);
    dab(side*.094,.005,.036,.012,.014,.015,ochre);
   }
+  if(!far)for(let i=0;i<14;i++){
+   const a=turn*i/14,z=cos(a),x=sin(a);
+   rope([[.126*x,.194+.042*z,.156*z-.027,.001],[.114*x-.009,.246+.026*z,.143*z-.046,.005],[.05*x-.011,.281+.012*z,.078*z-.052,.001]],i%4?young?0xe45a31:0x4d899b:0xdea24e,4)
+  }
   if(!far)for(let i=0;i<18;i++){
    const a=i*turn/18;
    dab(.123*sin(a),.177+.046*cos(a)+.01*sin(a)+.007*cos(3*a),.155*cos(a)-.016,.005,.006,.005,i%2?linen:ochre,.005,5)
@@ -189,17 +210,33 @@ function face(material,kind,far){
  }
  return finish()
 }
-// Three neighbours. The girl offers a sunflower to a man on his way
-// back from the fields. At the well, the potter looks up from her jug.
+// Three neighbours. A traveller with a load of fruit pauses to offer
+// an orange to a girl. At the well, the potter looks up from her jug.
 function dress(material,kind,far){
  const {profile,dab,rope,sweep,finish}=brush(material,far);
  const man=kind===1,young=kind===2;
- const coat=young?0x86afa9:man?0x253961:0x385984;
- const stitch=young?0xad3f37:man?0x2d655c:0xbb4529;
+ const coat=young?0x86afa9:man?0x274477:0x385984;
+ const stitch=young?0xad3f37:man?0x458357:0xbb4529;
  for(const s of [-1,1]){
-  dab(.11*s,.07,.057,.086,.068,.168,0x522d23);
-  dab(.11*s,.049,.061,.089,.036,.172,night);
-  if(man)rope([[.11*s,.06,0,.065],[.11*s,.17,0,.087],[.114*s,.49,.032,.092],[.119*s,.58,.038,.113],[.114*s,.61,.03,.096],[.097*s,.92,0,.132],[.098*s,1,0,.115]],0x303752,14)
+  const toe=man?-.18*s:0;
+  dab(.116*s,.076,.057+toe,.086,.068,.168,0x743c26,.012*s);
+  dab(.116*s,.043,.061+toe,.089,.036,.172,night);
+  if(man){
+   // Take the load on the forward knee. The other foot braces against
+   // the slope, directly below the basket.
+   const knee=s<0?.231:-.031;
+   rope([[.116*s,.063,toe,.069],[.116*s,.16,toe,.086],[.129*s,.417,knee,.096],
+     [.124*s,.501,knee+.025,.111],[.123*s,.552,knee,.102],[.11*s,.733,knee*.52,.122],
+     [.09*s,.904,0,.131],[.09*s,.961,0,.115]],0x303e64,16);
+   for(let j=0;j<(far?1:5);j++){
+    const y=.061+j*.009,x=.13*s;
+    rope([[x,.108,.073+toe,.002],[x+.048*s,y+.026,.148+toe,.005],[x+.026*s,y+.009,.205+toe,.001]],0xa66338,4)
+   }
+   for(let i=0;i<5;i++){
+    const y=.44+.029*i;
+    rope([[.21*s,y-.029,knee,.002],[.17*s,y,knee+.106,.013],[.12*s,y+.007,knee+.139,.003]],i%2?0x527699:night,5)
+   }
+  }
  }
  if(!man){
   profile(young?0x317981:0x2d529a,[[.068,.339,.30,0,night],[.093,.361,.32],[.123,.352,.317,0,ochre],[.143,.35,.313],[.32,.339,.29],[.56,.306,.24],[.79,.265,.213],[.98,.202,.16],[1.04,.18,.13]],.074,44);
@@ -215,7 +252,66 @@ function dress(material,kind,far){
   const w=[.087,.071,.060,.055,.056,.062][i];
   return [w*sin(a),1.389+.151*t,w*cos(a)+.002,[.49,.62,.75,.66,.54,.42][i],0xdf8857,.41+.012*sin(a),.067+.06*t,true]
  });
- for(const s of [-1,1]){
+ if(kind){
+  // The thumb lies along the knuckle of the pointing finger. The four
+  // fingertips fan out slightly above the palm toward the orange.
+  function openHand(x,y,z,side,pitch){
+   const hues=young?[0xffda81,0xd78d56]:[0xf5ab58,0xb0693a];
+   const p=(u,v,w,r)=>[x+u*side,y+v+w*pitch,z+w-v*pitch,r];
+   rope([p(0,0,-.076,.038),p(.003,.005,-.014,.054),p(0,.01,.025,.048),p(0,.016,.051,.023)],hues[1]);
+   for(let i=0;i<4;i++){
+    const u=(i-1.5)*.021,l=[.102,.122,.114,.091][i],v=i===3?.016:0;
+    rope([p(u*.8,.012,.008,.015),p(u,.009+v,.065,.016),p(u*1.17,.027+v,l,.011),p(u*1.2,.044+v,l+.004,.004)],hues[+(i===3)],6)
+   }
+   rope([p(-.016,0,-.031,.02),p(-.049,.021,.005,.021),p(-.064,.051,.036,.014),p(-.06,.062,.047,.005)],hues[0],6)
+  }
+  if(man){
+   if(!far){
+    for(let i=0;i<8;i++){
+     const a=i/8*turn,x=sin(a),z=cos(a);
+     rope([[-.213+.079*x,1.241+.05*z,.068+.059*z,.001],[-.231+.089*x,1.113+.062*z,.198+.062*z,.006],
+     [-.258+.066*x,1.044+.069*z,.332+.031*z,.009],[-.215+.071*x,1.022+.071*z,.421,.005],[-.145+.056*x,1.025+.059*z,.513,.001]],i%3===0?0x699ec4:0x2d5891,5)
+    }
+   }
+   rope([[-.17,1.31,0,.073],[-.213,1.224,.064,.082],[-.234,1.113,.198,.087],
+    [-.25,1.041,.318,.074],[-.223,1.027,.393,.077],[-.156,1.003,.536,.062],
+    [-.118,1.022,.64,.057,linen],[-.11,1.022,.666,.05,linen]],coat,15);
+   openHand(-.1,1.027,.708,-1,.064);
+   // Warm core with a sharp daub of chrome and a little green stem.
+   sweep(26,12,0xffce65,(a,t)=>{
+    const b=PI*(t-.5),r=.079*cos(b)*(1+.036*sin(9*a+3*t)+.014*cos(14*a));
+    const dx=r*sin(a),dz=r*cos(a),dy=.077*sin(b);
+    const lit=1.63+.37*sin(b)+.16*dx/.079;
+    return [-.10+dx,1.124+dy,.759+dz,lit,t<.31?0xde5912:t<.77?0xff810d:0xffb820,.395+.021*cos(a),.245+.043*t+.012*sin(a),true]
+   });
+   if(!far)for(let i=0;i<28;i++){
+    const a=turn*i/28,A=a+.115*sin(i*7.38);
+    const pt=(b,r)=>[-.10+.079*sin(A+b*.23)*cos(b),1.124+.077*sin(b),.759+.079*cos(A+b*.23)*cos(b),r];
+    const b=(i%5)*.198-.23;
+    rope([pt(b-.37,.0002),pt(b,.002),pt(b+.45,.0017),pt(b+.64,.0004)],i%5===1?0xe46715:i%3===0?0xfffd71:0xffbf21,4)
+   }
+   dab(-.128,1.177,.802,.012,.007,.012,linen,.005);
+   rope([[-.1,1.191,.758,.008],[-.093,1.213,.766,.007],[-.04,1.24,.748,.023],[.013,1.254,.739,.001]],0x859e38,7);
+   // The other arm hooks the wicker handle over an elbow.
+   rope([[.156,1.301,0,.08],[.239,1.233,.027,.077],[.274,1.129,.097,.083],[.278,1.029,.13,.074],
+    [.311,.968,.193,.079],[.379,1.001,.241,.064],[.42,1.044,.266,.055,linen],[.448,1.05,.269,.048,linen]],coat,14);
+   dab(.488,1.07,.276,.058,.061,.042,skin,.041);
+   for(let i=0;i<4;i++)dab(.52,.997+i*.017,.295,.042,.016,.037,0xe88943,.006,7);
+  }else{
+   rope([[.184,1.31,0,.073],[.238,1.227,.092,.081],[.247,1.217,.226,.083],
+    [.283,1.227,.346,.084],[.264,1.301,.472,.082],[.201,1.414,.624,.071],
+    [.178,1.447,.705,.061,linen],[.173,1.463,.743,.058,linen]],coat,14);
+   openHand(.156,1.495,.798,1,.56);
+   rope([[-.168,1.293,0,.076],[-.245,1.193,.067,.078],[-.308,1.084,.082,.08],[-.353,1.005,.147,.079],
+    [-.333,1.026,.247,.077],[-.301,1.073,.315,.057,linen],[-.283,1.097,.347,.052,linen]],coat,14);
+   dab(-.268,1.14,.381,.057,.068,.057,skin,.019);
+   for(let f=0;f<4;f++){
+    const y=1.106+f*.02;
+    rope([[-.288,y,.402,.012],[-.26,y,.427,.015],[-.219,y+.008,.415,.012],[-.22,y+.013,.392,.005]],0xffbd66,6)
+   }
+   dab(-.248,1.19,.401,.015,.037,.018,skin,-.02)
+  }
+ }else for(const s of [-1,1]){
   rope([[s*.162,1.305,0,.069],[s*.209,1.259,.016,.073],[s*.248,1.155,.076,.079],[s*.259,1.089,.125,.079],[s*.259,1.04,.211,.082],[s*.223,1.048,.292,.064],[s*.196,1.051,.332,.062,linen],[s*.18,1.034,.353,.054,linen]],coat,13);
   sweep(14,6,0xdb8d42,(a,t)=>{
    const b=PI*(t-.5);
@@ -277,24 +373,38 @@ function dress(material,kind,far){
   const z=.365;
   profile(0xf27a24,[[.772,.086,.084,z,night],[.78,.09,.088,z,ochre],[.806,.104,.104,z],[.876,.156,.154,z],[.927,.163,.161,z,0x8c4127],[.938,.168,.168,z,linen],[.95,.166,.167,z,0x244178],[.974,.165,.167,z,0x457a8c],[.986,.164,.165,z,linen],[1.004,.16,.16,z],[1.067,.109,.11,z],[1.119,.092,.093,z],[1.139,.103,.105,z,ochre],[1.154,.113,.113,z,ochre],[1.156,.09,.09,z,0x882c1e],[1.116,.081,.082,z,night],[1.11,0,0,z,night]],.019);
   rope([[.069,1.12,z,.013],[.173,1.13,z,.022],[.224,1.086,z,.019],[.231,1.023,z,.019],[.175,.959,z,.021],[.129,.945,z,.012]],0xe58432)
- }else{
-  profile(0xd49345,[[.82,.149,.12,.324,night],[.838,.154,.118,.324],[.917,.198,.145,.324],[1.03,.187,.134,.324],[1.041,.19,.139,.324,ochre],[1.038,.169,.123,.324,night],[1,.001,.001,.324,night]],.054);
-  for(let i=0;i<7;i++){
-   const x=.109*sin(i*2.39),y=1.031+.014*(i%4),z=.33+.066*cos(i*2.39);
-   const color=(man?[0xf98a21,0xffbb33,0xea761b]:[0x759442,0x86a642,0xa1b85a])[i%3];
-   sweep(11,6,color,(a,t)=>{
-    const b=PI*(t-.5);
-    return [x+.057*sin(a)*cos(b),y+.056*sin(b),z+.056*cos(a)*cos(b),.88+.67*sin(b),color,.54+.02*sin(a),.08+.11*t,true]
-   });
-   if(!far)rope([[x,y+.054,z,.006],[x-.027,y+.064,z+.006,.009],[x-.048,y+.062,z+.02,.001]],0x487a47,5)
+ }else if(man){
+  const cx=.471,z=.288;
+  profile(0xb0612e,[[.558,.112,.102,z,night,1,cx],[.596,.149,.129,z,ochre,1,cx],[.67,.184,.146,z,0x985437,1,cx],[.801,.22,.186,z,0xbc6835,1,cx],[.812,.219,.193,z,ochre,1,cx],[.82,.198,.167,z,0x6a2a27,1,cx],[.774,.147,.109,z,night,1,cx],[.77,.001,.001,z,night,1,cx]],.054);
+  const handle=[];
+  for(let i=0;i<=18;i++){
+   const a=PI*i/18;
+   handle.push([cx+.018*sin(a),.8+.272*sin(a),z+.177*cos(a),.017])
   }
-  if(young){
-   rope([[0,1.04,.344,.012],[-.068,1.206,.356,.008],[-.209,1.412,.36,.011]],0x66943d);
-   for(let i=0;i<17;i++){
-    const a=turn*i/17;
-    rope([[-.21,1.41,.36,.013],[-.21+.05*sin(a),1.41+.077*cos(a),.367+.058*sin(a),.022],[-.21+.094*sin(a+.11),1.41+.143*cos(a+.11),.359+.096*sin(a),.002]],i%2?ochre:0xf69526,5)
-   }
-   dab(-.231,1.41,.38,.044,.057,.044,0x673417)
+  rope(handle,0xc88440,7);
+  for(let i=0;i<(far?9:24);i++){
+   const a=i*turn/(far?9:24);
+   rope([[cx+.147*sin(a),.59,z+.127*cos(a),.004],[cx+.197*sin(a+.18),.69,z+.158*cos(a+.18),.009],[cx+.228*sin(a+.34),.798,z+.202*cos(a+.34),.004]],i%3?0xffbe56:0x59293b,4)
+  }
+  for(let i=0;i<7;i++){
+   const x=cx+.121*sin(i*2.39),y=.805+.018*(i%4),d=z+.083*cos(i*2.39);
+   dab(x,y,d,.065,.059,.064,[0xf98a21,0xffbb33,0xea761b][i%3]);
+   if(!far)rope([[x,y+.054,d,.006],[x-.027,y+.064,d+.006,.009],[x-.048,y+.062,d+.02,.001]],0x487a47,5)
+  }
+ }else{
+  rope([[-.207,.826,.455,.008],[-.266,1.123,.386,.011],[-.33,1.34,.414,.009],[-.412,1.603,.489,.013]],0x739039);
+  for(const s of [-1,1])
+   rope([[-.331,1.323,.423,.008],[-.33+.101*s,1.396,.435,.048],[-.354+.184*s,1.369,.452,.002]],s<0?0x749e51:0xa0b34f,7);
+  for(let i=0;i<(far?15:31);i++){
+   const a=turn*i/19,k=.14+.029*sin(i*5.45);
+   rope([[-.41,1.61,.483,.015],[-.41+.056*sin(a),1.61+.102*cos(a),.486+.102*sin(a),.025],
+    [-.41+.088*sin(a+.11),1.61+k*1.33*cos(a+.11),.484+.89*k*sin(a),.003]],
+    [ochre,0xf69526,0xffed81,0xd56c20][i%4],5)
+  }
+  dab(-.429,1.61,.514,.064,.083,.061,0x6d3619);
+  for(let i=0;i<(far?0:19);i++){
+   const a=2.4*i,r=.012*Math.sqrt(i);
+   dab(-.468+r*sin(a)*.67,1.61+r*cos(a),.552+r*sin(a)*.77,.009,.012,.008,i%3?0xbe7229:0xe9a434,0,5)
   }
  }
  return finish()
@@ -315,13 +425,53 @@ export function neighbours(at,land,shadow){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
     const weight=sin(Math.min(1,y/1.49)*PI);
     const lift=y<.55?.012*sin(7*x+1.23)*sin(y*PI/.55):0;
-    p.setXYZ(i,x*width+weight*lean,y+lift+.064*x*weight,z*(kind===2?.92:1)+.052*(y-1)+x*lean*1.93)
+    const reach=kind===1?Math.max(0,y-.88)*.281:0;
+    // The palms approach one another in different local coordinate systems.
+    const give=kind===1&&z>.29?Math.min(1,(z-.29)*3):0;
+    p.setXYZ(i,x*width+weight*lean*(1-give),y+lift+.064*x*weight-.013*reach,z+reach*(1-give)+.044*(y-1)+x*lean*1.21)
    }
   }
   let distant=false;
-  body.add(head);root.add(body);body.scale.setScalar(scale);head.position.set(0,1.478,.04);
+  body.add(head);root.add(body);body.scale.setScalar(scale);head.position.set(0,1.465,kind===1?.204:.04);
   if(kind===2)head.scale.setScalar(1.11);
-  shadow(root,0,.044,0,1.67*scale,1.47*scale);
+  shadow(root,0,.023,0,1.43*scale,1.28*scale);
+  // The iron lamp stands at the corner of the square, so the two
+  // shadows diverge. Keep the end of each dab pinned to the cobbles.
+  const phi=Math.atan2(x+8.67,z+15.06),dx=sin(phi),dz=cos(phi);
+  const len=scale*(kind===1?2.77:1.55);
+  const mark=shadow(root,0,0,0,1,1);
+  mark.material.color.setHex(0x121334);mark.material.opacity=.85;
+  mark.rotation.set(0,0,0);mark.position.set(0,0,0);
+  mark.geometry.dispose();
+  const patch=new T.PlaneGeometry(1,1,7,12),points=patch.attributes.position;
+  for(let i=0;i<points.count;i++){
+   const a=points.getX(i),b=points.getY(i),k=(b+.265)*len*1.72;
+   const w=a*scale*(1.4+.22*cos(b*15));
+   const u=dx*k+dz*w,v=dz*k-dx*w;
+   points.setXYZ(i,u*cos(orientation)-v*sin(orientation),land.height(x+u,z+v)-root.position.y+.031,v*cos(orientation)+u*sin(orientation))
+  }
+  mark.geometry=patch;
+  // Only the detailed model is used within arm's reach.
+  const gestureGeometry=body.geometry;
+  const gesturePoints=gestureGeometry.attributes.position;
+  const rest=[];
+  {
+    const p=gesturePoints;
+    for(let i=0;i<p.count;i++){
+     const x=p.getX(i),z=p.getZ(i);
+     // Animate the gift and the forearm as one, with a soft pivot in
+     // each elbow. The flower in her other hand stays still.
+     const reach=Math.min(1,(z-.23)*2.7)*(kind?1:Math.max(0,Math.min(1,(p.getY(i)-.67)*8)));
+     if(reach>0&&(!kind||(kind===1?x<.042:x>0)))rest.push(3*i,p.getY(i),z,reach);
+    }
+    if(rest.length){
+      p.setUsage(T.DynamicDrawUsage);
+      // Include the end of the reach in the culling sphere even if the
+      // bound was first computed with the arm drawn back.
+      gestureGeometry.computeBoundingSphere();
+      gestureGeometry.boundingSphere.radius+=.06;
+    }
+  }
   land.colliders.push({x,z,w:.55*scale,d:.57*scale,low:true});
   return (t,s,cam)=>{
    const d=cam?cam.position.distanceToSquared(root.position):0;
@@ -336,13 +486,34 @@ export function neighbours(at,land,shadow){
    const breath=sin(t*1.76+kind);
    const up=.5+.5*cos(.91*t+kind);
    body.scale.y=scale*(1+.002*breath);
-   head.rotation.y=(kind===0?-.238:-.10)+.114*sin(t*.71);
-   head.rotation.x=(kind===1?.215:kind===2?-.21:.082-.20*up)+.011*breath;
+   // Shared rhythm: she looks at the fruit, then up at the man.
+   // He follows a moment later. At the well the potter turns toward
+   // nearby footsteps before letting her eyes return to the belfry.
+   const glance=cos(.895*t+(kind===1?0:.74));
+   if(d<9*9){
+    const p=gesturePoints;
+    const gesture=kind?cos(1.16*t+.33*kind):up;
+    const rise=kind===0?-.044*gesture:kind===1?gesture*.017:.037*gesture;
+    const forward=kind===0?.025*gesture:kind===1?-.039*gesture:.029*gesture;
+    for(let j=0;j<rest.length;j+=4){
+     const n=rest[j],k=rest[j+3];
+     p.array[n+1]=rest[j+1]+rise*k;
+     p.array[n+2]=rest[j+2]+forward*k
+    }
+    p.needsUpdate=true
+   }
+   const dx=s.x-x,dz=s.z-z;
+   const near=Math.max(0,Math.min(1,(3.89-Math.hypot(dx,dz))*.66));
+   const look=Math.atan2(dx*cos(orientation)-dz*sin(orientation),dx*sin(orientation)+dz*cos(orientation));
+   const turn=near*Math.max(0,Math.min(1,2.38-abs(look)));
+   head.rotation.y=kind===0?(-.238+.114*sin(t*.71))*(1-turn)+turn*look*.64:
+     (kind===1?-.06:.04)+.081*glance;
+   head.rotation.x=(kind===1?.43+.131*glance:kind===2?-.213+.222*glance:.146-.28*up-.07*turn)+.011*breath;
    head.rotation.z=(kind===0?-.082:0)+.036*cos(t*1.13+kind)
   }
  }
  const potter=neighbour(0,'Kvinnan vid brunnen',-4.2,-11,.38,.95);
  const farmer=neighbour(1,'Apelsinplockaren',-10.75,-15.58,.98,1);
- const girl=neighbour(2,'Solrosen',-9.57,-14.78,-1.92,.687);
+ const girl=neighbour(2,'Solrosen',-9.57,-14.78,-2.16,.687);
  return (t,s,cam)=>{potter(t,s,cam);farmer(t,s,cam);girl(t,s,cam)}
 }

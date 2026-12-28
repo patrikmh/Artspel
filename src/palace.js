@@ -54,8 +54,20 @@ export function makePalace(scene,height,colliders,kit){
    return [x,y,z*sin(a)]
  }
  // Fine lines of calcite follow the folds of the surface.
- const patina=mapped(1024,768,(c,w,h)=>{
+ const patina=mapped(1536,1024,(c,w,h)=>{
    c.fillStyle='#fffbef';c.fillRect(0,0,w,h);
+   // Iron oxide collects along the lower edge of the sedimentary layers.
+   for(let k=0;k<110;k++){
+     const x=w*r(),y=h*r(),l=20+260*r(),s=.5+r();
+     c.beginPath();
+     for(let i=0;i<64;i++){
+       const t=l*i/63;
+       c.lineTo(x+t,y+.13*t+12*s*sin((x+t)*.021+y*.005)+s*3*sin(.135*(x+t))+r()*1.7)
+     }
+     c.strokeStyle='#97542c1b';c.lineWidth=1+r()*6;c.stroke();
+     c.strokeStyle='#85371e36';c.lineWidth=.55;c.stroke();
+     c.save();c.translate(0,-1.7);c.strokeStyle='#ffffe4cf';c.lineWidth=.88;c.stroke();c.restore()
+   }
    for(let j=0;j<320;j++){
      const x=r()*w,y=r()*h,dy=r()*130,l=r()*68,b=r()*32;
      c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x+b,y+dy*.2,x+l*.4-b,y+dy*.6,x+l,y+dy);
@@ -74,7 +86,7 @@ export function makePalace(scene,height,colliders,kit){
  const steps=2,rows=(profile.length-1)*steps,segments=80;
  const stone=new T.PlaneGeometry(1,1,segments,rows),p=stone.attributes.position;
  const colors=[],v=new T.Vector3(),a1=new T.Vector3(),a2=new T.Vector3();
- const dark=C(0x36243b),honey=C(0xd48749),chalk=C(0xffe6a1);
+ const dark=C(0x2a1930),honey=C(0xc1773e),chalk=C(0xffedb5);
  for(let j=0;j<=rows;j++)for(let k=0;k<=segments;k++){
    const i=j/steps,a=tau*k/segments,n=j*(segments+1)+k;
    const [x,y,z]=point(i,a);
@@ -91,12 +103,27 @@ export function makePalace(scene,height,colliders,kit){
    col.lerp(C(0x982e17),.84*lip).lerp(dark,sat(crease+.61*shadow+.86*under));
    const aperture=z<0?max(...[2.6,5.3,8].map(t=>g((x-.9)/2.12,(y-t+.39)/.86))):0;
    if(z>0)col.lerp(C(0x986039),.35*g((x-.57)/1.68,(y-7)/2.62));
-   col.multiplyScalar((.54+.46*sat(y*.27))*(1-.76*aperture));
+   const rim=g((x+3.45)/1.29,(y-8.31)/.36)+g((x+3.12)/.51,(y-5.06)/.62);
+   const vein=.061*sin(1.7*y+7*a+.8*cos(a*3+2*y))+.023*sin(y*13+3*a);
+   col.lerp(chalk,.24*rim).multiplyScalar((.43+.57*sat(y*.49))*(1-.86*aperture)*(1+vein));
    colors.push(col.r,col.g,col.b)
  }
  stone.setAttribute('color',new T.Float32BufferAttribute(colors,3));
  const head=mesh(root,stone,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,map:patina}));
  head.name='Den sovande förvaltaren';
+ const weather=[C(0xffe6ce),C(0xffffff),C(0xb4bad9)];
+ // Blue glass carries a tiny inverted horizon, even in the flat renderer.
+ const glass=new T.SphereGeometry(.129,16,12);
+ const glassColors=[],gp=glass.getAttribute('position');
+ for(let i=0;i<gp.count;i++){
+   const x=gp.getX(i)/.129,y=gp.getY(i)/.129,z=gp.getZ(i)/.129;
+   const shade=C(0x051839).lerp(C(0x12bfb9),sat(.23-.58*y-.18*x));
+   shade.lerp(chalk,.49*g(y*8,0)).lerp(C(0xffffff),g((x+.48)*4,(y-.55)*4));
+   shade.multiplyScalar(.71+.31*abs(z));
+   glassColors.push(shade.r,shade.g,shade.b)
+ }
+ glass.setAttribute('color',new T.Float32BufferAttribute(glassColors,3));
+ const beadMaterial=new T.MeshBasicMaterial({vertexColors:true});
  const lashes=batch();
  // The lids and brows sit against the stone on both sides of the head.
  for(const side of [-1,1]){
@@ -116,6 +143,20 @@ export function makePalace(scene,height,colliders,kit){
        lashes.face(edge(a,-1),edge(a,1),edge(b,1),edge(b,-1),0x321727)
      }
    }
+   // The tear starts in gold leaf and ends in a cold blue glass bead.
+   const [tx,ty,tz]=lid[3];
+   const tear=(t,a)=>{
+     const width=.016+.085*Math.pow(t,6)+.02*exp(-t*18);
+     return [tx+.14*t+width*cos(a),ty-t*(side<0?.91:1.55),tz+side*(.04+.56*t+width*sin(a))]
+   };
+   for(let i=0;i<10;i++)for(let j=0;j<12;j++){
+     const a=tau*j/12,b=a+tau/12;
+     const goldLeaf=C(0x8d3f15).lerp(chalk,sat(.27-.79*cos(a)));
+     lashes.face(tear(i/10,a),tear(i/10,b),tear((i+1)/10,b),tear((i+1)/10,a),goldLeaf)
+   }
+   const [dx,dy,dz]=tear(1,0);
+   const bead=mesh(root,glass,beadMaterial,dx-.101,dy,dz);
+   bead.scale.y=1.44;
    const lips=Array.from({length:13},(_,j)=>{
      const [x,y,z]=point(16+.69*sin(PI*j/12)+.24*j/12,side*.043*j);
      return [x-.049,y,z+side*.041]
@@ -156,7 +197,12 @@ export function makePalace(scene,height,colliders,kit){
    for(const [d,b] of [[109,2],[102,7],[92,2]]){
      disk(d);c.fillStyle='#192137';c.fill();c.lineWidth=b;c.stroke()
    }
-   c.fillStyle=brass;
+   disk(90);
+   c.fillStyle=grad(c,10,-92,-10,91,[[0,'#2c7d8d'],[.46,'#173857'],[.5,'#13223c'],[1,'#0e1028']]);c.fill();
+   for(let i=0;i<36;i++){
+     c.save();c.rotate(tau*i/36);c.fillStyle='#ffde8e72';c.fillRect(0,84,1.3,-(i%3?4:9));c.restore()
+   }
+   c.fillStyle=grad(c,-69,-73,74,60,[[0,'#fffada'],[.51,'#ffec9e'],[1,'#c58136']]);
    if(!index){
      disk(42);c.fill();disk(49);c.stroke();
      for(let i=0;i<24;i++){
@@ -173,7 +219,17 @@ export function makePalace(scene,height,colliders,kit){
    for(let i=0;i<4400;i++){c.fillStyle=i%2?'#fff5b409':'#26192417';c.fillRect(r()*w-w*.5,r()*h-h*.5,1.3,1)}
  });
  const drawers=[],pearls=[],pins=[],joints=batch(),positions=[2.6,5.3,8];
- const lit=new T.MeshBasicMaterial({color:0xfff8cf});
+ // Facets are shaded individually, including the underside of each bezel.
+ const rim=(out,x,y,z,radius,thick)=>{
+   const at=(a,b)=>[x+cos(a)*(radius+thick*cos(b)),y+sin(a)*(radius+thick*cos(b)),z-thick*sin(b)];
+   // The back half of each bezel is embedded in the drawer front.
+   const n=radius>.3?32:16;
+   for(let i=0;i<n;i++)for(let j=0;j<4;j++){
+     const a=i*tau/n,b=j*tau/8,h=a+tau/n,k=b+tau/8;
+     const f=sin(a-.75)*cos(b+.38)*.65+sin(b+.38)*.41+.34;
+     out.face(at(a,b),at(h,b),at(h,k),at(a,k),C(0x6a2c14).lerp(C(0xffe397),sat(f)))
+   }
+ };
  const pearlMap=mapped(128,128,c=>glow(c,64,64,64,64,'#ffd978e9'));
  const corona=new T.MeshBasicMaterial({map:pearlMap,blending:T.AdditiveBlending,side:T.DoubleSide,transparent:true,depthWrite:false});
  for(const [j,y] of positions.entries()){
@@ -181,28 +237,42 @@ export function makePalace(scene,height,colliders,kit){
    drawers.push(drawer);
    drawer.name=['Solens låda','Månens låda','Stjärnans låda'][j];
    const chest=batch();
-   const panel=mesh(drawer,new T.PlaneGeometry(3.21,1.204),new T.MeshBasicMaterial({map:seal(j)}),0,0,-.139);
+   const pin={grips:[],lights:[],enamel:new T.MeshBasicMaterial(),flare:corona.clone(),tilt:0};
+   pins.push(pin);
+   rim(chest,0,0,-.165,.431,.033);
+   const panel=mesh(drawer,new T.PlaneGeometry(3.21,1.204),new T.MeshBasicMaterial({map:seal(j)}),0,0,-.15);
    panel.rotation.y=PI;
    joints.block(.9,y-.75,-2.14,3.54,1.47,1.45,0x552015);
    for(const d of [-1,1]){
-     chest.block(d*1.572,-.55,1.03,.099,1.04,1.99,0xb5682e);
+     chest.block(d*1.572,-.55,1.03,.099,1.04,1.99,0x96401d);
+     for(const a of [-1,1]){
+       chest.block(d*1.572,.172*a,1.03,.126,.024,1.84,0xd58432);
+       for(let k=0;k<8;k++){
+         const pt=(s,t)=>[d*1.633,a*.145+s*.026,.29+.195*k+t*.039];
+         chest.face(pt(0,-1),pt(-1,0),pt(0,1),pt(1,0),0x65251d)
+       }
+     }
      chest.block(d*1.572,.486,1.03,.127,.039,2,0xedc07c);
      for(const yy of [-.29,.34])chest.block(d*1.572,yy,1.04,.135,.023,2,0xe9a551);
      for(const zz of [.12,1.82])chest.block(d*1.572,-.45,zz,.143,.92,.058,0x6a2a19);
-     for(let k=0;k<8;k++)chest.block(d*1.572,-.004,.289+k*.195,.136,.045,.045,0xffcb65);
+     for(let k=0;k<8;k++){
+       const pt=(s,t)=>[d*1.632,.02+s*.022,.289+.195*k+t*.022];
+       chest.face(pt(-1,-1),pt(-1,1),pt(1,1),pt(1,-1),0xa03517,0xffdf8d)
+     }
      chest.block(0,d*.614-.026,-.036,3.31,.062,.197,0xecae4b);
      joints.block(.9+1.732*d,y-.706,-2.314,.12,1.37,1.196,0xa65a28);
      joints.block(.9,y+d*.708-.055,-2.3,3.66,.124,1.123,0xd78b3f);
      for(const t of [-1,1])chest.block(d*1.611,t*.483-.129,-.14,.085,.255,.035,0xf5c071);
-     const rosette=mesh(drawer,new T.SphereGeometry(.094,12,8),gold,d*1.19,0,-.152);
-     rosette.scale.z=.69;
-     if(d<0){
-       const glint=mesh(drawer,new T.PlaneGeometry(.72,.72),corona,-1.19,0,-.268);
-       glint.name='Den fria sprinten';
-       glint.raycast=()=>{};
-       pins.push({rosette,glint})
-     }
-     mesh(drawer,new T.TorusGeometry(.124,.026,7,24),metal,d*1.19,-.12,-.22)
+     rim(chest,d*1.19,0,-.164,.147,.023);
+     const rosette=mesh(drawer,new T.SphereGeometry(.106,10,6),gold,d*1.19,0,-.178);
+     rosette.scale.z=.87;
+     const grip=group(drawer,d*1.19,0,-.241);
+     pin.grips.push(grip);
+     mesh(grip,new T.TorusGeometry(.144,.032,6,18),pin.enamel,0,-.127,0);
+     const glint=mesh(grip,new T.PlaneGeometry(1.06,1.06),pin.flare,0,-.086,-.043);
+     glint.name=d<0?'Den fria sprinten':'Den fria ringen';
+     glint.raycast=()=>{};
+     pin.lights.push(glint)
    }
    chest.block(0,-.571,.99,3.19,.137,2.13,0x551b22);
    chest.block(0,-.55,-.024,3.26,1.13,.221,0x924226);
@@ -215,6 +285,30 @@ export function makePalace(scene,height,colliders,kit){
    const glowMesh=mesh(pearl,new T.PlaneGeometry(2.26,2.26),corona,0,0,-.018);
    glowMesh.raycast=()=>{};
    pearls.push(pearl)
+ }
+ // One escapement per dependency. A rod telescopes along the edge,
+ // ending in a bolt which slides away from the destination drawer.
+ const locks=[];
+ const up=new T.Vector3(0,1,0),delta=new T.Vector3();
+ for(const [from,to,side,required] of [[0,1,-1,1],[1,2,-1,1],[0,2,1,0]]){
+   const x=side*1.93;
+   const brass=new T.MeshBasicMaterial();
+   const bolt=mesh(drawers[to],new T.CylinderGeometry(.062,.063,.47,8),brass,x,0,-.078);
+   const arm=group(root,.9+x,positions[from]+.32,-2.8);
+   const rod=mesh(arm,new T.CylinderGeometry(.039,.042,1,9),brass);
+   const casing=batch();
+   shaft([0,0,0],[0,.8,0],.08,.068,0xaa5822,casing);
+   for(const y of [.09,.73,.81])shaft([0,y-.024,0],[0,y+.024,0],.094,.093,0xffd675,casing);
+   casing.finish(arm,'Kolv');
+   for(const [j,y] of [[from,.32],[to,-.32]]){
+     const shoe=batch();
+     shoe.block(side*1.78,y-.089,-.077,.41,.178,.192,0xa4652d);
+     shoe.block(x,y-.134,-.076,.224,.269,.229,0x542a22);
+     for(const t of [-1,1])shoe.block(x,y+t*.122-.014,-.076,.25,.034,.25,0xffd675);
+     shoe.finish(drawers[j],'Spärrens fäste');
+     mesh(drawers[j],new T.SphereGeometry(.079,8,6),brass,x,y,-.19)
+   }
+   locks.push({from,to,required,bolt,arm,rod,brass,withdrawn:0})
  }
  joints.finish(root,'Kornischerna');
  // On the shaded side, an entire coast fits through a single balcony.
@@ -294,13 +388,13 @@ export function makePalace(scene,height,colliders,kit){
  weight.scale.y=1.32;
  // Forked props and long slivers of shade. The lowest fork has split.
  const rods=batch(),shadows=batch();
- function shaft(a,b,l,h,color){
+ function shaft(a,b,l,h,color,out=rods){
    const f=new T.Vector3(...a),d=new T.Vector3(...b).sub(f).normalize();
    const u=new T.Vector3(0,0,1).cross(d).normalize(),v=d.clone().cross(u);
    const pt=(p,r,j)=>p.map((x,k)=>x+r*(cos(j*PI/6)*u.getComponent(k)+sin(j*PI/6)*v.getComponent(k)));
    for(let j=0;j<12;j++){
      const c=C(color).multiplyScalar(.53+.45*cos((j-1)*PI/6));
-     rods.face(pt(a,l,j),pt(a,l,j+1),pt(b,h,j+1),pt(b,h,j),c,c.clone().multiplyScalar(1.37))
+     out.face(pt(a,l,j),pt(a,l,j+1),pt(b,h,j+1),pt(b,h,j),c,c.clone().multiplyScalar(1.37))
    }
  }
  function shadow(x,z,dx,dz,w,w2,color){
@@ -323,7 +417,13 @@ export function makePalace(scene,height,colliders,kit){
  }
  for(const [x,z,h,top,z2] of [[-5.73,-.84,4.52,-3.22,.05],[6.68,-2.36,9.52,4,-.13],[-5.65,1.7,7.44,-4.41,.4],[2.7,-4.44,1.91,2.09,-2.61]]){
    const joint=[lerp(x,top,.81),h*.81,lerp(z,z2,.81)],y=floor(x,z);
-   shaft([x,y-.16,z],joint,.124,.069,0x8c4c28);
+   const foot=[x,y-.16,z];
+   shaft(foot,joint,.124,.069,0x8c4c28);
+   for(const t of [.1,.119,.927,.968]){
+     const at=u=>foot.map((value,k)=>lerp(value,joint[k],u));
+     const thickness=lerp(.143,.086,t);
+     shaft(at(t),at(t+.068/h),thickness,thickness,0xffbf5b)
+   }
    shaft([x,y-.065,z],[lerp(x,top,.058),h*.058+y,lerp(z,z2,.058)],.151,.134,0xcc8238);
    for(const s of [-1,1]){
      const tip=[top+s*.29,h+s*.19,z2+s*.28];
@@ -340,21 +440,53 @@ export function makePalace(scene,height,colliders,kit){
  const crown=group(root,.21,13.3,.12);
  crown.name='Det fjärde minnet';
  const shell=batch();
+ function hue(i,j,s){
+   const a=tau*i/64,q=j/8;
+   const l=.36+.51*cos(a+2.88)+.047*sin(a*7)+q*s*.21;
+   const c=C(0x632513).lerp(C(0xffc767),sat(l));
+   c.lerp(C(0xfff5ba),sat(.28*(1-q)+g((sin(a)+.73)*8,(q-.4)*3)));
+   if(j===0)c.lerp(C(0xfff9c2),.89);
+   return c
+ }
  function edge(i,j,s){
    const a=tau*i/64,q=lerp((PI/2+.18*sin(16*a)+.08*cos(28*a)),s*PI/2+PI/2,j/8);
    const h=-cos(q),r=sin(q)*(1-.16*h);
    return [cos(a)*r,h*1.34+s*.69,sin(a)*r]
  }
  for(const s of [-1,1])for(let i=0;i<64;i++)for(let j=0;j<8;j++){
-   const l=.47+.43*cos(tau*i/64+2.32)+.1*sin(tau*i/64*5);
-   const c=C(0x782c17).lerp(C(0xffdb82),sat(l+j*.014));
-   shell.face(edge(i,j,s),edge(i+1,j,s),edge(i+1,j+1,s),edge(i,j+1,s),j===0?0xfff6bb:c,c)
+   shell.face(edge(i,j,s),edge(i+1,j,s),edge(i+1,j+1,s),edge(i,j+1,s),hue(i,j,s),hue(i+1,j+1,s),hue(i,j+1,s));
+   if(j===0){
+     const inner=i=>edge(i,0,s).map((w,k)=>k===1?w:w*.94);
+     shell.face(edge(i,0,s),inner(i),inner(i+1),edge(i+1,0,s),0xffeb9b,0x8b4425)
+   }
+ }
+ // The twenty-four hours on the halo have no hands to mark the time.
+ for(let i=0;i<96;i++){
+   const a=tau*i/96,b=i%4?.012:.029,h=i%4?.059:i%12?.151:.273;
+   const xy=(u,r)=>[cos(u)*r,sin(u)*r,0];
+   shell.face(xy(a-b,2.278),xy(a,2.278+h*.47),xy(a+b,2.278),xy(a,2.278-h),0xffdf6c,0xfffee1,0xffad39)
  }
  shell.finish(crown,'Två skal');
- mesh(crown,new T.SphereGeometry(.344,18,12),0xfff7ce);
- const gleam=mesh(crown,new T.PlaneGeometry(6.6,6.6),corona);
+ // With the face still sleeping, a second eye opens above its head.
+ const eyeMap=mapped(768,384,(c,w,h)=>{
+   c.fillStyle=grad(c,0,0,0,h,[[0,'#fffae7'],[.47,'#ffe9ae'],[.86,'#da9762'],[1,'#794238']]);c.fillRect(0,0,w,h);
+   for(const px of [w*.25,w*.75]){
+     c.save();c.translate(px,h*.5);
+     const spot=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,tau);c.fill()};
+     spot(0,0,90,'#823111');spot(0,0,82,'#e5ac38');spot(0,0,76,'#0c2940');
+     for(let i=0;i<175;i++){
+       c.rotate(tau/175);c.fillStyle=r()<.5?'#00ada6':'#00767b';
+       c.fillRect(-1.3,25,2.6,25+r()*23)
+     }
+     spot(0,0,43,'#0b4671');spot(0,0,37,'#0a0c26');
+     spot(-23,-29,14,'#f8ffed');spot(-4,-10,5,'#fffdae');c.restore()
+   }
+ });
+ const eye=mesh(crown,new T.SphereGeometry(.402,24,16),new T.MeshBasicMaterial({map:eyeMap}));
+ const gleam=mesh(crown,new T.PlaneGeometry(6.6,6.6),corona.clone());
+ gleam.material.opacity=.58;
  gleam.raycast=()=>{};
- mesh(crown,new T.TorusGeometry(2.28,.018,5,72),gold);
+ mesh(crown,new T.TorusGeometry(2.28,.022,5,96),gold);
  const progress=[0,0,0];
  let last,life=0,lift=0;
  function tick(time,state){
@@ -363,23 +495,58 @@ export function makePalace(scene,height,colliders,kit){
    if(!snap&&!state.frozen)life+=step;
    const approach=(x,q,speed)=>x+Math.sign(q-x)*min(abs(q-x),speed*step);
    last=time;
+   head.material.color.lerp(weather[state.sky??1],snap?1:min(1,step*2.7));
    swing.rotation.z=.27*sin(life*.89);
+   const mask=state.drawers??0,blocked=state.palace?-1:(state.blockedDrawer??-1);
+   // Trace a refusal all the way down to the handles the player can use.
+   // The reverse traversal visits both star links before the moon link.
+   let trail=blocked<0?0:1<<blocked;
+   for(let i=locks.length-1;i>=0;i--){
+     const link=locks[i];
+     link.free=((mask>>link.from)&1)===link.required;
+     link.struck=!link.free&&!!(trail&(1<<link.to));
+     if(link.struck)trail|=1<<link.from
+   }
+   const beat=state.still?1:.7+.3*sin(life*24);
    for(let j=0;j<3;j++){
-     const {rosette,glint}=pins[j];
-     glint.visible=!state.palace&&canSlide(state.drawers??0,j);
-     rosette.material=glint.visible?lit:metal;
-     progress[j]=approach(progress[j],+!!(state.drawers&(1<<j)),1.92);
+     const pin=pins[j],free=!state.palace&&canSlide(mask,j);
+     const source=free&&!!(trail&(1<<j));
+     const stuck=!free&&!!(trail&(1<<j));
+     pin.tilt=approach(pin.tilt,+free,4.2);
+     pin.enamel.color.setHex(stuck?0xff5421:source?0xfff4a8:free?0xffda73:0x9e602a);
+     pin.flare.color.setHex(stuck?0xff310e:0xffec94);
+     const glow=state.study==='palace' ? .43+.106*sin(life*3) : .31;
+     pin.flare.opacity=stuck||source ? .79*beat : glow;
+     for(const grip of pin.grips)grip.rotation.x=.72*pin.tilt+(stuck&&!state.still?.38*beat:0);
+     for(const glint of pin.lights){
+       glint.visible=free||source||stuck;
+       glint.scale.setScalar(source||stuck?1.52:1)
+     }
+     progress[j]=approach(progress[j],+!!(mask&(1<<j)),1.92);
      const k=progress[j],open=k*k*(3-2*k);
-     drawers[j].position.z=-2.8-1.9*open;
+     drawers[j].position.z=-2.8-1.9*open-(stuck&&!state.still?.084*beat:0);
      pearls[j].visible=k>.04;
      pearls[j].scale.setScalar(open);
      pearls[j].position.y=.17+open*(1.01+.063*sin(life*1.45+j))
+   }
+   for(const link of locks){
+     const {from,to,bolt,arm,rod,brass,free,struck}=link;
+     brass.color.setHex(struck?0xff4515:free?0xffdb79:0x774020);
+     if(struck)brass.color.multiplyScalar(beat);
+     link.withdrawn=approach(link.withdrawn,+free,4.1);
+     bolt.position.y=-.45-.32*link.withdrawn;
+     arm.position.z=drawers[from].position.z-.078;
+     delta.set(0,positions[to]+bolt.position.y-arm.position.y,drawers[to].position.z-drawers[from].position.z);
+     rod.scale.y=delta.length();
+     rod.position.y=.5*rod.scale.y;
+     arm.quaternion.setFromUnitVectors(up,delta.normalize())
    }
    lift=approach(lift,+!!state.palace,1.02);
    crown.visible=lift>.002;
    crown.position.y=13.42+lift*(2.61+.114*sin(life));
    crown.scale.setScalar(lift);
-   crown.rotation.y=.27*sin(.33*life)
+   crown.rotation.y=.27*sin(.33*life);
+   eye.rotation.set(-.42+.083*sin(life),.31+.12*sin(life*.61),.02)
  }
  return {root,drawers,tick}
 }

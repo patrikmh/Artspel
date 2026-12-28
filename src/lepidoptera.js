@@ -1,3 +1,4 @@
+import {rigging} from './rigging.js';
 import * as T from 'three';
 
 // A ship caught between the chrysalis and the open sea. The two pairs
@@ -215,7 +216,9 @@ export function makeButterfly(scene,height,colliders,kit){
  }
  shade.finish(scene,'Ett kölvatten i sanden').raycast=()=>{};
  let last,life=0;
- return function tick(time,state){
+ const line=rigging(root,kit,wings);
+ function tick(time,state){
+   line.tick(time,state);
    if(last!==undefined&&!state.still&&!state.frozen)life+=min(.14,max(0,time-last));
    last=time;
    for(const {wing,side,x} of silk){
@@ -223,4 +226,5 @@ export function makeButterfly(scene,height,colliders,kit){
      wing.rotation.x=.054*cos(life*.57+x)
    }
  }
+ return {tick,root,crew:line.crew}
 }

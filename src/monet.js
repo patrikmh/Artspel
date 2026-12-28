@@ -149,8 +149,21 @@ export function makeMonet(scene,art){
   // The actual pigments of Water Lilies form the underpainting below the moving glazes.
   const g=new T.PlaneGeometry(66,66,56,56);g.rotateX(-PI*.5);
   const uv=g.attributes.uv,base=uv.array.slice();
+  // A diagonal break in the trees opens a warm path on the pond.
+  // Leave indigo in the water beneath the bridge, with two pools of
+  // violet on the far bank. These marks stay put as the viewer turns.
+  const pools=[],square=x=>x*x;
+  const sunlit=(x,z)=>Math.exp(-square((x+z*.37-3.86+1.5*sin(z*.52))/2.86));
+  for(let i=0;i<uv.count;i++){
+    const X=g.attributes.position.getX(i),Z=g.attributes.position.getZ(i);
+    const bridge=Math.exp(-square((Z+6-.19*X)/2.24)-square(X/10.25));
+    const violet=.5+.5*sin(.59*X+.32*Z+cos(.74*Z));
+    const sun=sunlit(X,Z)*(1-.93*bridge),sky=.8+.24*violet-.28*bridge;
+    pools.push(.84*sky+.96*sun,sky+.65*sun,sky*1.03+.23*sun+.13*bridge);
+  }
+  g.setAttribute('color',new T.Float32BufferAttribute(pools,3));
   const dyed=brokenColour(true,art);
-  const surface=new T.Mesh(g,new T.MeshBasicMaterial({color:0xffffff,map:dyed,opacity:.735,transparent:true,side:T.DoubleSide,depthWrite:false,fog:false}));
+  const surface=new T.Mesh(g,new T.MeshBasicMaterial({color:0xffffff,map:dyed,vertexColors:true,opacity:.67,transparent:true,side:T.DoubleSide,depthWrite:false,fog:false}));
   surface.name='Giverny';surface.renderOrder=1;scene.add(surface);
   const deep=new T.Mesh(new T.PlaneGeometry(120,120),new T.MeshBasicMaterial({color:0x355588,side:T.DoubleSide,fog:false}));
   deep.position.y=-13;deep.rotation.x=-PI/2;scene.add(deep);
@@ -278,6 +291,18 @@ export function makeMonet(scene,art){
     const col=colour([0x364455,0x3e5580,0x23575f,0x475637,0x647d51,0x626796]);
     trees.dash([x,-.1,z],[x+brush(-.32,.37),h,z],.086,col,.012,tint(col,colour(pale),.42),[sin(a),0,cos(a)]);
   }
+  // Chips of yellow ochre along both parapets, broken up over the
+  // columns. The underside holds a cooler turquoise echo.
+  for(const z of [-7.17,-4.83]){
+    const edge=z<-6?-.091:.091;
+    for(let n=0;n<340;n++){
+      const x=brush(-11.15,11.06),k=x+brush(.026,.38),t=brush(.03,.13);
+      const a=deck(x),b=deck(k);
+      const fold=sin(x*.77+z*2.7),v=colour([-.23,-.33,0,.04,.975]);
+      const ink=fold>.2?colour([0xedcb6c,0x97be8d,0xc0e0ab]):colour([0x3f4680,0x5084ae,0x6a96a4]);
+      rail.dash([x,a+v,z+edge],[k,b+v+.018,z+edge],t*.41,ink,t*.17,tint(ink,0xeecf81,.36));
+    }
+  }
   const tm=glaze(trees.mesh(scene,'Les saules'),leafy,4.4,1.35),rm=glaze(rail.mesh(scene,'Le pont japonais'),leafy,3.8,1.43),wm=glaze(willow.mesh(scene,'Lumière brisée'),leafy,3.4,1.53);
   const reflections=[tm,rm,wm].map(m=>{
     const ref=new T.Mesh(m.geometry,m.material.clone());ref.material.map=null;ref.material.color.setHex(0x99add5);ref.scale.y=-1;ref.name='Reflet';scene.add(ref);return ref;
@@ -295,6 +320,24 @@ export function makeMonet(scene,art){
     wakes.dash([x,.021,z],[x+R(.04,.48),.021,z+.024],R(.008,.047),pick([0xffdb94,0xfffcde,0xffefb7]),.018,gold,up);
   }
   const wake=wakes.mesh(scene,'Soleil',{transparent:true,opacity:.69,depthWrite:false});wake.renderOrder=3;
+  // Sidelight on the film is drawn in overlapping, tapered strokes.
+  // Bridge and willow reflections remain visible through the gaps.
+  const lightFilm=new Paint(),[padRand,choose]=sampler(832826);
+  for(let j=0;j<380;j++){
+    const z=padRand(-13,15),x=3.86-z*.37-1.5*sin(z*.52)+padRand(-4,4);
+    if(padRand(0,1.08)>sunlit(x,z)||abs(z+6)<1.9)continue;
+    const c=choose([0xbec5b9,0x8292bf,0xffd692,0xefaf99,0xfffbc3,0xbae5d6]);
+    for(let i=0;i<9;i++){
+      const v=z+padRand(-.36,.42),u=x+padRand(-.83,.56),r=padRand(.093,.86);
+      const n=[u,.018,v],m=[u+.39*r,.017,v+padRand(-.06,.023)],e=[u+r,.018,v+padRand(-.057,.05)];
+      const w=padRand(.014,.073);
+      lightFilm.dash(n,m,.008,choose(water),w,c,up);
+      lightFilm.dash(m,e,w,c,.008,choose(pale),up);
+      if(i%3===0)lightFilm.dash(add(m,0,.001,w*.5),add(e,-.017,.001,.031),.011,0xffefb5,.006,c,up);
+    }
+  }
+  const lightStrokes=lightFilm.mesh(scene,'Éclaircie',{transparent:true,opacity:.49,depthWrite:false});
+  lightStrokes.material.forceSinglePass=true;lightStrokes.renderOrder=2.1;
   const borders=new Paint();
   function pad(x,z,r){
     const c=pick([0x819064,0x749690,0x788c84,0x5d7979,0x7d80aa,0x737555]),a=R(0,TAU),y=R(.029,.095),k=R(.72,1.03);
@@ -317,7 +360,7 @@ export function makeMonet(scene,art){
       const col=pick(family);
       const pt=(k,s,v)=>[x+k*reach*cos(a)+s*r*sin(a),y+v*h,z+k*reach*sin(a)-s*r*cos(a)];
       target.quad(pt(.08,-.13,0),pt(.08,.13,0),pt(.7,.29,.46),pt(.7,-.29,.46),0x571a40,col);
-      const high=tint(col,0xfff0ce,.73);
+      const high=tint(col,0xfff0ce,.48+.41*sunlit(x,z));
       target.quad(pt(.7,-.29,.46),pt(.7,.29,.46),pt(1,.055,.92),pt(1,-.12,.88),col,high);
       target.tri(pt(1,-.12,.88),pt(1,.055,.92),pt(1.08,-.035,1),high,0xffefe0);
       target.quad(pt(.32,-.05,.21),pt(.38,.08,.28),pt(.81,.106,.76),pt(1,-.061,.96),col,0xffedb5);
@@ -426,6 +469,8 @@ export function makeMonet(scene,art){
     wm.position.x=.12*sin(t*.71);reflections[2].position.x=wm.position.x;
     reflections[1].position.x=.39*sin(t*.42);
     wake.position.x=.24*sin(t*.75);
+    lightStrokes.position.x=.065*sin(t*.66);
+    lightStrokes.material.opacity=.46+.034*cos(t*1.53)+.07*opened;
     for(let i=0;i<uv.count;i++){
       const u=base[i*2],v=base[i*2+1];
       const d=hypot((u-.5)*66+2.7,(v-.5)*66+3);

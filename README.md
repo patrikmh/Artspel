@@ -12,6 +12,8 @@ Framsteg sparas i samma webbläsare under `efterbild-01-2026`. Rensa dem genom a
 
 I de fyra tredimensionella tavlorna kan du komma närmare med Z, mushjulet eller två fingrar. Kameran ger motivet mer plats bredvid resenären när du närmar dig en människa. Prova att se byborna i profil vid brunnen, vända dig mot den gamla kvarnen i snön eller leta efter det slutna ögat på udden bakom Dalís valv. På Broadway är du en färgruta och gatorna fortsätter utanför spelområdet.
 
+Titta efter apelsinen som byter hand i Stjärnenatt. När du har tänt lyktan öppnas fönsterluckorna för en kvällsläsare. Vid vinterbyn kan du följa skridskoåkarnas skuggor på isen. I Dalís värld håller två gestalter varandra i handen nere vid vattnet. På Broadway visar färgrutan ditt instrument även när reglagen har försvunnit. Ett streck står för kontrabas, två rutor för trummor och tre streck för piano.
+
 Stanna upp och låt kameran vila. På ungefär två sekunder tonar reglagen bort och bilden stannar i det utsnitt du själv har valt. Vänta tills eventuella meddelanden har visats klart. Rör musen eller styr för att fortsätta. På pekskärm räcker ett tryck för att ta fram reglagen. Välj **Stäng av stillbilder** i pausmenyn om du vill följa en rörelse utan att själv gå.
 
 Alla fem målningar har sin egen behandling av ytan. I Stjärnenatt följer färgen formernas riktning, i Näckrosor möts lodräta speglingar och korta, vågräta drag. Jägarna i snön får mörka konturer mot den ljusa snön. I Broadway Boogie Woogie syns väven mellan färgfälten och på Dalís strand ligger tunna färgskikt över de skarpa skuggorna.
@@ -59,12 +61,16 @@ Uren bär tre olika miniatyrer av kusten. Titta på spelarens väska i närbild 
 
 Vänd ryggen åt havet och följ spåren ut på slätten. Du kan också trycka M och välja en plats på kartan. De första tre platserna går att besöka i valfri ordning, även före mötet med Dalí.
 
-- Vid **Svansjön** når ringarna på vattnet längre än till den fågel du väcker. Titta på vad som händer under ytan.
-- Vid **Solbäraren** hör elefantens steg och solens bana ihop. Försök få spetsen och solen att mötas.
-- I **Minnespalatset** håller lådorna varandra på plats. Titta på handtagen under den låda du vill öppna.
-- Vid **Det brustna ägget** förenas de tre fynden i ett motiv. Flytta blicken i sidled och växla höjd. Ge bilden tid att vila. Återvänd sedan till porträttet.
+- Vid **Svansjön** når ringarna på vattnet längre än till den fågel du väcker. Följ guldringarna från en svan till nästa och titta på vad som händer under ytan.
+- Vid **Solbäraren** hör elefantens steg och solens bana ihop. Dra uppåt eller nedåt och tryck på solen för att låsa den. På tangentbordet fungerar pil upp, pil ned och mellanslag. Titta på stenarna i obelisken och visaren på sadeln.
+- I **Minnespalatset** håller lådorna varandra på plats. Titta på de röda spärrarna och de upplysta handtagen när en låda fastnar.
+- Vid **Det brustna ägget** förenas de tre fynden i ett motiv. Svep i sidled och på höjden eller använd piltangenterna. Släpp när du ser en ring dra ihop sig kring ögat. Återvänd sedan till porträttet.
 
 Tryck på knapparna i vyn eller använd 1, 2 och 3 från vänster till höger. Du kan också trycka direkt på svanarna och lådorna. I en pågående gåta ger H en ledtråd, Z ångrar det senaste draget och Esc tar dig tillbaka till vandringen. Dina drag sparas även om du lämnar platsen. När reglagen tonat bort kan du trycka i vyn för att få tillbaka dem.
+
+### Fjärilsskeppet
+
+Följ repen under skeppet i sydost. Sex fjärilar vill byta sida och det finns bara en ledig ring. En fjäril kan flyga ett steg framåt eller hoppa över en fjäril av motsatt färg. Tryck direkt på en vinge eller välj blå med 1 och guld med 2. Vid skeppet minns spelet hela dragföljden, så det går att ångra även efter att ha lämnat platsen. Om vägen är stängd kan H visa hur långt du behöver backa. Överfarten är frivillig och går att göra före det första samtalet med Dalí.
 
 ## Bygga och kontrollera
 
@@ -93,6 +99,7 @@ Himlen finns färdig i `dist/assets/firmament.jpg`. För en separat omritning, k
 - `src/hours.js`, `src/coast.js` och `src/coastJournal.js` sköter Dalís tidsregel, samtalen, vägledningen och kartan. `src/sitting.js`, `src/supper.js`, `src/lacuna.js` och `src/procession.js` bygger porträttet, tebordet, klippbågen och myrorna. `src/patina.js` hanterar palettkniven. `test/coast.mjs` provar bland annat tidsval, äldre sparlägen, synliga förändringar, klickytor och gångvägar.
 - `src/post.js`, `src/letterboat.js` och `src/foreshore.js` sköter brevet, båten och spåren vid vattenbrynet. `src/enamel.js` målar urtavlorna. `src/tailor.js` anpassar kläderna på Dalís strand.
 - `src/plateau.js` bygger slätten och `src/framing.js` anpassar kameran när spelaren stannar. `src/lake.js`, `src/pachyderm.js`, `src/palace.js`, `src/iris.js` och `src/lepidoptera.js` bygger motiven. `src/mirages.js` innehåller reglerna och `src/sight.js` sköter utsnitt och inmatning. `test/mirages.mjs` provar lösbarhet, sparlägen och olika besöksordningar.
+- `src/rigging.js` placerar fjärilarna i riggen och `src/crossing.js` hanterar flygregler och ledtrådar. `test/crossing.mjs` följer alla 101 dragföljder och kontrollerar även direkta gester i gåtorna.
 - `src/score.js` hanterar fraser, svar, omkastningar och sparning. `src/scoreView.js` samordnar instrument, vägvisning och Piets svar. `src/scoreGesture.js` hanterar drag och byten. `src/streets.js` ger rörelser och tryck samma koordinater.
 - `src/playPrint.js` spelar den sparade duetten och markerar turordningen i skissboken.
 - `src/boogieAudio.js` synkroniserar spelets befintliga jazzkomp med tre syntetiserade instrument genom Web Audio. Tempot påverkar tonhöjden som på en skivspelare.

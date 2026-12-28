@@ -74,7 +74,13 @@ vec3 finishStudy(vec3 c,float z){
    vec3 paint=mix(reed,gleam,.21+.68*pad);
    // Leave the near brushwork of the hat, face and petals legible.
    float retain=1.-smoothstep(3.,10.,z);
-   vec3 outColor=mix(c,paint,.72-.36*retain);
+   // Scumble across related colours, retaining a few hard accents
+   // along hats, cherry-red ribbons and the bright edges of the bridge.
+   float boundary=smoothstep(.054,.31,length(paint-c));
+   float accent=smoothstep(.055,.23,c.r-c.g);
+   float dark=1.-smoothstep(.028,.115,luma(c));
+   float edge=clamp(.24*boundary+.16*dark+.24*accent,0.,.49);
+   vec3 outColor=mix(c,paint,(.69-.39*retain)*(1.-edge));
    // Specks of a reflected colour cross a few strokes downwind.
    vec2 fleck=floor((paper+drift*vec2(0.,2.))/vec2(6.7,2.1));
    float spark=noise(fleck);
@@ -87,8 +93,15 @@ vec3 finishStudy(vec3 c,float z){
    vec3 shift=clamp(c-base,vec3(-.25),vec3(.39));
    float preserve=1.-smoothstep(.017,.32,length(touch-base));
    outColor+=shift*(.16+.44*preserve);
+   // A narrow lip at the edge of a dab, picked up in cooler
+   // lilac and warm pearl. Brush sizes stay constant on the canvas.
+   vec2 drag=mix(vec2(-1.3,.32),vec2(.17,1.27),pad);
+   float lip=clamp(dot(at(v+unit*drag)-at(v-unit*drag),vec3(.23,.66,.11)),-.12,.13);
+   outColor+=vec3(.14,.14,.22)*lip*(.5+.47*preserve);
    float lum=luma(outColor);
-   outColor=mix(vec3(lum),outColor,1.16);
+   outColor+=vec3(.032,.026,.008)*smoothstep(.15,.55,lum);
+   outColor*=.84+.19*smoothstep(.06,.32,lum);
+   outColor=mix(vec3(lum),outColor,1.20);
    outColor*=vec3(.945,1.018,.946);
    outColor+=vec3(.007,.009,.017)*(1.-smoothstep(.03,.34,lum));
    return outColor*(.943+.081*grain+.117*drift);
@@ -145,7 +158,19 @@ vec3 finishStudy(vec3 c,float z){
    pigment=mix(pigment,vec3(.40,.036,.014),.27*vermilion);
    pigment+=vec3(.003,.004,.011)*(1.-light);
    pigment+=fleck*smoothstep(.06,.18,abs(rim));
-   return pigment*(.98+rim+.038*grain+.032*fibre+.085*stain);
+   // Paint pushed up against the edges of the tape. A faint
+   // rectangular first coat shows only on the unbroken linen.
+   vec2 line=unit*1.17;
+   vec3 a=at(v+vec2(line.x,0.)),b=at(v-vec2(line.x,0.));
+   vec3 d=at(v+vec2(0.,line.y)),e=at(v-vec2(0.,line.y));
+   float seam=smoothstep(.13,.5,max(length(a-b),length(d-e)));
+   vec2 warp=vec2(1.7*sin(.018*p.y),1.2*sin(.023*p.x));
+   float stroke=studyWash((p+warp)/vec2(4.,81.))-.5;
+   float glaze=studyWash((p+warp)/vec2(47.,6.))-.5;
+   pigment*=.99+.067*stroke+.033*glaze;
+   pigment+=vec3(.037,.022,.006)*seam*(.48+ridge);
+   pigment=mix(pigment,vec3(.44,.398,.327),light*seam*.098);
+   return pigment*(.98+rim+.036*grain+.031*fibre+.067*stain);
  }
  // Very thin glazes preserve knife-edged contours against the sea.
  // Diffuse distant colours towards the same pale, honey-coloured light.
@@ -165,7 +190,12 @@ vec3 finishStudy(vec3 c,float z){
  color=mix(vec3(L),color,1.105);
  color*=mix(vec3(1.06,1.012,.98),vec3(.88,.947,.976),amber);
  color+=sea*vec3(.002,.021,.051);
- color=mix(color,vec3(.001,.002,.021),.34*(1.-smoothstep(.021,.15,L)));
+ // The darkest varnish stays violet, the warm sand re-emerges
+ // through it where the long shadows thin out.
+ float shade=1.-smoothstep(.016,.14,L);
+ color=mix(color,vec3(.004,.003,.018),.21*shade);
+ color+=vec3(.011,.005,.002)*shade*smoothstep(.017,.105,c.r-c.b);
+ color*=1.+.037*(studyWash(p/vec2(8.,2.2))-.5)*shape;
  color+=clamp(c-mean,vec3(-.052),vec3(.061))*.45;
  float distant=smoothstep(13.,83.,z);
  // The long curve of the sky carries the eye back to the lit coast.

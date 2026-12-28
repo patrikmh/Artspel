@@ -56,3 +56,19 @@ body[data-world="5"] #next{margin-top:12px}
 #folio .jb-coast .jb-sights{display:block;grid-column:1/-1;font-size:23px;margin-top:12px}
 #folio .jb-study-list{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 #folio .jb-study-list button{font:500 17px Ink,Georgia,serif;color:#583b24;background:#97583115;border:1px solid #92553742;padding:3px}
+#sight.view-sails .moves button[data-step="0"]{color:#c7ecff;background:#0b3352e8;border-color:#94dbffac}
+#sight.view-sails .moves button[data-step="1"]{color:#ffe7a4;background:#4b2515eb;border-color:#ffc356bd}
+#sight.view-sails .moves button:enabled:hover{box-shadow:0 0 15px #f4d28a75}
+#sight.view-sails .moves button:disabled{text-decoration:line-through;opacity:.65}
+@media(min-aspect-ratio:3/2) and (max-height:590px){
+ #sight footer{display:grid;grid-template-columns:auto auto;column-gap:1.5vw;justify-content:center;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+ #sight p{grid-column:1/-1;font-size:clamp(15px,4.2vh,19px);max-width:94vw;margin-bottom:4px}
+ #sight header{text-align:left;padding-left:var(--l)}
+ #sight .tools button{padding:0 7px}
+ #sight .moves button{min-width:76px;padding:3px 9px}
+}
+@media(max-height:400px) and (max-width:680px){
+ #sight footer{column-gap:3px}
+ #sight footer div{gap:3px}
+ #sight .tools button{padding:0 4px;font-size:12px}
+}

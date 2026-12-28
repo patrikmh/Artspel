@@ -1,3 +1,4 @@
+import {clearView} from '../src/framing.js';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {works,slots,slotWorld,slotFor} from '../src/works.js';
@@ -51,6 +52,15 @@ for(const world of [2,3,4,5]){
  const s={x:0,z:world===4?0:10,world,discoveries:{}};
  const scene=new T.Scene(),build=[null,null,makeMonet,makeWinter,makeBoogie,makeDream][world];
  const stage=build(scene,textures[world]);
+ if(world===5){
+   const group=scene.getObjectByName('En hand som håller kvar en annan');
+   const {position,color}=group.geometry.attributes;
+   assert.ok(position.count>0&&position.count===color.count);
+   assert.ok(position.array.every(Number.isFinite));
+   assert.ok(group.geometry.index.array.every(i=>i<position.count));
+   // Do not let the camera sit inside the watch at the foot of the tree.
+   assert.ok(clearView(stage.cameraObstacles,-5.7,6.6,1,-5.1,.52,5)*5.1<.63);
+ }
  if(world===4){
    // Static blocks and painted streets reach past all four playable edges.
    const corners=new Set();

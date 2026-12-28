@@ -311,7 +311,7 @@ function tickTransition(dt){
  if(q.t>2.05){
    travel=null;fx.clearRect(0,0,veil.width,veil.height);back();heading(works[s.world].title);
    if(s.world===1&&!s.vincent&&s.noGuide)note(hint(s),5500);
-   if(s.world===5)note(interactiveTouch?'De fyra utsikterna finns på kartan.':'M · Karta över viken och de fyra utsikterna',4500);
+   if(s.world===5)note(interactiveTouch?'Välj en utsikt eller fjärilsskeppet på kartan.':'M · Karta över viken och fjärilsskeppet',4500);
    else if(s.world>1&&s.world!==4&&!s.discoveries[s.world])note(hint(s),5200)
  }
 }
@@ -323,7 +323,7 @@ function doAction(){
    if(!id){note(hint(s));return}
    const [x,z]=here(s)[id];yaw=facing=atan2(x-s.x,s.z-z);pitch=0;
    if(studyPlaces[id]){
-     yaw=facing=studyPlaces[id][1]>20?PI:0;
+     yaw=facing=id==='sails'?PI-.64:studyPlaces[id][1]>20?PI:0;
      sight.open(id);return
    }
    coast.interact(id);
@@ -412,7 +412,16 @@ view.addEventListener('wheel',e=>{
  if(mode!=='play'||!hasPortrait(s.world)||e.ctrlKey||e.metaKey)return;
  e.preventDefault();detailView.wheel(e)
 },{passive:false});
+function studyPick(e){
+ const r=new T.Raycaster();
+ r.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);
+ return stage.pickStudy(r,sight.id)
+}
 view.onpointerdown=e=>{
+ if(mode==='study'){
+   if(sight.begin(e,studyPick(e)))view.setPointerCapture(e.pointerId);
+   return
+ }
  if(mode!=='play'||music.active())return;
  if(hasPortrait(s.world)&&detailView.down(e)){
   view.setPointerCapture(e.pointerId);drag.id=null;walkTo=null;return
@@ -421,6 +430,7 @@ view.onpointerdown=e=>{
  drag.id=e.pointerId;drag.x=e.clientX;drag.y=e.clientY;drag.d=0;view.setPointerCapture(e.pointerId);walkTo=null
 };
 view.onpointermove=e=>{
+ if(mode==='study'){sight.drag(e);return}
  if(detailView.move(e))return;
  if(e.pointerId!==drag.id||mode!=='play')return;
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.d+=abs(dx)+abs(dy);drag.x=e.clientX;drag.y=e.clientY;
@@ -430,10 +440,7 @@ view.onpointermove=e=>{
 view.onpointerup=e=>{
  const restoring=canvasRest.consume(e);
  if(mode==='study'){
-   if(restoring)return;
-   const r=new T.Raycaster();
-   r.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);
-   sight.tap(stage.pickStudy(r,sight.id));return
+   sight.end(e,restoring);return
  }
  if(detailView.up(e))return;
  if(e.pointerId!==drag.id)return;
@@ -462,6 +469,7 @@ view.onpointerup=e=>{
  for(let d=.55;d<=85;d+=.22){const pt=r.ray.at(d,new T.Vector3());if(pt.y<=stage.height(pt.x,pt.z)+.05){walkTo={x:pt.x,z:pt.z};break}}
 };
 view.onlostpointercapture=view.onpointercancel=e=>{
+ sight.cancel(e);
  detailView.up(e);if(drag.id===e.pointerId)drag.id=null
 };
 function route(id,activate=true){
@@ -534,6 +542,12 @@ function move(dt){
  if(elapsed-lastSaved>3){save();lastSaved=elapsed}
 }
 function moveCam(dt,bob,nearGate){
+ // Retain the framing for a fraction of a second as the traveller sets off.
+ // The painting itself still wakes up on the very first pointer event.
+ const rest=cam.userData.still||0;
+ cam.userData.coastStill=s.world===5&&mode==='play'&&!reduced.matches?
+   max(rest,(cam.userData.coastStill||0)*exp(-11*dt)):0;
+ if(cam.userData.coastStill<.0005)cam.userData.coastStill=0;
  const room=s.world===5&&mode==='play'&&!reduced.matches?coastRoom(s,cam,yaw,pitch):0;
  const fov=(cam.aspect<.9?68:cam.aspect>2?57:55)+7*room;
  if(fov!==cam.fov){cam.fov=fov;cam.updateProjectionMatrix()}
@@ -543,7 +557,7 @@ function moveCam(dt,bob,nearGate){
     cam.position.set(s.x,cam.aspect<.85?14.7:17.2,s.z);
     cam.lookAt(s.x,0,s.z);cam.updateMatrixWorld();hero.root.visible=true;return
  }
- if(mode==='study'){sight.frame(cam);hero.root.visible=false;return}
+ if(mode==='study'){sight.frame(cam,dt,reduced.matches);hero.root.visible=false;return}
  if(mode==='fold'&&coast.threshold(cam,stage.height)){hero.root.visible=false;return}
  if(mode==='dialogue'&&s.world===5&&coast.closeup(cam,stage.height)){hero.root.visible=false;return}
  const long=cam.aspect<.87;
@@ -557,9 +571,9 @@ function moveCam(dt,bob,nearGate){
  let sinY=sin(yaw),cosY=cos(yaw);
  let back=arm*cos(angle),ox=-back*sinY,oz=back*cosY,oy=arm*sin(angle);
  let lim=1;const shoulder=(mode==='art'?-1.15:s.world?-.53-.76*vista+.108*close:(long?-.84:-.96))*(long&&s.world?.46:1);
- let shift=shoulder;
+ let shift=shoulder,convergence=0;
  if(s.world&&mode==='play'){
-   ({extent:lim,shift}=compose(s,cam,stage,sinY,cosY,arm,angle,shoulder,close,vista));
+   ({extent:lim,shift,convergence=0}=compose(s,cam,stage,sinY,cosY,arm,angle,shoulder,close,vista));
  }else{
    for(let i=2;i<=18;i++){
      const u=i/18,cx=s.x+u*(ox+cosY*shoulder),cz=s.z+u*(oz+sinY*shoulder);
@@ -583,9 +597,9 @@ function moveCam(dt,bob,nearGate){
  const adjust=s.world?lift*min(.78,2.7/(back*lim))*.92:0;
  cam.position.set(cx,cy,cz);
  cam.userData.focus=hypot(cx-s.x,cy-y-1.22,cz-s.z);
- const reach=2.7-close*1.84;
+ const reach=2.7-close*1.84,focusShift=shift-convergence;
  const liftView=s.world===5&&mode==='play'&&!reduced.matches?coastLift(s,cam,angle,sinY,cosY,back*lim,pitch)*(back*lim+reach):0;
- cam.lookAt(s.x+sinY*reach+cosY*shift,aimY+liftView-Math.tan(angle)*(1.51-.88*close)+vista*1.01+(s.world?0:.124)-adjust,s.z-cosY*reach+sinY*shift);
+ cam.lookAt(s.x+sinY*reach+cosY*focusShift,aimY+liftView-Math.tan(angle)*(1.51-.88*close)+vista*1.01+(s.world?0:.124)-adjust,s.z-cosY*reach+sinY*focusShift);
  // When the camera backs into a wall, look past the collar instead of clipping the head.
  hero.root.visible=lim*arm>(s.world===0?1.02:1.64);
  // The last conversation is framed around two versions of the player's own drawing.
@@ -687,7 +701,7 @@ function frame(now){
  // independent so a held note can ring out after the last visible step.
  const zoom=detailView.tick(dt,reduced.matches);
  const busy=s.keepMoving||mode!=='play'&&mode!=='study'||!!travel||eye||closed>.008||speed>.008||!!walkTo||stick.id!==null||
-   drag.id!==null||detailView.active||keys.size>0||abs(zoom-(cam.userData.closeView||0))>.0001||music.active();
+   drag.id!==null||sight.dragging||detailView.active||keys.size>0||abs(zoom-(cam.userData.closeView||0))>.0001||music.active();
  const still=canvasRest.tick(raw,s.world,busy,reduced.matches);
  const frozen=still===1 && cam.userData.still===1;
  cam.userData.still=still;
@@ -711,7 +725,7 @@ function frame(now){
   const t=s.world===4?sound.boogieTime(sceneTime):sceneTime;
   const state=s.world===4?music.tick(t,speed,walkTo?.id,hot,mode==='play'&&!eye):{awake:!!s.discoveries[s.world]};
   if(s.world===5){
-    Object.assign(state,s.hour,{still:reduced.matches,reading:coast.reading,study:sight.id});
+    Object.assign(state,s.hour,{still:reduced.matches,reading:coast.reading,study:sight.id,...sight.effects});
     coast.guide(walkTo?.id,t,mode==='play'&&!eye)
   }
   stage.tick(t,{...state,x:s.x,z:s.z,speed,eyes:closed},cam)
