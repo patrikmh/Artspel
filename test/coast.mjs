@@ -61,7 +61,7 @@ assert.equal(goal({...start,hour:legacy,discoveries:{5:true}}),'moment','A previ
 assert.equal(crossHour(normal,'dial'),null);
 assert.deepEqual(normal,readHour());
 
-const goals=['moment','dial','doors','tea','moment','gate'];
+const goals=['moment','dial','doors','tea','moment','lake'];
 const cycle=['past','noon','future'];
 assert.deepEqual(arches.map(a=>a.id),cycle);
 for(const [phase,target] of goals.entries()){

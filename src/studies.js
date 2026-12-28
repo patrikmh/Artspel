@@ -175,6 +175,14 @@ vec3 finishStudy(vec3 c,float z){
  color+=vec3(.017,.018,.021)*distant*(1.-height);
  color*=1.-.12*abs(v.x-.5)*smoothstep(.24,.48,v.y);
  color=mix(color,vec3(.92,.78,.51),.031*distant);
+ // Lay a honey glaze over the closest relief. Blue distance separates
+ // the pale limestone from the near edges without fogging the dome.
+ float dry=smoothstep(22.,71.,z)*(1.-smoothstep(98.,148.,z));
+ float sand=smoothstep(.02,.31,color.r-color.b);
+ color=mix(color,vec3(.69,.46,.32),dry*sand*.18);
+ color+=vec3(.007,.009,.019)*dry;
+ float scratch=studyWash(vec2(p.x*.122+p.y*.052,p.y*.41))-.5;
+ color*=1.+scratch*(.026+.054*sand)*(1.-dry);
  float weave=sin(1.15*p.x)*sin(2.31*p.y);
  return color*(1.+.014*weave+.023*grain);
 }

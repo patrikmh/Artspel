@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {works,slots,slotWorld,slotFor} from '../src/works.js';
 import {here,near,goal,story} from '../src/story.js';
+import {readHour} from '../src/hours.js';
 import {makeRoute} from '../src/path.js';
 import {makeMuseum} from '../src/museum.js';
 import {makeMonet} from '../src/monet.js';
@@ -67,6 +68,13 @@ for(const world of [2,3,4,5]){
  scene.add(hero.root);hero.style(world,0x952434);
  assert.equal(goal(s),'moment');
  checkRoute(s,stage,'moment');s.discoveries[world]=true;
+ if(world===5){
+   // A previous completion still leaves the new plain to explore.
+   assert.equal(goal(s),'lake');
+   s.hour=readHour({phase:5,necks:[2,1,0],drawers:4,noon:1,stride:2,gaze:3,level:1,awakened:true});
+   assert.equal(goal(s),'moment');
+   s.hour.farewell=true
+ }
  assert.equal(goal(s),'gate');
  for(const awake of [true,false,true]){
    const t=awake?8:4;

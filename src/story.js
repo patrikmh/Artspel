@@ -34,6 +34,12 @@ export function here(s){
 export function near(s){
  let key=null,dist=1000;
  for(let [k,[x,z,,r]] of Object.entries(here(s))){let d=Math.hypot(s.x-x,s.z-z);if(d<r&&d<dist){dist=d;key=k}}
+ if(!key&&s.world===5){
+   // A traveller already beside a landmark can enter its study from there.
+   for(const [id,x,z,r] of [['lake',-34,3,11],['obelisk',32,4,10],['palace',6,41,9],['iris',-30,44,12]]){
+     if(Math.hypot(s.x-x,s.z-z)<r)return id
+   }
+ }
  return key
 }
 export function goal(s){

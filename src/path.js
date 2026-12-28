@@ -3,6 +3,7 @@ import {cityBounds} from './score.js';
 export const extent={x:113,top:-105,bottom:85};
 export function worldBounds(world){
  if(world===4)return cityBounds;
+ if(world===5)return {x:54,top:-16,bottom:55};
  if(world===1)return extent;
  return world?{x:16,top:-16,bottom:13}:{x:12.06,top:-10.44,bottom:14.94}
 }
