@@ -1,3 +1,4 @@
+import {onIce} from './december.js';
 import * as T from 'three';
 const {min,max,sin,cos,hypot,PI}=Math;
 const sat=v=>min(1,max(0,v));
@@ -57,7 +58,7 @@ export function makeTraces(scene,world,stage){
     const slot=items[index++%count];
     slot.x=x-dz*.11*hand;slot.z=z+dx*.11*hand;
     slot.axis=Math.atan2(dz,dx);slot.hand=hand;slot.age=0;slot.born=t;
-    slot.ice=snow&&hypot((slot.x-4)/8.71,(slot.z+7.5)/5.91)<1;
+    slot.ice=snow&&onIce(slot.x,slot.z);
     slot.mesh.visible=true;
     if(snow)slot.mesh.material.color.setHex(slot.ice?0xccf7ff:0xffffff);
   }

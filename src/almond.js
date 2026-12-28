@@ -1,4 +1,5 @@
 import {oil,underpaint} from './quay.js';
+import {painting,route,study} from './crows.js';
 
 const knot=[.415,.763];
 const buds=[[.205,.371],[.51,.181],[.79,.402]];
@@ -16,40 +17,50 @@ function example(){
 // Strokes can meet anywhere, including in the middle of a previous
 // stroke. Resolve connected components on coarse paper cells, independent
 // of touch event rate, gesture direction, branching order or screen size.
-function tree(paths){
- const parents=Array.from({length:paths.length+4},(_,i)=>i);
- const find=i=>parents[i]===i?i:(parents[i]=find(parents[i]));
- const join=(i,j)=>{parents[find(i)]=find(j)};
- const cells=new Int16Array(52*32);
- const tips=[knot,...buds];
- let rooted=false,touched=0;
- function dab(x,y,id){
-  const cell=53+Math.floor(x*49.99)+52*Math.floor(y*29.99);
-  if(cells[cell]===id)return;
-  for(let dy=-52;dy<=52;dy+=52)for(let dx=-1;dx<=1;dx++){
-   const neighbour=cells[cell+dx+dy];
-   if(neighbour)join(neighbour,id)
-  }
-  cells[cell]=id;
+const cell=(x,y)=>53+Math.floor(x*49.99)+52*Math.floor(y*29.99);
+const tree=study(paths=>{
+ const tips=[knot,...buds],contacts=tips.map(()=>new Set());
+ const cells=new Array(52*32),links=new Int16Array(cells.length),order=[];
+ const limbs=[];
+ function dab(x,y){
+  const id=cell(x,y);
+  if(!cells[id])cells[id]=[x*1000,y*600];
   tips.forEach(([u,v],k)=>{
-   if(Math.hypot((u-x)*1000,(v-y)*600)<56){
-    if(k===0)rooted=true;
-    join(id,k)
-   }
+   if(Math.hypot((u-x)*1000,(v-y)*600)<56)contacts[k].add(id)
   })
  }
- paths.forEach((path,index)=>{
-  if(path.length<2||!wood(path[0][2]))return;
-  touched++;
+ for(const path of paths){
+  if(path.length<2||!wood(path[0][2]))continue;
+  const points=path.map(([x,y])=>[x*1000,y*600]);
+  limbs.push(points);
   for(let i=1;i<path.length;i++){
    const [x,y]=path[i-1],[u,v]=path[i];
    const n=Math.max(1,Math.ceil(Math.hypot((u-x)*1000,(v-y)*600)/9));
-   for(let j=0;j<=n;j++)dab(x+(u-x)*j/n,y+(v-y)*j/n,index+4)
+   for(let j=0;j<=n;j++)dab(x+(u-x)*j/n,y+(v-y)*j/n)
   }
- });
- const trunk=find(0),grown=buds.map((_,k)=>find(k+1)===trunk);
- return {rooted,touched,grown,attached:paths.map((_,i)=>find(i+4)===trunk)}
-}
+ }
+ // Trace the sap outwards from the trunk, preserving a predecessor for
+ // animation. A single network decides both growth and puzzle success.
+ function visit(id,parent){
+  if(cells[id]&&!links[id]){links[id]=parent;order.push(id)}
+ }
+ for(const id of contacts[0])visit(id,-1);
+ const roots=[0,0,0];
+ for(let i=0;i<order.length;i++){
+  const id=order[i];
+  for(let dy=-52;dy<=52;dy+=52)for(let dx=-1;dx<=1;dx++)visit(id+dx+dy,id);
+  roots.forEach((root,k)=>{
+   const cluster=contacts[k+1];
+   if(!root&&cluster.has(id)){
+    roots[k]=id;
+    for(const next of cluster)visit(next,id)
+   }
+  })
+ }
+ const branches=limbs.filter(([[x,y]])=>links[cell(x/1000,y/600)])
+  .map(points=>({points,path:route(points)}));
+ return {rooted:!!order.length,touched:limbs.length,grown:roots.map(Boolean),branches,roots,cells,links,order}
+});
 function check(paths){
  const {rooted,touched,grown}=tree(paths);
  const count=grown.filter(Boolean).length;
@@ -145,37 +156,100 @@ const grove=underpaint(g=>{
   dab(x+h*Math.cos(a),y+h*Math.sin(a),x+h*Math.cos(a+.56),y+h*Math.sin(a+.56),4.6,'#ffe7a4')
  }
 });
-function draw(g,paths){
+// Keep the age of each connected patch across brush lifts, additions
+// and undo. New twigs grow from the places where they meet live wood.
+const growth=new WeakMap();
+function sap(g,network,frame){
+ if(!frame||frame.reduced)return ()=>Infinity;
+ const {time,painting,strokeAge}=frame;
+ let previous=growth.get(g);
+ if(previous?.time>time)previous=null;
+ if(previous?.network!==network){
+  const {order,cells,links}=network;
+  const start=painting?time:time-(strokeAge??0);
+  const arrivals=new Float64Array(cells.length).fill(Infinity);
+  for(const id of order){
+   const parent=links[id];
+   const birth=parent<0?start:Math.max(start,arrivals[parent])+.019;
+   arrivals[id]=Math.min(previous?.arrivals[id]??Infinity,birth)
+  }
+  previous={network,arrivals};growth.set(g,previous)
+ }
+ previous.time=time;
+ return id=>time-previous.arrivals[id]
+}
+const ease=t=>1-(1-Math.max(0,Math.min(1,t)))**3;
+function bark(g,branches,age){
+ const {dab}=oil(g,9);
+ g.lineCap='round';g.lineJoin='round';
+ for(const [i,{points,path}] of branches.entries()){
+  g.beginPath();g.moveTo(...points[0]);
+  for(let j=1;j<points.length;j++)g.lineTo(...points[j]);
+  g.lineWidth=24;g.strokeStyle='#202a29';g.stroke();
+  g.lineWidth=19;g.strokeStyle='#745032';g.stroke();
+  const step=Math.max(46,path.length/48);
+  for(let d=0;d<path.length;d+=step){
+   const [x,y]=path.at(d),[u,v]=path.at(d+step+7);
+   const length=Math.hypot(u-x,v-y)||1;
+   const dx=(u-x)/length,dy=(v-y)/length;
+   const t=ease(age(cell(x/1000,y/600))/.26);
+   dab(x+dy*6,y-dx*6,u+dy*7,v-dx*7,8,t?'#edc863':'#976435',4);
+   if(!t||d===0||Math.round(d/step)%2)continue;
+   const side=(Math.round(d/step/2)+i)%2?1:-1;
+   const ax=(dx*.49-dy*side)*39*t,ay=(dy*.49+dx*side)*39*t;
+   dab(x,y,x+ax,y+ay,19*t,'#153e37',16*side*t);
+   dab(x,y,x+ax*.93,y+ay*.93,14*t,'#738e39',16*side*t);
+   dab(x,y,x+ax*.86,y+ay*.86,3*t,'#dcd376',14*side*t)
+  }
+ }
+}
+const blossoms=[34,27,50].map((r,i)=>painting(g=>flower(g,68,68,r,i*.31),136,136));
+function bloom(g,x,y,angle,t){
+ for(const [i,[dx,dy]] of [[-33,-11],[34,-23],[1,-6]].entries()){
+  const f=ease((t-.09*i)/.39);
+  if(!f)continue;
+  g.save();g.translate(x+dx*f,y+dy*f);g.rotate((i===1?-angle:angle)+.38*(1-f));
+  g.scale(f,f);g.translate(-68,-68);blossoms[i](g);g.restore()
+ }
+}
+function petal(g,x,y,angle,s){
+ const {dab}=oil(g,2);
+ g.save();g.translate(x,y);g.rotate(angle);g.scale(s,s);
+ dab(-9,0,10,0,12,'#ffcbb8',4);dab(-9,0,9,0,8,'#fff8df',-1);
+ g.restore()
+}
+function draw(g,paths,night,frame){
  g.save();grove(g);
- const {rooted,grown,attached}=tree(paths);
+ const network=tree(paths),{rooted,grown,branches,order,cells,roots}=network;
+ const live=frame&&!frame.reduced,age=sap(g,network,frame);
  const {dab,glow,line}=oil(g,9);
  if(rooted)glow(knot[0]*1000,knot[1]*600,120,'#fff86bc6');
- // Bark spreads only along twigs connected to the living stump.
- paths.forEach((path,i)=>{
-  if(!attached[i])return;
-  let leaf=69,side=i%2?1:-1;
-  for(let j=1;j<path.length;j++){
-   const [x,y]=path[j-1],[u,v]=path[j];
-   line(1000*x,600*y,1000*u,600*v,23,'#202a29');
-   line(1000*x,600*y-5,1000*u,600*v-5,10,'#edc863');
-   const dx=(u-x)*1000,dy=(v-y)*600,length=Math.hypot(dx,dy);
-   while(leaf<=length&&length>0){
-    const px=x*1000+dx*leaf/length,py=y*600+dy*leaf/length;
-    const ax=(dx*.49-dy*side)*39/length,ay=(dy*.49+dx*side)*39/length;
-    dab(px,py,px+ax,py+ay,19,'#153e37',16*side);
-    dab(px,py,px+ax*.93,py+ay*.93,14,'#738e39',16*side);
-    dab(px,py,px+ax*.86,py+ay*.86,3,'#dcd376',14*side);
-    side=-side;leaf+=111
-   }
-   leaf-=length
+ bark(g,branches,age);
+ if(live){
+  for(const id of order){
+   const t=age(id);
+   if(t>=0&&t<.22)glow(...cells[id],42-72*t,'#ffe87c9b')
   }
- });
+  for(let i=0;i<5;i++){
+   const t=(frame.time*(.07+i*.004)+i*.23)%1;
+   petal(g,95+i*192+Math.sin(11*t+i)*38,638*t-19,9*t+i,.54+i*.085)
+  }
+ }
  buds.forEach(([u,v],k)=>{
   const x=u*1000,y=v*600,a=(k-1)*.86;
-  if(grown[k]){
+  const t=age(roots[k]);
+  if(grown[k]&&t>.08){
    glow(x,y,103,'#ffefa885');
-   flower(g,x-33,y-11,34,a);flower(g,x+34,y-23,27,-a);
-   flower(g,x+1,y-6,50,a+.3);return
+   bloom(g,x,y,a,t);
+   // A few petals break away from this cluster only as it opens.
+   if(t<2.8)for(let j=0;j<7;j++){
+    const d=t-.34-.067*j;
+    if(d<=0||d>=2)continue;
+    const px=x+d*49+Math.sin(j*4.28+d*2.7)*69*Math.min(1,3*d);
+    const py=y-d*86+d*d*105+Math.cos(j*2.2)*42*d;
+    petal(g,px,py,4*d+j,.86*ease(d*5)*ease(2-d))
+   }
+   return
   }
   glow(x,y,91,'#ffc450ac');
   g.save();g.translate(x,y);g.rotate(a);
@@ -196,6 +270,6 @@ function draw(g,paths){
 }
 export const puzzle={
  place:'Mandellunden',prompt:'Ge tre knoppar liv',ink:5,colors:[5,4],
- how:'Måla grenar från den gula spiralen till de tre rosa knopparna.',
+ how:'Måla från den gula spiralen till de tre rosa knopparna. Grenar kan mötas.',
  ok:'Alla tre knoppar slår ut',give:'låta mandellunden blomma',example,check,draw
 };

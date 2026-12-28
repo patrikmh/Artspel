@@ -92,7 +92,7 @@ body.remember #eyes:active{opacity:.60}
 #corner .icon,.top,#eyes{border-color:#f5dc9e66;background-color:#13141c7d;box-shadow:0 2px 14px #2011001f}
 @media (hover:hover){#corner .icon:hover,.top:hover,#eyes:hover{background-color:#1d2336dc}}
 /* A small line of gold leaf at the top of the canvas doubles as the walking control. */
-body[data-world="1"] #location{display:none}
+body:is([data-world="1"],[data-world="3"]) #location{display:none}
 #pathButton{position:absolute;left:50%;top:var(--t);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 26px 10px;color:#fff4d8;background:linear-gradient(90deg,transparent,#0b142bd6 13%,#0b142be8 47%,#0b142bd6 87%,transparent);text-shadow:0 1px 5px #090f20;min-width:258px;max-width:48vw;line-height:1.12}
 #pathTitle{font:500 clamp(20px,2.1vw,25px)/1.07 Ink,Georgia,serif}
 .pathDetails{font-weight:500;display:flex;align-items:center;gap:7px;font-size:14px;color:#ffdd91;white-space:nowrap;line-height:1.42}
@@ -110,3 +110,18 @@ body[data-world="1"] #location{display:none}
 /* Keep the canvas clear while the painting rests. */
 body.still #hud,body.still #note{visibility:hidden}
 body.still #hud *{pointer-events:none!important}
+
+/* The ten small canvases in the open studio are rendered from the game. */
+#studyLink{color:#ffdc91;letter-spacing:.04em}
+#studioLinks{display:flex;align-items:center;gap:21px}
+#studies{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#sheet:has(#studies){width:min(94%,900px)}
+#studies .practice{position:relative;padding:0;border:1px solid #d5ab6999;background:#123057;aspect-ratio:5/3;overflow:hidden}
+.practice canvas{width:100%;height:auto;touch-action:pan-y;pointer-events:none}
+.practice span{position:absolute;inset:auto 0 0;padding:24px 2px 7px;background:linear-gradient(transparent,#071529f2);font:500 clamp(18px,3vw,23px)/1.08 Ink,Georgia,serif;color:#fff4d5;text-shadow:0 1px 5px #090915}
+#studies .practice:hover{border-color:#ffe297}
+#art.rehearsal:not(.board){background:linear-gradient(#091426db,#0b142572,#0a172ee0),url(assets/night.jpg) center/cover}
+@media(min-width:650px){#studies{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:920px){#studies{grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 12px}}
+@media(max-width:465px){#sheet:has(#studies) #page{padding-inline:13px}#studies{gap:9px}}
+@media(max-height:510px){#studioLinks,#startbar{gap:13px}#startbar{flex-wrap:wrap}#begin{min-width:120px}#studioLinks{flex-shrink:0}}

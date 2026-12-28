@@ -80,5 +80,5 @@ export function threshold(scene,stage,id){
    }
  }
  if(id!==4)bar(0,3.015,.47,.47,C[1]).rotation.z=.785;
- return cam=>{group.visible=id===4||cam.position.z<z-.09}
+ return cam=>{group.visible=id===4||id===5&&cam.position.z>z+4.5||cam.position.z<z-.09}
 }

@@ -1,3 +1,4 @@
+import {winterGoal} from './december.js';
 import {coastGoal} from './hours.js';
 import {cityGoal} from './score.js';
 import {works,slots,slotWorld,miniMap,miniHint} from './works.js';
@@ -34,9 +35,16 @@ export function here(s){
 export function near(s){
  let key=null,dist=1000;
  for(let [k,[x,z,,r]] of Object.entries(here(s))){let d=Math.hypot(s.x-x,s.z-z);if(d<r&&d<dist){dist=d;key=k}}
+ if(!key&&s.world===5){
+   // A traveller already beside a landmark can enter its study from there.
+   for(const [id,x,z,r] of [['lake',-34,3,11],['obelisk',32,4,10],['palace',6,41,9],['iris',-30,44,12],['sails',38,39,12]]){
+     if(Math.hypot(s.x-x,s.z-z)<r)return id
+   }
+ }
  return key
 }
 export function goal(s){
+ if(s.world===3)return winterGoal(s);
  if(s.world===5)return coastGoal(s);
  if(s.world===4)return cityGoal(s);
  if(s.world>1)return s.discoveries?.[s.world]?'gate':'moment';
@@ -117,7 +125,13 @@ export function story({s,lines,paint,enter,book,ending,save,change}){
     else lines(note(glimpses[id][1]));
     return
   }
-  if(id==='grove'){set('grove');lines(note('Varje cypress lutar mot byn. Bara en av dem lutar åt andra hållet, mot staffliet.','Det doftar av kåda. Du minns en hand mot din kind och ett ansikte som nyss försvann.'));return}
+  if(id==='grove'){
+   if(!s.grove)set('grove');
+   if(!s.vincent)lines(note('En enda cypress lutar mot staffliet. Där kan jag hämta en pensel.'));
+   else if(!hasStudy(s,id))paint(id);
+   else lines(note('Det doftar av kåda. Du minns en hand mot din kind och ett ansikte som nyss försvann.','I skissbokens ateljé kan du pröva att se lunden på ett annat sätt.'));
+   return
+  }
   if(id==='bridge'){
    if(!s.vincent)lines(note('Bron är hel. I spegelbilden saknas en bit. Jag behöver penseln vid staffliet.'));
    else if(!hasStudy(s,'bridge'))paint('bridge');
@@ -170,7 +184,7 @@ export const trips=Object.keys(glimpses);
 export const hasStudy=(s,id)=>s.art?.some(a=>a.tag===id)??false;
 export function hang(s,work){
  const tag=work.tag;
- if(trips.includes(tag))work.wasAwake=!!s[tag];
+ if(trips.includes(tag)||tag==='grove')work.wasAwake=!!s[tag];
  if(tag==='bridge'||tag==='pond')work.wasFinished=!!s.finished;
  s.art.push(work);s.mark=work.mark;
  if(tag!=='free')s[tag]=true;
@@ -180,7 +194,8 @@ export function unhang(s){
  const work=s.art.pop();
  if(!work||work.tag==='free')return work;
  const tag=work.tag;
- if(trips.includes(tag)){
+ if(tag==='grove')s.grove=!!work.wasAwake;
+ else if(trips.includes(tag)){
   s[tag]=!!work.wasAwake;s.afterglow=trips.every(k=>s[k])
  }else if(tag==='pond'||tag==='bridge'){
   if(tag==='bridge')s.bridge=false;
@@ -191,9 +206,14 @@ export function unhang(s){
  return work
 }
 export function signed(tag,s){
+ if(tag==='grove'){
+  const gold=s.art.find(a=>a.tag===tag)?.vision==='cup';
+  return [['',gold?'Du känner igen skålen. Ett tummärke i glasyren, precis där du brukar hålla den.':'Två ansikten vänder sig mot varandra. Bara det ena blinkar när du blundar.',''],
+   ['','För ett ögonblick känner du en varm hand mot din kind. När du försöker minnas vems den var börjar det dofta kåda.','Öva igen i ateljén om du vill se lundens andra bild.']]
+ }
  if(trips.includes(tag)){
   const result=[['',glimpses[tag][0],'']];
-  if(trips.every(k=>hasStudy(s,k)))result.push(['','Fyra färger har fastnat på skissbokens rygg. Över dalen svarar himlen med ett nytt penseldrag.','']);
+  if(trips.every(k=>hasStudy(s,k)))result.push(['','Fyra färger har fastnat på skissbokens rygg. Över dalen svarar himlen med ett nytt penseldrag.',hasStudy(s,'grove')?'':'Eldflugor samlas vid cypresserna väster om byn.']);
   return result
  }
  if(tag==='bridge')return [['','Lyktan på båten glider in under ditt valv. I vattnet har du målat någonting som inte finns här uppe.',s.linked?'Följ lyktans sken upp till kvarndammen.':'']];

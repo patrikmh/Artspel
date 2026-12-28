@@ -61,12 +61,16 @@ export function makeCoast({s,show,lines,back,teleport,save,sound,note,near,reduc
    if(id==='moment'){
      const first=q.phase===0,last=q.phase===4;
      lines(conversation(q),()=>{
+       if(q.phase===5&&q.awakened){q.farewell=true;save()}
        if(first){q.phase=1;save();note(coastHint(s),5300)}
        if(last){
          q.phase=5;q.sky=1;q.frozen=false;s.discoveries[5]=true;
          save();sound.bristle(.34,1);sound.minute('cup');
          lines([['','En tunn guldtråd lossnar från ramen. Den faller som en visare mot sanden.',''],
-           ...conversation(q)],()=>note('Du har fått tillbaka en minut.',5200),'Stanna en stund')
+           ...conversation(q)],()=>{
+             if(q.awakened){q.farewell=true;save()}
+             note(q.awakened?'Du har fått tillbaka en minut.':coastHint(s),6200)
+           },'Stanna en stund')
        }
      },last?'Räck fram kniven':first?'Leta efter skuggan':'Fortsätt');
      return
@@ -155,8 +159,8 @@ export function makeCoast({s,show,lines,back,teleport,save,sound,note,near,reduc
    if(t<lastTick-2)lastTick=t;
    b.hidden=!visible||!!(s.hideHours&&!walk);
    if(b.hidden)return;
-   const title=walk?coastNames[walk]:['En minut för tidig','En lånad skugga','Hitta vägen till i går','Tebordet för två','Den sista signaturen','En minut senare'][q.phase];
-   const action=walk?'Stanna':doors?'Välj ett valv':here===id?coastLabel(s,id):'Gå till '+(id==='moment'?'Dalí':coastNames[id].toLowerCase());
+   const title=walk?coastNames[walk]:q.phase===5&&id!=='gate'?'Bortom viken · '+coastNames[id]:['En minut för tidig','En lånad skugga','Hitta vägen till i går','Tebordet för två','Den sista signaturen','En minut senare'][q.phase];
+   const action=walk?'Stanna':doors?'Välj ett valv':here===id?coastLabel(s,id):'Gå till '+(id==='moment'?'Dalí':coastNames[id]);
    if(lastGuide!==title+action||$('pathTitle').textContent!==title){
      lastGuide=title+action;
      $('pathTitle').textContent=title;$('pathAction').textContent=action;

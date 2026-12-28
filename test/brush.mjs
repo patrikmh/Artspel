@@ -9,7 +9,7 @@ for(const [w,h,top,bottom] of [[320,568,142,395],[390,844,126,644],[844,390,77,2
  assert.ok(b.top>=top&&b.top+b.height<=bottom&&b.width<=w);
  const samples=tag=>brushExample(tag,b.width,b.height).map(line=>line.map(([x,y,...rest])=>
    [(.5*(w-b.width)+x*b.width)/w,(b.top+y*b.height)/h,...rest]));
- for(const [tag,kind] of [['light','sun'],['wind','wind'],['star','sun'],...['bridge','crows','orbit','quay','almond','pond'].map(k=>[k,'ink'])]){
+ for(const [tag,kind] of [['light','sun'],['wind','wind'],['star','sun'],...['bridge','crows','orbit','quay','almond','pond','grove'].map(k=>[k,'ink'])]){
    const paths=samples(tag);
    assert.ok(paths.every(l=>l.every(([x,y])=>x>0&&x<1&&y*h>top&&y*h<bottom)));
    assert.equal(identify(tag==='light'?paths:brushExample(tag,b.width,b.height),tag).kind,kind,tag);
@@ -143,9 +143,11 @@ console.log('Guides, replay, colour recovery, signature, free painting, reduced 
 
 // A hint is never applied as paint. Incomplete strokes and spare fingers
 // cannot finish an attempt or clobber the undo history.
-for(const tag of ['bridge','pond','quay','orbit','almond','crows']){
+for(const tag of ['bridge','pond','quay','orbit','almond','crows','grove']){
  open(tag);
  assert.ok(nodes.brushGuide.hidden);
+ nodes.brushReplay.onclick();assert.equal(nodes.brushReplay.textContent,'Visa drag');
+ assert.ok(nodes.finish.disabled&&nodes.brushGuide.hidden);
  nodes.brushReplay.onclick();assert.ok(nodes.finish.disabled&&!nodes.brushGuide.hidden);
  nodes.brushReplay.onclick();assert.ok(nodes.brushGuide.hidden);
  const e={pointerId:8,button:0,preventDefault:noop,clientX:240,clientY:100};
@@ -164,7 +166,7 @@ for(const tag of ['bridge','pond','quay','orbit','almond','crows']){
  nodes.finish.onclick();nodes.confirm.onclick();
  assert.equal(works.at(-1).tag,tag)
 }
-console.log('Nine studies, explicit hints, redo, cancellation and repeated signing passed.');
+console.log('Ten studies, explicit hints, redo, cancellation and repeated signing passed.');
 const saved=works.length;
 let returned=0;
 open('wind',()=>returned++);
@@ -177,3 +179,58 @@ assert.equal(works.length,saved);
 open('light');
 assert.equal(nodes.finish.textContent,'Signera');
 console.log('Rehearsal preserves signed works and returns to a normal painting session.');
+
+// Lifting a lower layer at a point in the middle of a long segment must
+// preserve the newer, intersecting stroke, its tool and its pigment.
+open('free');
+const horizontal=[[.12,.52],[.82,.52]],vertical=[[.46,.12],[.46,.88]];
+stroke(horizontal);nodes.paints.children[2].onclick();nodes.implement.onclick();stroke(vertical);
+nodes.lift.onclick();stroke([[.22,.52]]);
+nodes.undo.onclick();nodes.redo.onclick();nodes.cancel.onclick();
+open('free');assert.equal(nodes.brushColour.textContent,'Isblått');assert.equal(nodes.implement.textContent,'Palettkniv');
+nodes.finish.onclick();nodes.confirm.onclick();
+assert.equal(works.at(-1).knots.length,1);assert.equal(works.at(-1).knots[0][0][3],'#6bbdd8');
+assert.equal(works.at(-1).knots[0][0][4],1);
+open('free');assert.ok(nodes.finish.disabled&&nodes.undo.disabled);
+stroke(horizontal);nodes.paints.children[4].onclick();stroke(vertical);
+nodes.lift.onclick();stroke([[.22,.52]]);nodes.undo.onclick();
+nodes.finish.onclick();nodes.confirm.onclick();
+assert.deepEqual(works.at(-1).knots.map(line=>line[0][3]),['#ffcb41','#579363']);
+
+// The two studios keep different drafts, and rehearsing cannot sign or
+// overwrite a real painting. Undo remains available when coming back.
+const [g1,g2]=brushExample('grove',innerWidth,innerHeight);
+open('grove');stroke(g1);nodes.cancel.onclick();
+open('grove',noop);assert.ok(nodes.undo.disabled);stroke(g2);nodes.cancel.onclick();
+open('grove');assert.ok(!nodes.undo.disabled&&nodes.finish.disabled);
+stroke(g2);assert.ok(!nodes.finish.disabled);
+nodes.lift.onclick();stroke([g1[11]]);assert.ok(nodes.finish.disabled);
+nodes.undo.onclick();assert.ok(!nodes.finish.disabled);
+nodes.finish.onclick();nodes.confirm.onclick();
+assert.equal(works.at(-1).vision,'faces');
+open('grove',noop);assert.ok(!nodes.undo.disabled);stroke(g1);assert.ok(!nodes.finish.disabled);nodes.finish.onclick();
+open('grove',noop);assert.ok(nodes.undo.disabled);
+
+// Exactly one animation loop belongs to a board, and it stops for a
+// signature, cancellation, hidden page or the reduced motion preference.
+let key=0,frames=new Map(),listener;
+globalThis.requestAnimationFrame=cb=>{frames.set(++key,cb);return key};
+globalThis.cancelAnimationFrame=id=>frames.delete(id);
+document.addEventListener=(name,cb)=>{if(name==='visibilitychange')listener=cb};
+const original=nodes.paints;
+nodes.paints=node('paints');
+const launch=initPainting({state,onFinish:noop,onCancel:noop,bristle:noop});
+launch('grove');assert.equal(frames.size,1);
+for(let i=0;i<8;i++){
+ const current=frames;frames=new Map();
+ for(const cb of current.values())cb(performance.now()+i*20);
+ assert.equal(frames.size,1)
+}
+document.hidden=true;listener();assert.equal(frames.size,0);
+document.hidden=false;listener();assert.equal(frames.size,1);
+stroke(g1);stroke(g2);nodes.finish.onclick();assert.equal(frames.size,0);
+nodes.back.onclick();assert.equal(frames.size,1);
+nodes.cancel.onclick();assert.equal(frames.size,0);
+motions=false;launch('grove');assert.equal(frames.size,0);
+nodes.paints=original;
+console.log('Targeted lift, retained layer order, draft isolation and animation lifetime passed.');

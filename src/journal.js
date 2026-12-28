@@ -1,3 +1,4 @@
+import {winterMap,winterNotes} from './decemberBook.js';
 import {coastMap,coastNotes} from "./coastJournal.js";
 import {miniature} from './paint.js';
 import {goal,places,hasStudy,trips} from './story.js';
@@ -148,6 +149,7 @@ function broadwayMap(s){
 }
 
 function mapPage(state,overview){
+ if(state.world===3)return winterMap(state);
  if(state.world===5)return coastMap(state);
  if(state.world===4)return broadwayMap(state);
  const mini=state.world>1,valley=state.world===1,spots=mini?Object.entries(miniMap(state)).map(([key,[x,z]])=>[key,x,z]):valley?sites:gallery;
@@ -171,7 +173,7 @@ function mapPage(state,overview){
  }).join('');
  const you=`<g transform="translate(${Number(state.x)||0} ${Number(state.z)||0}) scale(${size})" pointer-events="none"><circle r="10" stroke="#ffedd1" stroke-width="3" fill="#94251e"/><circle r="14" stroke="#92271d" stroke-width="1.8"/></g>`;
  const tripsHead=valley?'<div class="jb-trips">Målarutflykter · '+trips.filter(k=>hasStudy(state,k)).length+' / 4</div>':'';
- const ix=spots.map(([id],i)=>(valley&&id===trips[0]?tripsHead:'')+`<button data-id="${id}" class="jb-row ${id===next?'current':''}"><i>${i+1}</i>${label(id)}${valley?'<small>'+(id===next?'Nästa':hasStudy(state,id==='boy'?'star':id)?'✓':excursions[id]?'✧':'')+'</small>':''}</button>`).join('');
+ const ix=spots.map(([id],i)=>(valley&&id===trips[0]?tripsHead:'')+`<button data-id="${id}" class="jb-row ${id===next?'current':''}"><i>${i+1}</i>${label(id)}${valley?'<small>'+(id===next?'Nästa':hasStudy(state,id==='boy'?'star':id)?'✓':(excursions[id]||id==='grove')?'✧':'')+'</small>':''}</button>`).join('');
  return `<div class="jb-map"><svg aria-label="Karta" viewBox="${mini?'-19 -19 38 36':valley?(wide?'-117 -109 234 198':'-52 -56 104 90'):'-16 -14 32 33'}">${mini?vignette:valley?terrain():galleryPlan()}${map}${you}</svg><div class="jb-index"><h3>${mini?works[state.world].title:valley?(wide?'Hela dalen':'Byn'):'Museet'}</h3>${valley?'<button class="jb-route" id="widen">'+(wide?'Visa byn':'Visa hela dalen')+'</button>':''}<div class="jb-legend">${ix}</div><p class="jb-caption"><b style="color:#932419">●</b> Du är här. Välj en plats för att gå dit. Styr själv för att avbryta.</p></div></div>`;
 }
 
@@ -260,6 +262,7 @@ function broadwayNotes(s){
 }
 
 function notesPage(s){
+ if(s.world===3)return winterNotes(s);
  if(s.world===5)return coastNotes(s);
  if(s.world===4)return broadwayNotes(s);
  const notes=[];
@@ -269,7 +272,8 @@ function notesPage(s){
  if(s.woman)notes.push('Vid brunnen fick jag höra hur det känns att sova under den här himlen.');
  if(s.wind)notes.push('Jag följde vinden med penseln över kyrkan. Hela natten rörde sig.');
  if(s.bridge)notes.push('I vattnet bär ett valv av oljefärg. En båt med en liten lykta kom förbi.');
- if(s.grove)notes.push('Bara en cypress vänder sig mot staffliet. Doften av kåda väcker ett minne.');
+ if(hasStudy(s,'grove'))notes.push(s.art.find(a=>a.tag==='grove').vision==='cup'?'Jag kände igen skålen. Men vem var det som satt mitt emot mig?':'När jag såg bort blev deras ansikten en enda skål av ljus.');
+ else if(s.grove)notes.push('Bara en cypress vänder sig mot staffliet. Doften av kåda väcker ett minne.');
  if(s.pond)notes.push('En näckros vid dammen. Bara i spegelbilden.');
  if(s.boy)notes.push('På bordet vid gavelhuset låg ett ark. Pojken hade börjat teckna en sol.');
  if(s.star)notes.push('Jag ritade en stjärna. Pojken försökte rita en sol.');
@@ -318,7 +322,7 @@ function atlasOfArt(host,s,undoArt,night,practice){
  const art=(s.art||[]).slice().reverse();
  const duet=duetPrint(s);
  const palette=Array.from(document.querySelectorAll('#paints .swatch'));
- const tags={bridge:'Valvet i vattnet',crows:'Kråkans väg',orbit:'Stjärnans bana',quay:'Tre ljus',almond:'Mandelblom',pond:'Två händer',light:'Lyktans låga',wind:'Vind över kyrkan',star:'Pojkens stjärna',boy:'Pojkens stjärna'};
+ const tags={grove:'Cypresserna',bridge:'Valvet i vattnet',crows:'Kråkans väg',orbit:'Stjärnans bana',quay:'Tre ljus',almond:'Mandelblom',pond:'Två händer',light:'Lyktans låga',wind:'Vind över kyrkan',star:'Pojkens stjärna',boy:'Pojkens stjärna'};
  const kinds={sun:'Solen',wind:'Virvel',cypress:'Cypress',ink:'Fri studie'};
  host.innerHTML=`<div class="spread"><div class="paper">
  <div class="small">Mitt märke</div><h2>Ateljé</h2>
@@ -497,7 +501,7 @@ export function initBook({state,save,close,target,step,undoArt,startDuet,night,p
      host.innerHTML=mapPage(state,overview);
      const widen=host.querySelector('#widen');
      if(widen)widen.onclick=()=>show(1,widen.textContent==='Visa hela dalen');
-     for(const a of host.querySelectorAll('[data-id]'))a.onclick=()=>target(a.dataset.id);
+
    }else if(i===2)detach=pencilPage(host,state,save);
    else if(i===3)atlasOfArt(host,state,undoArt,night,practice);
    else{
@@ -505,6 +509,7 @@ export function initBook({state,save,close,target,step,undoArt,startDuet,night,p
      host.querySelector('#jb-hint').textContent=step();
      for(const b of host.querySelectorAll('[data-tab]'))b.onclick=()=>show(+b.dataset.tab);
    }
+   if(i===1||i===0&&state.world===5)for(const a of host.querySelectorAll('[data-id]'))a.onclick=()=>target(a.dataset.id);
    const signature=host.querySelector('.jb-duet-sign');
    if(signature)preview(signature,state.mark,true);
    stopDuet=duetControls(host,startDuet);

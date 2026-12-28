@@ -26,22 +26,27 @@ function reflect(paths){
    if(hi>tip+.087){long=true;continue}
    parts.push([lo,hi])
   }
-  let end=edge;
-  for(const [a,b] of parts.sort((p,q)=>p[0]-q[0]))if(a<=end+.073)end=Math.max(end,b);
-  return {x,y,ink,tip,wrong,long,end,lit:end>=tip-.064}
+  let end=edge,gap;
+  for(const [a,b] of parts.sort((p,q)=>p[0]-q[0])){
+   if(a<=end+.073)end=Math.max(end,b);
+   else{gap=a;break}
+  }
+  return {x,y,ink,tip,wrong,long,end,gap,lit:end>=tip-.064}
  })
 }
 function check(paths){
  const echoes=reflect(paths),missing=echoes.filter(e=>!e.lit);
  if(!missing.length)return {kind:'ink'};
- const next=missing.find(e=>e.wrong||e.long||e.end>edge)??missing[0];
+ const next=missing.find(e=>e.gap||e.end>edge)??missing.find(e=>e.wrong||e.long)??missing[0];
  const name=next.ink===2?'isblått':'solgult';
  const side=next.x<.3?'till vänster':next.x>.7?'till höger':'i mitten';
- let error='Måla med '+name+' från kajen till glittret '+side+'.';
- if(next.wrong)error='Lyktan '+side+' vill ha '+name+'. Måla över det andra draget.';
- else if(next.long)error='Dra lite kortare '+side+'. Sluta vid glittret.';
+ let error='Dra '+name+' från kajen till glittret '+side+'.';
+ if(next.gap)error='Fyll glipan '+side+' med '+name+'.';
  else if(next.end>edge)error='Fortsätt med '+name+' ned till glittret '+side+'.';
- return {error,partial:missing.length<3}
+ else if(next.long)error='Dra lite kortare '+side+'. Sluta vid glittret.';
+ else if(next.wrong)error='Måla över draget '+side+' med '+name+'.';
+ if(missing.length<3)error=(3-missing.length)+' av 3 lyser. '+error;
+ return {error,partial:missing.length<3||next.end>edge||!!next.gap,ink:next.ink}
 }
 
 // Shared by the two plein-air boards. Paint the many fine, unmoving
@@ -81,7 +86,7 @@ export function oil(g,seed){
 
 const harbour=underpaint(g=>{
  const {rand:r,pick,dab,line,glow}=oil(g,561);
- const ink='#071731',ochre='#e9a43c';
+ const ink='#071731';
  const sky=g.createLinearGradient(0,0,0,600);
  for(const [y,c] of [[0,'#0e3271'],[.27,'#356f9a'],[.49,'#276490'],[.5,'#0f395e'],[1,'#0e1e46']])sky.addColorStop(y,c);
  g.fillStyle=sky;g.fillRect(0,0,1000,600);
@@ -128,18 +133,6 @@ const harbour=underpaint(g=>{
   const x=r(-20,1000),y=r(291,304);
   dab(x,y,x+r(10,42),y+r(-3,3),r(1,6),pick(['#699cae','#14609a','#db9243']))
  }
- // A lateen sail in the lee of the right-hand lantern.
- line(655,382,665,264,5,ink);line(658,381,668,263,1.6,ochre);
- for(let i=0;i<21;i++){
-  const u=i/21;
-  line(662-8*u,276+u*77,660-67*u,277+u*77,6,i>16?'#b95125':pick(['#df9f53','#f8ca75','#d69041']),u*9)
- }
- line(666,277,710,368,2,'#e1aa72');
- line(574,365,717,364,18,ink,36);line(567,354,728,354,6,'#692d22',33);line(568,351,728,351,3,'#ec9036',31);
- for(let i=0;i<80;i++){
-  const x=r(575,690),y=r(394,469);
-  dab(x,y,x+r(3,31),y+r(-3,3),r(2,6),pick(['#eea95177','#ba5a3333','#04173388']))
- }
  for(const [u,v,idx] of lights){
   const x=u*1000,y=v*600,c=idx===2?'#68caff':'#ffc125';
   line(x,292,x+2,y,13,ink);line(x-4,288,x-3,y,2.4,c);
@@ -166,23 +159,114 @@ const harbour=underpaint(g=>{
  }
 });
 
-function draw(g,paths){
- g.save();harbour(g);
- const {rand,pick,dab,glow}=oil(g,2314);
- for(const {x,ink,tip,end,lit} of reflect(paths)){
-  const blue=ink===2,swatches=blue?['#c0f8ff','#58c5fb','#9dd6e1']:['#ffc324','#ed8728','#fff095'];
-  const X=x*1000,Y=(lit?tip:Math.min(tip,end))*600;
-  if(end===edge)continue;
-  for(let y=308;y<Y;y+=2){
-   const u=X+rand(-43,7),v=u+rand(23,61);
-   dab(u,y,v,y+rand(-3,4),rand(2,7),pick(swatches),rand(-7,7))
+// Both studies follow the same little boat. Anchor its hull to the water,
+// so raising the lantern never moves the reflection or the wake.
+export function boat(g,{x,y,size,time,height=245,tilt=0,trailX=0,trailY=0,age=0}){
+ const {rand,pick,dab,line,glow}=oil(g,1723);
+ const dark='#091733',gold='#ffd344',cream='#fff9ab';
+ const wake=Math.hypot(trailX,trailY);
+ if(wake>1&&age<5){
+  g.save();g.globalAlpha=Math.min(1,(5-age)/1.5);
+  const {rand,pick,dab}=oil(g,542);
+  for(const side of [-1,1])for(let i=0;i<45;i++){
+   const k=(i/45+time*.38)%1;
+   const u=x+trailX*k+side*(66*size+90*k)+rand(-18,18);
+   const v=y+trailY*k-side*.09*k*trailX+rand(-6,6);
+   const dx=Math.min(34,wake*.17)*(1-k*.78);
+   dab(u-dx,v,u+dx,v+rand(-4,4),rand(2,8)*(1-k),pick(['#fdd26fac','#81dbecad','#fff9bdad','#206ca7ed']),3)
   }
-  glow(X,Y,lit?92:39,blue?'#c3eeffb0':'#ffce37a8');
-  if(lit)for(let j=0;j<29;j++){
-   const y=Y+rand(-15,31);
-   dab(X-rand(6,69),y,X+rand(13,66),y+rand(-3,3),rand(1,4),pick(swatches))
+  g.restore()
+ }
+ g.save();g.translate(x,y);g.scale(size,size);
+ for(let i=0;i<76;i++){
+  const u=rand(-128,85),v=rand(0,81),wave=8*Math.sin(time*2+v*.17);
+  dab(u+wave,v,u+wave+rand(17,58),v+rand(-3,3),rand(2,7),pick(['#f19743a6','#141630b8','#25395a','#090b26be']))
+ }
+ for(let i=0;i<24;i++){
+  const v=rand(3,110),u=rand(-11,11)+12*Math.sin(v*.12+time*3);
+  dab(u-14,v,u+rand(7,28),v+3,rand(1,6),pick(['#fc9931','#fff589','#ffd941aa']),-3)
+ }
+ g.rotate(tilt);
+ const top=-height;
+ line(0,-29,0,top+9,10,dark);line(-3,-34,-3,top+10,2.4,'#e3a34c');
+ line(1,top+45,96,-44,2,'#ffd57f');
+ // Short, bowed bands of ochre curl away from the spar in the wind.
+ for(let j=0;j<27;j++){
+  const k=j/26,v=top+62+(-top-120)*k;
+  const end=-9-109*k-10*Math.sin(time*2+k*3)*Math.sin(Math.PI*k);
+  line(-7,v,end,v-6,9,dark,12*k);
+  line(-7,v-2,end+3,v-8,6,k>.77?'#ac4225':pick(['#d57c36','#eda944','#f6bd5d']),12*k);
+  dab(-6,v-3,end*.9,v-10,2,'#ffe59c',11*k)
+ }
+ glow(0,top+26,89+9*Math.sin(time*4),'#ffda45ba');
+ line(-17,top+8,17,top+8,10,dark,-8);
+ line(0,top+19,0,top+36,39,dark);line(0,top+17,0,top+36,28,gold);
+ line(-1,top+21,0,top+30,17,cream);
+ line(-123,-47,123,-46,35,dark,52);
+ line(-129,-52,128,-52,14,'#92341e',46);
+ line(-135,-60,134,-60,7,dark,50);
+ line(-134,-61,134,-63,4,'#ffb74b',49);
+ dab(-108,-39,119,-42,5,'#dc7332',41);
+ dab(-103,-29,96,-25,4,'#376094',25);
+ g.restore()
+}
+
+function draw(g,paths,night,frame){
+ g.save();harbour(g);
+ const echoes=reflect(paths);
+ const still=!frame||frame.reduced,time=still?0:frame.time;
+ const ready=echoes.every(e=>e.lit);
+ const go=ready&&(still||frame.solved);
+ const age=go?(still?1.33:frame.age):0;
+ const run=Math.min(1,age/3.5);
+ // Sail between the two painted reflections and out towards the viewer.
+ // In a saved study keep the boat in frame.
+ const distance=run*run*(2-run);
+ const x=641+155*distance**2+7*Math.sin(time*1.6),y=394+550*distance+3*Math.sin(time*2);
+ for(const {x:u,ink,tip,end,gap,lit,long,wrong} of echoes){
+  // Independent seeds keep the other reflections still as one grows.
+  const {rand,pick,dab,glow}=oil(g,Math.round(u*1000));
+  const blue=ink===2,swatches=blue?['#c0f8ff','#58c5fb','#9dd6e1']:['#ffc324','#ed8728','#fff095'];
+  const X=u*1000,Y=(lit?tip:end)*600;
+  const pulse=.5+.5*Math.sin(time*3+X),color=blue?'#9ae2ff':'#ffcb41';
+  glow(X,600-tip*600,50+28*pulse,color+'6e');
+  for(const v of [315,tip*600]){
+   for(let j=0;j<7;j++){
+    const a=rand(-34,13)+12*Math.cos(time*2+j),b=v+rand(-12,10);
+    dab(X+a,b,X+a+rand(8,40),b-1,rand(2,6),'#fffeda',3)
+   }
+  }
+  if(!lit){
+   // The next glint leads the eye only as far as the missing stretch.
+   const to=(gap??tip)*600;
+   const v=Y+(to-Y)*(still ? .52 : (time*.72)%1);
+   glow(X,v,35,color+'9c');
+   dab(X-16,v,X+18,v,7,'#fff7b4',4);
+   if(wrong||long)glow(X,long?tip*600:315,61+pulse*18,'#ff764fbe')
+  }
+  if(end===edge)continue;
+  for(let v=308;v<Y;v+=3){
+   const wave=Math.sin(v*.137-time*3);
+   const a=X+rand(-44,2)+wave*10,b=a+rand(27,65);
+   dab(a,v,b,v+rand(-3,4),rand(3,8),pick(swatches),rand(-6,6));
+   if(wave>.65)dab(a-9,v,b+6,v+1,4,'#fffbd89d',2)
+  }
+  glow(X,Y,(lit?90:41)+pulse*17,color+'ba');
+  if(lit){
+   for(let j=0;j<23;j++){
+    const v=Y+rand(-15,24)+3*Math.sin(time*1.8+j);
+    dab(X-rand(6,69),v,X+rand(13,66),v+rand(-3,3),rand(1,5),pick(swatches))
+   }
+   // Reflected light travels over the water to the waiting hull.
+   for(let j=0;j<19;j++){
+    const k=(j/19+time*.33)%1,a=X+(x-X)*k,b=Y+(y-Y)*k+24*Math.sin(k*3.14)+rand(-4,4);
+    const width=rand(2,5);
+    if(k>distance)dab(a-11,b,a+11,b+1,width,color+'ac')
+   }
   }
  }
+ boat(g,{x,y,size:.59+.51*distance,time,age,tilt:.025*Math.sin(time*2),
+  trailX:-155*distance**2,trailY:-550*distance});
  g.restore()
 }
 export const puzzle={

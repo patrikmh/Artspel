@@ -1,6 +1,9 @@
-import {oil,underpaint} from './quay.js';
+import {boat,oil,underpaint} from './quay.js';
 
 const lip=.475;
+// paint.js shares a geometry snapshot across animation frames until
+// the next input sample. Reuse its section graph on those idle frames.
+const spans=new WeakMap();
 function example(){
  return [0,1].map(layer=>Array.from({length:41},(_,j)=>{
   const t=(layer?40-j:j)/40;
@@ -11,28 +14,29 @@ function example(){
 // Sample the wet span at regular intervals, not once per pointer event.
 // One path deposits at most one layer per section, even when drawn slowly.
 function span(paths){
- const sections=Array.from({length:17},(_,j)=>({x:.21+.58*j/16,hits:[]}));
- let low=false,steep=false;
+ const step=.58/16,reach=.043;
+ const sections=Array.from({length:17},(_,j)=>({x:.21+step*j,hits:[]}));
  for(const path of paths){
   if(path.length<2||path[0][2]!==5)continue;
   const samples=[];
-  for(const {x} of sections){
-   let best=.043,sample;
-   for(let j=1;j<path.length;j++){
-    const [u,v,,w=9,tool=0]=path[j-1],[a,b,,r=9]=path[j];
-    const t=a===u?.5:Math.min(1,Math.max(0,(x-u)/(a-u)));
+  // Dense pen samples usually touch only two or three sections.
+  for(let j=1;j<path.length;j++){
+   const [u,v,,w=9,tool=0]=path[j-1],[a,b,,r=9]=path[j];
+   const first=Math.max(0,Math.ceil((Math.min(a,u)-reach-.21)/step));
+   const last=Math.min(16,Math.floor((Math.max(a,u)+reach-.21)/step));
+   for(let i=first;i<=last;i++){
+    const x=sections[i].x;
+    const t=a===u ? .5 : Math.min(1,Math.max(0,(x-u)/(a-u)));
     const d=Math.abs(u+(a-u)*t-x);
-    if(d>=best)continue;
-    best=d;
-    sample={y:v+(b-v)*t,thick:tool===1||tool===0&&w+(r-w)*t>=13}
+    if(d>=(samples[i]?.d??reach))continue;
+    samples[i]={d,y:v+(b-v)*t,thick:tool===1||tool===0&&w+(r-w)*t>=13}
    }
-   samples.push(sample)
   }
   for(const [j,p] of samples.entries()){
    if(!p)continue;
    const d=Math.abs(j-8)/8;
-   if(p.y>.318+.27*d*d){low=true;continue}
-   if(p.y<.092+.245*d*d){steep=true;continue}
+   if(p.y>.318+.27*d*d){sections[j].low=p.y;continue}
+   if(p.y<.092+.245*d*d){sections[j].steep=p.y;continue}
    sections[j].hits.push(p)
   }
  }
@@ -42,24 +46,45 @@ function span(paths){
  for(const [j,section] of sections.entries()){
   const {hits}=section;
   for(const p of hits){
-   const strength=p.thick||hits.some(q=>q!==p&&Math.abs(q.y-p.y)<.105);
-   const from=j?Math.max(-Infinity,...previous.filter(q=>Math.abs(p.y-q.y)<.135).map(q=>q.score)):0;
-   p.score=from+Number(strength)
+   p.strong=p.thick||hits.some(q=>q!==p&&Math.abs(q.y-p.y)<.105);
+   let score=j?-Infinity:0;
+   for(const q of previous)if(Math.abs(p.y-q.y)<.135&&q.score>score){
+    p.from=q;score=q.score
+   }
+   p.score=score+Number(p.strong)
   }
   previous=hits
  }
- const complete=previous.some(p=>Number.isFinite(p.score));
- const solid=previous.some(p=>p.score>=13);
+ // Draw the same connected span we checked. Stray strokes must never
+ // move the bridge once the player has found a strong enough route.
+ let best;
+ for(const p of previous)if(p.score>(best?.score??-Infinity))best=p;
+ const complete=!!best,solid=complete&&best.score>=13;
+ for(let i=sections.length-1;i>=0;i--){
+  const s=sections[i];
+  s.paint=best??s.hits.at(-1);
+  best=best?.from
+ }
+ const missing=sections.filter(s=>!s.paint).sort((a,b)=>Math.abs(a.x-.5)-Math.abs(b.x-.5));
+ const low=missing.find(s=>s.low!=null),steep=missing.find(s=>s.steep!=null);
  return {sections,complete,solid,low,steep}
 }
+const side=x=>x<.415?'till vänster':x>.585?'till höger':'i mitten';
 function check(paths){
  const {sections,complete,solid,low,steep}=span(paths);
  if(solid)return {kind:'ink'};
- if(complete)return {partial:true,error:'För tunt! Måla samma båge igen eller byt till palettkniv.'};
- if(low)return {error:'Lyktan tar i. Lyft bågen högre över båten.'};
- if(steep)return {error:'Bron blir för brant. Gör bågen lite flackare.'};
- if(sections.some(s=>s.hits.length))return {partial:true,error:'Bind ihop de två gyllene brofästena utan glipor.'};
- return {error:'Välj bränd sienna och måla en båge mellan brofästena.'}
+ if(complete){
+  const thin=sections.filter(s=>!s.paint.strong);
+  const where=thin.length>9?'bågen':'bågen '+side(thin[Math.floor(thin.length/2)].x);
+  return {partial:true,error:'Färgen droppar. Förstärk '+where+' med ett lager till.'}
+ }
+ if(low)return {error:'Lyktan tar i. Lyft bort draget och höj bågen '+side(low.x)+'.'};
+ if(steep)return {error:'För brant. Sänk bågen '+side(steep.x)+'.'};
+ if(sections.some(s=>s.paint)){
+  const gap=sections.find(s=>!s.hits.some(p=>Number.isFinite(p.score)));
+  return {partial:true,error:'Fyll glipan '+side(gap.x)+'. Låt dragen överlappa.'}
+ }
+ return {error:'Dra en båge i bränd sienna mellan de gula fästena.'}
 }
 
 const river=underpaint(g=>{
@@ -120,34 +145,88 @@ const river=underpaint(g=>{
   glow(210,285,73,'#ffd44de0');line(207,285,214,285,34,gold);line(209,285,213,284,17,cream);
   g.restore()
  }
- // Lantern high on the little mast, with a warm echo below the hull.
- line(499,417,500,219,10,dark);line(496,412,498,220,3,'#da9a43');
- for(let i=0;i<36;i++)line(490,300+i*3,487-i*2.2,300+i*3,5,pick(['#ca6631','#a64824','#e17d3d']),6);
- glow(500,245,86,'#ffda4595');line(500,232,500,253,42,dark);
- line(500,232,500,253,27,gold);line(499,236,499,250,14,cream);
- line(366,407,628,406,38,dark,82);line(354,389,643,387,10,'#b2542f',78);line(351,383,646,382,5,'#ffbf51',77);
- for(let i=0;i<179;i++){
-  const x=r(338,603),y=r(463,557);
-  dab(x,y,x+r(13,66),y+r(-6,5),r(2,9),pick(['#e391429f',dark,'#243559','#070e23a4']))
- }
 });
-function draw(g,paths){
- g.save();river(g);
- const {sections,complete,solid}=span(paths),{dab,glow,line}=oil(g,1);
- for(const {x,hits} of sections){
-  if(!hits.length)continue;
-  const y=hits.at(-1).y*600;
-  dab(x*1000-31,572-y*.32,x*1000+33,573-y*.32,9,solid?'#ffd4779c':'#df7a4359');
-  if(solid)glow(x*1000,y,61,'#ffb33e7b')
+
+// The light rises with the mast as the boat approaches. If paint is in
+// its way the boat recoils at that actual height on the next swell.
+function passage(g,{low,steep,solid},frame){
+ const still=!frame||frame.reduced,time=still?0:frame.time;
+ const go=solid&&(still||frame.solved),age=go?(still?2.45:frame.age):0;
+ const t=time-age,rock=.5+.5*Math.cos(t*2.35);
+ const contact=low&&Math.abs(low.x-.5)<.081;
+ const limit=contact?Math.max(0,(333-14-low.low*600)/123):1;
+ const attempt=contact?limit-.21*(1-rock):.72+.19*rock;
+ const rise=Math.min(1,age/.8);
+ const k=attempt+(1-attempt)*rise;
+ const fade=Math.min(1,Math.max(0,(age-.8)/2.8));
+ const away=fade*fade*(3-2*fade);
+ const x=500+(contact?(low.x-.5)*1000:0)-21*(1-k)+210*away;
+ const y=546-88*k+3*Math.sin(time*3)-36*away;
+ const size=1.07-.12*k-.58*away;
+ const tilt=.019*Math.sin(time*2.5)+(contact ? .04*rock**9 : 0);
+ const height=(y-333+123*k)/(1.07-.12*k);
+ boat(g,{x,y,size,time,age,height,tilt,trailX:-207*away,trailY:14+185*Math.min(1,away*4)});
+ const guide=low??steep;
+ if(!guide)return;
+ const {glow,dab}=oil(g,435);
+ const u=guide.x*1000,v=(guide.low??guide.steep)*600;
+ const target=136+150*((guide.x-.5)/.29)**2;
+ // Keep the lift marks outside the user's own brush width.
+ const flash=still?1:rock**6;
+ glow(u,v,52+37*flash,'#ff6335ce');
+ for(let i=0;i<8;i++){
+  const a=i*.785,d=16+23*flash;
+  dab(u+Math.cos(a)*d,v+Math.sin(a)*d,u+Math.cos(a)*(d+19),v+Math.sin(a)*(d+15),7,'#ffde72')
  }
- if(complete){
-  glow(500,241,129,solid?'#ffeb7888':'#ffc72733');
-  if(solid)line(498,236,499,245,23,'#fffaae')
+ for(let i=0;i<4;i++){
+  const p=(i/4+time*.55)%1,w=v+(target-v)*p;
+  dab(u-12,w,u+12,w-1,4+5*p,'#ffe79cd6',low?-10:10)
+ }
+ glow(u,target,52,'#ffcc42b2')
+}
+
+function draw(g,paths,night,frame){
+ g.save();river(g);
+ const state=spans.get(paths)??span(paths),{sections,solid}=state,{dab,glow,line}=oil(g,1);
+ if(frame&&!frame.painting)spans.set(paths,state);
+ const time=!frame||frame.reduced?0:frame.time;
+ // Broken reflections of the arch undulate below the hull.
+ for(const {x,paint} of sections){
+  if(!paint)continue;
+  const u=x*1000,y=596-paint.y*163;
+  for(let i=0;i<4;i++){
+   const v=y+4*i+5*Math.sin(17*x+time*2+i);
+   dab(u-26,v,u+29,v+3,6,solid?'#ffd4779c':'#df7a4359')
+  }
+ }
+ passage(g,state,frame);
+ // Impasto catches light on the upper edge. Thin sections weep pigment
+ // until the brush doubles back or a knife lays down a full ridge.
+ for(const [j,{x,paint}] of sections.entries()){
+  if(!paint)continue;
+  const u=x*1000,y=paint.y*600;
+  const next=sections[j+1];
+  if(next?.paint&&Math.abs(next.paint.y-paint.y)<.135){
+   const b=next.x*1000,z=next.paint.y*600;
+   const thick=solid||paint.strong&&next.paint.strong;
+   line(u,y+5,b,z+5,thick?27:13,'#301e31');
+   line(u,y,b,z,thick?26:12,thick?'#b8622d':'#7f422e');
+   if(thick){
+    dab(u-3,y-11,b+3,z-11,7,'#ffe289',-4);
+    dab(u-3,y+10,b+3,z+10,5,'#df843f',2)
+   }
+  }
+  if(solid||paint.strong)glow(u,y,49,'#ffb33e7b');
+  else if(j%2||next?.paint?.strong){
+   const fall=(time*.76+.31*j)%1,v=y+10+fall*fall*65;
+   line(u,y,u+1,y+17,5,'#d08241');
+   dab(u,v,u+2,v+16,8,'#ffbe57')
+  }
  }
  g.restore()
 }
 export const puzzle={
  place:'Stenbron · I spegelbilden',prompt:'Måla ett valv åt båten',ink:5,colors:[5],
- how:'Måla bågen i två lager bränd sienna eller dra en gång med palettkniv.',
+ how:'Dra en båge mellan de gula fästena. Måla långsamt för tjockare färg.',
  ok:'Bron bär och båten ryms',give:'låta båten passera',example,check,draw
 };

@@ -1,8 +1,11 @@
+import {winterBounds} from './december.js';
 import {cityBounds} from './score.js';
 // Cells are 50 cm wide. Share the expanded landscape with walking and the atlas.
 export const extent={x:113,top:-105,bottom:85};
 export function worldBounds(world){
+ if(world===3)return winterBounds;
  if(world===4)return cityBounds;
+ if(world===5)return {x:54,top:-16,bottom:55};
  if(world===1)return extent;
  return world?{x:16,top:-16,bottom:13}:{x:12.06,top:-10.44,bottom:14.94}
 }
@@ -15,7 +18,8 @@ function bake(world,obstacles){
  // A walk to the southern hills must never accidentally enter the return frame.
  const boxes=world===1?[...obstacles,{x:0,z:27,w:2.66,d:.44}]:obstacles;
  for(const b of boxes){
-  const reachX=b.w*.5+.52,reachZ=b.d*.5+.52;
+  const margin=world===3?.78:.52;
+  const reachX=b.w*.5+margin,reachZ=b.d*.5+margin;
   for(let i=Math.max(0,Math.ceil(2*(b.x-reachX-x0)));i<=2*(b.x+reachX-x0)&&i<W;i++)
    for(let j=Math.max(0,Math.ceil(2*(b.z-reachZ-z0)));j<=2*(b.z+reachZ-z0)&&j<H;j++)blocked[i+j*W]=1
  }

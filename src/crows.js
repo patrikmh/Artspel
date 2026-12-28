@@ -1,19 +1,23 @@
 // Both sky studies use a 1000 × 600 canvas. Store only the static paint,
 // so dragging a brush never requires repainting thousands of bristles.
 const {sin,cos,hypot,min,max,PI}=Math,tau=2*PI;
-export function painting(paint){
+export function painting(paint,width=1000,height=600){
  let layer;
+ function render(g){
+  let seed=7623;
+  const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  paint(g,r,inks=>inks[Math.floor(r()*inks.length)])
+ }
  return ctx=>{
+  if(typeof document==='undefined'){ctx.save();render(ctx);ctx.restore();return}
   if(!layer){
    layer=document.createElement('canvas');
-   layer.width=1250;layer.height=750;
+   layer.width=width*1.25;layer.height=height*1.25;
    const g=layer.getContext('2d');
    g.scale(1.25,1.25);
-   let seed=7623;
-   const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-   paint(g,r,inks=>inks[Math.floor(r()*inks.length)])
+   render(g)
   }
-  ctx.drawImage(layer,0,0,1000,600)
+  ctx.drawImage(layer,0,0,width,height)
  }
 }
 // A mark thins as the brush lifts. Its impasto catches light to one side.
@@ -40,6 +44,43 @@ export function glow(g,x,y,r,ink){
  g.fillStyle=a;g.fillRect(x-r,y-r,2*r,2*r)
 }
 
+// Keep only the latest analysis. The brush may append points in place
+// or pass fresh arrays each frame, so compare paper coordinates and ink.
+export function study(analyse){
+ let saved,result;
+ return paths=>{
+  if(saved?.length!==paths.length||paths.some((line,i)=>line.length!==saved[i].length||
+    line.some(([x,y,c],j)=>x!==saved[i][j][0]||y!==saved[i][j][1]||c!==saved[i][j][2]))){
+   saved=paths.map(line=>line.map(([x,y,c])=>[x,y,c]));
+   result=analyse(paths)
+  }
+  return result
+ }
+}
+
+// Measure the brush in paper space. A fast flick with two pointer samples
+// should travel just as smoothly as a slow stroke with a hundred samples.
+export function route(points){
+ const distances=[0];
+ for(let i=1;i<points.length;i++){
+  const [x,y]=points[i-1],[u,v]=points[i];
+  distances.push(distances[i-1]+hypot(u-x,v-y))
+ }
+ const length=distances.at(-1);
+ function at(d){
+  d=max(0,min(length,d));
+  let a=0,b=points.length-1;
+  while(b>a+1){
+   const m=(a+b)>>1;
+   if(d<distances[m])b=m;else a=m
+  }
+  const [x,y]=points[a],[u,v]=points[b];
+  const t=(d-distances[a])/(distances[b]-distances[a]||1);
+  return [x+(u-x)*t,y+(v-y)*t]
+ }
+ return {length,at}
+}
+
 // Allow several shorter, overlapping strokes. Never interpolate a long gap.
 export function trails(paths,colors,origin){
  const runs=[];
@@ -59,33 +100,52 @@ const storms=[[379,291,107],[612,218,87]];
 const blue=[2,3];
 const how='Måla blå vind från den ensamma kråkan till flocken. Runda ovädren.';
 const near=([x,y],[u,v],r)=>hypot(x-u,y-v)<=r;
-function flight(paths){
+// First intersection, including a fast flick all the way through a cell.
+function entry([x,y],[u,v],[sx,sy],r){
+ const dx=u-x,dy=v-y,a=dx*dx+dy*dy;
+ const b=(sx-x)*dx+(sy-y)*dy,c=(sx-x)**2+(sy-y)**2-r*r;
+ if(c<0)return 0;
+ const disc=b*b-a*c;
+ if(!a||disc<=0||b<=0)return Infinity;
+ return (b-Math.sqrt(disc))/a
+}
+const flight=study(paths=>{
  let best={error:how,step:0};
  for(const run of trails(paths,blue,start)){
   if(!near(run[0],start,88)){
    if(!best.step)best.error='Börja på den ensamma kråkan till vänster.';
    continue
   }
-  // Test the segments, not just pointer events. A quick flick must not
-  // be able to carry a bird straight through the eye of a storm.
-  let blocked=null;
+  let blocked;
+  const path=[start,run[0]];
   for(let i=1;i<run.length;i++){
-   const [x,y]=run[i-1],[u,v]=run[i],dx=u-x,dy=v-y;
+   const p=run[i-1],q=run[i];
+   let hit=Infinity;
    for(const storm of storms){
-    const [sx,sy,r]=storm;
-    const t=max(0,min(1,((sx-x)*dx+(sy-y)*dy)/(dx*dx+dy*dy||1)));
-    if(hypot(x+t*dx-sx,y+t*dy-sy)<r-12){blocked=storm;break}
+    const t=entry(p,q,storm,storm[2]-12);
+    if(t<hit&&t<=1){hit=t;blocked=storm}
    }
-   if(blocked)break;
-   if(near(run[i],finish,107)||flock.some(bird=>near(run[i],bird,46)))return {kind:'ink',step:3}
+   // Honor the first contact, including a flick that overshoots the flock.
+   let land=entry(p,q,finish,107);
+   for(const bird of flock)land=min(land,entry(p,q,bird,46));
+   const t=min(1,hit,land);
+   path.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])]);
+   if(land<=1&&land<hit){
+    path.push(finish);
+    return {kind:'ink',step:3,track:route(path)}
+   }
+   if(blocked)break
   }
-  if(!blocked){
-   best={step:2,tip:run.at(-1),error:'Fortsätt där du slutade, ända fram till flocken.'}
-  }else best={step:1,blocked,error:'Vinden fastnade i en virvel. Prova att flyga över eller under.'}
+  const track=route(path);
+  if(!blocked)best={step:2,track,error:'Fortsätt där du slutade, ända fram till flocken.'};
+  else{
+   const side=blocked===storms[0]?'vänstra':'högra';
+   best={step:1,blocked,track,error:'Den '+side+' virveln fångade kråkan. Börja om vid fjädern och runda den.'}
+  }
  }
  return best
-}
-function crow(g,x,y,size,tilt){
+});
+function crow(g,x,y,size,tilt,beat=0){
  g.save();g.translate(x,y);g.rotate(tilt);g.scale(size,size);
  g.fillStyle='#070d22';
  g.beginPath();g.moveTo(-44,7);g.lineTo(-38,1);g.lineTo(-26,2);
@@ -94,11 +154,11 @@ function crow(g,x,y,size,tilt){
  g.lineTo(31,-4);g.bezierCurveTo(17,9,7,10,-16,7);
  g.lineTo(-40,14);g.closePath();g.fill();
  for(const side of [1,-1]){
-  const tx=-3+side*35,ty=side===1?-33:-44;
+  const tx=-3+side*(35+beat*6),ty=(side===1?-33:-44)+beat*49;
   pull(g,-8,2,tx,ty,16,'#080e23',side*-13);
   for(let j=0;j<5;j++){
    const b=side*(11-j*3);
-   pull(g,-8+tx*.52-b,ty*.63,side*(36+j*3),-18+j*4,7,'#090d1c',side*6)
+   pull(g,-8+tx*.52-b,ty*.63,side*(36+j*3),-18+j*4+beat*27,7,'#090d1c',side*6)
   }
   pull(g,-8,-3,tx*.8,ty*.95,3,'#454267',side*-10)
  }
@@ -144,9 +204,12 @@ const field=painting((g,r,pick)=>{
   pull(g,x+dx,y-k,34,-18,8+r()*4,pick(wheat),-9);
   for(let j=0;j<5;j++)pull(g,x+dx+5*j,y-k-3*j,12,-15,3,pick(wheat))
  }
- // Black cores and broken, bronze edges distinguish the two storm cells
- // from the light painted currents behind them.
- for(const [x,y,radius] of storms){
+ glow(g,...start,110,'#ffdf86');glow(g,...finish,145,'#ffdf86')
+});
+// Turn the actual impasto, including its fine bronze rim, on a small
+// transparent sheet per storm rather than repainting each bristle.
+const cells=storms.map(([, ,radius])=>painting((g,r,pick)=>{
+  const x=184,y=184;
   glow(g,x,y,radius*1.52,'#09162d');
   for(let i=0;i<118;i++){
    const off=i%3*tau/3, t=i/118, a=off+2*t, d=(1.34-t*.42+.11*r())*radius;
@@ -163,31 +226,68 @@ const field=painting((g,r,pick)=>{
    const a=j*tau/3-.5;
    pull(g,x+cos(a)*radius*.76,y+sin(a)*radius*.76,-sin(a)*67-49*cos(a),cos(a)*67-49*sin(a),7,'#c45b37',-26)
   }
- }
- glow(g,...start,110,'#ffdf86');glow(g,...finish,145,'#ffdf86');
- for(const [x,y,s,a] of flock)crow(g,x,y,s,a)
-});
-function draw(g,paths){
+ },368,368));
+
+const journeys=new WeakMap();
+function distance(g,frame,track){
+ if(!frame||frame.reduced)return track.length;
+ const previous=journeys.get(g);
+ // Drawing adds track in front of the crow. It never jumps back to the
+ // starting point when the player lifts the brush or extends a route.
+ const resume=previous&&frame.time>=previous.time&&previous.d<=track.length&&
+  near(track.at(previous.d),previous.point,28);
+ const speed=max(995,track.length/.84);
+ const elapsed=frame.painting?0:frame.strokeAge??0;
+ const d=min(track.length,max(elapsed*speed,(resume?previous.d:0)+(frame.dt??0)*speed));
+ journeys.set(g,{time:frame.time,d,point:track.at(d)});
+ return d
+}
+function draw(g,paths,night,frame){
+ const live=frame&&!frame.reduced,time=live?frame.time:0;
+ const {track,blocked,kind}=flight(paths);
+ const age=live&&kind&&frame.solved?frame.age:0;
  g.save();field(g);
- const {tip,blocked,kind}=flight(paths);
- if(!tip&&!kind)crow(g,...start,1.03,-.08);
- if(blocked){
-  const [x,y,r]=blocked;
-  glow(g,x,y,r,'#d94a23aa');
-  for(let j=0;j<18;j++){
-   const a=j*tau/18;
-   pull(g,x+r*cos(a),y+r*sin(a),-26*sin(a),26*cos(a),7,'#ff9861',-3)
-  }
+ storms.forEach(([x,y],i)=>{
+  g.save();g.translate(x,y);g.rotate(time*(i?-.34:.26));g.translate(-184,-184);cells[i](g);g.restore()
+ });
+ // On reunion the birds wheel upwards, the farthest birds leaving first.
+ function fly(x,y,s,a,i){
+  const t=max(0,age-.82-i*.064),d=t*t/(t+.53);
+  const rise=live?sin(2.4*time+i*5)*3:0;
+  crow(g,x+d*263,y+rise-d*132,s/(1+d*.3),a-min(.38,t*.6),live?.45-.55*cos(10*time+i*1.62):0)
  }
- if(tip||kind){
-  const [x,y]=kind?finish:tip;
-  glow(g,x,y,kind?144:68,kind?'#fff696ed':'#bde8edcf');
-  crow(g,x,y,kind?.76:.65,-.16);
-  // A single feather marks the original take-off point after the bird leaves.
-  if(kind||!near(tip,start,90)){
-   pull(g,105,308,46,-19,12,'#122440',-17);
-   pull(g,98,311,54,-22,2,'#d7e7e9',-17)
+ flock.forEach(([x,y,s,a],i)=>fly(x,y,s,a,i));
+ if(!track){
+  journeys.delete(g);fly(...start,1.03,-.08,0);g.restore();return
+ }
+ const d=distance(g,frame,track),[x,y]=track.at(d);
+ if(d>90){
+  pull(g,105,308,46,-19,12,'#122440',-17);
+  pull(g,98,311,54,-22,2,'#d7e7e9',-17)
+ }
+ // Wind follows the player's bends, ending exactly at the point of impact.
+ for(let i=0;i<6;i++){
+  const offset=d-i*18;
+  if(offset<12)break;
+  const [a,b]=track.at(offset-29),[u,v]=track.at(offset),h=sin(i*1.4-time*6)*12;
+  pull(g,a,b+h,u-a,v-b,6-i*.65,'#d6f9eeab',h)
+ }
+ if(blocked&&d>=track.length){
+  const [cx,cy,r]=blocked;
+  glow(g,cx,cy,r,'#d94a23aa');
+  glow(g,x,y,83+6*sin(4*time),'#ffb354');
+  for(let j=-5;j<=5;j++){
+   const a=Math.atan2(y-cy,x-cx)+j*.16;
+   pull(g,cx+r*cos(a),cy+r*sin(a),-27*sin(a),27*cos(a),8,'#ffcb71',-3)
   }
+ }else glow(g,x,y,kind?113:68,kind?'#fff696db':'#bde8edcf');
+ const [u,v]=track.at(d-24);
+ const tilt=max(-.44,min(.44,(y-v)*.023));
+ if(kind&&d>=track.length)fly(x,y-20,.76,-.16,7);
+ else{
+  // Bank into the turn without turning the silhouette upside down.
+  g.save();g.translate(x,y+(y<45?23:-20));if(x<u)g.scale(-1,1);
+  crow(g,0,0,.91,tilt,live?.46-.58*cos(13*time):0);g.restore()
  }
  g.restore()
 }

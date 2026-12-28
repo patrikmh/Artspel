@@ -152,10 +152,12 @@ function desert(d,a,w,h,t){
      const thin=.158-Math.min(.054,.00048*Math.abs(ridge));
      // The thin glaze stays sharp where sky meets rock.
      const tooth=(Math.imul(Math.imul(x,684533)^dust,775071593)>>>27)*.08-1.28;
-     const dark=tooth-4.1*shade;
+     const distance=Math.max(0,1-Math.abs(y/h-.42)*6.7);
+     const glaze=(255-l)*.043*distance;
+     const dark=tooth-4.1*shade+glaze+.023*Math.min(45,Math.abs(ridge));
      d[i]=R+t*((a[r]+a[u]+a[b]+a[f]-4*R)*thin+dark+10*honey-10*sky);
      d[i+1]=g+t*(thin*ridge+dark+3*honey+4*sky);
-     d[i+2]=B+t*((a[r+2]+a[u+2]+a[b+2]+a[f+2]-4*B)*thin+dark-8*honey+11*sky+9*shade);
+     d[i+2]=B+t*((a[r+2]+a[u+2]+a[b+2]+a[f+2]-4*B)*thin+dark-8*honey+11*sky+9*shade+distance*4);
    }
  }
 }

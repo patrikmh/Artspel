@@ -4,6 +4,7 @@ import {wind,star,pond} from './villageStudies.js';
 import {puzzle as quay} from './quay.js';
 import {puzzle as almond} from './almond.js';
 import {puzzle as crows} from './crows.js';
+import {puzzle as grove} from './grove.js';
 import {puzzle as orbit} from './orbit.js';
 
 const clamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
@@ -14,10 +15,23 @@ const instruments=['Pensel','Palettkniv','Finger'];
 const studies={
  light:{place:'Lyktan vid vägen',ink:0,colors:[0],prompt:'Måla en ögla i solgult',how:'Dra ett helt varv från pricken. Solgult är redan valt.',ok:'Öglan är sluten',give:'tända lyktan'},
  free:{place:'Egen studie',ink:0,prompt:'Måla fritt i luften',how:'Måla långsamt för tjock färg. Snabba drag blir tunna.',ok:'Din skiss är klar',give:'väcka din målning'},
- wind,star,crows,orbit,quay,almond,bridge,pond
+ wind,star,crows,orbit,quay,almond,bridge,pond,grove
 };
-export function brushExample(tag,w,h){
- if(studies[tag].example)return studies[tag].example().map(l=>l.map(([x,y,i])=>[x,y,10,colors[i],0]));
+// The first clue belongs to the scene. The next one names the gesture.
+// A full demonstration is always a conscious choice.
+const observations={
+ wind:'Båda vimplarna hänger stilla. Var börjar vinden?',
+ star:'Fyra små ljus. Pojken väntar på att ditt streck ska möta hans.',
+ bridge:'Båtens lykta visar hur högt valvet behöver nå. Tunn färg bär dåligt.',
+ crows:'Kråkan följer blå färg. Se hur hon väjer för virvlarna.',
+ orbit:'Stjärnan drar med sig färgen. Kan du få den ur sin bana?',
+ quay:'Vilka ljus saknas i vattnet? Lägg märke till hur högt de sitter.',
+ almond:'Tre knoppar väntar på sav. En gren kan bära flera andra.',
+ pond:'Två ljus sitter ihop. Varför målar vattnet samma drag som du?',
+ grove:'Två träd. Ett minne. Vad ser du i mellanrummet?'
+};
+export function brushExample(tag,w,h,ink){
+ if(studies[tag].example)return (tag==='grove'?grove.example(ink):studies[tag].example()).map(l=>l.map(([x,y,i])=>[x,y,10,colors[i],0]));
  if(tag!=='light')return [];
  const r=Math.min(118,w*.257,h*.337);
  return [Array.from({length:93},(_,i)=>{
@@ -177,6 +191,13 @@ const paintingCSS=`
 #art #brushGuide{z-index:1}
 #art #paintHead,#art #rack{z-index:2}
 #art #paintHead{pointer-events:none}
+#art #lift{font:inherit;padding:0 6px;min-height:32px;color:#ffe1a3;border:1px solid #eac57952;border-radius:4px}
+#art #lift:disabled{opacity:.42}
+#art #lift[aria-pressed=true]{color:#102235;background:#ffdea0}
+#art #tip{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border:1px solid #fff9dbcb;box-shadow:0 0 0 1px #0f173699,0 0 5px #15163066;border-radius:50%}
+#art #tip.blade{border-radius:1px;transform:translate(-50%,-50%) rotate(-32deg)}
+#art.lifting #drawing{cursor:cell}
+@media(max-width:415px){#art #brushLegend{font-size:14px}#art #brushColour{gap:4px}#art #brushReplay{font-size:13px}#art #redo{min-width:28px;padding:0}#art #lift{padding-inline:4px}#art #brushColour::before{display:none}}
 @media(max-width:710px){#art #implement{min-width:0}#art #brushLegend{gap:4px}#art #brushReplay{font-size:14px}}
 @media(max-height:510px){
  #art.board #purpose{display:none}
@@ -200,7 +221,7 @@ function demonstration(overlay){
  const g=overlay.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
  let frame;
  function hide(){cancelAnimationFrame(frame);frame=0;overlay.hidden=true}
- function show(tag,box){
+ function show(tag,box,ink){
   hide();if(tag==='free'||el('art').hidden)return;
   const b=box||guideBounds(innerWidth,el('paintHead').getBoundingClientRect().bottom,el('rack').getBoundingClientRect().top);
   const w=b.width,h=b.height,d=Math.min(devicePixelRatio,1.7);
@@ -208,7 +229,7 @@ function demonstration(overlay){
   overlay.width=Math.round(w*d);overlay.height=Math.round(h*d);
   Object.assign(overlay.style,{width:w+'px',height:h+'px',top:b.top+'px'});
   g.setTransform(d,0,0,d,0,0);overlay.hidden=false;
-  const paths=brushExample(tag,w,h),started=performance.now();
+  const paths=brushExample(tag,w,h,ink),started=performance.now();
   function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill()}
   let previous=-Infinity;
   function paint(now){
@@ -272,6 +293,9 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
  const legend=add(el('rack'),'div','brushLegend'),selected=add(legend,'div','brushColour');
  const redo=add(legend,'button','redo');
  redo.textContent='↷';redo.title='Gör om';redo.setAttribute('aria-label','Gör om senaste penseldraget');
+ const lift=add(legend,'button','lift');
+ lift.textContent='Lyft';lift.title='Lyft bort ett valfritt penseldrag';lift.setAttribute('aria-label',lift.title);
+ const tip=add(art,'i','tip');tip.hidden=true;tip.setAttribute('aria-hidden','true');
  const replay=add(legend,'button','brushReplay');
  const options=add(el('rack'),'div','brushOptions');options.append(palette,el('tools'));
  const caption=add(signature,'div','sigCaption');
@@ -280,36 +304,90 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
  signature.setAttribute('role','dialog');signature.setAttribute('aria-modal','true');
  signature.setAttribute('aria-labelledby','sigTitle');signature.setAttribute('aria-describedby','sigHint');
  let tag,study,lines=[],mark=[],colour=0,tool=0,active=null,last=0,pointer=null,can=false;
- let box,board,cacheFrame,history=[],returnToBook;
+ let box,board,cacheFrame,history=[],future=[],returnToBook,help=0,lifting=false;
+ const drafts=new Map(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ let time,prev,completed,strokeTime,paths;
+ function stop(){
+  if(cacheFrame!=null)cancelAnimationFrame(cacheFrame);
+  cacheFrame=null;prev=null;tip.hidden=true
+ }
+ function animate(now){
+  cacheFrame=null;
+  if(!can||art.hidden||!signature.hidden||document.hidden){prev=null;return}
+  if(!board||prev===null||now-prev>=1000/25||reduce.matches)underlay(now);
+  else schedule()
+ }
+ function schedule(){
+  if(cacheFrame==null&&can&&signature.hidden&&!art.hidden)cacheFrame=requestAnimationFrame(animate)
+ }
+ function resume(){
+  if(!can||!signature.hidden||art.hidden)return;
+  stop();redraw();if(!overlay.hidden)guide(true)
+ }
+ document.addEventListener?.('visibilitychange',()=>{if(document.hidden)stop();else resume()});
+ reduce.addEventListener?.('change',resume);
  const finite=n=>Math.round(n*10000)/10000;
  // Only refresh the underpainting once per frame. The paint itself goes
  // straight onto its own surface, including high-rate pen samples.
- function underlay(){
-  cacheFrame=null;
-  if(!can||art.hidden)return;
+ function underlay(now){
+  if(!can||art.hidden||!signature.hidden||document.hidden)return;
   // The actual loop warms from the centre as its ends meet. It lives on
   // a separate surface so undo removes the light and pigment together.
   if(tag==='light'){
    g.setTransform(ground.width/box.width,0,0,ground.height/box.height,0,0);
    g.clearRect(0,0,box.width,box.height);
    const shape=lantern(lines);
-   if(shape){
+   if(!shape){
+    // Leave the two wet ends visible. A second touch can close the gap
+    // even if the player lifted the brush at the far side of the loop.
+    const wet=lines.findLast(l=>l.length>1&&l[0][3]===colors[0]);
+    if(wet){
+     g.save();
+     for(const pt of [wet[0],wet.at(-1)]){
+      const x=pt[0]*box.width,y=pt[1]*box.height;
+      const light=g.createRadialGradient(x,y,0,x,y,27);
+      light.addColorStop(0,'#ffec6dbd');light.addColorStop(1,'#ffba2600');
+      g.fillStyle=light;g.fillRect(x-27,y-27,54,54);
+      g.beginPath();g.arc(x,y,10,0,Math.PI*2);g.strokeStyle='#ffecac';g.lineWidth=1.5;g.stroke()
+     }
+     g.restore()
+    }
+   }else{
     const xs=shape.map(p=>p[0]*box.width),ys=shape.map(p=>p[1]*box.height);
     const x=(Math.min(...xs)+Math.max(...xs))*.5,y=(Math.min(...ys)+Math.max(...ys))*.5;
     const r=Math.max(43,...shape.map(p=>Math.hypot(p[0]*box.width-x,p[1]*box.height-y)))*1.5;
     const light=g.createRadialGradient(x,y,0,x,y,r);
     light.addColorStop(0,'#fff6a4');light.addColorStop(.47,'#ffa426b3');light.addColorStop(1,'#ffb63100');
-    g.fillStyle=light;g.fillRect(x-r,y-r,2*r,2*r)
+    g.fillStyle=light;g.fillRect(x-r,y-r,2*r,2*r);
+    g.save();
+    for(let i=0;i<34;i++){
+     const a=i*2.4,inner=r*(.61+.07*Math.sin(a*8)),outer=inner+r*(.12+.09*Math.sin(i*8));
+     g.beginPath();g.moveTo(x+inner*Math.cos(a),y+inner*Math.sin(a));
+     g.lineTo(x+outer*Math.cos(a+.045),y+outer*Math.sin(a+.045));
+     g.strokeStyle=i%2?'#ffde8299':'#fff5bdaa';g.lineCap='round';g.lineWidth=i%3+1;g.stroke()
+    }
+    g.restore()
    }
    return
   }
   if(!board)return;
   g.setTransform(ground.width/1000,0,0,ground.height/600,0,0);
-  g.save();study.draw(g,geometry(lines),night);g.restore()
+  const dt=prev==null?0:clamp((now-prev)/1000,0,.1);
+  time+=dt;prev=now;
+  paths??=geometry(lines);
+  g.save();
+  study.draw(g,paths,night,{time,dt,age:completed==null?0:time-completed,
+   solved:completed!=null,reduced:reduce.matches,painting:!!active,strokeAge:time-strokeTime});
+  g.restore();
+  if(!reduce.matches)schedule()
  }
  function redraw(){
-  if(cacheFrame!=null)cancelAnimationFrame(cacheFrame);
-  underlay()
+  paths=null;
+  if(board&&!active){
+   if(study.check(paths=geometry(lines)).kind)completed??=time;
+   else completed=null
+  }
+  underlay(performance.now())
  }
  function refresh(){
   ctx.clearRect(0,0,box.width,box.height);
@@ -319,35 +397,42 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   redraw()
  }
  function guide(visible){
-  if(visible)demo.show(tag,board?box:null);else demo.hide();
-  replay.textContent=board?(visible?'Dölj förslag':'Visa förslag'):'Visa igen';
+  help=visible?2:0;
+  if(visible)demo.show(tag,board?box:null,colour);else demo.hide();
+  replay.textContent=board?(visible?'Dölj drag':'Ledtråd'):'Visa igen';
   replay.setAttribute('aria-pressed',String(visible))
  }
  function assess(){
   const check=identify(lines,tag),valid=!!check.kind;
   const wrong=study.colors&&!study.colors.includes(colour);
   el('purpose').textContent=(returnToBook?'Öva · ':'')+study.place;
-  el('direction').textContent=valid?study.ok:study.prompt;
-  if(valid&&returnToBook)hint.textContent='Övningen är klar. Originalet ligger kvar i skissboken.';
+  const title=check.vision==='faces'?'Två blickar möts':check.vision==='cup'?'En skål av ljus':study.ok;
+  el('direction').textContent=valid?title:study.prompt;
+  if(valid&&returnToBook)hint.textContent='Övningen är klar. Välj Klar när du vill gå tillbaka.';
   else if(valid)hint.textContent=tag==='free'?'Fortsätt måla eller välj Signera.':'Välj Signera för att '+study.give+'.';
-  else if(lines.length>=25)hint.textContent='Duken är full. Välj Ångra för att få plats.';
+  else if(lines.length>=25)hint.textContent='Duken är full. Lyft bort ett drag för att få plats.';
   else if(wrong)hint.textContent='Välj '+study.colors.map(i=>names[i].toLowerCase()).join(' eller ')+'.';
   else{
    const hasPigment=tag==='free'||lines.some(line=>study.colors.includes(colors.indexOf(line[0][3])));
-   hint.textContent=lines.length&&hasPigment?check.error:study.how
+   hint.textContent=lines.length&&hasPigment?check.error:help?study.how:observations[tag]||study.how
   }
-  el('finish').disabled=!valid;el('undo').disabled=!lines.length;redo.disabled=!history.length;
+  el('finish').disabled=!valid;el('undo').disabled=!history.length;redo.disabled=!future.length;
+  lift.disabled=!lines.length;
+  if(lifting)hint.textContent='Tryck på ett penseldrag för att lyfta bort det. Tryck på Lyft igen för att avbryta.';
   replay.hidden=tag==='free'||valid;
   const next=check.ink??study.ink;
   Array.from(palette.children).forEach((b,j)=>b.classList.toggle('suggest',!valid&&j!==colour&&
     (wrong&&study.colors.includes(j)||j===next&&check.ink!=null)));
   if(valid||wrong)guide(false)
  }
+ function liftingMode(value){
+  lifting=value;lift.setAttribute('aria-pressed',String(lifting));art.classList.toggle('lifting',lifting);tip.hidden=true
+ }
  function pick(i){
-  colour=i;
+  liftingMode(false);colour=i;
   selected.textContent=names[i];selected.style.setProperty('--inkColour',colors[i]);
   Array.from(palette.children).forEach((b,j)=>{b.classList.toggle('selected',i===j);b.setAttribute('aria-pressed',String(i===j))});
-  assess()
+  assess();if(tag==='grove'&&help===2)guide(true)
  }
  function resize(){
   const d=Math.min(1.7,devicePixelRatio);
@@ -376,19 +461,51 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
  });
  replay.onclick=()=>{
   if(pointer!==null)return;
+  liftingMode(false);
   if(!board||!study.colors.includes(colour))pick(study.ink);
-  guide(!board||overlay.hidden)
+  if(board&&!help){help=1;hint.textContent=study.how;replay.textContent='Visa drag';return}
+  guide(!board||help===1);assess()
  };
  el('implement').onclick=()=>{
   if(pointer!==null)return;
-  tool=(tool+1)%3;el('implement').textContent=instruments[tool]
+  liftingMode(false);tool=(tool+1)%3;el('implement').textContent=instruments[tool];assess()
  };
+ // A lifted stroke keeps its old layer index. Undoing the lift restores
+ // intersections (and the order of puzzle gestures) exactly.
+ function remember(path,index,removed=false){
+  history.push({path,index,removed});future=[];
+  if(history.length>80)history.shift()
+ }
+ function changed(){
+  liftingMode(false);guide(false);strokeTime=time;refresh();assess();
+  if(!lines.length&&tag==='light'){pick(study.ink);guide(true)}
+ }
  function revise(back){
   if(pointer!==null||!can||!signature.hidden)return;
-  const from=back?lines:history,to=back?history:lines;
+  const from=back?history:future,to=back?future:history;
   if(!from.length)return;
-  to.push(from.pop());guide(false);refresh();assess();
-  if(!lines.length&&tag==='light'){pick(study.ink);guide(true)}
+  const op=from.pop();to.push(op);
+  if(op.removed===back)lines.splice(op.index,0,op.path);
+  else lines.splice(op.index,1);
+  changed()
+ }
+ lift.onclick=()=>{
+  if(pointer!==null||!lines.length)return;
+  guide(false);liftingMode(!lifting);assess()
+ };
+ function liftAt([x,y],touch){
+  let nearest=touch?15:8,index=-1;
+  for(let i=lines.length-1;i>=0;i--){
+   const line=lines[i];
+   for(let j=1;j<line.length;j++){
+    const a=line[j-1],b=line[j],dx=(b[0]-a[0])*box.width,dy=(b[1]-a[1])*box.height;
+    const u=(x-a[0])*box.width,v=(y-a[1])*box.height,t=clamp((u*dx+v*dy)/(dx*dx+dy*dy||1));
+    const gap=Math.max(0,Math.hypot(u-dx*t,v-dy*t)-.5*(a[2]+t*(b[2]-a[2])));
+    if(gap<nearest){nearest=gap;index=i}
+   }
+  }
+  if(index<0){hint.textContent='Tryck närmare färgen du vill lyfta bort.';return}
+  remember(lines.splice(index,1)[0],index,true);changed()
  }
  el('undo').onclick=()=>revise(true);
  redo.onclick=()=>revise(false);
@@ -418,7 +535,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
    signature.hidden=!open;
    for(const node of [el('rack'),el('cancel'),el('paintHead'),screen])node.inert=open;
    if(open){
-    demo.hide();
+    stop();demo.hide();
     mark=state.mark?structuredClone(state.mark):[];
     el('sigLabel').textContent=study.place;
     sigTitle.textContent='';showMark()
@@ -429,10 +546,16 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   active=null;pointer=null;
   if(signature.hidden){refresh();assess()}else showMark()
  }
- el('cancel').onclick=()=>{
+ function draftKey(){return returnToBook?'study:'+tag:tag}
+ function close(finished=false){
   if(!can)return;
-  can=false;active=pointer=null;guide(false);(returnToBook||onCancel)()
- };
+  if(active)discard();
+  if(!finished&&(lines.length||future.length))drafts.set(draftKey(),{lines,history,future,tool,colour});
+  else drafts.delete(draftKey());
+  stop();can=false;active=pointer=null;guide(false);
+  if(returnToBook)returnToBook(finished?lines:null);else onCancel()
+ }
+ el('cancel').onclick=()=>close();
  function connect(panel,sig){
   let rect;
   const pt=e=>{
@@ -443,6 +566,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   panel.onpointerdown=e=>{
    if(pointer!==null||!can||art.hidden||sig===signature.hidden||e.button!==0)return;
    e.preventDefault();
+   if(!sig&&lifting){rect=panel.getBoundingClientRect();liftAt(pt(e),e.pointerType==='touch');return}
    if(!sig&&lines.length>=25){
     hint.textContent=el('finish').disabled?'Duken är full. Välj Ångra för att få plats.':'Duken är full. Avsluta eller ångra ett drag.';return
    }
@@ -450,7 +574,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
    if(sig){active=[pt(e)];mark.push(active)}
    else{
     active=[[...pt(e),brushWidth(tool,.72,pressure(e)),colors[colour],tool]];lines.push(active);
-    el('finish').disabled=el('undo').disabled=redo.disabled=true;
+    lift.disabled=el('finish').disabled=el('undo').disabled=redo.disabled=true;
     if(tag==='light'&&colour===0){
      hint.textContent='För penseln tillbaka till startpunkten.';
      ctx.beginPath();ctx.fillStyle=colors[0];ctx.arc(active[0][0]*box.width,active[0][1]*box.height,6,0,Math.PI*2);ctx.fill()
@@ -466,10 +590,17 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
    const width=brushWidth(tool,velocity,pressure(e),a[2]);
    const b=[...q,width,colors[colour],tool];active.push(b);
    drawLine(ctx,a,b,box.width,box.height,width,b[3],tool);
-   if((board||tag==='light')&&cacheFrame==null)cacheFrame=requestAnimationFrame(underlay);
+   paths=null;
+   if(board||tag==='light')schedule();
    bristle(velocity,tool)
   }
+  if(!sig)panel.onpointerleave=()=>tip.hidden=true;
   panel.onpointermove=e=>{
+   if(!sig&&can&&!lifting&&signature.hidden&&e.pointerType!=='touch'&&(pointer===null||e.pointerId===pointer)){
+    const size=active?.at(-1)?.[2]||brushWidth(tool,.72,pressure(e));
+    tip.hidden=false;tip.classList.toggle('blade',tool===1);
+    Object.assign(tip.style,{left:e.clientX+'px',top:e.clientY+'px',width:size+'px',height:(tool===1?size*.42:size)+'px',background:active?'transparent':colors[colour]+'88'})
+   }
    if(e.pointerId!==pointer||!active||!panel.hasPointerCapture(e.pointerId))return;
    for(const event of e.getCoalescedEvents?.()||[])sample(event);
    sample(e)
@@ -483,7 +614,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
    if(sig){if(mark.length>9)mark.shift();showMark()}
    else{
     if(tapped)refresh();
-    else{history=[];redraw()}
+    else{remember(lines.at(-1),lines.length-1);strokeTime=time;redraw()}
     assess();
     if(tapped&&!lines.length&&(!study.colors||study.colors.includes(colour))){
      hint.textContent='Håll kvar och dra med fingret eller musen.';
@@ -497,15 +628,15 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
  el('finish').onclick=()=>{
   if(pointer!==null||!can)return;
   if(identify(lines,tag).error){assess();return}
-  if(returnToBook){el('cancel').onclick();return}
+  if(returnToBook){close(true);return}
   signing(true)
  };
  el('clear').onclick=()=>{if(pointer===null){mark=[];showMark()}};
- el('back').onclick=()=>{pointer=null;active=null;signing(false);assess()};
+ el('back').onclick=()=>{pointer=null;active=null;signing(false);assess();resume()};
  el('confirm').onclick=()=>{
   if(!can||pointer!==null||signature.hidden||!mark.some(l=>l.length>1))return;
   const check=identify(lines,tag);if(check.error){signing(false);assess();return}
-  can=false;signing(false);demo.hide();
+  stop();can=false;signing(false);demo.hide();drafts.delete(tag);
   const ratio=board?5/3:innerWidth/innerHeight;
   const knots=lines.filter(l=>l.length>1).map(l=>l.filter((p,i)=>i%Math.max(1,Math.floor(l.length/80))===0||i===l.length-1)
    .map(p=>[finite(p[0]*ratio),p[1],p[2],p[3],p[4]]));
@@ -514,10 +645,15 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
  window.addEventListener('resize',()=>{if(can&&!art.hidden){if(active)discard();resize()}});
  return (mode,practiceDone=null)=>{
   returnToBook=practiceDone;el('finish').textContent=returnToBook?'Klar':'Signera';
-  can=true;tag=mode;study=studies[mode];lines=[];history=[];tool=0;pointer=null;active=null;
+  stop();time=strokeTime=0;completed=null;paths=null;
+  can=true;tag=mode;study=studies[mode];pointer=null;active=null;
+  const draft=drafts.get(draftKey());
+  art.classList.toggle('rehearsal',!!returnToBook);
+  lines=draft?.lines||[];history=draft?.history||[];future=draft?.future||[];tool=draft?.tool||0;
   board=!!study.draw;ground.hidden=!board&&tag!=='light';art.classList.toggle('board',board);
-  el('implement').textContent=instruments[0];
-  guide(false);signing(false);pick(study.ink);resize()
+  el('implement').textContent=instruments[tool];
+  guide(false);signing(false);pick(draft?.colour??study.ink);resize();
+  if(draft)el('purpose').textContent=study.place+' · Utkast'
  }
 }
 
@@ -533,4 +669,24 @@ export function miniature(canvas,item,night){
   drawLine(g,[a[0],a[1],a[2]*.5],p,canvas.width,canvas.height,p[2]*.5,p[3],p[4])
  }
  return true
+}
+
+export function studyPreview(c,tag,night,lines=[]){
+ const g=c.getContext('2d'),study=studies[tag];
+ g.save();g.scale(c.width/1000,c.height/600);
+ if(study.draw)study.draw(g,geometry(lines),night);
+ else{
+  g.drawImage(night,0,0,1000,600);
+  g.fillStyle='#0614296a';g.fillRect(0,0,1000,600);
+  const halo=g.createRadialGradient(500,267,0,500,267,264);
+  halo.addColorStop(0,'#fff291');halo.addColorStop(1,'#ffb32600');
+  g.fillStyle=halo;g.fillRect(0,0,1000,600);
+  g.beginPath();g.ellipse(500,267,98,116,-.24,0,Math.PI*2);
+  g.strokeStyle='#ffcb41';g.lineWidth=14;g.stroke()
+ }
+ g.restore();
+ for(const path of lines)for(let i=1;i<path.length;i++){
+  const p=path[i],a=path[i-1];
+  drawLine(g,[a[0],a[1],a[2]*.4],p,c.width,c.height,p[2]*.4,p[3],p[4])
+ }
 }
