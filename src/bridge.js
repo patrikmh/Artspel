@@ -1,4 +1,4 @@
-import {boat,oil,underpaint} from './quay.js';
+import {boat,oil,riverfront,underpaint} from './quay.js';
 
 const lip=.475;
 // paint.js shares a geometry snapshot across animation frames until
@@ -87,13 +87,56 @@ function check(paths){
  return {error:'Dra en båge i bränd sienna mellan de gula fästena.'}
 }
 
+// Lay successive courses on the battered face of each pier. The thin
+// gold seams taper into moss toward the water. Only painted once.
+function pier(g,seed){
+ const {rand:r,pick,dab,line}=oil(g,seed);
+ const dark='#101c35';
+ for(let i=0;i<362;i++){
+  const x=r(-25,185),y=r(48+x*1.17,291);
+  const a=x+r(-21,21)+12*Math.cos(y*.07),b=y-r(18,73);
+  dab(x,y,a,b,r(9,24),pick(['#0b1936','#10273a','#0d3345','#254a48','#275354']),-13);
+  dab(x+2,y,a+4,b,r(1,5),pick(['#7f9554a8','#244b50','#78908c96','#13233e']),3)
+ }
+ for(let row=0;row<6;row++){
+  const edge=205-row*3+r(-3,6);
+  const bed=x=>267+row*30+3*Math.sin(x*.027+row*.43);
+  line(-20,bed(0)+14,edge-11,bed(edge)+14,35,dark,5*Math.cos(row));
+  for(let x=edge;x>0;){
+   const w=r(33,79),y=bed(x),h=r(21,27),z=bed(x-w)+r(-4,4);
+   const clay=pick(['#764630','#774433','#9a5230','#865736','#733e32','#804e38']);
+   g.fillStyle=clay;g.beginPath();g.moveTo(x-w+5,z+4);g.lineTo(x-3,y+3);
+   g.lineTo(x+r(-6,0),y+h*.61);g.lineTo(x-5,y+h+1);
+   g.lineTo(x-w+9,z+h);g.lineTo(x-w,z+h*.66);g.fill();
+   for(let j=0;j<8;j++){
+    const a=r(.15,.83),u=x-a*w,v=y+a*(z-y)+r(4,h);
+    dab(u,v,u-r(7,28),v+r(-4,4),r(2,7),
+     pick(['#ec933e8d','#46274288','#eb7b3366','#2c304775','#633231bd']),r(-4,4))
+   }
+   dab(x-1,y+h,x-w,z+h,7,'#251d30',2);
+   dab(x-5,y+5,x-w+4,z+3,4,pick(['#e19040','#b48757','#d08a50']),r(-5,5));
+   if(row>=4||r()<.32)for(let k=0;k<8;k++){
+    const u=x-r(1,w),v=y+r(h-5,h+2);
+    dab(u,v,u+r(-7,12),v+r(3,14),r(3,7),pick(['#23534ac9','#79873e77','#202c3ec1']))
+   }
+   x-=w
+  }
+ }
+ line(-20,276,214,285,23,dark,-15);
+ line(-20,276,214,285,15,'#cb7439',-15);
+ for(let i=0;i<53;i++){
+  const x=r(-30,192),v=270+x*x*.00043-x*.045+r(-5,5);
+  dab(x,v,x+r(10,38),v+r(-3,6),r(2,5),pick(['#ffc45c','#8c462c','#e99d4a','#f7a545']),-2)
+ }
+}
+
 const river=underpaint(g=>{
  const {rand:r,pick,dab,line,glow}=oil(g,719);
- const dark='#091733',gold='#ffd344',cream='#fff9ab',water=419;
+ const gold='#ffd344',cream='#fff9ab',water=419;
  const sky=g.createLinearGradient(0,0,0,600);
  for(const [t,c] of [[0,'#0c2760'],[.47,'#4681a7'],[.69,'#3f7798'],[.7,'#123761'],[1,'#0c1c49']])sky.addColorStop(t,c);
  g.fillStyle=sky;g.fillRect(0,0,1000,600);
- for(let i=0;i<5100;i++){
+ for(let i=0;i<4680;i++){
   const x=r(-60,1000),y=r(-19,600),d=r(16,71),k=y>water?0:Math.sin(.016*x+.02*y)*.38;
   dab(x,y,x+d,y+k*d+r(-3,4),r(2,15),pick(['#14297f79','#58aec660','#acd9d642','#103c847d','#131a574c']),r(-9,9))
  }
@@ -105,43 +148,20 @@ const river=underpaint(g=>{
   }
   line(x,y,x+2,y,2*size,cream)
  }
- // The far shore and its broken reflection.
- for(let x=0;x<1000;x+=8){
-  const y=310+23*Math.sin(x*.019)+9*Math.cos(.047*x);
-  line(x,y,x,421,14,pick(['#17386b','#1d4176','#204a7f']));
+ // The slope of each short mark follows the mountain ridge.
+ const crest=x=>303+23*Math.sin(x*.019)+9*Math.cos(.047*x);
+ for(let i=0;i<412;i++){
+  const x=r(115,831),y=r(0,65),w=r(19,77);
+  dab(x,crest(x)+y,x+w,crest(x+w)+y,r(5,15),pick(['#17386b','#1d4176','#204a7f','#35628b']),-6)
  }
- for(let x=0;x<1000;x+=43){
-   const h=349+15*Math.sin(x*.019)+r(-17,22);
-   g.fillStyle=pick(['#16284b','#1d3252','#14264a']);
-   g.fillRect(x-21,h,43,419-h);
-   g.beginPath();g.moveTo(x-21,h);g.lineTo(x,h-23);g.lineTo(x+21,h);g.fill();
-   line(x-21,h,x,h-23,7,dark);line(x,h-23,x+21,h,7,dark);
-   dab(x-21,h-1,x,h-24,3,'#937042');
-   for(let j=0;j<3;j++){
-    const u=x+r(-15,15);dab(u,h+9,u+1,h+21,7,'#f1ab46');
-    for(let k=0;k<8;k++){
-     const v=r(424,838-h);
-     dab(u-12,v,u+r(1,17),v+r(-3,4),r(2,5),'#ffbc545b')
-    }
-   }
- }
+ riverfront(g,water,872);
  for(const sign of [-1,1]){
   g.save();if(sign<0){g.translate(1000,0);g.scale(-1,1)}
-  for(let i=0;i<620;i++){
-   const x=r(0,181),y=r(55+1.1*x,306);
-   dab(x,y,x+r(-23,23),y-r(10,83),r(6,23),pick([dark,'#10273a','#0d3345','#254a48','#275354']))
-  }
-  for(let j=0;j<6;j++)for(let k=-1;k<5;k++){
-   const x=k*53+j%2*22,y=276+j*31;
-   if(x>171)continue;
-   line(x,y,x+50,y+2,35,dark);line(x,y,x+49,y+1,27,pick(['#745232','#a45a31','#694635','#986336']));
-   dab(x-5,y-7,x+51,y-8,6,'#efaa56')
-  }
-  for(let i=0;i<330;i++){
+  pier(g,sign<0?813:543);
+  for(let i=0;i<263;i++){
    const x=r(-12,176),y=r(450,607);
    dab(x,y,x+r(8,68),y+r(-5,5),r(2,11),pick(['#7946298d','#173b53','#31243395','#cb893878']))
   }
-  line(-20,276,214,285,23,dark,-15);line(-20,276,214,285,15,'#cb7439',-15);
   glow(210,285,73,'#ffd44de0');line(207,285,214,285,34,gold);line(209,285,213,284,17,cream);
   g.restore()
  }

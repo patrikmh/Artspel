@@ -119,6 +119,7 @@ body.still #hud *{pointer-events:none!important}
 #studies .practice{position:relative;padding:0;border:1px solid #d5ab6999;background:#123057;aspect-ratio:5/3;overflow:hidden}
 .practice canvas{width:100%;height:auto;touch-action:pan-y;pointer-events:none}
 .practice span{position:absolute;inset:auto 0 0;padding:24px 2px 7px;background:linear-gradient(transparent,#071529f2);font:500 clamp(18px,3vw,23px)/1.08 Ink,Georgia,serif;color:#fff4d5;text-shadow:0 1px 5px #090915}
+#studies .practice small{position:absolute;left:0;top:7px;line-height:1;padding:4px 10px 4px 7px;background:#ffe4a9;color:#12213a;font-size:12px;clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%)}
 #studies .practice:hover{border-color:#ffe297}
 #art.rehearsal:not(.board){background:linear-gradient(#091426db,#0b142572,#0a172ee0),url(assets/night.jpg) center/cover}
 @media(min-width:650px){#studies{grid-template-columns:repeat(3,minmax(0,1fr))}}

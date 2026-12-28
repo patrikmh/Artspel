@@ -84,6 +84,82 @@ export function oil(g,seed){
  return {rand,pick,dab,line,glow}
 }
 
+// The same village from street level and upstream. Vary eaves, perspective
+// and window blinds per house, then break its light across the water.
+export function riverfront(g,bank,seed){
+ const {rand:r,pick,dab,line,glow}=oil(g,seed);
+ const dark='#091733',far=bank>300;
+ const ridge=x=>bank-(far?58:64)+14*Math.sin(x*.019)+9*Math.cos(x*.043);
+ // Windows cast narrow, discontinuous bands. Avoid the three paths
+ // directly beneath the quay lamps so their glints remain distinct.
+ function shutter(x,y,w){
+  const lit=r()<.45,light=pick(['#eb9a3e','#ffcb63','#f9d984','#cc6b27']);
+  dab(x-1,y-2,x+.35,y+w*1.55,w+2,lit?dark:'#0a1735ba');
+  if(!lit)return;
+  dab(x,y-2,x+r(-1,1),y+w*1.3,w,light);
+  dab(x-2,y+2,x+1,y+w*1.2,1.3,'#72392699');
+  if(w>6){
+   glow(x,y+w*.5,13,light+'47');
+   dab(x-1,y,x+w/2,y,1.4,'#fffac4')
+  }
+  if(!far&&lights.some(p=>Math.abs(p[0]*1000-x)<53))return;
+  for(let i=0;i<5;i++){
+   const u=x+r(-15,8),v=bank+(far?7:39)+r(0,bank-y);
+   dab(u,v,u+r(8,34),v+r(-3,4),r(2,5),light+(far?'75':'47'),r(-3,3))
+  }
+ }
+ // The steeple remains recognisable in the far silhouette of the town.
+ const sx=far?341:333,base=ridge(sx),top=base-(far?58:77);
+ for(let i=-13;i<=13;i+=4)line(sx+i,base+35,sx+i*.89,top,6,i<2?'#17233b':'#354663');
+ line(sx-13,top+3,sx+14,top+1,6,dark);
+ for(let i=-15;i<=15;i+=3)line(sx+i,top,sx-4,top-49,4,i<-9?'#8f7748':dark);
+ line(sx-4,top-47,sx-5,top-65,2.4,dark);
+ line(sx-10,top-58,sx+1,top-59,2,dark);
+ glow(sx,top+13,18,'#d987277a');
+ for(const dx of [-5,4])dab(sx+dx,top+9,sx+dx+1,top+20,5,'#ecc268');
+ for(let x=-28;x<1000;){
+  const w=r(33,71),y=ridge(x)+r(-17,21),h=r(15,35);
+  const a=x+r(.22,.55)*w,b=Math.min(x+w-4,a+r(.06,.52)*w),slant=r(-6,6);
+  const c=pick(['#163358','#224365','#34475c','#213966','#446076']);
+  g.fillStyle=c;g.beginPath();g.moveTo(x,bank);g.lineTo(x-3,y);
+  g.lineTo(a,y-h);g.lineTo(b,y-h+slant);g.lineTo(x+w,y+slant);g.lineTo(x+w,bank);g.fill();
+  for(let j=0;j<13;j++){
+   const u=x+r(2,w),v=r(y,bank-8);
+   dab(u,v,u+r(-4,3),v+r(7,22),r(1,7),pick(['#82adb748','#0b183c73','#648e9a6e']))
+  }
+  // An angled plane of roof tiles, occasionally broken by a chimney.
+  const right=x+w+3;
+  for(let j=0;j<13;j++){
+   const k=j/12;
+   line(a+(b-a)*k,y-h+slant*k,x+w*.55+(right-x-w*.55)*k,y+slant*k,4,
+    pick(['#101d44','#122641','#27385b','#4a4142']),r(-3,3))
+  }
+  if(r()<.37){
+   line(a+6,y-h+8,a+5,y-h-8,6,dark);
+   dab(a+1,y-h-8,a+10,y-h-10,3,'#937555')
+  }
+  line(x-4,y,a,y-h,5,dark);line(a,y-h,b,y-h+slant,4,dark);
+  line(b,y-h+slant,right,y+slant,5,dark);line(x-1,y,x+1,bank,3,dark);
+  dab(x-5,y-2,a,y-h-3,3,pick(['#e4ad55','#97734a','#7390a0']),-3);
+  dab(x+w*.54,y-1,right,y+slant,4,dark);
+  dab(a,y-h,b,y-h+slant,2,'#7596a4');
+  const cols=w>49?3:2,rows=bank-y>68?3:2;
+  for(let j=0;j<cols;j++){
+   const u=x+w*(j+.5)/cols;
+   for(let k=0;k<rows;k++){
+    const v=y+slant*j/cols+9+k*(bank-y-11)/rows;
+    if(v<bank-11)shutter(u+r(-2,2),v,r(4,8))
+   }
+  }
+  if(w>57)dab(x+w*.49,bank-17,x+w*.5,bank+1,14,dark);
+  x+=w
+ }
+ for(let i=0;i<58;i++){
+  const x=r(-20,1000),v=bank+r(-3,4);
+  dab(x,v,x+r(14,68),v+r(-3,3),r(2,9),pick([dark,'#1b3853','#3d5d71']))
+ }
+}
+
 const harbour=underpaint(g=>{
  const {rand:r,pick,dab,line,glow}=oil(g,561);
  const ink='#071731';
@@ -99,7 +175,7 @@ const harbour=underpaint(g=>{
   dab(x,y,x+d,y+dy,r(3,14),color,r(-5,5));
   if(i%4===0)dab(x,y-2,x+d*.9,y-2+dy*.9,1.6,'#86d5ec45')
  }
- for(const [x,y] of [[95,79],[354,47],[676,107],[838,51],[957,103]]){
+ for(const [x,y] of [[95,79],[369,47],[676,107],[838,51],[957,103]]){
   glow(x,y,41,'#ffe2749f');
   for(let i=0;i<31;i++){
    const h=r(4,21),a=r(0,6.28);
@@ -107,23 +183,7 @@ const harbour=underpaint(g=>{
   }
   line(x,y-1,x+1,y+1,11,'#fff5b4')
  }
- // Broken roofline on the far bank.
- for(let x=-15;x<1000;){
-  const w=r(28,66),y=r(168,222),h=r(21,46),c=pick(['#172f4a','#233a60','#314968','#203766']);
-  g.fillStyle=c;g.fillRect(x,y,w,268-y);
-  g.beginPath();g.moveTo(x,y);g.lineTo(x+w*.58,y-h);g.lineTo(x+w,y);g.fill();
-  line(x-1,y,x+w*.58,y-h,7,ink);line(x+w*.58,y-h,x+w,y,8,ink);
-  line(x-1,y-3,x+w*.58,y-h-2,2,'#ac8053');
-  line(x,y,x,264,4,ink);
-  for(let j=0;j<20;j++){
-   const u=x+r(2,w),v=r(y,257);dab(u,v,u+r(-3,4),v+r(6,23),r(1,6),'#60889942')
-  }
-  for(let u=x+9;u<x+w-4;u+=15)for(let v=y+11;v<259;v+=22){
-   line(u,v,u+1,v+10,9,ink);
-   if(r()<.59)dab(u,v,u+.4,v+9,7,pick(['#e89b31','#d16c26','#ffce74']))
-  }
-  x+=w
- }
+ riverfront(g,268,491);
  for(let i=0;i<92;i++){
   const x=r(-30,1000),y=r(262,300);
   dab(x,y,x+r(30,132),y+r(-5,5),r(10,21),pick([ink,'#0d2135','#101833','#102b4b']))
@@ -178,7 +238,7 @@ export function boat(g,{x,y,size,time,height=245,tilt=0,trailX=0,trailY=0,age=0}
   g.restore()
  }
  g.save();g.translate(x,y);g.scale(size,size);
- for(let i=0;i<76;i++){
+ for(let i=0;i<62;i++){
   const u=rand(-128,85),v=rand(0,81),wave=8*Math.sin(time*2+v*.17);
   dab(u+wave,v,u+wave+rand(17,58),v+rand(-3,3),rand(2,7),pick(['#f19743a6','#141630b8','#25395a','#090b26be']))
  }
@@ -193,10 +253,12 @@ export function boat(g,{x,y,size,time,height=245,tilt=0,trailX=0,trailY=0,age=0}
  // Short, bowed bands of ochre curl away from the spar in the wind.
  for(let j=0;j<27;j++){
   const k=j/26,v=top+62+(-top-120)*k;
-  const end=-9-109*k-10*Math.sin(time*2+k*3)*Math.sin(Math.PI*k);
-  line(-7,v,end,v-6,9,dark,12*k);
-  line(-7,v-2,end+3,v-8,6,k>.77?'#ac4225':pick(['#d57c36','#eda944','#f6bd5d']),12*k);
-  dab(-6,v-3,end*.9,v-10,2,'#ffe59c',11*k)
+  const billow=Math.sin(time*2+k*3)*Math.sin(Math.PI*k);
+  const end=-9-109*k-12*billow,curvature=13*k+7*billow;
+  line(-7,v,end,v-6,9,dark,curvature);
+  line(-7,v-2,end+3,v-8,6,k>.77?'#ac4225':pick(['#d57c36','#eda944','#f6bd5d']),curvature);
+  const span=rand(.48,1);
+  dab(-6,v-3,end*span,v-10+curvature*2*span*(1-span),rand(1,4),'#ffe59c',curvature*span*span)
  }
  glow(0,top+26,89+9*Math.sin(time*4),'#ffda45ba');
  line(-17,top+8,17,top+8,10,dark,-8);
@@ -208,6 +270,12 @@ export function boat(g,{x,y,size,time,height=245,tilt=0,trailX=0,trailY=0,age=0}
  line(-134,-61,134,-63,4,'#ffb74b',49);
  dab(-108,-39,119,-42,5,'#dc7332',41);
  dab(-103,-29,96,-25,4,'#376094',25);
+ // The gunwale catches the lamp in broken streaks of cadmium.
+ for(let i=0;i<19;i++){
+  const u=rand(-122,84),v=rand(-35,-29),end=u+rand(12,40);
+  dab(u,v-.00136*u*u,end,v-.00136*end*end,rand(1.6,4),
+   pick(['#894736','#f8c963','#ea7827','#622d31']),2)
+ }
  g.restore()
 }
 

@@ -30,6 +30,49 @@ const strokes=[0,1,2].map(record);
 assert.deepEqual(strokes,[0,1,2].map(record));
 assert.notDeepEqual(strokes[0],strokes[1]);assert.notDeepEqual(strokes[1],strokes[2]);
 
+// Inspect the cross-section in the local frame of each segment. After
+// a turn, the incoming knife edge must still lie along the previous cut.
+function segment(tool,prev,a,b,scale=1){
+ const pts=[],opacity=[];
+ const ctx=new Proxy({createRadialGradient:()=>({addColorStop(){}}),
+  fillRect(){opacity.push(this.globalAlpha)}},{
+  get:(obj,id)=>obj[id]??((...p)=>{
+   assert.ok(p.every(Number.isFinite));
+   if(id==='moveTo'||id==='lineTo')pts.push(p)
+  })
+ });
+ drawLine(ctx,[a[0],a[1],a[2]*scale],b,600*scale,600*scale,b[2]*scale,colour,tool,prev);
+ return {pts,opacity}
+}
+const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-8);
+const a=[.4,.4,20],b=[.6,.4,31],prev=[.2,.4,14];
+for(const angle of [-.61,.14,.56]){
+ const c=Math.cos(angle),s=Math.sin(angle);
+ const before=segment(1,null,prev,a).pts,after=segment(1,prev,a,[a[0]+.2*c,a[1]+.2*s,11]).pts;
+ for(let i=0;i<before.length;i+=4){
+  const dx=after[i+3][0]-after[i][0],dy=after[i+3][1]-after[i][1];
+  near(dx*c-dy*s,before[i+2][0]-before[i+1][0]);
+  near(dx*s+dy*c,before[i+2][1]-before[i+1][1])
+ }
+}
+for(const tool of [0,1]){
+ assert.deepEqual(segment(tool,a,a,b),segment(tool,null,a,b));
+ assert.deepEqual(segment(tool,b,a,b),segment(tool,null,a,b));
+ const full=segment(tool,null,a,b).pts,mini=segment(tool,null,a,b,.4).pts;
+ full.forEach(([x,y],i)=>{near(x*.4,mini[i][0]);near(y*.4,mini[i][1])})
+}
+// Optical density at the centre of a finger dab should add up to the
+// same amount for one sparse event or a series of short pen samples.
+function transmission(n){
+ let light=1;
+ for(let i=0;i<n;i++){
+  const pt=j=>[.17+.07*j/n,.55,23];
+  for(const alpha of segment(2,null,pt(i),pt(i+1)).opacity)light*=1-.6*alpha
+ }
+ return light
+}
+near(transmission(1),transmission(35));
+
 globalThis.document={createElement:()=>({getContext:()=>({
  createRadialGradient:()=>({addColorStop(){}}),fillRect(){}
 })})};

@@ -30,7 +30,7 @@ Alla fem målningar har sin egen behandling av ytan. I Stjärnenatt följer fär
 
 Tryck på Z för att växla mellan vanlig vy och närbild. Du kan också zooma steglöst med mushjulet eller genom att dra isär och nypa ihop två fingrar på skärmen. Prova att stå vid det stängda fönstret medan du tänder lyktan. Ljuset fångar färgen på både väggen, vägen och rocken.
 
-Välj Stjärnenatt. Följ spåret av färg eller tryck H för att gå till Vincent. Hämta penseln och lyssna på honom. Vid lyktan följer du den gula öglan med ett sammanhängande drag. Välj Signera, rita en egen symbol och tryck på Ge liv. Stäng av vägledningen i pausmenyn om du hellre vill leta själv.
+Välj Stjärnenatt. Följ spåret av färg eller tryck H för att gå till Vincent. Hämta penseln och lyssna på honom. Vid lyktan kan du sluta öglan med flera solgula drag i valfri riktning. De lysande ändarna visar glipan som är kvar. Välj Signera, rita en egen symbol och tryck på Ge liv. Stäng av vägledningen i pausmenyn om du hellre vill leta själv.
 
 ### Tio målarpussel
 
@@ -53,7 +53,9 @@ Tryck på verktygets namn för att byta mellan pensel, palettkniv och finger. Et
 
 Titta först på hur bilden svarar på penseln. Kråkan flyger längs ditt streck, saven söker sig ut i grenarna och båten prövar valvets höjd. **Ledtråd** beskriver rörelsen. **Visa drag** visar ett exempel utan att sätta färg på duken.
 
-Välj **Lyft** och tryck på valfritt penseldrag för att ta bort det. Utkastet ligger kvar om du lämnar en målning och återvänder under samma spelsession. Du kan ångra och göra om drag med knapparna på paletten eller Ctrl/⌘ Z och Ctrl/⌘ Skift Z. Signera för att låta motivet påverka dalen. I skissbokens **Ateljé** kan du ta bort det senaste signerade verket eller välja **Öva igen** för att prova andra lösningar i Stjärnenatt. När du övar finns originalet och framstegen kvar.
+När det finns plats i marginalen visar en lupp vad du målar under fingertoppen. I liggande mobilvy ligger paletten bredvid studien. Välj **Lyft** och håll kvar på ett penseldrag för att se markeringen. Flytta till ett annat drag om du vill, släpp för att ta bort det eller dra utanför duken för att avbryta.
+
+Målningen och din påbörjade signatur ligger kvar om du går ifrån dem under samma spelsession. I **Prova pusslen** markeras påbörjade målningar med **Utkast**. Du kan ångra och göra om drag med knapparna på paletten eller Ctrl/⌘ Z och Ctrl/⌘ Skift Z. Signera för att låta motivet påverka dalen. I skissbokens **Ateljé** kan du ta bort det senaste signerade verket eller välja **Öva igen** för att prova andra lösningar i Stjärnenatt. När du övar finns originalet och framstegen kvar.
 
 ## Broadway Boogie Woogie
 
