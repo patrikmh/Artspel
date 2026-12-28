@@ -25,6 +25,15 @@ export function makeBoogie(scene,art){
     c.fillStyle=i%2?'#4b40300f':'#ffffff41';
     c.fillRect(random()*512,random()*512,random()*1.8,random()*6)
   }
+  // Wide strokes in the priming layer run across several adjacent
+  // rectangles. Avoid using the music generator for this paint.
+  for(let i=0;i<1480;i++){
+    const x=(i*89.41)%512,z=(i*173.37)%512;
+    const w=2+(i*31)%12,l=9+(i*37)%77;
+    c.fillStyle=['#a26a3006','#54649c05','#827c6a07','#f7f3db21'][i%4];
+    c.fillRect(x,z,i%5?w:l,i%5?l:w);
+    c.fillStyle='#755b4204';c.fillRect(x,z,.67,l*.74);
+  }
   const canvas=new T.CanvasTexture(paper);canvas.colorSpace=T.SRGBColorSpace;
   canvas.wrapS=canvas.wrapT=T.RepeatWrapping;
   const stock=new T.MeshBasicMaterial({map:canvas,vertexColors:true,side:T.DoubleSide,fog:false});
@@ -40,13 +49,20 @@ export function makeBoogie(scene,art){
     }
     return chunks.get(id)
   }
+  // A change of load between two painted notes. A continuous
+  // position field prevents a seam inside a subdivided long street.
+  function tintAt(rgb,x,z,ink){
+    const load=.987+.024*Math.sin(2.4*x+.23*z)+.021*Math.cos(3.9*z-.37*x);
+    const cool=.024*Math.sin(z*.73+x*.12);
+    rgb.push(ink.r*(load-cool),ink.g*load,ink.b*(load+cool));
+  }
   function quad(chunk,x,z,w,d,y,col){
     const {pos,rgb,uv,indices}=chunk,i=pos.length/3;
     if(!colours.has(col))colours.set(col,new T.Color(col));
-    const {r,g,b}=colours.get(col);
+    const ink=colours.get(col);
     pos.push(x,y,z, x+w,y,z, x+w,y,z+d, x,y,z+d);
     for(let k=i*3;k<pos.length;k+=3){
-      uv.push(pos[k]*.097,pos[k+2]*.097);rgb.push(r,g,b)
+      uv.push(pos[k]*.097,pos[k+2]*.097);tintAt(rgb,pos[k],pos[k+2],ink)
     }
     indices.push(i,i+1,i+2,i,i+2,i+3);
     return i

@@ -12,6 +12,8 @@ Framsteg sparas i samma webbläsare under `efterbild-01-2026`. Rensa dem genom a
 
 I de fyra tredimensionella tavlorna kan du komma närmare med Z, mushjulet eller två fingrar. Kameran ger motivet mer plats bredvid resenären när du närmar dig en människa. Prova att se byborna i profil vid brunnen, vända dig mot den gamla kvarnen i snön eller leta efter det slutna ögat på udden bakom Dalís valv. På Broadway är du en färgruta och gatorna fortsätter utanför spelområdet.
 
+Titta efter apelsinen som byter hand i Stjärnenatt. När du har tänt lyktan öppnas fönsterluckorna för en kvällsläsare. Vid vinterbyn kan du följa skridskoåkarnas skuggor på isen. I Dalís värld håller två gestalter varandra i handen nere vid vattnet. På Broadway visar färgrutan ditt instrument även när reglagen har försvunnit. Ett streck står för kontrabas, två rutor för trummor och tre streck för piano.
+
 Stanna upp och låt kameran vila. På ungefär två sekunder tonar reglagen bort och bilden stannar i det utsnitt du själv har valt. Vänta tills eventuella meddelanden har visats klart. Rör musen eller styr för att fortsätta. På pekskärm räcker ett tryck för att ta fram reglagen. Välj **Stäng av stillbilder** i pausmenyn om du vill följa en rörelse utan att själv gå.
 
 Alla fem målningar har sin egen behandling av ytan. I Stjärnenatt följer färgen formernas riktning, i Näckrosor möts lodräta speglingar och korta, vågräta drag. Jägarna i snön får mörka konturer mot den ljusa snön. I Broadway Boogie Woogie syns väven mellan färgfälten och på Dalís strand ligger tunna färgskikt över de skarpa skuggorna.

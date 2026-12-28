@@ -538,9 +538,9 @@ function moveCam(dt,bob,nearGate){
  let sinY=sin(yaw),cosY=cos(yaw);
  let back=arm*cos(angle),ox=-back*sinY,oz=back*cosY,oy=arm*sin(angle);
  let lim=1;const shoulder=(mode==='art'?-1.15:s.world?-.53-.76*vista+.108*close:(long?-.84:-.96))*(long&&s.world?.46:1);
- let shift=shoulder;
+ let shift=shoulder,convergence=0;
  if(s.world&&mode==='play'){
-   ({extent:lim,shift}=compose(s,cam,stage,sinY,cosY,arm,angle,shoulder,close,vista));
+   ({extent:lim,shift,convergence=0}=compose(s,cam,stage,sinY,cosY,arm,angle,shoulder,close,vista));
  }else{
    for(let i=2;i<=18;i++){
      const u=i/18,cx=s.x+u*(ox+cosY*shoulder),cz=s.z+u*(oz+sinY*shoulder);
@@ -564,8 +564,8 @@ function moveCam(dt,bob,nearGate){
  const adjust=s.world?lift*min(.78,2.7/(back*lim))*.92:0;
  cam.position.set(cx,cy,cz);
  cam.userData.focus=hypot(cx-s.x,cy-y-1.22,cz-s.z);
- const reach=2.7-close*1.84;
- cam.lookAt(s.x+sinY*reach+cosY*shift,aimY-Math.tan(angle)*(1.51-.88*close)+vista*1.01+(s.world?0:.124)-adjust,s.z-cosY*reach+sinY*shift);
+ const reach=2.7-close*1.84,focusShift=shift-convergence;
+ cam.lookAt(s.x+sinY*reach+cosY*focusShift,aimY-Math.tan(angle)*(1.51-.88*close)+vista*1.01+(s.world?0:.124)-adjust,s.z-cosY*reach+sinY*focusShift);
  // When the camera backs into a wall, look past the collar instead of clipping the head.
  hero.root.visible=lim*arm>(s.world===0?1.02:1.64);
  // The last conversation is framed around two versions of the player's own drawing.

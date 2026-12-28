@@ -469,8 +469,45 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
       line(-.106,.478,-.13,.321,.042,cap,.0028);
       line(-.119,.451,-.16,.366,.015,0xdb7d37,.0031);
     }
-    const a=F(u,v,.07),b=F(u+w*.14*left,v-.09,.07);
-    gestures.push({first,last:residents.v.length,phase,dir:b.map((e,i)=>e-a[i])});
+    // A hand, the dog-eared leaves of a book, a steaming cup or the
+    // last flower of the day. Keep each small gesture behind the glass.
+    const hand=residents.v.length;
+    const edge=0xffd26f;
+    if(kind===0){
+      line(-.126,.223,-.041,.083,.061,cap,.003);
+      line(-.047,.096,.163,.164,.045,scarf,.0032);
+      line(.10,.147,.165,.161,.021,col,.0036);
+      line(.062,.202,.176,.172,.037,0x743121,.0037);
+      line(.163,.17,.262,.212,.031,0x763529,.0037);
+      line(.059,.214,.167,.179,.017,edge,.0039);
+      line(.174,.182,.249,.215,.012,edge,.0039);
+    }else if(kind===1){
+      line(.122,.196,.169,.251,.061,cap,.003);
+      line(.173,.252,.148,.313,.033,col,.0033);
+      line(.09,.351,.173,.35,.037,0x314155,.0036);
+      line(.098,.365,.184,.366,.009,edge,.0037);
+      line(.119,.349,.163,.324,.026,0x284463,.0038);
+      line(.171,.389,.15,.451,.007,0xffe6a3,.0036);
+    }else if(kind===2){
+      line(.165,.173,.233,.097,.046,scarf,.0031);
+      line(.225,.101,.224,.251,.027,cap,.0033);
+      line(.227,.23,.177,.339,.022,col,.0034);
+      line(.168,.313,.127,.37,.017,col,.0037);
+      line(.203,.284,.162,.369,.007,edge,.0039);
+    }else{
+      line(.161,.134,.224,.272,.042,cap,.003);
+      line(.229,.179,.21,.376,.01,0x535535,.0031);
+      line(.21,.341,.144,.358,.022,0x70783e,.0032);
+      line(.159,.233,.227,.268,.033,col,.0034);
+      for(let j=0;j<7;j++){
+        const a=TAU*j/7;
+        line(.21,.4,.21+.053*sin(a),.40+.066*cos(a),.023,j%2?edge:0xe2621f,.0035)
+      }
+      line(.21,.41,.209,.381,.021,0x74321a,.0038);
+    }
+    const a=F(u,v,.07),b=F(u+w*.119*left,v-.09,.07);
+    const wrist=F(u+.014*w*left,v+.031*h,.07);
+    gestures.push({first,hand,last:residents.v.length,phase,dir:b.map((e,i)=>e-a[i]),lift:wrist.map((e,i)=>e-a[i])});
   }
   function evening(){
     const homes=residents.finish('De vakna'),pos=homes.geometry.attributes.position,rest=pos.array.slice();
@@ -483,13 +520,15 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
       return {...g,y,height}
     });
     return t=>{
-      for(const {first,last,phase,dir,y,height} of ms){
+      for(const {first,hand,last,phase,dir,lift,y,height} of ms){
         const q=.43*sin(phase+t*.73)+.21*cos(t*.91+phase*2)+.35;
+        const carry=.64*sin(t*.99+phase*2)-.24*q;
         for(let i=first;i<last;i+=3){
+          const rise=i<hand?0:carry;
           const s=q*clamp((rest[i+1]-y)/height);
-          pos.array[i]=rest[i]+s*dir[0];
-          pos.array[i+1]=rest[i+1]+s*dir[1];
-          pos.array[i+2]=rest[i+2]+s*dir[2];
+          pos.array[i]=rest[i]+s*dir[0]+rise*lift[0];
+          pos.array[i+1]=rest[i+1]+s*dir[1]+rise*lift[1];
+          pos.array[i+2]=rest[i+2]+s*dir[2]+rise*lift[2];
         }
       }
       pos.needsUpdate=true
@@ -839,6 +878,8 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
       patch(x+w*.52*side,z,.74,d*.71,'#040815ce','#15091900')
     }
     hit(x,z,w+.08,d+.08);walls.push([x,z,w,d]);
+    // The oak shutters of the reader's window swing out into the lane.
+    if(x===9.2&&z===-5)colliders[colliders.length-1].cameraBox={x:x-.34,z,w:w+.76,d:d+.08};
     ridge(x,y+h,z,flip?d:w,flip?w:d,r*(flip?1.31:1),roof,flip,w);
     // Leaning roof lines, stonework and gilt windows, with variation on all four elevations.
     for(let side=0;side<4;side++){

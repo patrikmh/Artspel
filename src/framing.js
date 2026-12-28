@@ -11,7 +11,10 @@ export function clearView(colliders,x,z,dx,dz,dy,world){
  const length=dx*dx+dz*dz;
  if(length<1e-8)return 1;
  const step=1/sqrt(length);
- for(const b of colliders){
+ for(const obstacle of colliders){
+   // A projecting sill or draped watch needs clearance beyond the footprint
+   // at the traveller's feet. Keep the two volumes independent.
+   const b=obstacle.cameraBox||obstacle;
    if(b.low)continue;
    let a=x-b.x,c=z-b.z,u=dx,v=dz;
    if(b.yaw){
@@ -44,7 +47,13 @@ export function clearView(colliders,x,z,dx,dz,dy,world){
      const farX=Number.isFinite(ix)?-a*ix+w*abs(ix):Infinity;
      const farZ=Number.isFinite(iz)?-c*iz+d*abs(iz):Infinity;
      t=max(nearX,nearZ);
-     if(t<0||t>min(farX,farZ))continue;
+     if(t>min(farX,farZ))continue;
+     if(t<0){
+       // Standing under an overhang. Allow the camera to move away from
+       // the nearest face, but never through the object behind it.
+       if(!obstacle.cameraBox||min(farX,farZ)<=-t)continue;
+       t=0;
+     }
    }
    if(t>=limit)continue;
    // Look across bridge rails, low stone pedestals and the sleeping head.
@@ -60,23 +69,31 @@ export function clearView(colliders,x,z,dx,dz,dy,world){
 // Nearby figures get their own space opposite the traveller, with a soft
 // falloff outside the centre of the frame.
 const motifs=[
- [],[[-3,15],[-4.2,-11],[-10.75,-15.58],[-9.57,-14.78],[-20,-22.6],[2,-4],[5,-18]],
- [[-2.7,3],[0,-6]],[[4,-7.5]],[],[[0,0],[3.88,4.15],[-4.45,5.32],[-5.84,3.06]]
+ [],[[-3,15],[-4.2,-11],[-10.75,-15.58],[-9.57,-14.78],[-20,-22.6],[5.888,-6.5],[2,-4],[5,-18]],
+ [[-2.7,3],[0,-6]],
+ [[4,-7.5],[-5.9,9.5],[-2.91,6.6],[-1.71,5.23],[-4.23,7.44],[-4.25,-12.2],[2,-14.5],[12.6,-11.8]],
+ [],[[-2.66,-6.42],[4.8,-8.8],[-10.64,-12.23],[0,0],[3.88,4.15],[-4.45,5.32],[-5.84,3.06],[9.33,-15.38],[-16.58,-9.41],[-7.96,18.55],[12.35,5.6],[-12.6,4.2]]
 ];
 export function compose(s,cam,stage,sinY,cosY,arm,angle,shoulder,close,vista){
  const wide=ease((cam.aspect-.48)/1.06);
  const world=s.world;
- let attention=0;
+ let attention=0,near=0;
  for(const [x,z] of motifs[world]){
    const u=x-s.x,v=z-s.z,forward=u*sinY-v*cosY,side=u*cosY+v*sinY;
    const weight=ease(forward/1.45)*ease((11-forward)/6)*ease(1-abs(side)/(1.75+.17*forward));
    attention=max(attention,weight);
+   // As two heads overlap, dolly sideways. Drop the correction if the
+   // subject is already separated, behind us or outside the near field.
+   const alignment=ease(1-abs(side)/1.94);
+   near=max(near,alignment*ease((forward-.23)/1.04)*ease((5.64-forward)/2.45));
  }
  const reserve=(1-close)*(1-vista);
  const space=[0,.47,.69,1.04,0,.62][world];
  const drift=(space+attention*.56)*(.22+.78*wide)*reserve;
  const reach=arm*cos(angle),lift=arm*sin(angle);
- const amount=shoulder+Math.sign(shoulder)*drift;
+ const parallel=shoulder+Math.sign(shoulder)*drift;
+ const offset=near*(.12+close*1.52)*(.74+.26*wide)*(1-vista);
+ const amount=Math.sign(parallel)*min(2.12,abs(parallel)+offset);
  const a=-reach*sinY,b=reach*cosY;
  const sweep=k=>clearView(stage.cameraObstacles||stage.colliders,s.x,s.z,a+k*cosY,b+k*sinY,lift,world);
  let extent=sweep(amount),shift=amount;
@@ -88,5 +105,10 @@ export function compose(s,cam,stage,sinY,cosY,arm,angle,shoulder,close,vista){
    const possible=sweep(inner);
    if(possible>extent){shift=inner;extent=possible}
  }
- return {shift:shift*extent,extent}
+ const result={shift:shift*extent,extent};
+ // Converge only the extra displacement. The effect disappears as soon
+ // as an obstacle folds the boom back in. No timed movement while idle.
+ const extra=max(0,abs(shift)-abs(parallel));
+ if(extra>0)result.convergence=Math.sign(shift)*extra*(.79+.29*(1-wide))*extent;
+ return result
 }
