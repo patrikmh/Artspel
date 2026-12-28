@@ -1,6 +1,6 @@
 # Efterbild · Fem målningar
 
-En museisal med fem spelbara målningar. Stjärnenatt och Broadway Boogie Woogie har egna kapitel. Näckrosor, Jägarna i snön och Minnets envishet är kortare studier. Dialogen och situationerna i spelet är fiktiva. Det finns en museisal, en öppen dal, tre målningspussel och en avslutande upptäckt. Huvudpersonens symbol och de signerade penseldragen ingår i det lokala sparläget.
+En museisal med fem spelbara målningar. Stjärnenatt, Broadway Boogie Woogie och Minnets envishet har egna kapitel. Näckrosor och Jägarna i snön är kortare studier. Dialogen och situationerna i spelet är fiktiva. Det finns en museisal, en öppen dal, tre målningspussel och en avslutande upptäckt. Huvudpersonens symbol och de signerade penseldragen ingår i det lokala sparläget.
 
 ## Spela
 
@@ -43,6 +43,18 @@ Följ pilen eller tryck H eller målet upptill för att gå till nästa kvarter.
 
 Gatorna böjer sig och skissboken får ett gemensamt verk av dina toner och din väg genom staden. Det finns kvar i Ateljé även i museet. Spela, pausa och fortsätt lyssna där. Fälten i verket tänds i takt med tonerna. Välj en tidigare station för att lyssna igen. Gå fram till den öppna ramen söder om Gula torget och välj Till museet för att lämna tavlan. Pausmenyns Spela om Broadway återställer bara detta kapitel efter bekräftelse. Spelare med den tidigare korta Mondrianstudien får börja vid första frasen. Framstegen i andra målningar finns kvar.
 
+## Minnets envishet · Den lånade minuten
+
+Välj Salvador Dalí med G. Sök upp självporträttet på stranden. Dalí talar engelska i text med svensk översättning. Gå med WASD eller styrspaken, tryck på föremål i vyn eller välj en plats på kartan. H eller ett tryck på målet leder till nästa plats. Vid valven väljer du själv väg. Skissboken minns vart varje valv ledde, även om du provade det före samtalet med Dalí.
+
+Se hur teet rör sig och prova att zooma med Z, hjulet eller två fingrar. Vid koppen kan du skrapa med pekaren, hålla inne mellanslag eller använda hjälpen. Esc lägger undan palettkniven. Du kan också stanna tiden på en plats där myrorna har tappat fotfästet. Välj **Spela om minuten** i pausmenyn för att återställa just det här kapitlet.
+
+### Brevet från Gala
+
+Det röda seglet i nordväst hör till ett valfritt sidospår. Prova vad som händer på stranden när fickuret stannar. Om du sparar brevet kan du läsa om det i skissboken och senare återvända till båten. Dalís repliker vid signaturen beror på vad du har gjort med brevet. Du kan nå kapitlets slut utan att hitta det.
+
+Uren bär tre olika miniatyrer av kusten. Titta på spelarens väska i närbild för att se vilket håll tiden går åt. Den nya dräkten följer med in i just den här tavlan.
+
 ## Bygga och kontrollera
 
 Kör `npm ci`, `npm test` och `npm run build` med en aktuell installation av Node.js. För lokal körning kan du sedan använda `python3 -m http.server 8080 --directory dist` och öppna [localhost](http://localhost:8080/). Den färdiga webbplatsen finns i `dist` och kräver en statisk HTTP-server. Visningsläget använder Three.js och WebGL 2. Där WebGL saknas ritas samma 3D-geometri med en enklare WebAssembly-renderare i lägre upplösning. Ljus och material är förenklade i reservläget.
@@ -67,6 +79,8 @@ Himlen finns färdig i `dist/assets/firmament.jpg`. För en separat omritning, k
 
 - `src/works.js` knyter målningarna till kartan och de flyttbara ramarna.
 - `src/monet.js`, `src/winter.js`, `src/boogie.js` och `src/dream.js` innehåller respektive värld.
+- `src/hours.js`, `src/coast.js` och `src/coastJournal.js` sköter Dalís tidsregel, samtalen, vägledningen och kartan. `src/sitting.js`, `src/supper.js`, `src/lacuna.js` och `src/procession.js` bygger porträttet, tebordet, klippbågen och myrorna. `src/patina.js` hanterar palettkniven. `test/coast.mjs` provar bland annat tidsval, äldre sparlägen, synliga förändringar, klickytor och gångvägar.
+- `src/post.js`, `src/letterboat.js` och `src/foreshore.js` sköter brevet, båten och spåren vid vattenbrynet. `src/enamel.js` målar urtavlorna. `src/tailor.js` anpassar kläderna på Dalís strand.
 - `src/score.js` hanterar fraser, svar, omkastningar och sparning. `src/scoreView.js` samordnar instrument, vägvisning och Piets svar. `src/scoreGesture.js` hanterar drag och byten. `src/streets.js` ger rörelser och tryck samma koordinater.
 - `src/playPrint.js` spelar den sparade duetten och markerar turordningen i skissboken.
 - `src/boogieAudio.js` synkroniserar spelets befintliga jazzkomp med tre syntetiserade instrument genom Web Audio. Tempot påverkar tonhöjden som på en skivspelare.
@@ -87,6 +101,6 @@ Målningarnas reproduktioner kommer från Wikimedia Commons. För Dalí används
 - Pieter Bruegel den äldre, [Jägarna i snön](https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_Hunters_in_the_Snow_(Winter)_-_Google_Art_Project.jpg)
 
 - Piet Mondrian, [Broadway Boogie Woogie](https://commons.wikimedia.org/wiki/File:Piet_Mondrian,_1942_-_Broadway_Boogie_Woogie.jpg)
-- Salvador Dalí, Minnets envishet. Fri spelstudie.
+- Salvador Dalí, Minnets envishet. Fri tolkning med ett fiktivt möte. Det stilla porträttet i `salvador.jpg` och de två kustvyerna i `creus.jpg` och `mirage.jpg` är AI-genererade för spelet.
 
 Typsnittet Cormorant Garamond och Three.js distribueras med licenser i `dist/assets/OFL.txt` respektive `dist/assets/three.txt`.

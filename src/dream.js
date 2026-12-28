@@ -1,7 +1,15 @@
+import {paintShore} from './foreshore.js';
+import {paintEnamel} from './enamel.js';
+import {makePost} from './post.js';
+import {makeSitting} from './sitting.js';
+import {makeSupper} from './supper.js';
+import {makeLacuna} from './lacuna.js';
+import {makeProcession} from './procession.js';
+import {coastSites,archBounds,arches} from './hours.js';
 import * as T from 'three';
 
 // Three times of day arranged along a single line of coast.
-export function makeDream(scene,art) {
+export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
   const {PI,sin,cos,abs,min,max,sqrt,hypot,exp}=Math,TAU=PI*2;
   let seed=903719;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -62,7 +70,7 @@ export function makeDream(scene,art) {
   }
 
   // The sky carries a very narrow band of lemon yellow between cold azure and the sea.
-  const heavens=mapped(1536,768,(g,w,h)=>{
+  const heavens=headland?null:mapped(1536,768,(g,w,h)=>{
     g.fillStyle=grad(g,0,0,0,h,[[0,'#10152c'],[.292,'#192e55'],[.355,'#005171'],[.392,'#046684'],[.411,'#288d97'],[.421,'#74b9ac'],[.443,'#c4c6a0'],[.463,'#ecd095'],[.48,'#eed09b'],[.494,'#bbd0b6'],[.499,'#a8c6b7'],[.519,'#b77344'],[1,'#563726']]);
     g.fillRect(0,0,w,h);
     for(let i=0;i<127;i++){
@@ -73,7 +81,46 @@ export function makeDream(scene,art) {
       g.fillStyle=i%2?'#ffffff10':'#45244910';g.fillRect(R(0,w),R(.25,.55)*h,R(.4,2),1)
     }
   });
-  const sky=mesh(scene,new T.SphereGeometry(160,60,44),new T.MeshBasicMaterial({map:heavens,side:T.BackSide,depthWrite:false,fog:false}));
+  // The two halves meet in the white village. Longitudes are unwrapped
+  // from open water, keeping the cape off the seam of the panorama.
+  const sphere=new T.SphereGeometry(160,192,72);
+  let surround=headland||heavens;
+  if(headland&&mirage){
+    surround=mapped(3072,1024,(g,w,h)=>{
+      const a=headland.image,b=mirage.image;
+      g.drawImage(a,0,0,w/2+12,h);
+      g.drawImage(b,w/2-12,0,w/2+12,h+6);
+      // Feather the open sky over a wider span than the ridge. Keep
+      // the village in a single exposure to protect its fine details.
+      function fringe(x,y,width,height,source,u,sw,backwards){
+        const c=document.createElement('canvas');c.width=width;c.height=height;
+        const t=c.getContext('2d');
+        t.drawImage(source,u,0,sw,height,0,0,width,height);
+        t.globalCompositeOperation='destination-in';
+        t.fillStyle=grad(t,0,0,width,0,backwards?[[0,'#0000'],[1,'#000']]:[[0,'#000'],[1,'#0000']]);
+        t.fillRect(0,0,width,height);
+        if(height<h){
+          t.fillStyle=grad(t,0,0,0,height,[[0,'#000'],[.82,'#000'],[1,'#0000']]);
+          t.fillRect(0,0,width,height)
+        }
+        g.drawImage(c,x,y)
+      }
+      fringe(w/2-12,0,24,h,a,1512,24,false);
+      fringe(w-128,0,128,h,a,0,10,true);
+      fringe(w/2-12,0,311,659,a,1511,24,false);
+    })
+  }
+  if(headland){
+    const {position:p,uv}=sphere.attributes;
+    for(let i=0;i<p.count;i++){
+      const u=1-uv.getX(i),v=uv.getY(i),rise=(v-.5)*PI;
+      const az=1.11+(u-.5)*4.2+(u<.5?-1:1)*(PI-2.1)*ease((abs(u-.5)-.28)/.22);
+      p.setXYZ(i,160*cos(rise)*sin(az),160*sin(rise),-160*cos(rise)*cos(az));
+      const skyV=clamp(.19+rise*.83);
+      uv.setXY(i,mirage?u:1-abs(2*u-1),.004+.992*skyV)
+    }
+  }
+  const sky=mesh(scene,sphere,new T.MeshBasicMaterial({map:surround,side:T.BackSide,depthWrite:false,fog:false}));
   sky.name='Himlen före soluppgången';sky.frustumCulled=false;sky.renderOrder=-20;
   const halo=mapped(256,256,(g,w,h)=>{
     const light=g.createRadialGradient(128,128,0,128,128,128);
@@ -95,26 +142,37 @@ export function makeDream(scene,art) {
   const daylight=new T.DirectionalLight(0xffdfaa,2.52);daylight.position.set(-7,4.2,-4.32);scene.add(daylight);
   const bounce=new T.DirectionalLight(0x97e2fa,.53);bounce.position.set(6,3,7);scene.add(bounce);
   const coast=(x,z)=>min(z+18+.86*sin(x*.53)-1.5*cos(x*.21),22-abs(x)+2*cos(z*.31));
+  const [bx,bz]=coastSites.boat;
   function height(x,z){
     const d=hypot(x,z);
     const floor=ease((d-4.01)/11)*(.14*cos(x*.41-z*.27)+.14*sin(z*.49+.16*x)+.094*cos(x*.51+z*.43));
-    return mix(-1.44,floor,ease((coast(x,z)+3.36)/3.96));
+    // A flat shelf within the dunes keeps the tidal pool level.
+    const shelf=ease((hypot((x-bx)*.72,z-bz)-2.46)/1.44);
+    return mix(-1.44,mix(.032,floor,shelf),ease((coast(x,z)+3.36)/3.96));
   }
-  const gates=[[-15.41,1.56,4.53,7.44,-.66],[-13.68,9.43,3.54,5.25,.54],[15.51,1.18,4.21,6.25,.65]];
+  const gates=arches.map(({x,z,w,h,a})=>[x,z,w,h,a]);
   // A continuous sea with streaks of reflected sky. The animated UV offset
   // is small enough to leave the scalloped outline of the cove intact.
-  const sea=mapped(1024,512,(g,w,h)=>{
-    g.fillStyle=grad(g,0,0,0,h,[[0,'#b3c2a8'],[.32,'#b1cebf'],[.45,'#628b83'],[.49,'#46837e'],[.51,'#196973'],[.56,'#488584'],[1,'#477075']]);
+  const sea=mapped(1536,1536,(g,w,h)=>{
+    g.fillStyle=grad(g,0,0,0,h,[[0,'#89b9a2'],[.27,'#468e8c'],[.48,'#185565'],[.68,'#418789'],[1,'#85b9a5']]);
     g.fillRect(0,0,w,h);
-    for(let i=0;i<6900;i++){
-      g.fillStyle=pick(['#fff6bb53','#dbecc55b','#367883aa','#0d3a6060']);g.fillRect(R(0,w),R(0,h),R(1,23),R(.25,.97))
+    for(let i=0;i<17400;i++){
+      const c=pick(['#fff6bb34','#dbecc531','#36788357','#0d3a6036']);
+      const x=R(0,w),z=R(0,h),r=R(1,33),weight=R(.35,1.3);
+      g.fillStyle=c;
+      if(i%3)g.fillRect(x,z,r,weight);
+      else g.fillRect(x,z,weight,r*.6)
     }
-  });sea.wrapS=sea.wrapT=T.RepeatWrapping;
-  const water=mesh(scene,new T.PlaneGeometry(230,230),new T.MeshBasicMaterial({map:sea,fog:false}),0,-.55,-6);
-  water.rotation.x=-PI*.5;
+    const fade=g.createRadialGradient(w/2,h/2,179,w/2,h/2,651);
+    for(const [t,c] of [[0,'#fff'],[.27,'#fffa'],[.66,'#fff3'],[1,'#fff0']])fade.addColorStop(t,c);
+    g.globalCompositeOperation='destination-in';g.fillStyle=fade;g.fillRect(0,0,w,h);
+  });
+  const water=mesh(scene,new T.PlaneGeometry(112,112),new T.MeshBasicMaterial({map:sea,fog:false,transparent:true,depthWrite:false}),0,-.55,0);
+  water.renderOrder=-15;water.rotation.x=-PI*.5;
   const cliffs=batch();
   // The headland is built in thin folded strata. The light/shade bands are
   // painted continuously across its relief, with individual chalk fissures.
+  if(!headland){
   const rock=mapped(1024,384,(g,W,H)=>{
     g.fillStyle=grad(g,0,0,0,H,[[0,'#55523a'],[.14,'#897342'],[.17,'#d7ae5b'],[.45,'#edba62'],[.71,'#cd8c41'],[.84,'#735131'],[.96,'#3f3932'],[1,'#2c3634']]);g.fillRect(0,0,W,H);
     for(let i=0;i<780;i++){
@@ -177,6 +235,7 @@ export function makeDream(scene,art) {
     const bank=mesh(scene,relief,new T.MeshBasicMaterial({map:rock,side:T.DoubleSide,vertexColors:true,fog:false}));
     bank.name='Kalkens veck';
   }
+  }
   for(let i=0;i<220;i++){
     const x=R(-21,17),z=R(-70,-18.5),w=R(.03,1.16);
     if(abs(x-(z-11)*.19)>R(.54,5.3))continue;
@@ -230,6 +289,26 @@ export function makeDream(scene,art) {
     glow(g,4.27,4.1,4,1.56,'#0d0a11fe');glow(g,3.2,4.7,1.9,.85,'#000000fa');
     g.beginPath();g.moveTo(2.31,5.01);g.lineTo(5.4,3.89);g.lineTo(8.33,4.37);g.lineTo(5.25,5.57);g.closePath();
     g.fillStyle='#0c080dcf';g.fill();
+    // Two empty crutches and the portrait cast one joined silhouette.
+    const [px,pz]=coastSites.moment;
+    const prop=(u,h)=>[px+.925*u,h,pz-.38*u];
+    cast([prop(-1.27,.68),prop(1.27,.68),prop(1.27,4.2),prop(-1.27,4.2)],'#160d20af');
+    for(const side of [-1,1]){
+      const x=side*1.72;
+      cast([prop(x-.077,0),prop(x+.077,0),prop(x+.04,2.1),prop(x-.04,2.1)],'#140d1abf');
+      cast([prop(x,1),prop(x+.06,1),prop(x+side*.41,1.69),prop(x+side*.36,1.69)],'#140d1aa4')
+    }
+    // A series of separate raking highlights, like scallops in the dry sand.
+    const startSeed=seed;
+    for(let i=0;i<247;i++){
+      const x=R(-18,18),z=R(-15,13),d=R(.23,2.79);
+      if(hypot(x,z)<3.54)continue;
+      g.lineWidth=.016;g.strokeStyle='#ffcb6e25';g.beginPath();g.moveTo(x,z);
+      g.quadraticCurveTo(x+d*.64,z+.11,x+d,z-.075);g.stroke();
+      g.lineWidth=.035;g.strokeStyle='#29152125';g.beginPath();g.moveTo(x,z+.04);
+      g.quadraticCurveTo(x+d*.64,z+.17,x+d,z-.031);g.stroke()
+    }
+    seed=startSeed;paintShore(g);
     for(let a=0;a<18;a++){
       const x=1.1*sin(a*.33),z=10-a*.407;
       g.save();g.translate(x+(a%2?.14:-.14),z);g.rotate(-.27*cos(a*.33));
@@ -239,7 +318,14 @@ export function makeDream(scene,art) {
   const land=new T.PlaneGeometry(64,64,94,94);land.rotateX(-PI*.5);
   const lev=land.attributes.position;
   for(let i=0;i<lev.count;i++)lev.setY(i,height(lev.getX(i),lev.getZ(i)));
-  mesh(scene,land,new T.MeshBasicMaterial({map:sand,fog:false}));
+  // Remove submerged faces so the water can fade into the painted reflection.
+  const coastIndex=[],triangles=land.index.array;
+  for(let i=0;i<triangles.length;i+=3){
+    const a=triangles[i],b=triangles[i+1],c=triangles[i+2];
+    if(max(lev.getY(a),lev.getY(b),lev.getY(c))>-.55)coastIndex.push(a,b,c)
+  }
+  land.setIndex(coastIndex);
+  const strand=mesh(scene,land,new T.MeshBasicMaterial({map:sand,fog:false}));
 
   // A silver crescent balances a pearl high over the cape. Both silhouettes
   // are solid shapes with curved bevels so their proportions change on a walk.
@@ -278,7 +364,9 @@ export function makeDream(scene,art) {
   for(const [j,[x,z,w,h,ang]] of gates.entries()){
     const root=group(scene,x,height(x,z),z);root.rotation.y=ang;
     const pivot=group(root,0,0,0);
-    const epoch=mapped(384,640,(g,W,H)=>{
+    const epoch=mapped(768,1280,g=>{
+      const W=384,H=640;
+      g.scale(2,2);
       const [a,b,c,d,e,f]=periods[j];
       g.fillStyle=grad(g,0,0,0,H,[[0,a],[.34,b],[.53,c],[.59,d],[.592,e],[1,f]]);
       g.fillRect(0,0,W,H);
@@ -302,12 +390,42 @@ export function makeDream(scene,art) {
         }
         g.lineTo(W,H);g.closePath();g.fillStyle=col;g.globalAlpha=.72;g.fill();g.globalAlpha=1;
       }
-      // A strip of different light is painted into the sand inside each portal.
-      const fg=grad(g,0,H*.72,0,H,[[0,e],[.1,f],[1,a]]);
-      g.fillStyle=fg;g.fillRect(0,H*.736,W,.264*H);
-      const x=152+j*48;
-      g.beginPath();g.moveTo(x,H*.736);g.lineTo(x+23,H*.736);
-      g.lineTo(117,H);g.lineTo(3,H);g.closePath();g.fillStyle=d;g.globalAlpha=.68;g.fill();g.globalAlpha=1;
+      // Each threshold frames another view of the same coast. The small
+      // door in its vanishing point always contains the next day's light.
+      if(mirage){
+        const panel=j===0?headland.image:mirage.image;
+        g.drawImage(panel,[834,142,692][j],234,604,786,0,0,W,H*.764);
+        g.globalCompositeOperation='multiply';
+        g.fillStyle=grad(g,0,0,0,H,[[0,['#734566','#a4d6ff','#302967'][j]],[.54,['#ff9b60','#fffdeb','#4267c3'][j]],[1,'#3e213f']]);
+        g.fillRect(0,0,W,H*.764);g.globalCompositeOperation='source-over';
+        glow(g,sunX,sunY-55,127,124,['#ff974d','#fffc99d3','#bfdfff79'][j]);
+        g.fillStyle=['#fff5b4','#fffef2','#e1edff'][j];g.beginPath();
+        g.arc(sunX,sunY-55,[28,44,21][j],0,TAU);g.fill();
+        if(j===2)for(let k=1;k<146;k++){
+          g.fillStyle=k%4?'#fffbd598':'#ffdfaaea';
+          g.fillRect(188+184*sin(k*53),158+142*sin(k*11),k%5?1:2,k%5?1:2)
+        }
+      }
+      const fg=grad(g,0,H*.704,0,H,[[0,['#ab5936','#e09d55','#3a3551'][j]],[.37,f],[1,'#261630']]);
+      g.fillStyle=fg;g.fillRect(0,H*.704,W,.296*H);
+      const cx=183+(j-1)*21,cy=H*.705;
+      // The receding road twists like a ribbon of light.
+      g.fillStyle=d;g.beginPath();g.moveTo(cx+6,cy);
+      g.bezierCurveTo(cx+14,507,371,515,260,H);g.lineTo(26,H);
+      g.bezierCurveTo(320,537,cx-3,513,cx-6,cy);g.closePath();g.fill();
+      g.fillStyle='#221224bd';g.beginPath();g.moveTo(cx-9,cy);g.lineTo(cx+9,cy);
+      g.lineTo(W,cy+54);g.lineTo(W,cy+68);g.fill();
+      g.beginPath();g.moveTo(cx-11,cy);g.lineTo(cx-11,cy-24);g.arc(cx,cy-24,11,PI,TAU);
+      g.lineTo(cx+11,cy);g.closePath();
+      g.fillStyle=['#e7fcff','#0d1555','#ffbd70'][j];g.fill();
+      g.strokeStyle='#2e1623';g.lineWidth=4;g.stroke();
+      g.strokeStyle='#ffe794';g.lineWidth=1.1;g.stroke();
+      // The date remains legible from the sundial.
+      g.textAlign='center';g.fillStyle='#fff6cd';g.shadowColor='#210a17';g.shadowBlur=12;
+      g.font='small-caps 31px Georgia, serif';g.fillText(arches[j].title,W*.5,228);
+      g.font='52px Georgia, serif';g.fillText(arches[j].numeral,W*.5,189);g.shadowBlur=0;
+      g.strokeStyle='#ffedb9aa';g.lineWidth=1;g.beginPath();
+      g.moveTo(138,241);g.lineTo(246,241);g.stroke();
       for(let i=0;i<5;i++){
         const x=R(40,W*.91),y=R(.42,.52)*H;
         g.strokeStyle='#151727';g.lineWidth=.9;g.beginPath();g.moveTo(x-7,y-1);g.quadraticCurveTo(x-5,y-3,x,y+1);
@@ -350,7 +468,22 @@ export function makeDream(scene,art) {
     bits.block(0,h-.51,.013,.24,.63,.66,0xe59a42);
     bits.finish(pivot,'Ögonblick '+(j+1));
     const orb=mesh(pivot,new T.SphereGeometry(.198,16,10),j===2?silver:gold,0,h+.25,.01);
-    const steps=batch(),treads=[];
+    const steps=batch(),marks=batch(),treads=[];
+    // A slender brass clock follows the curve of the stone, unnumbered.
+    for(let m=0;m<=30;m++){
+      const a=m*PI/30,r=ri+.022,long=m%5===0,dx=cos(a),dy=sin(a);
+      const mark=(d,p)=>[(r+d)*dx-p*dy,centreH+(r+d)*dy+p*dx,.236];
+      const l=long?.21:.082,w=long?.021:.009;
+      marks.face(mark(.01,-w),mark(l,-w),mark(l,w),mark(.01,w),0x6a2a19,0x542011)
+    }
+
+    for(const d of [-1,1]){
+      const r=d*(ri+.125);
+      mesh(pivot,new T.CylinderGeometry(.076,.097,centreH-.54,12),metal,r,centreH/2,.281);
+      for(const y of [.42,centreH-.35])
+        mesh(pivot,new T.CylinderGeometry(.107,.127,.089,12),gold,r,y,.281)
+    }
+    marks.finish(pivot,'En halv urtavla');
     let dir=j===0?-1:1;
     for(let k=0;k<22;k++){
       const u=k/21,px=dir*(ri+.48+u*3.53+sin(PI*u)*.73),pz=-1+2.31*sin(u*4.4+j*.79);
@@ -360,12 +493,13 @@ export function makeDream(scene,art) {
       if(k%2===0)steps.block(px,py-2.64*u-.23,pz,.032,2.64*u+.23,.032,0x6a392a);
     }
     const stair=steps.finish(root,'Trappan som förlorade sin vägg');
+    stair.raycast=()=>{};
     stair.material.transparent=true;
     stair.material.forceSinglePass=true;
     const portal={x,z,w:w+.08,d:.52,yaw:ang};
     portals.push(portal);
     gates3D.push({root,pivot,ang,orb,film,stair,treads,portal});
-    colliders.push({x,z,w:w*.95,d:1.04+abs(sin(ang))*w*.65});
+    colliders.push(archBounds(arches[j]));
   }
 
   // A brass tide dial, concentric inlaid rings and twelve engraved hour lines.
@@ -411,6 +545,7 @@ export function makeDream(scene,art) {
   const satellites=group(dial,0,2.321,-.36);
   const jewel=mesh(satellites,new T.SphereGeometry(.192,22,18),gold);
   const glint=mesh(satellites,new T.PlaneGeometry(2.11,2.11),aura);
+  glint.raycast=()=>{}; // The transparent halo is not part of the dial's hit area.
   const orbit=mesh(satellites,new T.TorusGeometry(.61,.018,6,54),gold);
   const orbitB=mesh(satellites,new T.TorusGeometry(.75,.011,6,54),silver);
   for(let j=0;j<12;j++){
@@ -473,31 +608,7 @@ export function makeDream(scene,art) {
 
     contact(x+1.12*r,height(x,z)+.089,z+.75,6.6*r,3.8*r);
     colliders.push({x:x-sin(turn)*r,z:z-cos(turn)*r,w:2.85*r,d:2.21*r});
-    const enamel=mapped(512,512,(g,w,h)=>{
-      const paper=g.createRadialGradient(170,170,11,245,268,237);
-      paper.addColorStop(0,'#bcddc4');paper.addColorStop(.58,['#418c93','#7fa59e','#9ba89d'][j]);
-      paper.addColorStop(.95,'#304249');paper.addColorStop(1,'#0e2031');g.fillStyle=paper;g.fillRect(0,0,w,h);
-      for(let i=0;i<3300;i++){
-        g.fillStyle=i%2?'#ffed9422':'#30232123';g.fillRect(R(0,w),R(0,h),R(1,2),R(.25,1.57))
-      }
-      glow(g,331,173,116,48,'#d7f0d7b6');
-      g.translate(256,256);
-      for(const [rr,tint,l] of [[251,'#532c15',10],[244,'#ffe493',9],[233,'#a96420',12],[226,'#ffec93',4],[220,'#2a2530',3],[142,'#39616a',2]]){
-        g.strokeStyle=tint;g.lineWidth=l;g.beginPath();g.arc(0,0,rr,0,TAU);g.stroke()
-      }
-      for(let i=0;i<60;i++){
-        g.fillStyle='#13222d';g.fillRect(-2,-218,i%5?2:5,i%5?9:17);
-        if(i%5===0){
-          g.font='bold 34px Georgia, serif';g.textAlign='center';g.textBaseline='middle';
-          g.fillText(['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'][i/5],0,-170)
-        }
-        g.rotate(TAU/60)
-      }
-      for(const [a,d] of [[2.34+j,184],[-1.19-j,126]]){
-        g.save();g.rotate(a);g.fillStyle='#1f2130';g.beginPath();g.moveTo(-6,29);g.lineTo(-8,-d*.58);g.lineTo(0,-d);g.lineTo(8,-d*.58);g.lineTo(6,29);g.fill();g.restore()
-      }
-      g.fillStyle='#d38d2c';g.beginPath();g.arc(0,0,11,0,TAU);g.fill();
-    });
+    const enamel=mapped(768,768,(g,w,h)=>paintEnamel(g,w,h,j));
     const pos=[],uv=[],idx=[],taps=[],varnish=[];
     for(let k=0;k<=26;k++)for(let n=0;n<=76;n++){
       const radius=k/26,a=n*TAU/76,X=radius*cos(a),Y=radius*sin(a),base=pos.length/3;
@@ -540,7 +651,7 @@ export function makeDream(scene,art) {
     strip(parent,dark,path,.043,88);
     strip(parent,gold,path.map(([x,y,z])=>[x-.016,y+.021,z+.024]),.023,88)
   }
-  const suspended=group(tree,3.54,4.62,.026);
+  const suspended=group(tree,3.12,4.59,.026);
   suspended.name='Tiden rinner längs grenen';
   const hanging=(u,v)=>{
     const d=v+.181+.09*u;
@@ -612,6 +723,7 @@ export function makeDream(scene,art) {
   mesh(copper,new T.CircleGeometry(.556,42),new T.MeshBasicMaterial({map:lid}),0,0,.074);
   mesh(copper,new T.TorusGeometry(.11,.024,6,21),gold,0,.68,0);
   contact(-4.62,height(-4.62,7.77)+.039,7.88,2.1,1.63);
+  const ants=makeProcession(scene,copper);
   const mirrors=[];
   for(let i=0;i<3;i++){
     const ring=mesh(scene,new T.TorusGeometry(3.2,.013,5,96),basic(i===1?0xe0b75f:0xa2b9a2),0,.136,0);
@@ -626,7 +738,7 @@ export function makeDream(scene,art) {
     const shadow=mesh(scene,new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:shadeTex,transparent:true,opacity:.83,depthWrite:false}),x,y,z);
     shadow.rotation.x=-PI*.5;return shadow
   }
-  for(const [x,z,r,h] of [[-5.73,2.77,.19,.68],[12.56,-.88,.28,1.53],[-10.87,-10.51,.28,1.43],[12.68,6.51,.27,1.61],[8.93,8.68,.22,.85]]){
+  for(const [x,z,r,h] of [[-5.73,2.77,.19,.68],[12.56,-.88,.28,1.53],[-14.91,-8.65,.24,1.53],[12.68,6.51,.27,1.61],[8.93,8.68,.22,.85]]){
     const orb=group(scene,x,h,z);
     mesh(orb,new T.SphereGeometry(r,20,12),mirrorRed);
     mesh(orb,new T.CylinderGeometry(r*.11,r*.22,.09,9),metal,0,-r,0);
@@ -643,7 +755,7 @@ export function makeDream(scene,art) {
   // Sunlit pebbles, tiny half-buried shells and the contrast of their shadows.
   for(let i=0;i<97;i++){
     const x=R(-18,18),z=R(-19,17),y=height(x,z);
-    if(y<-.26||hypot(x,z)<3.54)continue;
+    if(y<-.26||hypot(x,z)<3.54||hypot((x-bx)*.52,z-bz)<1.36)continue;
     const l=R(.021,.11)*(1+.12*abs(x)),h=l*R(.31,.74);
     const p=[x-l,y,z];
     const q=[x+.21*l,y,z-l*.64],u=[x+l,y,z+l*.33],v=[x-l*.09,y,z+l*.52],b=[x+.11*l,y+h,z-.1*l];
@@ -752,11 +864,25 @@ export function makeDream(scene,art) {
     }
   }
   witnesses.finish(scene,'De väntande');
-  const mutedLinen=new T.MeshPhongMaterial({color:0xce4528,side:T.DoubleSide,shininess:9});
-  const linen=new T.PlaneGeometry(1,1,39,5),fold=mesh(scene,linen,mutedLinen,9,0,3.5);
+  const velvet=mapped(512,256,(g,w,h)=>{
+    g.fillStyle=grad(g,0,0,0,h,[[0,'#651712'],[.11,'#aa2017'],[.37,'#a20d12'],[.66,'#72111d'],[1,'#4c1823']]);
+    g.fillRect(0,0,w,h);
+    for(let x=0;x<w;x++){
+      g.fillStyle='rgba(255,123,51,'+(.03+.13*cos(x*.021)**8+.23*sin(x*.047)**12)+')';g.fillRect(x,0,1,h)
+    }
+    for(const n of [4,9,242,248]){
+      g.fillStyle='#edb962';g.fillRect(0,n,w,n===242?3:1)
+    }
+    for(let j=0;j<9;j++){
+      g.save();g.translate(28+j*57,231);g.rotate(PI/4);
+      g.strokeStyle='#e99c59';g.lineWidth=1.5;g.strokeRect(-3,-3,6,6);g.restore()
+    }
+  });
+  const mutedLinen=new T.MeshPhongMaterial({map:velvet,side:T.DoubleSide,shininess:14});
+  const linen=new T.PlaneGeometry(1,1,39,5),fold=mesh(scene,linen,mutedLinen,11.7,0,-6.5);
   fold.frustumCulled=false;
   const sticks=batch();
-  for(const [x,z] of [[9,3.5],[13.2,5.1]]){
+  for(const [x,z] of [[11.7,-6.5],[15.9,-4.9]]){
     const y=height(x,z);sticks.block(x,y,z,.068,2.51,.079,0x8c4c30);
     sticks.block(x,y+2.52,z,.093,.13,.093,0xfbce76);
     const shadow=contact(x+.95,y+.05,z+.64,4.76,.18);
@@ -764,10 +890,39 @@ export function makeDream(scene,art) {
   }
   sticks.finish(scene,'Röda duken');
   const A=linen.attributes.position;
-  let wake=0,prev=0;
-  function tick(time,state,camera){
-    const dt=max(0,min(time-prev,.45));prev=time;
-    wake=clamp(wake+dt*(state.awake?.65:-1.5));
+  const sitting=makeSitting(scene,portrait||art,height,colliders,{mesh,group,batch,strip,mapped,contact,gold,metal});
+  const supper=makeSupper(scene,height,colliders);
+  const lacuna=makeLacuna(scene);
+  const post=makePost(scene,height,colliders,{mapped,mesh,group});
+  const targets=[['boat',post.boat],['boat',post.water],['moment',sitting.root],['tea',supper.root],['watch',copper],['dial',dial],
+    ...gates3D.map(({root},j)=>[arches[j].id,root])].filter(([,obj])=>obj);
+  function pickSite(ray){
+    let dist=Infinity,id=null;
+    for(const [key,obj] of targets){
+      const hit=ray.intersectObject(obj,true)[0];
+      if(hit&&hit.distance<dist){dist=hit.distance;id=key}
+    }
+    return id
+  }
+  const skies=[0xffc395,0xffffff,0x536ec5].map(tone);
+  const sands=[0xffd095,0xffffff,0x9caee0].map(tone);
+
+  let wake=0,prev=0,time=0;
+  function tick(now,state,camera){
+    const dt=max(0,min(now-prev,.45));if(now<prev)time=0;prev=now;
+    const phase=state.phase??(state.awake?5:0),released=state.released||phase>=2;
+    const epoch=state.sky??1;
+    const smooth=state.still?1:1-exp(-dt*2);
+    sky.material.color.lerp(skies[epoch],smooth);
+    water.material.color.lerp(skies[epoch],smooth);
+    strand.material.color.lerp(sands[epoch],smooth);
+    if(!state.frozen&&!state.still)time+=dt*[.6,1,1.65][epoch];
+    sitting.unravel(phase,dt,state.still);
+    supper.tick(time,state);
+    post.tick(dt,state);
+    ants(time);
+    lacuna(time,state);
+    wake=state.still?+released:clamp(wake+dt*(released?.65:-1.5));
     const q=ease(wake);
     for(const [j,{att,taps}] of fallen.entries()){
       const swing=sin(time*[.61,1.54,.18][j]+j*2);
@@ -781,23 +936,24 @@ export function makeDream(scene,art) {
     suspended.scale.y=1+.026*sin(time*.61)+.078*q;
     sleeper.scale.y=1+.019*sin(time*.99);
     if(camera)sky.position.copy(camera.position);
-    night.visible=q>.001;night.material.opacity=.93*q;
-    sea.offset.set(.0033*time,.0024*sin(time*.45));
+    sun.visible=lamp.visible=epoch!==2;
+    night.material.opacity=epoch===2?.99:.67*q;night.visible=night.material.opacity>.001;
+    sea.offset.set(.0029*sin(time*.35),.0024*sin(time*.45));
     moon.position.y=6.01+.31*cos(.315*time)+.63*q;
-    moon.visible=q>.001;moon.scale.setScalar(.81*q);
+    moon.visible=epoch===2||q>.001;moon.scale.setScalar(epoch===2?1:.81*q);
     sun.position.x=-48+12*cos(time*.075);lamp.position.x=sun.position.x*.963;
     moonRing.rotation.y=.27*sin(.33*time)+q*.71;
     moon.rotation.z=-.37+.08*cos(.22*time);
     pearl.position.y=1.53+.38*sin(time*.55)+q*.57;
     glimmer.position.y=pearl.position.y+.09;
     for(const [i,{root,pivot,ang,orb,stair,treads,portal}] of gates3D.entries()){
-      root.rotation.y=ang*(1-q*1.6)+.02*sin(time*.47+i);
+      root.rotation.y=ang+.085*q*sin(time*.26+i);
       portal.yaw=root.rotation.y;
-      pivot.rotation.z=[-.128,.064,.175][i]*(1-q)+.01*sin(.28*time+i);
+      pivot.rotation.z=[-.061,.036,.073][i]*(1-q)+.01*sin(.28*time+i);
       orb.position.y=gates[i][3]+.29+.11*sin(time+i);
       // The unsupported stairs dissolve if they float between the lens
       // and the traveller. They never push the camera through the figure.
-      if(camera){
+      if(camera&&Number.isFinite(state.x)&&Number.isFinite(state.z)){
         const {x,z}=state,y=height(x,z)+1.2;
         const c=cos(root.rotation.y),s=sin(root.rotation.y);
         const dx=camera.position.x-x,dy=camera.position.y-y,dz=camera.position.z-z;
@@ -817,6 +973,7 @@ export function makeDream(scene,art) {
     orbit.rotation.y=sin(.54*time)*1.04;orbitB.rotation.x=time*.42;
     pointer.rotation.y=.15*sin(time*.14);
     shade.rotation.y=-2.132+q*time*1.36;shade.position.y=.065+.176*q;
+    shade.visible=!released||phase===5;
     for(const [i,ring] of mirrors.entries()){
       const u=(time*.27+i/3)%1;
       ring.visible=q>.12;ring.scale.setScalar(.68+u*1.31);ring.position.y=.164+q*(1.12-u)*1.74;
@@ -837,6 +994,7 @@ export function makeDream(scene,art) {
     }
     A.needsUpdate=true;linen.computeVertexNormals();
   }
-  tick(0,{});
-  return {height:(x,z)=>height(x,z)+.108*ease((3.36-hypot(x,z))/.36),colliders,cameraObstacles:[...portals,...colliders.slice(gates.length)],tick}
+  // Restore moving obstacles before the saved position is checked.
+  tick(0,{...initialHour,still:true});
+  return {height:(x,z)=>height(x,z)+.108*ease((3.36-hypot(x,z))/.36),colliders,cameraObstacles:[...portals,...colliders.slice(gates.length)],tick,pickSite}
 }

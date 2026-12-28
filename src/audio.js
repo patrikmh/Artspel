@@ -31,6 +31,24 @@ export function makeSound(){
    const s=ctx.createOscillator(),a=ctx.createGain(),t=ctx.currentTime+delay;s.frequency.setValueAtTime(f,t);s.frequency.exponentialRampToValueAtTime(f*.47,t+duration);
    s.connect(a);a.connect(master);a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(vol,t+.025);a.gain.exponentialRampToValueAtTime(.0001,t+duration);s.start(t);s.stop(t+duration)
  }
+ // Clockwork travels across the stereo field as the traveller crosses the beach.
+ function minute(what,x=0){
+   if(!ctx||!enabled)return;
+   if(what==='cup'){
+     for(const [hz,vol,duration] of [[1695,.036,.86],[3818,.012,.51],[758,.024,.32]]){
+       const osc=ctx.createOscillator(),level=ctx.createGain(),t=ctx.currentTime;
+       osc.frequency.value=hz;osc.connect(level);level.connect(master);
+       level.gain.setValueAtTime(vol,t);level.gain.exponentialRampToValueAtTime(.00001,t+duration);
+       osc.start(t);osc.stop(t+duration+.01)
+     }
+   }else if(what==='dial'){
+     noisePulse(1260,.28,.45,0,2.4,-.54);noisePulse(710,.26,.56,.14,4.3,.57);thud(77,.16,.51,.22)
+   }else{
+     const high=what==='tick',pan=clamp(-x*.066,-.85,.85);
+     noisePulse(high?3580:2110,.084,.061,0,3.8,pan);
+     noisePulse(high?1250:1030,.068,.039,.018,2,pan)
+   }
+ }
  const rustle=()=>{noisePulse(1340,.105,.38);noisePulse(720,.09,.19,.08)};
  function bristle(v,k){
    if(!ctx||ctx.currentTime<brush)return;
@@ -62,7 +80,7 @@ export function makeSound(){
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
  const {boogieTime,boogiePause,playBlock,tempo,resetBoogie,cancelBlocks,boogieFocus,previewBlock,stopPreview}=blocks;
  return {clock:boogieTime,boogieTime,boogiePause,playBlock,tempo,resetBoogie,cancelBlocks,boogieFocus,previewBlock,stopPreview,
-  start,update,bristle,rustle,portal:()=>{noisePulse(810,.21,1.74);noisePulse(287,.42,2,.56);noisePulse(2200,.10,1.8,.86)},
+  start,update,bristle,rustle,minute,portal:()=>{noisePulse(810,.21,1.74);noisePulse(287,.42,2,.56);noisePulse(2200,.10,1.8,.86)},
   toggle(){enabled=!enabled;blocks.mute(!enabled);if(master)master.gain.setTargetAtTime(enabled?.65:0,ctx.currentTime,.009);if(enabled)start();else{insects.pause()}return enabled},
   get enabled(){return enabled},
   sleep(h){blocks.hide(h);if(!ctx)return;if(h){insects.pause();ctx.suspend().catch(()=>{})}else if(enabled)start()}

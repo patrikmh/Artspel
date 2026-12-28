@@ -1,5 +1,6 @@
 import {portrait,comb} from './visage.js';
 import * as T from 'three';
+import {makeTailor} from './tailor.js';
 const {sin,cos,min,max,abs,sqrt,PI,exp}=Math, TAU=2*PI;
 const v = (x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const mix=(a,b,t)=>a+(b-a)*t, sat=x=>min(1,max(0,x));
@@ -293,10 +294,25 @@ function pigmentVariant(g){
   out.setIndex(g.index);return out
 }
 
+// The high collar in the dream catches the very ends of the swept locks.
+// Ease them upward without flattening their individual tapers.
+function settleTips(positions){
+  for(let i=1;i<positions.length;i+=3){
+    const y=positions[i];
+    if(y<.02)positions[i]=.02+.038*(exp((y-.02)/.038)-1)
+  }
+}
 // Map the same articulated surface to the painting's palette. Each variant keeps
 // the joint, UV and position buffers of the original rig while owning its colours.
 function variant(g,mode){
-  if(g.userData.sitter)return portrait(g,mode,Surface,rgb);
+  if(g.userData.sitter){
+    const painted=portrait(g,mode,Surface,rgb);
+    if(mode===5&&g.userData.pigment==='face'){
+      settleTips(painted.attributes.position.array);
+      painted.computeVertexNormals()
+    }
+    return painted
+  }
   if(mode===1)return pigmentVariant(g);
   const out=new T.BufferGeometry(),a=g.attributes.color.clone(),uv=g.attributes.uv;
   for(let i=0;i<a.count;i++){
@@ -617,6 +633,7 @@ function head(parent,mat,villager=false){
         brushed=mat.userData.mode;
         if(!brushed)painted.set(rest);
         else for(let j=0;j<rest.length;j+=3)comb(painted,j,rest[j],rest[j+1],rest[j+2],brushed);
+        if(brushed===5)settleTips(painted);
         p.array.set(painted);
       }
       const sway=-.41-.25*motion+.82*turn+.27*sin(t*3.2);
@@ -1144,7 +1161,7 @@ function coat(parent,mat){
 
 // Attachments use the existing neck and shoulder joints, so head turns,
 // footfall and gestures are retained in every three-dimensional painting.
-function wardrobes(root,body,upper,head){
+function wardrobes(root,body,upper,head,satchel,arms){
   const hat=group(head),ruff=group(upper),garden=group(head),tide=group(upper),sand=group(upper);
   const gold=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0xf5c772,shininess:71});
   const fur=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
@@ -1206,7 +1223,7 @@ function wardrobes(root,body,upper,head){
   // A fluid porcelain overcoat, with glints suspended like droplets.
   // Brass orbit lines tilt independently around a pearl at the shoulder.
   const orbits=[],droplets=[],pin=new Surface();
-  const axis=group(sand,.288,1.61,.086);
+  const axis=group(sand,.344,1.665,.086);
   pin.oval(0,0,0,.033,.036,.034,0xffdb94,19).mesh(axis,gold);
   for(let j=0;j<3;j++){
     const r=.092+.027*j,ring=new Surface(),band=[];
@@ -1215,14 +1232,7 @@ function wardrobes(root,body,upper,head){
     ring.oval(r,0,0,.012,.012,.012,j===1?0x365364:0xf9d48c,10);
     const hoop=ring.mesh(axis,gold);orbits.push(hoop)
   }
-  const enamel=new Surface();
-  for(let i=0;i<13;i++){
-    const a=TAU*i/13+.22, x=.21*sin(a),z=.165*cos(a),y=1.32+.064*cos(a*3);
-    const len=.077+.10*sin(a*5)**2;
-    enamel.tube([[x*.86,y+.064,z*.85],[x,y,z],[x*.99,y-len*.41,z*1.04],[x*.95,y-len*.91,z],[x*.95,y-len,z]],
-       [.021,.012,.003,.008,.0003],i%3?0xb48043:0xebcd8e,7)
-  }
-  enamel.mesh(sand,gold);
+  let tailored;
   for(let i=0;i<7;i++){
     const s=new Surface(),r=.009+.01*rand();
     s.loft([[-r,r*.14,r*.14],[-r*.67,r*.76,r*.76],[0,r,r],[r,r*.55,r*.55],[r*2.7,.0002,.0002]],0xefc175,10);
@@ -1237,6 +1247,8 @@ function wardrobes(root,body,upper,head){
     hat.visible=ruff.visible=world===3;
     garden.visible=tide.visible=world===2;
     sand.visible=world===5;
+    if(sand.visible)tailored??=makeTailor(sand,satchel,Surface);
+    if(tailored)tailored.watch.visible=sand.visible;
     body.scale.set(1,1,1);
     head.position.y=world===3?1.54:world?1.551:1.52;
     head.scale.set(1.21,1.145,1.2);
@@ -1265,7 +1277,8 @@ function wardrobes(root,body,upper,head){
       body.scale.set(.91+.041*warp,1.126-.07*warp,.91);
       upper.rotation.z+=.063*sin(.72*t);
       head.rotation.z+=.093*sin(.93*t);
-      axis.position.y=1.616+.036*sin(1.17*t);
+      tailored.tick(t,arms);
+      axis.position.y=1.665+.027*sin(1.17*t);
       for(const [j,obj] of orbits.entries()){
         obj.rotation.set(.37*j+.42*t,j*1.44+.67*t,.74*t+j)
       }
@@ -1294,7 +1307,7 @@ export function makeFigure(){
   const ring=v(), shoulder=v(), waist=v(0,1.008,0), gait=[{},{}];
   const bagLag=new Float32Array(8);
   let world=0;
-  const looks=wardrobes(root,body,upper,node);
+  const looks=wardrobes(root,body,upper,node,satchel,arms);
   function style(worldNumber,hex){
     world=worldNumber;
     looks.change(world,hex);
