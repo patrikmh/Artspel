@@ -4,11 +4,15 @@ En museisal med fem spelbara målningar. Stjärnenatt, Jägarna i snön, Broadwa
 
 ## Jägarna i snön
 
-Välj Bruegels målning med **G**. Pieter står på höjden bakom värdshuset. **H** följer nästa ledtråd. Med **M** kan du själv välja mellan tretton platser på kartan. Skissboken (**B**) minns vilka människor du mött.
+Välj Bruegels målning med **G**. Pieter står på höjden bakom värdshuset. **H** följer nästa ledtråd. Med **M** kan du själv välja mellan fjorton platser på kartan. Skissboken (**B**) minns vilka människor du mött.
 
-Tryck på klockan eller **T** för att följa en av sju bybor. **F** växlar tempo, **mellanslag** väntar till nästa klockslag, **B** byter person och **Esc** tar dig tillbaka. Du kan också peka på någon i närheten. Dagen börjar 07.30. Tiden stannar vid samtal, när du löser ett pussel och när bilden blir en stilla målning.
+Tryck på klockan eller **T** för att följa en av åtta bybor. **F** växlar tempo, **mellanslag** väntar till personens nästa syssla, **B** byter person och **Esc** tar dig tillbaka. Du kan också peka på någon i närheten. Dagen börjar 07.30. Tiden stannar vid samtal, när du löser ett pussel och när bilden blir en stilla målning.
 
-Följ den röda kappans åtta på övre dammen. Vid vattenkvarnen kan du röra vid isen eller använda siffertangenterna 1–3. Spela isstock på nedre dammen genom att dra över isen och släppa eller sikta med pilarna och kasta med mellanslag. Följ spåren från vedsläden och se vem som får användning för lasset. Fem möten är möjliga. Du väljer ett av dem med Pieter. Vid kyrkan börjar samma morgon om och du behåller minnena av de tidigare dagarna.
+Följ den röda kappans åtta på övre dammen. Vid vattenkvarnen kan du röra vid isen eller använda siffertangenterna 1–3. Spela isstock på nedre dammen genom att dra över isen och släppa eller sikta med pilarna och kasta med mellanslag. Sikta förbi träsargen för att valla stocken runt snön.
+
+På kartan kan du välja Spången. Vrid vindorna vid spången med ett tryck eller med **1–3**. **U** ångrar, **R** börjar om och **H** ger gradvis tydligare ledtrådar. Fiskaren kommer två gånger. Klockan visar vem som är på väg och skissboken minns vad som hände.
+
+Följ spåren från vedsläden och se vem som får användning för lasset. Fem möten är möjliga. Du väljer ett av dem med Pieter. Vid kyrkan börjar samma morgon om och du behåller minnena av de tidigare dagarna.
 
 ## Spela
 

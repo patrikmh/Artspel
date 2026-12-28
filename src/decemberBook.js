@@ -98,6 +98,10 @@ function vignette(w){
  if(w.end==='child')return drawing(portrait);
  if(w.end==='toy')return drawing(pony,'<path stroke="#985323" fill="#b57532aa" d="M-9-8l12 1-1 9q-5 2-10-1Z"/><path stroke="#a73b24" d="M25-10Q5 6 12-16"/>');
  if(w.end==='pair')return drawing(bank,'<path stroke="#32567a" fill="#326992a3" d="M-8-10L0-9 -1-6 -6-7Q-13 1-23-4Q-13-3-8-10Z"/>');
+ if((w.branch==='hunt'&&w.seen?.ford||w.end==='hunt'&&w.catchAt)&&(!w.end||w.end==='hunt')){
+   const fish='M-10 0Q-5-7 6-1L11-4 10 4 6 1Q-5 6-10 0ZM-4-3Q0 0-5 3M-7 0l.6-.4.4.4-.5.4Z M0-2l-1 4M2-2l-1 4';
+   return drawing('M-28 7L28 5M-26 8l2-19M27 8l-1-18M-26-10L26-9M-21-9l5 8 4-8M-5-9l5 8 4-8M11-9l4 8 5-8',w.dials.map((v,i)=>'<path fill="#ad441e99" stroke="#573d26" transform="translate('+((i-1)*16)+' 1) rotate('+(90*v+90)+') scale(.67)" d="'+fish+'"/>').join(''));
+ }
  if(w.end==='hunt')return drawing(glove,'<path stroke="#832719" fill="#b93627aa" d="M2-11Q-2 5 5 8Q16 10 14-2Q23 3 20-5L15-13Z"/>');
  if(w.end==='supper'||w.bread)return drawing(table+(w.end?' '+cup:''),'<path stroke="#984a22" fill="#ca8b413d" d="M-6 2Q-4-6 3-3L7 1Z"/>');
  // The red stroke in the sketch follows precisely the turns already made.
@@ -142,15 +146,21 @@ function ledger(w){
  for(const [i,m] of runs.entries()){
    if(sled){
      const load=w.loads[i]==='wood'?'kluven ved':w.loads[i]==='lime'?'hel lindgren':'';
-     entry(m,w.minute>=m?(load?'Levererat · '+load:'Släden körde förbi'):(load?'På släden · '+load:'Släden · inget valt'));
+     entry(m,w.minute>=m?(load?(w.loads[i]==='wood'?'Till ugnen · ':'Till Willem · ')+load:'Släden körde förbi'):(load?'Nästa lass · '+load:'Släden · inget valt'));
+     if(w.loads[i]==='wood')entry(m+45,w.minute>=m+45?'Veden är vid ugnen':'Framme vid ugnen');
    }
    if(game){
      const done=w.minute>=m+120;
      entry(m+120,(done?'Spelet · ':'Just nu · ')+side(done?w.played[i]:w.field));
    }
  }
+ const net=w.seen?.ford||w.heard.includes('fisher');
+ if(net){
+   for(const t of [570,915])entry(t,'Pieterkin · '+(w.minute<t?'spången':w.catchAt===t?'fångst':'ingen fångst'));
+   rows.sort((a,b)=>a[0]-b[0]);
+ }
  if(!rows.length)return '';
- return `<div class="jb-note"><div class="small" style="margin-bottom:5px">${sled&&game?'Släden och isen':sled?'Vedsläden':'Nedre dammen'}</div>
+ return `<div class="jb-note"><div class="small" style="margin-bottom:5px">${net?'Vid bäcken och isen':sled&&game?'Släden och isen':sled?'Vedsläden':'Nedre dammen'}</div>
   ${rows.map(([t,label])=>`<p style="display:flex;gap:10px;align-items:baseline;line-height:1.4"><b style="color:${t>w.minute?red:ice};font-variant-numeric:tabular-nums">${clock(t)}</b><span>${label}</span></p>`).join('')}</div>`
 }
 
@@ -202,6 +212,11 @@ function observations(w){
  if(w.toy)notes.push('Lise har fått en liten trähäst av sin far vid den gula vimpeln.');
  else if(w.minute>=toyTime(w)-60)notes.push(clock(toyTime(w)-60)+' · Willem tog med sig en liten häst ner till isen.');
  if(w.pair)notes.push('Anneke och fiskaren möttes vid den blå vimpeln.');
+ if(w.repairedAt!=null)notes.push(clock(w.repairedAt)+' · Tre flöten lyfte ur isen vid spången.');
+ else if(seen.ford||w.heard.includes('fisher'))notes.push('Mässingsbyglar på tre vindor. Pieterkin är där 09.30 och 15.15.');
+ if(w.catchAt)notes.push(clock(w.catchAt)+' · '+(w.catchAt===570?'Pieterkin tog vägen mot lunden.':'Två fiskar i handen. Pieterkin skyndade mot värdshuset.'));
+ if(w.catchAt&&w.hunt)notes.push((w.catchAt===570?'10.40':'16.35')+' · Två abborrar bytte ägare. Nu kan Joos gå hem.');
+ if(w.catchAt===915&&w.played[1]==='blue'&&w.minute>=990)notes.push('16.30 · Anneke stod ensam vid den blå vimpeln. Hade han hunnit dit med en tidigare fångst?');
  if(!notes.length)notes.push(w.day>1?'Snön låg orörd över mina spår. Jag mindes vart de ledde.':'En fläck av rött rör sig över den närmaste isen. För ett ögonblick tappar jag bort den bland alla de andra.');
  return notes.reverse().map(n=>'<p class="jb-note">'+n+'</p>').join('')
 }
