@@ -48,6 +48,7 @@ export function goal(s){
  if(!s.boy||!s.star)return 'boy';
  if(!s.returned)return 'vincent';
  if(!s.linked)return 'book';
+ if(!s.finished&&!hasStudy(s,'bridge'))return 'bridge';
  if(!s.finished)return 'pond';
  return 'gate'
 }
@@ -58,11 +59,12 @@ export function hint(s){
  return ({vincent:s.star?'Jag vill visa Vincent vad pojken ritade. Staffliet står på höjden vid guldramen.':'Följ de gula penseldragen till staffliet framför dig, lite till vänster. Prata med Vincent för att få penseln.',
  light:'Följ de gula penseldragen till lyktan. Välj Tänd lyktan och måla en sluten ögla i solgult. Signera och välj Ge liv.',
  woman:'Vid brunnen, till vänster om lyktan, fyller en kvinna sin kruka. Hon ser upp mot kyrkan.',
- wind:'Takens skuggor räcker ända till kyrkplatsen. Kan ett långt blått penseldrag ge vinden fart?',
+ wind:'Takens skuggor räcker ända till kyrkplatsen. Två vimplar väntar på vind från samma virvel.',
  boy:s.boy?'Det ligger ett tomt ark på bordet. Pojken vill lära sig att måla en stjärna.':'Det varmaste fönstret ligger väster om kyrkan. Där står ett bord med en teckning av en pojke.',
  book:'Teckningarna på sidan Skisser hör ihop. Dra en linje mellan staffliet och den lilla solen.',
+ bridge:'Bron är hel, men i vattnet fattas ett valv. Gå österut och se efter vad som har fastnat under bron.',
  pond:'Där vattenhjulet speglar sig i dammen, bortom stenbron i öster, kan jag kanske skilja de två händerna åt.',
- gate:'Där ramen står ensam på höjden går det att återvända. Jag kan också stanna här och måla vidare.'})[k]
+ gate:'Jag kan återvända genom ramen på höjden eller välja en av fyra målarutflykter på kartan.'})[k]
 }
 export function story({s,lines,paint,enter,book,ending,save,change}){
  const vin='Vincent',kid='Pojken',her='Kvinnan vid brunnen';
@@ -107,27 +109,29 @@ export function story({s,lines,paint,enter,book,ending,save,change}){
    set('woman');
    lines(speak(her,['He thinks his sky frightens the children. You should hear them call for it on still nights.','Han tror att hans himmel skrämmer barnen. Du skulle höra hur de ropar efter den när natten är stilla.'],
     s.wind?['See the warm window west of the church? The boy there leaves a place for someone.','Ser du det varma fönstret väster om kyrkan? Pojken där håller en plats åt någon.']:
-     ['We used to count the turns of the wind. Up by the church. One long blue stroke and away we went.','Vi brukade räkna vindens varv uppe vid kyrkan. Ett långt blått drag och så bar det av.']));return
+     ['We used to count the turns of the wind. Up by the church. The two pennants would pull apart, like two hands letting go.','Vi brukade räkna vindens varv uppe vid kyrkan. Vimplarna drog åt varsitt håll, som två händer som släpper taget.']));return
   }
-  const glimpses={
-   crows:['Vingarna river upp svarta streck ur vetet. En enda fågel flyger tillbaka mot vinden.','När jag blundar ser jag fortfarande vägen hem, gul mellan alla de svarta vingarna.'],
-   orbit:['En stjärna lossnar ur sin bana. De andra gör plats för den.','Ringen rör sig i samma takt som handen när jag tecknar.'],
-   quay:['Ett efter ett tänds ljusen vid kajen. I vattnet fortsätter en lykta att gunga långt efter att båten stannat.','En båt ligger kvar och väntar. Jag kan nästan minnas den som brukade ro.'],
-   almond:['De första kronbladen faller. I ett ögonblick luktar det som i rummet där jag lärde mig skriva mitt namn.','Jag håller handen stilla. Ett kronblad landar mitt i handflatan.']
-  };
   if(glimpses[id]){
-    const text=glimpses[id][+!!s[id]];set(id);
-    const all=Object.keys(glimpses).every(k=>s[k]);
-    if(all&&!s.afterglow){set('afterglow');lines(note(text,'Fyra färger har fastnat på skissbokens rygg. Över dalen svarar himlen med ett nytt penseldrag.'))}
-    else lines(note(text));
+    if(!s.vincent)lines(note('Här saknas ett penseldrag. Jag kan hämta penseln vid Vincents staffli på höjden.'));
+    else if(!hasStudy(s,id))paint(id);
+    else lines(note(glimpses[id][1]));
     return
   }
   if(id==='grove'){set('grove');lines(note('Varje cypress lutar mot byn. Bara en av dem lutar åt andra hållet, mot staffliet.','Det doftar av kåda. Du minns en hand mot din kind och ett ansikte som nyss försvann.'));return}
-  if(id==='bridge'){set('bridge');lines(note('Vattnet rinner under bron. Speglingen av den vinröda halsduken blir kvar ett ögonblick.','Uppströms går kvarnhjulet åt fel håll i spegelbilden.'));return}
+  if(id==='bridge'){
+   if(!s.vincent)lines(note('Bron är hel. I spegelbilden saknas en bit. Jag behöver penseln vid staffliet.'));
+   else if(!hasStudy(s,'bridge'))paint('bridge');
+   else lines(note('Vattnet rinner under bron. Speglingen av den vinröda halsduken blir kvar ett ögonblick.','Uppströms går kvarnhjulet åt fel håll i spegelbilden.'));
+   return
+  }
   if(id==='pond'){
     set('pond');
     if(s.returned&&s.linked&&s.star&&s.wind&&s.light&&s.woman){
-     lines([...note('Två händer ritar samma stjärna i vattnet. När du lägger skissboken på stranden glider linjen mellan dem isär.'),
+     if(!s.finished&&!hasStudy(s,'bridge')){
+      lines(note('Något har fastnat vid bron. Ett litet ljus väntar på att få komma fram till dammen.'));return
+     }
+     if(!hasStudy(s,'pond')){paint('pond');return}
+     lines([...note('Guldtråden brister. Den ena handen dras mot stjärnan. Den andra väljer blomman.'),
       ...boy(['Look. For a moment I could choose.','Titta. För ett ögonblick fick jag välja själv.']),
       ...voice(['I remember that feeling.','Jag minns den känslan.']),
       ...note('Skuggan av en näckros sluter sig kring skissen. Ena handen är fri i ett enda ögonblick, sedan följs de åt igen.')],()=>{set('finished');ending()},'Lägg undan skissboken');return
@@ -154,9 +158,47 @@ export function story({s,lines,paint,enter,book,ending,save,change}){
   }
  }
 }
-export function signed(tag,kind){
+const glimpses={
+   crows:['Vingarna river upp svarta streck ur vetet. En enda fågel flyger tillbaka mot vinden.','När jag blundar ser jag fortfarande vägen hem, gul mellan alla de svarta vingarna.'],
+   orbit:['En stjärna lossnar ur sin bana. De andra gör plats för den.','Ringen rör sig i samma takt som handen när jag tecknar.'],
+   quay:['Ett efter ett tänds ljusen vid kajen. I vattnet fortsätter en lykta att gunga långt efter att båten stannat.','En båt ligger kvar och väntar. Jag kan nästan minnas den som brukade ro.'],
+   almond:['De första kronbladen faller. I ett ögonblick luktar det som i rummet där jag lärde mig skriva mitt namn.','Jag håller handen stilla. Ett kronblad landar mitt i handflatan.']
+  };
+export const trips=Object.keys(glimpses);
+// In older saves a place could be visited without painting there. Preserve
+// those effects, but let the visitor try all four studies and the finale.
+export const hasStudy=(s,id)=>s.art?.some(a=>a.tag===id)??false;
+export function hang(s,work){
+ const tag=work.tag;
+ if(trips.includes(tag))work.wasAwake=!!s[tag];
+ if(tag==='bridge'||tag==='pond')work.wasFinished=!!s.finished;
+ s.art.push(work);s.mark=work.mark;
+ if(tag!=='free')s[tag]=true;
+ if(trips.includes(tag))s.afterglow=trips.every(k=>s[k])
+}
+export function unhang(s){
+ const work=s.art.pop();
+ if(!work||work.tag==='free')return work;
+ const tag=work.tag;
+ if(trips.includes(tag)){
+  s[tag]=!!work.wasAwake;s.afterglow=trips.every(k=>s[k])
+ }else if(tag==='pond'||tag==='bridge'){
+  if(tag==='bridge')s.bridge=false;
+  s.finished=!!work.wasFinished
+ }else{
+  s[tag]=false;s.finished=false;s.linked=false;s.returned=false
+ }
+ return work
+}
+export function signed(tag,s){
+ if(trips.includes(tag)){
+  const result=[['',glimpses[tag][0],'']];
+  if(trips.every(k=>hasStudy(s,k)))result.push(['','Fyra färger har fastnat på skissbokens rygg. Över dalen svarar himlen med ett nytt penseldrag.','']);
+  return result
+ }
+ if(tag==='bridge')return [['','Lyktan på båten glider in under ditt valv. I vattnet har du målat någonting som inte finns här uppe.',s.linked?'Följ lyktans sken upp till kvarndammen.':'']];
  if(tag==='light')return [['','Lyktan tar färg från din ögla. Någon öppnar en fönsterlucka.','Vid brunnen står en kvinna med en kruka.']];
- if(tag==='wind')return [['','Den blå linjen lossnar. Vinden tar tag i gräset och en virvel rullar över kyrktaket.','I ett fönster väster om kyrkan lyser det ännu.']];
+ if(tag==='wind')return [['','De båda vimplarna lyfter. Vinden tar tag i gräset och en virvel rullar över kyrktaket.','I ett fönster väster om kyrkan lyser det ännu.']];
  if(tag==='star')return [['Pojken','You made a star. I tried to draw the sun.','Du målade en stjärna. Jag försökte rita solen.'],['','Över det lilla arket löper två identiska streck, ända upp till höjden.','Gå tillbaka till Vincents staffli.']];
  return null
 }

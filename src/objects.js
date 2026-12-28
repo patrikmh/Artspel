@@ -171,9 +171,55 @@ export function details(scene,land,portrait){
    l.scale.set(.55,.41,1.54);l.rotation.order='YXZ';l.rotation.y=a;l.rotation.x=-(.13+.36*(i%2))
  }
  const glint=shine(flower,0,.18,0,2.4,0xffd5ab);
+ // A little boat exists only on the water. Start at the arch and coast
+ // upstream. When the game is restored the lantern waits at the mill.
+ const skiff=new T.Group();
+ scene.add(skiff);skiff.name='Lyktan på vattnet';
+ const hull=[],rgb=[];
+ const facet=(a,b,c,d,hex)=>{
+  const ink=new T.Color(hex);
+  for(const p of [a,b,c,c,d,a]){
+   hull.push(...p);rgb.push(ink.r,ink.g,ink.b)
+  }
+ };
+ for(let i=0;i<20;i++){
+  const at=(k,side,j)=>{
+   const t=k*.05,round=Math.sin(t*Math.PI);
+   return [side*(.136+.024*j)*round**.73,.021+j*.046+.112*(1-round),t*1.52-.76]
+  };
+  for(const side of [-1,1])for(let j=0;j<5;j++){
+   facet(at(i,side,j),at(i+1,side,j),at(i+1,side,j+1),at(i,side,j+1),
+     [0x111231,0x6a2c25,0xbb5429,0x4c2639,0xffbf55][j]+(i%4)*0x030403)
+  }
+  facet(at(i,-1,4),at(i+1,-1,4),at(i+1,1,4),at(i,1,4),i%3?0x201636:0x302540)
+ }
+ const shape=new T.BufferGeometry();
+ shape.setAttribute('position',new T.Float32BufferAttribute(hull,3));
+ shape.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+ mesh(skiff,shape,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),0,0,0);
+ plank(skiff,0,.33,-.26,.032,.5,.036,copper);
+ plank(skiff,0,.59,-.34,.04,.035,.23,edging);
+ mesh(skiff,new T.IcosahedronGeometry(.098,1),bright(0xffed9b),0,.46,-.42).scale.y=1.25;
+ const lampGlow=shine(skiff,0,.46,-.42,1.52,0xffb837);
+ const ripple=mesh(skiff,new T.CircleGeometry(.21,15),bright(0xffc258),0,.051,-.86);
+ ripple.rotation.x=-Math.PI*.5;ripple.scale.y=.35;
+ let departure,launched;
+ function drift(t,s){
+  const afloat=s.art.some(a=>a.tag==='bridge');
+  if(afloat!==launched){departure=launched===undefined?t-14:t;launched=afloat}
+  const age=t-departure;
+  const z=-13.92-14.9*(1-(1-clamp(age/13))**1.42);
+  skiff.visible=afloat&&Math.hypot(s.x-26,s.z-z)<46;
+  if(!skiff.visible)return;
+  skiff.position.set(land.riverX(z),.043+.015*Math.sin(t*2.7),z);
+  skiff.rotation.y=Math.atan(land.riverX(z+.5)-land.riverX(z-.5))+.04*Math.sin(t*2);
+  skiff.rotation.z=.091*Math.cos(t*2.56);
+  lampGlow.material.opacity=.65+.11*Math.cos(t*5.7);
+  ripple.scale.x=.54+.33*Math.sin(t*7)
+ }
  let copies=[],prior=null;
  return function(t,s,waterPage=-1,cam){
-  villagers(t,s,cam);
+  villagers(t,s,cam);drift(t,s);
   brush.visible=!s.vincent;
   if(cam)sitter.geometry=cam.position.distanceToSquared(easel.position)<18*18?panel:distant;
   // If the return frame sits directly between the traveller and camera, look past it.
@@ -210,35 +256,99 @@ export function details(scene,land,portrait){
   seeds.position.set(Math.sin(t*.47)*(s.wind?2.4:.3),Math.cos(t*.56)*.27,Math.sin(t*.4)*.79);seeds.material.opacity=.77+.14*Math.cos(t);
  }
 }
+// Cross sections of loaded bristles, a chisel edge and a fingertip.
+// Each row gives the sideways offset, height of the ridge and pigment
+// mixed towards pale yellow (+) or a deep indigo shadow (-).
+const relief=[
+ [[-1,0,-.52],[-.78,.44,.60],[-.58,.22,-.23],[-.32,.37,.11],[-.05,.27,-.23],
+  [.14,.39,.33],[.65,.24,-.08],[1,0,-.64],[.36,-.22,.13],[-.52,-.32,-.05]],
+ [[-1,0,-.33],[-.91,.32,.72],[-.72,.10,-.23],[-.55,.14,.12],
+  [.46,.08,-.07],[.83,.07,.07],[1,0,-.63],[.14,-.12,.10]],
+ [[-1,0,-.42],[-.63,.19,-.12],[-.26,.24,.14],[.1,.24,.04],[.58,.17,-.15],
+  [1,0,-.48],[.35,-.18,.05],[-.49,-.18,-.07]]
+];
 export function artObject(work){
  const g=new T.Group();g.position.set(...work.xyz);g.rotation.y=work.yaw;
  const {color,kind,knots,tag}=work;
- const points=knots.flat().map(p=>p);
+ g.userData.base=g.position.y;g.userData.kind=kind;
+ const points=knots.flat();
  if(!points.length)return g;
  const xmin=Math.min(...points.map(p=>p[0])),xmax=Math.max(...points.map(p=>p[0])),ymin=Math.min(...points.map(p=>p[1])),ymax=Math.max(...points.map(p=>p[1]));
- let sw=Math.max(.12,xmax-xmin),sh=Math.max(.12,ymax-ymin);
- const scale=work.scale||2.45;
- const w=scale*sw/Math.max(sw,sh),h=scale*sh/Math.max(sw,sh);
+ const scale=work.scale||2.45,unit=scale/Math.max(.12,xmax-xmin,ymax-ymin);
+ const positions=[],pigments=[],index=[],pale=new T.Color(0xfff5c1),indigo=new T.Color(0x17142f);
+ // Bake colour and directional relief into one mesh for the entire work,
+ // including the signature. Both renderers use the same vertex colours.
+ function stroke(pts,path,signature=false){
+  if(pts.length<2)return;
+  const tool=path[0][4]||0,blade=tool===1;
+  const profile=relief[tool]||relief[0],count=profile.length;
+  const pigment=new T.Color(signature?0xffecba:path[0][3]||color);
+  const shades=profile.map(([,,tone])=>pigment.clone().lerp(tone>0?pale:indigo,Math.abs(tone)));
+  const line=new T.CatmullRomCurve3(pts),steps=Math.min(signature?50:96,Math.max(4,pts.length));
+  const samples=line.getPoints(steps);
+  const start=positions.length/3;
+  let ux=1,uy=0;
+  for(let i=0;i<=steps;i++){
+   const a=samples[Math.max(0,i-1)],b=samples[Math.min(steps,i+1)],p=samples[i];
+   const dist=Math.hypot(b.x-a.x,b.y-a.y);
+   if(dist>1e-6){ux=(b.x-a.x)/dist;uy=(b.y-a.y)/dist}
+   const at=i/steps*(path.length-1),k=Math.min(path.length-2,Math.floor(at));
+   const weight=(path[k][2]||10)*(1-at+k)+(path[k+1][2]||10)*(at-k);
+   const r=signature ? .009 : Math.min(.21,weight*.0054);
+   const end=i===0?-1:i===steps?1:0;
+   for(let j=0;j<count;j++){
+    const [side,lift]=profile[j],dab=tool===0&&!signature ? .082*Math.sin(i*.72+j*2.7) : 0;
+    const width=r*(side+dab)*(end&&!blade ? .76 : 1);
+    const along=r*(blade ? .52*side : end*(.54-.37*side*side));
+    positions.push(p.x-uy*width+ux*along,p.y+ux*width+uy*along,p.z+r*(lift+dab));
+    const c=shades[j],tint=1+dab*1.35;
+    pigments.push(c.r*tint,c.g*tint,c.b*tint);
+    if(i){
+     const u=start+(i-1)*count+j,v=start+(i-1)*count+(j+1)%count;
+     index.push(u,u+count,v,v,u+count,v+count)
+    }
+   }
+  }
+  for(const first of [start,start+steps*count]){
+   for(let j=1;j<count-1;j++)index.push(first,first+j,first+j+1)
+  }
+ }
  for(const [i,path] of knots.entries()){
-  if(path.length<2)continue;
-  const pts=path.map((pt,j)=>new T.Vector3((pt[0]-(xmin+xmax)/2)*w/sw,-(pt[1]-(ymin+ymax)/2)*h/sh,.115*Math.sin(j/path.length*7)+i*.013));
-  if(pts.length<2)continue;
-  const line=new T.CatmullRomCurve3(pts),col=path[0][3]||color;
-  const thick=path.reduce((sum,p)=>sum+(p[2]||1),0)/path.length;
-  const tube=new T.TubeGeometry(line,Math.min(96,pts.length*2),thick*.0054,6,false);
-  g.add(new T.Mesh(tube,bright(col)));
-  if(i<6){const sheen=new T.Mesh(new T.TubeGeometry(line,48,.011,4),bright(0xffeda4));sheen.position.set(.01,.024,.035);g.add(sheen)}
+  stroke(path.map(([x,y])=>new T.Vector3((x-(xmin+xmax)/2)*unit,((ymin+ymax)/2-y)*unit,
+    .034*Math.sin(5*x+3*y)+i*.014)),path)
  }
+ for(const path of work.mark||[]){
+  stroke(path.map(([x,y])=>new T.Vector3(.26*scale+.56*x,-.59*scale-.24*y,.12)),path,true)
+ }
+ // The motif awakened by the signature grows behind the original marks.
+ // Give its corona or foliage the same layered paint as the visitor's hand.
  if(kind==='sun'||tag==='light'||tag==='star'){
-  const core=mesh(g,new T.IcosahedronGeometry(.2,2),bright(color),0,0,0);core.scale.set(1,1,.48);shine(g,0,0,.1,scale*1.6,color);
+  const spiral=Array.from({length:42},(_,i)=>{
+   const a=i*.45,r=.0043*i;
+   return [Math.sin(a)*r,Math.cos(a)*r,10-i*.12,color]
+  });
+  stroke(spiral.map(([x,y])=>new T.Vector3(x,y,-.066)),spiral);
+  shine(g,0,0,.1,scale*1.6,color)
  }else if(kind==='cypress'){
-  for(let i=0;i<4;i++){const m=mesh(g,new T.ConeGeometry(.16+i*.039,1.4-i*.2,7),mat(color),.15*Math.sin(i*1.7),-.06*i,0);m.rotation.z=.19*i-.3}
+  for(let i=-4;i<=4;i++){
+   const lean=i*.085,layer=Math.abs(i);
+   const leaf=new T.Color(color).lerp(indigo,.08+.41*Math.sin(1.7*i)**2);
+   const tips=Array.from({length:12},(_,j)=>{
+    const t=j/11;
+    return [lean*(.64+.4*Math.sin(t*4))+.06*Math.sin(10*t+i*.6),
+      -.84+.06*Math.sin(i)+t*(1.83-layer*.18-.05*Math.cos(3*i)),
+      1.4+(1-t)*7+12*Math.sin(t*Math.PI),leaf]
+   });
+   stroke(tips.map(([x,y])=>new T.Vector3(x,y,-.084-layer*.019)),tips)
+  }
  }
- const signature=work.mark;
- if(signature?.length)for(let path of signature){
-  if(path.length<2)continue;
-  const pts=path.map(p=>new T.Vector3(.26*scale+.56*p[0],-.59*scale-.24*p[1],.12));
-  g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),Math.min(50,pts.length*2),.009,4),bright(0xffecba)))
+ if(index.length){
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(pigments,3));
+  geo.setIndex(index);
+  const paint=mesh(g,geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),0,0,0);
+  paint.name='Färg i relief'
  }
- g.userData.base=g.position.y;g.userData.kind=kind;return g;
+ return g;
 }

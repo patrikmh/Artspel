@@ -28,7 +28,7 @@ import {makeSound} from './audio.js';
 import {starrySky,shadow,clamp,artObject,details,texture,canvas} from './objects.js';
 import {initPainting} from './paint.js';
 import {initBook} from './journal.js';
-import {goal,hint,story,near,signed,here,places} from './story.js';
+import {goal,hint,story,near,signed,here,places,trips,hasStudy,hang,unhang} from './story.js';
 const $=id=>document.getElementById(id);
 const {abs,min,max,sin,cos,hypot,PI,atan2,exp}=Math, TAU=2*PI;
 const interactiveTouch=matchMedia('(pointer:coarse)').matches;
@@ -49,7 +49,7 @@ const keys=new Set(),stick={x:0,y:0,id:null},drag={id:null},view=$('stage'),veil
 const canvasRest=attachContemplation($('hud'),view);
 const mod=(a,b)=>a+atan2(sin(b-a),cos(b-a)),mix=(a,b,t)=>a+(b-a)*t,distance=(x,z)=>hypot(s.x-x,s.z-z);
 let yaw=s.yaw||0,pitch=0,facing=yaw,speed=0,moveX=0,moveZ=0,eye=false,held=0,closed=0,travel=null,hot=null,walkTo=null,aim=null,prompt='',atStart=0,resolution=1,dialogueDone=null,dialog=[],dpos=0,elapsed=0,sceneTime=0,indicator=null,bookPage=0;
-let pauseReturn='cover',press=null,noteTimer,locTimer,freeMarking=false,confirmReset=false,artTag='',startedTime,coverFirst=true;
+let pauseReturn='cover',press=null,noteTimer,locTimer,confirmReset=false,startedTime,coverFirst=true;
 const coast=makeCoast({s,show,lines,back,teleport,save,sound,note,near,reduced,panel,pause});
 let portraitArt,capeArt,mirageArt;
 const music=makeScoreView({s,sound,save,tint:tintPlayer,clearInput,go:follow,book,toggleSound,reduced});
@@ -113,7 +113,7 @@ function panel(title,body,buttons,go=back){
 }
 function instructions(){
  const go=started?pause:back;
- panel('Så spelar du','<p>'+hotkeys+'</p><p>Stå stilla en stund så blir vyn en målning. Rör musen eller tryck en gång för att få tillbaka kontrollerna.</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. På Broadway spelar du med Piet Mondrian. På Dalís strand talar du med ett självporträtt. Tryck på målet eller H för att gå dit. Vid de tre valven får du själv välja väg. Vid tebordet drar du palettkniven över guldet. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt instrument hos Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>På Broadway är du rektangeln i mitten. Rör dig för att spela. Tonhöjden ändras när du går uppåt eller nedåt. Byt instrument med färgknapparna eller 1–3. Tryck på tempot eller T för att byta hastighet. Följ pilen eller tryck på målet för att gå till Piet. Härma, flytta och spegla hans toner. Välj fyra egna till er duett.</p><p>I de fyra tredimensionella tavlorna kan du zooma med mushjulet eller två fingrar. Tryck Z för att växla mellan närbild och normal vy.</p><p>I Stjärnenatt leder färgspåret dig till Vincents staffli. Tryck på uppdraget eller H för att gå dit. Vid lyktan målar du en sluten gul ögla, väljer Signera, ritar ditt märke och väljer Ge liv. Du kan ångra ett verk i skissboken.</p>',[['Tillbaka',go,'gold']],go)
+ panel('Så spelar du','<p>'+hotkeys+'</p><p>Stå stilla en stund så blir vyn en målning. Rör musen eller tryck en gång för att få tillbaka kontrollerna.</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. På Broadway spelar du med Piet Mondrian. På Dalís strand talar du med ett självporträtt. Tryck på målet eller H för att gå dit. Vid de tre valven får du själv välja väg. Vid tebordet drar du palettkniven över guldet. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt instrument hos Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>På Broadway är du rektangeln i mitten. Rör dig för att spela. Tonhöjden ändras när du går uppåt eller nedåt. Byt instrument med färgknapparna eller 1–3. Tryck på tempot eller T för att byta hastighet. Följ pilen eller tryck på målet för att gå till Piet. Härma, flytta och spegla hans toner. Välj fyra egna till er duett.</p><p>I de fyra tredimensionella tavlorna kan du zooma med mushjulet eller två fingrar. Tryck Z för att växla mellan närbild och normal vy.</p><p>I Stjärnenatt leder färgspåret dig till Vincents staffli. Tryck på uppdraget eller H för att gå dit. Vid lyktan målar du en sluten gul ögla, väljer Signera, ritar ditt märke och väljer Ge liv. Vid kyrkan får vinden två riktningar. Vid bron kan du lägga flera tunna lager eller använda palettkniven. Välj Visa förslag om du fastnar. Byt färg på paletten eller med 1–6. Tryck på verktygets namn för att byta mellan pensel, palettkniv och finger. Ångra med knappen eller Ctrl/⌘ Z. Skissbokens karta visar fyra extra målarutflykter. Under Ateljé kan du öva igen eller ångra det senaste signerade verket.</p>',[['Tillbaka',go,'gold']],go)
 }
 function pause(){
  save();
@@ -136,7 +136,8 @@ function resetRequest(){
  }]],go)
 }
 function ending(){
- panel('Två händer','<p>Du har nått slutet på det första kapitlet. Pojken ritade något eget, om så bara för ett ögonblick.</p><p>På baksidan av hans blad finns två spår. En näckros och skuggan av ett ur.</p><p>De fyra andra ramarna är öppna. På Broadway väntar Piet Mondrian. Du kan stanna i dalen och fortsätta måla.</p>',[['Stanna i dalen',back,'gold'],['Återvänd till museet',()=>{back();enter()}]])
+ const next=trips.find(k=>!hasStudy(s,k));
+ panel('Två händer','<p>Du har nått slutet på det första kapitlet. Pojken ritade något eget, om så bara för ett ögonblick.</p><p>På baksidan av hans blad finns två spår. En näckros och skuggan av ett ur.</p><p>De fyra andra ramarna är öppna. På Broadway väntar Piet Mondrian. Du kan stanna i dalen och fortsätta måla.</p>',[['Stanna i dalen',back,'gold'],...(next?[[places[next][2],()=>point(next)]]:[]),['Återvänd till museet',()=>{back();enter()}]])
 }
 function toggleSound(){const on=sound.toggle();document.querySelectorAll('.sound').forEach(e=>{e.classList.toggle('off',!on);e.setAttribute('aria-label',on?'Stäng av ljud':'Sätt på ljud')})}
 document.querySelector('.sound').onclick=toggleSound;$('introHelp').onclick=instructions;$('menu').onclick=pause;$('new').onclick=resetRequest;
@@ -152,6 +153,11 @@ function point(id){
    if(near(s)===id)doAction();
    else walkTo=route(id,id!=='gate');
    return
+ }
+ if(s.world===1&&excursions[id]&&s.vincent){
+  if(near(s)===id)doAction();
+  else walkTo=route(id,true);
+  return
  }
  if(near(s)!==id)walkTo=route(id,false);
  if(s.world!==1&&s.world!==4)note(title,1600)
@@ -180,7 +186,7 @@ function updateWay(t){
  }
  const id=goal(s),walk=walkTo?.id,close=near(s);
  const target=walk||id;
- const side=!!excursions[close]||close==='grove'||close==='bridge';
+ const side=excursions[close]&&!hasStudy(s,close)||close==='grove';
  const hereGoal=close===id;
  const auto=!!walk;
  const visible=auto||(!hereGoal&&!side&&!s.finished);
@@ -201,26 +207,31 @@ function updateWay(t){
 function updateEcho(){
  if(!echo)return;echo.root.visible=s.changes>0||s.mirror||s.world===1
 }
-function addArtwork(work){const object=artObject(work);gallery.push(object);villageScene.add(object)}
+function addArtwork(work){
+ const object=artObject(work);
+ if(work.tag==='pond'||work.tag==='bridge')object.rotation.x=-1.42;
+ gallery.push(object);villageScene.add(object)
+}
 function removeObject(object){object.removeFromParent();object.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})}
 function undoArt(){
- const a=s.art.pop();if(!a){back();return}
+ const a=unhang(s);if(!a){back();return}
  removeObject(gallery.pop());
- if(a.tag!=='free'){s[a.tag]=false;s.finished=false;s.linked=false;s.returned=false;}
  back();note('Det senaste verket är borttaget.');save();
 }
 function paint(tag){
  if(s.world!==1||!s.vincent||travel)return;
  if(tag==='free'&&s.art.filter(k=>k.tag==='free').length>=16){note('Ateljén är full. Ångra ett verk i skissboken.');return}
- if(tag!=='free'){
+ if(excursions[tag]){yaw=excursions[tag][0]}
+ else if(tag!=='free'){
    const [x,z]=places[tag==='star'?'boy':tag];if(distance(x,z)>.45)yaw=atan2(x-s.x,s.z-z);
  }
- pitch=tag==='wind'?-.07:0;facing=yaw;artTag=tag;show('art');draw(tag)
+ pitch=excursions[tag]?.[1]??(tag==='wind'?-.07:0);facing=yaw;show('art');draw(tag)
 }
 function penAction(){
  if(s.world!==1)return;
  if(!s.vincent){if(near(s)==='vincent')doAction();else point('vincent');return}
  const id=near(s);
+ if((excursions[id]||id==='bridge'||id==='pond'&&s.linked)&&!hasStudy(s,id)){doAction();return}
  if(id==='light'&&!s.light||id==='wind'&&!s.wind||id==='boy'&&!s.star){act(id);return}
  if(!s.light&&!s.noGuide){
    panel('Tänd lyktan','<p>Gå fram till lyktan i byn. Där kan du måla en sluten ögla med solgult och signera den för att tända ljuset.</p>',
@@ -242,9 +253,17 @@ function painted(work){
  if(tag==='light'){x=2;z=-4;offset=2.95}
  if(tag==='wind'){x=5;z=-18;offset=4.2}
  if(tag==='star'){x=-20;z=-22.6;offset=2.9}
- work.xyz=[x,valley.height(x,z)+offset,z];work.yaw=-yaw;work.scale=tag==='wind'?5:tag==='light'?1.02:tag==='star'?1.42:2.24;
- s.mark=work.mark;s.art.push(work);if(tag!=='free')s[tag]=true;
- addArtwork(work);sound.portal();back();const msg=signed(tag,kind);
+ if(excursions[tag]){
+  [x,z]=places[tag];x+=3.2*sin(yaw);z-=3.2*cos(yaw);
+  offset=tag==='orbit'?4.4:tag==='crows'?3.15:tag==='almond'?2.42:1.75
+ }
+ if(tag==='bridge'){x=24.2;z=-16.6;offset=.19-valley.height(x,z)}
+ if(tag==='pond'){x=29.4;z=-30.75;offset=.36-valley.height(x,z)}
+ work.xyz=[x,valley.height(x,z)+offset,z];work.yaw=tag==='pond'||tag==='bridge'?0:-yaw;
+ work.scale=({wind:4.3,light:1.02,star:1.42,pond:2.2,bridge:2.8,orbit:2.7,crows:3.3,quay:2,almond:1.64})[tag]||2.24;
+ hang(s,work);addArtwork(work);sound.portal();back();
+ if(tag==='pond'){act('pond');return}
+ const msg=signed(tag,s);
  if(msg)lines(msg);else note({sun:'En ny sol över dalen',wind:'Ett vinddrag av färg',cypress:'En cypress rotar sig i färgen',ink:'Ett nytt penseldrag'}[kind],2400)
 }
 function teleport(x,z,a){
@@ -369,7 +388,7 @@ function keyboard(e){
   if(mode==='panel')$('leave').click();
   else if(mode==='play')pause();
   else if(mode==='journal')back();
-  else if(mode==='art'){if(!$('signature').hidden)$('back').click();else back()}
+  else if(mode==='art'){if(!$('signature').hidden)$('back').click();else $('cancel').click()}
   else if(mode==='dialogue')next();
   return
  }
@@ -505,7 +524,12 @@ function move(dt){
  if(s.world>1&&s.world!==4&&abs(s.x)<1&&z0<12.75&&s.z>=12.75){enter(0);return}
  if(s.world===1&&(!walkTo?.id||walkTo.id==='gate')&&abs(s.x)<1.17&&abs(s.z-27)<.37&&s.z>z0){enter();return}
  if(s.world===1&&close==='vincent')label=s.vincent?'Tala med Vincent':'Hämta penseln';
- if(s.world===1&&excursions[close]&&s[close])label='Minns platsen';
+ if(s.world===1&&excursions[close]){
+  label=hasStudy(s,close)?'Minns platsen':s.vincent?
+   ({crows:'Led kråkan hem',orbit:'Vrid himlen',almond:'Måla grenar',quay:'Spegla lyktorna'})[close]:'Betrakta platsen'
+ }
+ if(s.world===1&&close==='bridge'&&s.vincent&&!hasStudy(s,'bridge'))label='Måla valvet';
+ if(s.world===1&&close==='pond'&&s.linked&&!hasStudy(s,'pond'))label=s.finished||hasStudy(s,'bridge')?'Bryt speglingen':'Se mot bron';
  if(s.world&&close==='wind'&&!s.wind&&s.vincent)label='Måla vinden';
  if(s.world&&close==='light'&&!s.light&&s.vincent)label='Tänd lyktan';
  if(s.world&&close==='boy'&&s.boy&&!s.star&&s.light&&s.wind&&s.woman)label='Rita en stjärna';
@@ -576,7 +600,9 @@ function moveCam(dt,bob,nearGate){
      cam.position.set(x-4.9*sinY,H+1.57,z+4.9*cosY);cam.lookAt(x+4*sinY,H+up,z-4*cosY);hero.root.visible=false;cam.updateMatrixWorld();return
    }
    const location=near(s);
-   if(location==='pond'&&s.linked){
+   if(location==='bridge'&&hasStudy(s,'bridge')){
+    hero.root.visible=false;cam.position.set(22.7,cam.aspect<.87?3.7:2.7,-19.2);cam.lookAt(25.1,.27,-14.9)
+   }else if(location==='pond'&&s.linked){
     hero.root.visible=false;cam.position.set(29.35,cam.aspect<.87?6:4, -26.15);cam.lookAt(29.4,-.78,-30.05);
    }else if(location==='vincent'&&dialog[dpos][0]==='Vincent'){
     const y=stage.height(-3,15);
@@ -653,7 +679,7 @@ function frame(now){
  requestAnimationFrame(frame);
  let raw=min(.65,(now-last)/1000);last=now;
  if(document.hidden||!ready||!started||['panel','journal','cover','knife'].includes(mode))return;
- if(renderer.software&&mode==='art'&&artStill)return;
+ if(mode==='art'&&artStill&&(renderer.software||$('art').classList.contains('board')))return;
  let dt=clamp(raw,.001,renderer.software?.55:.085);
  if(mode==='play'){
    frames++;avg+=raw;
@@ -773,9 +799,10 @@ async function init(){
  landmarks=makeLandmarks(villageScene,valley);guide=makeGuide(villageScene,valley);
  studios.push([museumScene,museum],[villageScene,valley]);
  s.art.forEach(addArtwork);
- showBook=initBook({state:s,save,close:back,target:point,step:()=>hint(s),undoArt,
+ showBook=initBook({state:s,night:art.image,save,
+   practice:tag=>{show('art');draw(tag,()=>book(3))},close:back,target:point,step:()=>hint(s),undoArt,
    startDuet:(...args)=>playPrint(s.score,sound,...args)});
- draw=initPainting({state:s,onFinish:painted,onCancel:back,bristle:sound.bristle});
+ draw=initPainting({state:s,night:art.image,onFinish:painted,onCancel:back,bristle:sound.bristle});
  act=story({s,lines,paint,enter,book,ending,save,change:updateEcho});
  switchScene();
  // Keep progress when a prop added in a later version covers a saved position.

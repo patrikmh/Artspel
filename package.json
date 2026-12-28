@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "build": "esbuild src/main.js --format=esm --bundle --target=es2020 --minify --outfile=dist/efterbild.js",
-    "test": "node test/chapter.mjs && node test/paths.mjs && node test/visuals.mjs && node test/collection.mjs && node test/brush.mjs && node test/score.mjs && node test/instruments.mjs && node test/scoreView.mjs && node test/print.mjs && node test/coast.mjs"
+    "test": "node test/chapter.mjs && node test/paths.mjs && node test/visuals.mjs && node test/collection.mjs && node test/brush.mjs && node test/oil.mjs && node test/skyMarks.mjs && node test/harvest.mjs && node test/arch.mjs && node test/score.mjs && node test/instruments.mjs && node test/scoreView.mjs && node test/print.mjs && node test/coast.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
