@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {Scene} from 'three';
 import {makeBoogie} from '../src/boogie.js';
 import {makeRoute,worldBounds} from '../src/path.js';
+import {gardenBounds} from '../src/giverny.js';
 import {goal,here,hint,near} from '../src/story.js';
 import {
   cityBounds,stationList,rates,validHue,initialRow,targetRow,response,
@@ -14,7 +15,7 @@ const {colliders}=makeBoogie(new Scene());
 delete globalThis.document;
 const bounds=worldBounds(4);
 assert.deepEqual(bounds,cityBounds);
-assert.deepEqual(worldBounds(2),{x:16,top:-16,bottom:13});
+assert.deepEqual(worldBounds(2),gardenBounds);
 assert.deepEqual(worldBounds(3),{x:34,top:-37,bottom:27});
 assert.deepEqual(worldBounds(5),{x:54,top:-16,bottom:55});
 const inside=({x,z})=>Math.abs(x)<=bounds.x&&z>=bounds.top&&z<=bounds.bottom;

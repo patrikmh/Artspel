@@ -1,3 +1,4 @@
+import {impression} from './toile.js';
 // Final paint layer for browsers without WebGL. Each frame starts from the
 // unmodified raster. The brush field is fixed so colour never swims at rest.
 let paper,source;
@@ -59,33 +60,6 @@ function oil(d,a,w,h,t){
      d[i]=R+t*(light+(a[i-off]+a[i+off]-2*R)*cloud+gold*10-blue*6);
      d[i+1]=g+t*(light+(a[i-off+1]+a[i+off+1]-2*g)*cloud+gold*11+blue*1.6);
      d[i+2]=B+t*(.81*light+(a[i-off+2]+a[i+off+2]-2*B)*cloud+blue*5-gold*9);
-   }
- }
-}
-
-function reflection(d,a,w,h,t){
- if(!paper)paper=makePaper();
- for(let y=0,i=0;y<h;y++){
-   const phase=3*Math.sin(y*.12)+2*Math.cos(y*.29);
-   for(let x=0;x<w;x++,i+=4){
-     const k=((x+phase)&255)+(((y+.13*x)&255)<<8);
-     const ripple=paper[k],wash=paper[((y-x*.12)&255)+(((x+y*.22)&255)<<8)];
-     const dx=wash>>3,dy=ripple>>3;
-     // Lay short horizontal touches over longer downward reflections.
-     const sample=x>8&&x<w-9&&y>8&&y<h-9?i+4*(dx+w*dy):i;
-     const j=x+3<w?i+12:i,l=x>2?i-12:i;
-     const R=a[i],g=a[i+1],B=a[i+2];
-     const light=Math.max(0,Math.min(1,(g-57)*.007));
-     const layer=.54-Math.min(.32,Math.abs(a[sample+1]-g)*.0026);
-     const violet=.61*wash+.09*ripple;
-     const pale=light*17-11;
-     const water=Math.max(0,Math.min(1,(B-R+7)*.017));
-     // Overcast light softens the violets, with flecks of reflected
-     // yellow in the last, horizontal strip of paint.
-     const glint=Math.max(0,ripple-21)*.78;
-     d[i]=R+t*((a[sample]-R)*layer+(a[j]+a[l]-2*R)*.076+pale+violet+3+glint);
-     d[i+1]=g+t*((a[sample+1]-g)*layer+(a[j+1]+a[l+1]-2*g)*.076+pale+ripple*.49+4+water*4+glint);
-     d[i+2]=B+t*((a[sample+2]-B)*layer+(a[j+2]+a[l+2]-2*B)*.076+pale*.63+.74*violet+.15*ripple+water*6);
    }
  }
 }
@@ -162,13 +136,13 @@ function desert(d,a,w,h,t){
  }
 }
 
-export function stillSoftware(screen,world,amount){
+export function stillSoftware(screen,world,amount,hour=0){
+ if(world===2){if(amount>=1)impression(screen,hour);return}
  if(!(amount>0)||!Number.isInteger(world)||world<1||world>5)return;
  const {data:d,width:w,height:h}=screen,t=Math.min(1,amount);
  if(!source||source.length!==d.length)source=new Uint8ClampedArray(d.length);
  source.set(d);
  if(world===1)oil(d,source,w,h,t);
- else if(world===2)reflection(d,source,w,h,t);
  else if(world===3)winter(d,source,w,h,t);
  else if(world===4)enamel(d,source,w,h,t);
  else desert(d,source,w,h,t);

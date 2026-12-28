@@ -38,6 +38,8 @@ uniform sampler2D beauty,field,zMap;
 uniform vec2 pixel;
 uniform float painting,focus,still;
 uniform vec3 winterAir;
+uniform vec3 study;
+uniform float breezeClock,nearGlaze;
 varying vec2 v;
 float luma(vec3 x){return dot(x,vec3(.27,.65,.08));}
 float noise(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
@@ -136,20 +138,51 @@ void main(){
   float grain=sin(2.1*paper.x+.5*sin(paper.y*.27))+sin(2.348*paper.y+sin(.41*paper.x));
   c=oil*(1.+grain*.022+rand*.057);
   }else if(painting<2.5){
-   // Floating islands of broken colour. Let violet shadows merge in sunlight.
-   vec2 brush=pixel*vec2(4.5,2.3);
-   vec2 offset=vec2(1.7*noise(floor(p/vec2(7.,4.)))-.85,.35*sin(p.x*.31))*brush;
-   vec3 dab=.34*at(v+offset)+.33*at(v+vec2(brush.x,offset.y))+.33*at(v-vec2(brush.x*.87,offset.y));
-   vec2 tick=vec2(5.,10.)*clamp(1./(pixel.y*800.),.7,1.7);
-   vec2 brushTip=floor((p+vec2(.24*p.y,2.4*sin(p.x*.095)))/tick);
-   vec2 diff=(vec2(noise(brushTip),noise(brushTip+13.))-.5)*tick;
-   vec3 stroke=at(v+pixel*diff*vec2(.8,1.38));
-   float detail=1.-smoothstep(4.,13.,z);
-   c=mix(c,dab,.28-.18*detail);
-   c=mix(c,stroke,.26-.10*edge-.14*detail)+glow*vec3(.16,.155,.171);
-   c+=vec3(.021,.014,.038)*(1.-luma(c));
-   c+=vec3(.052,.031,.006)*smoothstep(.16,.76,luma(c));
-   c*=1.+.046*rand;
+   // Broken colour. Long strokes follow the local edge, shorter touches
+   // of a second hue sit just to one side. Keep the traveler's outline.
+   float size=clamp(1./(pixel.y*655.),.82,2.4);
+   vec2 paper=p/size;
+   vec2 cell=floor((paper+vec2(.31*paper.y,2.6*sin(.087*paper.x)))/vec2(5.,3.));
+   float n=noise(cell);
+   vec2 edgeDir=normalize(vec2(-dy,dx)+vec2(.0001,.0002));
+   vec2 dir=normalize(mix(normalize(vec2(1.,.51*sin(paper.x*.094)+1.4*n-.2)),
+      edgeDir*sign(edgeDir.x+.00001),.81*edge));
+   // The grain stays on the canvas. Only the ends of painted touches
+   // turn, in loose families, and very little along a hard silhouette.
+   float phase=dot(cell,vec2(.132,.082))+.72*sin(.204*cell.y)-breezeClock*1.14;
+   float flick=(.17*sin(phase)+.074*cos(phase*2.7+n))*(1.-edge);
+   dir+=flick*vec2(-dir.y,dir.x);
+   vec2 bristle=pixel*size*dir*(1.9+2.71*n+.67*flick);
+   vec3 dab=.34*at(v+bristle)+.34*at(v-bristle)+.32*at(v+bristle*.41);
+   vec2 skip=(vec2(n,noise(cell+5.23))-.5)*vec2(5.2,6.8);
+   vec3 fleck=at(v+pixel*size*skip);
+   float focusPaint=nearGlaze*(1.-smoothstep(2.4,11.,z));
+   c=mix(c,dab,.39-.105*edge-.157*focusPaint);
+   c=mix(c,fleck,(.33-.2*edge)*(1.-.56*focusPaint));
+   // Leave the coloured body of a mark in place. Its raised leading lip
+   // reflects pale light while a small cool shadow forms on the far edge.
+   vec2 tilt=vec2(-.76,.63)*pixel*clamp(size,.88,1.67);
+   vec3 stroke=at(v+tilt)-at(v-tilt);
+   float lip=clamp(luma(stroke)*1.45,-.33,.33);
+   float ridge=(.38+.62*focusPaint)*(1.-.45*edge);
+   c+=ridge*(vec3(.17,.143,.12)*max(0.,lip)+min(0.,lip)*c*.54);
+   c+=focusPaint*.085*(c-m);
+   float lum=luma(c),high=smoothstep(.15,.81,lum);
+   float warp=.024*sin(paper.x*2.7+.6*sin(paper.y*.24))+.015*sin(paper.y*2.8);
+   c*=1.+.048*rand+.059*(n-.5)+warp*(1.-.43*focusPaint);
+   c=mix(vec3(lum),c,1.08)+glow*vec3(.17,.158,.147);
+   c+=vec3(.013,.01,.03)*(1.-lum)+vec3(.051,.034,.009)*high;
+   // Pigment shifts in highlights differ from those in the shadows.
+   float fog=smoothstep(7.,60.,z);
+   float sky=smoothstep(118.,165.,z);
+   float cool=(1.-high)*(1.-high);
+   vec3 opal=mix(vec3(.77,.59,.88),vec3(1.,.72,.59),smoothstep(.06,.63,lum));
+   vec3 dawn=mix(c*vec3(.923,.97,.966)+vec3(.045,.033,.052)+high*vec3(.135,.035,-.054),opal,.065+.54*fog);
+   vec3 noon=c*vec3(1.23,1.21,.99)+high*vec3(.07,.04,-.11)+glow*.103+vec3(-.026,-.012,.013)*cool;
+   vec3 dusk=c*vec3(1.18,.74,.66)+vec3(.32,.048,-.041)*high+vec3(-.012,-.007,.054)*cool;
+   dusk+=vec3(.103,.023,.043)*fog+vec3(.32,.107,.005)*glow;
+   c+=(dawn-c)*study.x+(noon-c)*study.y+(dusk-c)*study.z;
+   c=mix(c,vec3(.62,.67,.71),.097*fog*(1.-sky)*(1.-study.x-.73*study.y-.62*study.z));
  }else if(painting<3.5){
    // The fine ink silhouettes and low-contrast ochres of a winter panel.
    c+=.20*(c-m);
@@ -172,7 +205,7 @@ void main(){
    c+=vec3(.004,.002,.003)*rand;
  }
  if(still>0. && painting>.5){
-   vec3 painted=painting<1.5?wetOil(c,z):finishStudy(c,z);
+   vec3 painted=painting<1.5?wetOil(c,z):painting<2.5?c:finishStudy(c,z);
    c=mix(c,silhouette(painted,z),still);
  }
  // Air between the dark figures on the ridge, the rinks and the pale
@@ -192,11 +225,13 @@ export function makeLens(renderer){
  const geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
  const reflect=visitorReflection(renderer);
+ const lake=new T.WebGLRenderTarget(1,1,{colorSpace:T.SRGBColorSpace});
+ const oldColour=new T.Color();
  const samples=renderer.capabilities?.maxSamples>=4&&!globalThis.matchMedia?.('(pointer:coarse)')?.matches?4:0;
  const target=new T.WebGLRenderTarget(1,1,{samples,colorSpace:T.SRGBColorSpace,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)});
  const A=new T.WebGLRenderTarget(1,1,{depthBuffer:false}),B=A.clone();
  const u={winterAir:{value:new T.Vector3(1,1,1)},beauty:{value:target.texture},zMap:{value:target.depthTexture},field:{value:A.texture},
-   painting:{value:0},still:{value:0},pixel:{value:new T.Vector2()},strideUV:{value:new T.Vector2()},focus:{value:5}};
+   breezeClock:{value:0},nearGlaze:{value:0},study:{value:new T.Vector3()},painting:{value:0},still:{value:0},pixel:{value:new T.Vector2()},strideUV:{value:new T.Vector2()},focus:{value:5}};
  const mat=fragmentShader=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,depthWrite:false,depthTest:false});
  const collect=mat(lightShader),blur=mat(blurShader),finish=mat(finishShader);
  const quad=new T.Mesh(geometry,collect);quad.frustumCulled=false;screen.add(quad);
@@ -211,6 +246,28 @@ export function makeLens(renderer){
      u.pixel.value.set(1/w,1/h)
    }
    if(!world&&renderer.isWebGLRenderer)reflect(scene,cam,w,h);
+   if(world===2&&scene.userData.giverny){
+     u.study.value.copy(scene.userData.giverny);
+     const pond=scene.userData.pond;
+     u.nearGlaze.value=scene.userData.macro||0;
+     u.breezeClock.value=pond?.uniforms.clock.value||0;
+     if(pond?.visible&&renderer.isWebGLRenderer){
+       // The pigment pass softens the mirror. It needs no MSAA or depth texture.
+       lake.setSize(Math.ceil(w*.68),Math.ceil(h*.68));
+       const alpha=renderer.getClearAlpha(),mask=cam.layers.mask;
+       renderer.getClearColor(oldColour);
+       try{
+         cam.layers.set(4);
+         renderer.setClearColor(0x536e9f,1);
+         renderer.setRenderTarget(lake);renderer.render(scene,cam);
+         pond.uniforms.screenSize.value.copy(size);
+         pond.uniforms.reflection.value=lake.texture;
+       }finally{
+         cam.layers.mask=mask;
+         renderer.setClearColor(oldColour,alpha);
+       }
+     }
+   }
    if(world===3&&scene.userData.winterAir)u.winterAir.value.copy(scene.userData.winterAir);
    u.still.value=world?(cam.userData.still??0):0;u.painting.value=world;u.focus.value=close?3.3:cam.userData.focus??4.25;
    renderer.setRenderTarget(target);renderer.render(scene,cam);

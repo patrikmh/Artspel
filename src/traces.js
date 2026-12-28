@@ -54,6 +54,7 @@ export function makeTraces(scene,world,stage){
   });
   let x0,z0,rest=0,index=0;
   function place(t,x,z,dx,dz){
+    if(water&&stage.wet&&!stage.wet(x,z))return;
     const hand=(index%2)*2-1;
     const slot=items[index++%count];
     slot.x=x-dz*.11*hand;slot.z=z+dx*.11*hand;
@@ -95,7 +96,7 @@ export function makeTraces(scene,world,stage){
           px=x+radius*cos(theta)+.19*u*u;pz=z+radius*sin(theta);
           lift=.083+.08*sin(f*PI)+u*(.24+.42*f)+a*.063;
         }
-        p.setXYZ(j,px,stage.height(px,pz)+lift,pz);
+        p.setXYZ(j,px,(water?.043:stage.height(px,pz))+lift,pz);
       }
       it.age=t-born+.001;p.needsUpdate=true;
     }
