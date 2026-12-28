@@ -174,6 +174,16 @@ void main(){
    vec3 painted=painting<1.5?wetOil(c,z):finishStudy(c,z);
    c=mix(c,silhouette(painted,z),still);
  }
+ // Air between the dark figures on the ridge, the rinks and the pale
+ // houses beyond them. Keep the sky and the mountain study transparent.
+ if(painting>2.5&&painting<3.5&&z<105.){
+   float farBank=smoothstep(9.,54.,z);
+   float grey=clamp(.65*luma(c)+.155,.0,1.);
+   vec3 shell=vec3(grey*.92,grey,grey*.89);
+   c=mix(c,shell,.48*farBank);
+   c=mix(c,vec3(.503,.537,.448),.214*farBank);
+   c*=vec3(.969,.986,.989);
+ }
  gl_FragColor=vec4(max(c,vec3(0.)),1.);
  #include <colorspace_fragment>
 }`;

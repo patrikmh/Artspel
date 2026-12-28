@@ -1,4 +1,9 @@
 import * as T from 'three';
+import {watermill,millHeight} from './watermill.js';
+import {lowlands} from './lowlands.js';
+import {embers as winterMeetings} from './embers.js';
+import {farms} from './farms.js';
+import {winterBounds,lowerIce,skatePoint,ringCourse} from './december.js';
 import {villager} from './hunt.js';
 import {Paint,add,mul,tint,sampler,skyWash,glaze,groundCanvas} from './monet.js';
 
@@ -7,14 +12,25 @@ export function makeWinter(scene,art){
   const {abs,sin,cos,min,max,hypot,exp,PI}=Math,TAU=PI*2;
   const clamp=x=>min(1,max(0,x)), smooth=x=>(x=clamp(x),x*x*(3-2*x));
   const snow=0xfff3d9, blue=0xb3baac,ink=0x1d1b19,umber=0x442f25,straw=0xa47333;
-  const colliders=[], hit=(x,z,w,d,cameraBox)=>{if(x>-17&&x<17&&z>-17&&z<14)colliders.push({x,z,w,d,cameraBox})};
+  const colliders=[], hit=(x,z,w,d,cameraBox)=>{if(abs(x)<winterBounds.x+w/2+.5&&z>winterBounds.top-d/2-.5&&z<winterBounds.bottom+d/2+.5)colliders.push({x,z,w,d,cameraBox})};
   const lake=(x,z)=>hypot((x-4)/8.71,(z+7.5)/5.91);
-  function height(x,z){
+  function height(x,z,bed=false){
     const l=lake(x,z);
     if(l<1)return 0;
     const rise=5.1*smooth((z+4.1-x*.28)/15.4)+2.4*smooth((-x-3)/16);
+    // A broad, nearly level valley floor. Preserve the high shoulder the
+    // hunters descend and reserve the negative space between the two ponds.
     const outward=smooth((hypot(x,z)-14)/23);
-    return smooth((l-1)*3.9)*(.28+rise+.09*sin(x*.6+z*.28)+.07*cos(z*.8)+outward*(2.45+1.6*sin(.16*x-.31*z)+1.2*sin(x*.47)));
+    const banks=outward*(1.64+.81*sin(.16*x-.31*z)+.61*sin(x*.47));
+    let y=smooth((l-1)*3.9)*(.28+rise+.09*sin(x*.6+z*.28)+.07*cos(z*.8)+banks);
+    const lower=smooth((-z-14)/6);
+    y+=lower*(.34+.19*sin(x*.36)+.18*cos(z*.43)+.83*smooth((-z-30)/8)+1.2*smooth((-x-13)/20)-y);
+    const shore=smooth((lowerIce(x,z)-1.04)/.41);
+    y=-.9+(y+.9)*shore;
+    y+=(.39-y)*smooth((6.2-hypot(x-20,(z+23)*1.3))/2.7)*smooth((x-16.6)/.98);
+    // Flatten the snow under the table legs, not the surrounding slope.
+    y+=(3.61-y)*smooth((5.5-hypot(x+23,z+8))/3.25);
+    return millHeight(x,z,y,bed);
   }
   scene.add(new T.HemisphereLight(0xfff1d0,0xffdbad,1.66));
   const fill=new T.DirectionalLight(0xfff2da,1.39);fill.position.set(-5,8,2);scene.add(fill);
@@ -53,11 +69,11 @@ export function makeWinter(scene,art){
     }
   });
   horizon.wrapS=horizon.wrapT=T.ClampToEdgeWrapping;
-  const hills=new T.CylinderGeometry(97,97,39,60,1,true,PI-1.08,2.16);
+  const hills=new T.CylinderGeometry(97,97,71,72,1,true,PI-.98,1.88);
   const u=hills.attributes.uv;
   for(let i=0;i<u.count;i++)u.setX(i,1-u.getX(i));
   const panel=new T.Mesh(hills,new T.MeshBasicMaterial({map:horizon,side:T.DoubleSide,fog:false,transparent:true,depthWrite:false}));
-  panel.renderOrder=-3;panel.position.y=11;scene.add(panel);
+  panel.renderOrder=-3;panel.position.y=6.2;scene.add(panel);
   // Chipped glazes, broken sienna underdrawing and short filaments of light
   // follow each surface, overlaid on the original flat washes of colour.
   const tempera=groundCanvas(512,(ctx,n)=>{
@@ -73,20 +89,20 @@ export function makeWinter(scene,art){
   // The valley is cut in cool, low chroma glazes, with broken warm paper
   // exposed on the snow. The bare winter trees give the darkest accents.
   const peaks=new Paint(),homes=new Paint(),bare=new Paint(),fences=new Paint(),people=new Paint();
-  const c=document.createElement('canvas');c.width=c.height=1536;
-  const g=c.getContext('2d',{alpha:false}),unit=c.width/82;
-  g.setTransform(unit,0,0,unit,41*unit,41*unit);g.fillStyle='#f6eddc';g.fillRect(-41,-41,82,82);
+  const c=document.createElement('canvas');c.width=c.height=2048;
+  const g=c.getContext('2d',{alpha:false}),unit=c.width/112;
+  g.setTransform(unit,0,0,unit,56*unit,56*unit);g.fillStyle='#f6eddc';g.fillRect(-56,-56,112,112);
   function smudge(x,z,w,d,c,r=0){
     g.save();g.translate(x,z);g.rotate(r);g.scale(w,d);
     const grad=g.createRadialGradient(0,0,0,0,0,1);grad.addColorStop(0,c);grad.addColorStop(1,'#66726900');
     g.fillStyle=grad;g.fillRect(-1,-1,2,2);g.restore();
   }
   for(let i=0;i<3200;i++){
-    smudge(rand(-41,41),rand(-41,41),rand(.12,2.38),rand(.18,1.33),choose(['#fff9e833','#d4cda52a','#bcb7a927','#ffffef76','#a2977028']));
+    smudge(rand(-56,56),rand(-56,56),rand(.12,2.38),rand(.18,1.33),choose(['#fff9e833','#d4cda52a','#bcb7a927','#ffffef76','#a2977028']));
   }
   for(let i=0;i<26000;i++){
     g.fillStyle=choose(['#fffdf275','#dcd8c161','#ab95662a','#c4bcac52']);
-    g.fillRect(rand(-41,41),rand(-41,41),rand(.02,.23),rand(.01,.055));
+    g.fillRect(rand(-56,56),rand(-56,56),rand(.02,.23),rand(.01,.055));
   }
   // A wind-scoured lip of hard snow and cold shadows under the thicket.
   for(let i=0;i<840;i++){
@@ -189,11 +205,6 @@ export function makeWinter(scene,art){
       smudge(X,z,.068,.071,'#54493768');
     }
   }
-  // Distant river winding towards the base of the mountains.
-  for(let i=0;i<600;i++){
-    let z=-17.5-i*.036,x=5.7*sin(z*.43)+1.85*cos(z*.27);
-    smudge(x,z,rand(.65,1.38),.53,'#61756368');
-  }
   // The return view crosses a farm road. Its ruts disappear under fresh
   // snow in places, then join the path to the post mill. Keep the centre
   // of the ice clear: the figure eight becomes visible only after discovery.
@@ -225,6 +236,8 @@ export function makeWinter(scene,art){
   road(t=>[-1+26*t-4*sin(5*t),6+22*t+2.7*sin(6.6*t)],.58);
   road(t=>[-24+32*t,11.4+3.1*cos(7*t)+2*t],.42);
   road(t=>[9.6+7.5*t+2.6*sin(8*t),13-38*t],.36);
+  road(t=>[-6-17*t,10.6-18.7*t-1.6*sin(3.14*t)],.4);
+  road(t=>[-15.3+6.6*t,-1-17*t],.41);
   // Very thin silver and walnut hatching runs along the contour of
   // each bank. Cool glaze on the lee side gives flat snow its volume.
   for(let i=0;i<3300;i++){
@@ -287,7 +300,7 @@ export function makeWinter(scene,art){
   }
   // A limestone outcrop on the right, with ochre fissures in the snow.
   for(let i=0;i<17;i++){
-    const x=rand(30,57),z=rand(-50,-37),y=rand(1,9)+(x-28)*.14,r=rand(1.3,3.8);
+    const x=rand(35,57),z=rand(-54,-43),y=rand(1,9)+(x-28)*.14,r=rand(1.3,3.8);
     const peak=[x,y,z];
     const corners=Array.from({length:7},(_,j)=>{
       const a=j*TAU/7;
@@ -308,7 +321,7 @@ export function makeWinter(scene,art){
     const P=(u,v,t)=>[x+u*a+t*b,y+v,z+t*a-u*b];
     const q=w*.5,m=d*.5,r=w*rand(.51,.68),plaster=choose([0xaa661f,0x834411,0x654737,0xa37032,0x77503b,0x766343]);
     const W=abs(a)*w+abs(b)*d,D=abs(a)*d+abs(b)*w;
-    if(close){
+    if(close||abs(x)<36&&z<29&&z>-40){
       hit(x,z,W,D,{x,z,w:w+.95,d:d+.95,yaw:turn});
     }
     else if(abs(x)<24&&z<23&&z>-24)outside.push({x,z,w:W,d:D});
@@ -448,21 +461,16 @@ export function makeWinter(scene,art){
   cottage(-10,6.56,6,6.2,4.3,.38,true);
   cottage(-10.56,-8,5.62,5.33,3.49,-.21,true);
   cottage(14.86,3.85,4.86,5.1,3.09,-.36,true);
-  cottage(8.7,-27,3.5,4.2,2.17,-.23,true,true);
-  for(let i=0;i<21;i++){
-    const x=i<15?-31+i*4.58:rand(-32,33),z=i<15?rand(-29,-22):rand(-36,-29);
-    if((i<15&&abs(x-7.7)<4)||abs(x)<7)continue;
-    cottage(x,z,rand(2.17,3.61),rand(2.41,4.17),rand(1.32,2.41),rand(-.57,.57));
-  }
   // The back of the painting has a second skyline. Small roofs are
   // interrupted by the single tilted cross of a wooden post mill.
   for(const a of [[-25,14,.7],[-31,18,.3],[-16,22,.34],[-12,26,.4],
     [-7,24,-.26],[-3,32,.48],[3,29,-.48],[13,26,-.77],[19,22,-.92],
-    [24,26,.17],[24,3,.43],[31,-1,-.74],[23,-10,1.35],[-26,-7,1.1]]){
+    [26,27,.17],[-31,-1,1.14]]){
     cottage(a[0],a[1],stroke(3.1,4.2),stroke(3.5,4.9),stroke(2.61,3.54),a[2]);
   }
+  const blades=new T.Group();
   {
-    const x=6.9,z=21,y=height(x,z);
+    const x=6.9,z=21,y=height(x,z);hit(x,z,3.43,3.46);
     const P=(u,v,t)=>[x+.94*u+.34*t,y+v,z+.94*t-.34*u];
     const wood=0x402c20;
     for(const dir of [-1,1]){
@@ -475,16 +483,22 @@ export function makeWinter(scene,art){
       for(let j=0;j<10;j++)homes.pole(P(-1+j*.21,2.18,1.234*dir),P(-.9+j*.19,5.02,1.12*dir),.023,wood,.018,3);
     }
     homes.pole(P(0,-.15,0),P(0,2.37,0),.27,wood,.29,5);
+    const hub=new T.Group(),sails=new Paint();
+    scene.add(hub);hub.add(blades);
+    hub.position.set(...P(0,4.67,-1.47));hub.rotation.y=Math.atan2(.34,.94);
+    sails.pole([0,0,-.19],[0,0,.54],.183,wood,.166,8);
     for(let j=0;j<4;j++){
       const a=.39+j*PI/2,u=cos(a),v=sin(a);
-      const W=(r,d)=>P(r*u-v*d,4.67+r*v+u*d,-1.47-.018*r);
-      homes.pole(W(0,0),W(4.78,0),.081,0x281d15,.038,4);
-      homes.pole(W(1.07,.64),W(4.71,.64),.034,wood,.023,4);
+      const W=(r,d)=>[r*u-v*d,r*v+u*d,-.018*r+.135*d];
+      sails.pole(W(0,0),W(4.78,0),.081,0x281d15,.038,4);
+      sails.pole(W(1.07,.64),W(4.71,.64),.034,wood,.023,4);
       for(let i=0;i<12;i++){
         const d=1.09+i*.327;
-        homes.pole(W(d,-.063),W(d,.73),.023,wood,.018,3);
+        sails.pole(W(d,-.063),W(d,.73),.023,wood,.018,3);
+        if(i>2&&i<11)sails.quad(W(d,.038),W(d+.315,.038),W(d+.315,.615),W(d,.651),0x876f4c,0xccac79);
       }
     }
+    glaze(sails.mesh(blades,'Väderkvarnens segel'),tempera,2.4,1.08);
     smudge(x,z,2.9,1.8,'#67583ca5');
   }
   // A hanging inn sign above the fire. A dark stag, its branching
@@ -519,7 +533,6 @@ export function makeWinter(scene,art){
       homes.oval(...B(-.23,.2,.031),.055,.055,.05,0xf0b14c,6);
     }
   }
-  glaze(homes.mesh(scene,'Le village'),tempera,4.1,1.18);
   // Fine, distant hedges echo the spidery elm crowns. Transparent washes
   // are cheaper here than thousands of extra subpixel branches.
   const hedge=groundCanvas(384,(ctx,n)=>{
@@ -551,7 +564,7 @@ export function makeWinter(scene,art){
   // Leave the outermost tufts translucent instead of chopping a hard
   // vertical edge through the middle of a winter hedge.
   const copses=new Paint();
-  for(const [x,z,w,h] of [[-4,-18,7,4.4],[2,-21,6,4.9],[14,-15,6,3.1],[15,-8,3,2.93],[5.3,-17,4.1,4.9],[8,1,7,3.1],[-5,.85,5,4.1],[.55,1.6,3.8,1.9],[-9,-15,6,3],[-15,-3,7,6],[-7,12,4,4],[3,-32,7,6],[-9,19,8,7],[2,22,6,4.7],[12,21,7,5.7],[18,11,7,6],[-18,14,7,5.1],[-28,8,13,7],[21,1,9,6.1]]){
+  for(const [x,z,w,h] of [[14,-15,6,3.1],[15,-8,3,2.93],[5.3,-17,4.1,4.9],[8,1,7,3.1],[-5,.85,5,4.1],[.55,1.6,3.8,1.9],[-9,-15,6,3],[-15,-3,7,6],[-9,19,8,7],[2,22,6,4.7],[12,21,7,5.7],[-18,14,7,5.1],[-28,8,13,7]]){
     const span=w*.5,left=height(x-span,z)-.39,right=height(x+span,z)-.39;
     copses.quad([x-span,left,z],[x+span,right,z],[x+span,right+h,z],[x-span,left+h,z],0xefe9e2);
     smudge(x,z,w*.64,.91,'#34352f83');
@@ -560,10 +573,33 @@ export function makeWinter(scene,art){
   const hedgeUV=new Float32Array(hedgeMesh.geometry.attributes.position.count*2);
   for(let i=0;i<hedgeUV.length;i+=8)hedgeUV.set([0,0,1,0,1,1,0,1],i);
   hedgeMesh.geometry.setAttribute('uv',new T.BufferAttribute(hedgeUV,2));
+  // Part the individual thickets when the camera travels through them.
+  // Keep the remaining hedges together in a single draw.
+  const twigs=hedgeMesh.geometry.attributes.position,rest=twigs.array.slice();
+  function partHedges(cam,s){
+    if(!cam?.position)return;
+    const {x,z,y}=cam.position;
+    for(let i=0;i<rest.length;i+=12){
+      const depth=rest[i+2];
+      const t=(depth-z)/((s.z-z)||.00001);
+      const sightline=t>0&&t<1&&x+(s.x-x)*t>rest[i]-.26&&x+(s.x-x)*t<rest[i+3]+.26;
+      const proximity=Math.hypot(depth-z,Math.max(0,rest[i]-x,x-rest[i+3]));
+      let scale=smooth((proximity-.35)/1.8);
+      if(sightline){
+        const clearance=y+(height(s.x,s.z)+1.08-y)*t-Math.max(rest[i+1],rest[i+4]);
+        scale=min(scale,max(.08,clearance/(rest[i+7]-rest[i+4])-.16));
+      }
+      for(const j of [i+7,i+10]){
+        const ground=rest[j===i+7?i+4:i+1];
+        const h=ground+(rest[j]-ground)*scale;
+        if(abs(twigs.array[j]-h)>.001){twigs.array[j]=h;twigs.needsUpdate=true}
+      }
+    }
+  }
   // Black bare limbs repeatedly bifurcate, their upper sides carrying a broken snow cap.
   function elm(x,z,h,r,near){
     const y=height(x,z),tone=choose([0x161816,0x201c17,0x30291f]);
-    if(near)hit(x,z,1.42*r,1.42*r);
+    hit(x,z,1.42*r,1.42*r);
     smudge(x,z,r*3.4,r*2.6,'#1618148a');
     cast(x,z,h*.7,r*2.39,'#534f3757');
     if(near){
@@ -604,7 +640,7 @@ export function makeWinter(scene,art){
       const w=r*(1-(j-1)*.14);
       // Camera follows the actual lean of the trunk at shoulder height.
       // Keep navigation and the original walkable footprint unchanged.
-      if(j===1&&abs(x)<25&&z<22&&z>-25){
+      if(j===1&&abs(x)<41&&z<34&&z>-44){
         outside.push({x:next[0],z:next[2],w:2*r+.11,d:2*r+.11});
       }
       bare.pole(at,next,w,tone,w*.86,near?7:4);
@@ -638,14 +674,17 @@ export function makeWinter(scene,art){
     }
   }
   for(const p of [[-3.68,8.75,10.43,.34],[-2.37,4.36,8.17,.23],[-.96,1.52,6.39,.14],[-6.93,9.82,9,.21],[8.65,7,9.08,.22],[12.52,-2.16,7.63,.19],[-6.42,-3.18,6.1,.16],[-13.34,-2.26,5.49,.14]])elm(...p,true);
-  for(let j=0;j<52;j++){
-    let x=j<32?rand(-27,27):(j%2?1:-1)*rand(17,24),z=j<32?rand(-34,-15):rand(-14,28);
-    elm(x,z,rand(2.29,5.88),rand(.06,.17),false);
+  for(let j=0;j<45;j++){
+    const x=(j%2?1:-1)*rand(37,44),z=rand(-41,31);
+    elm(x,z,rand(2.42,6.78),rand(.09,.21),false);
   }
   for(const p of [[-11,18,8,.28],[-2.2,17.1,8.52,.194],[3.81,18.3,6.83,.166],[14.5,19,8,.25],[18,5,8.7,.3],[-18,-9,9,.25],[-19,10,7.56,.29]])elm(...p,false);
+  const area={scene,height,g,smudge,road,hit,cottage,elm,tempera,ice};
+  const layers=[lowlands(area),watermill(area),winterMeetings(area),farms(area)].filter(Boolean);
+  glaze(homes.mesh(scene,'Le village'),tempera,4.1,1.18);
   glaze(bare.mesh(scene,'Ormes'),tempera,3.2,1.36);
   // The fence follows the changing contours between the orchard and the pond.
-  for(const path of [[-6,2,-6,-12],[10,2,18,-2],[0,-14,14,-16],[-15,1,-7,-4],[-14,15,-.4,16.9],[2.5,16.8,14,14.4],[14,14.4,19,9.3],[19,9.3,16.8,-1.7],[-17,14.2,-19,-9]]){
+  for(const path of [[-6,2,-6,-12],[10,2,18,-2],[0,-14,14,-16],[-15,1,-7,-4],[-14,15,-10,15.7],[-5,16,-.4,16.9],[2.5,16.8,14,14.4],[14,14.4,16,12.6],[18.2,6.1,16.8,-1.7],[-17,14.2,-17.35,7.36],[-18.6,1,-19,-4]]){
     const [x,z,u,v]=path,n=Math.ceil(hypot(u-x,v-z)/1.17);
     let prev;
     for(let j=0;j<=n;j++){
@@ -697,11 +736,11 @@ export function makeWinter(scene,art){
   }
   fences.mesh(scene,'Clôtures');
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
-  const plane=new T.PlaneGeometry(82,82,108,108);plane.rotateX(-PI*.5);
+  const plane=new T.PlaneGeometry(112,112,244,244);plane.rotateX(-PI*.5);
   const pos=plane.attributes.position;
   const slope=new T.BufferAttribute(new Float32Array(pos.count*3),3);
   for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i),z=pos.getZ(i),h=height(x,z);
+    const x=pos.getX(i),z=pos.getZ(i),h=height(x,z,true);
     pos.setY(i,h-.008);
     const dx=height(x+.5,z)-height(x-.5,z),dz=height(x,z+.5)-height(x,z-.5);
     const lee=clamp(.65*dx-.14*dz+.1*smooth((hypot(x,z)-6)/11));
@@ -773,7 +812,8 @@ export function makeWinter(scene,art){
     footprint(x,z,1.68);smudge(x,z,.63,.36,'#352f21c5');
   });
   for(let i=0;i<8;i++){
-    const x=-5.89+(i%3)*1.23+rand(-.14,.11),z=5.29+Math.floor(i/3)*1.51+rand(-.25,.25),y=height(x,z);
+    const [u,v]=[[-5.37,5.51],[-3.97,5.81],[-2.86,5.03],[-5.04,7.23],[-3.62,6.42],[-1.95,6.98],[-4.47,8.69],[-2.63,9.33]][i];
+    const x=u+rand(-.14,.11),z=v+rand(-.25,.25),y=height(x,z);
     const color=choose([0x382218,0x794221,0x25231e,0x6a462c,0x38261e]);
     const angle=.29+.49*sin(i*1.16),a=cos(angle),b=sin(angle),size=.89+.103*cos(i*4.12);
     const p=(u,v,w)=>[x+size*(u*a+w*b),y+size*v,z+size*(w*a-u*b)];
@@ -786,8 +826,19 @@ export function makeWinter(scene,art){
     people.pole(p(.43,head,0),p(.61,head-.063,0),.064,color,.039,5);
     people.oval(...p(.61,head-.063,0),.035,.029,.037,ink,4);
     if(i%3===0)people.pole(p(.279,.49,0),p(.368,head-.024,0),.096,0xdfd5c1,.091,6);
-    const tail=t=>p(-.26-.418*t,.483-.21*sin(t*PI*.86)+.18*t*cos(i*2.7),.16*t*t*sin(i*.88));
-    for(let k=0;k<5;k++)people.pole(tail(k/5),tail((k+1)/5),.041-.006*k,color,.035-.006*k,4);
+    // The dog's weight stays on the hill. Its tail responds to the
+    // passing traveller as the dogs catch the scent one by one.
+    const tail=new Paint();
+    const tip=t=>[-size*.418*t,size*(-.21*sin(t*PI*.86)+.18*t*cos(i*2.7)),size*.16*t*t*sin(i*.88)];
+    for(let k=0;k<5;k++)tail.pole(tip(k/5),tip((k+1)/5),.041-.006*k,color,.035-.006*k,4);
+    const brush=tail.mesh(scene,'Svans');
+    brush.position.set(...p(-.26,.483,0));brush.rotation.order='YXZ';
+    layers.push((t,s)=>{
+      const notice=1-smooth((hypot((s.x??32)-x,(s.z??32)-z)-1.4)/4);
+      const wag=s.reduced?0:(.061+.41*notice)*(.54+.46*cos(2*t+i));
+      brush.rotation.y=angle+wag*sin(t*(8+.61*i)+i);
+      brush.rotation.z=-notice*.4+.25*wag*cos(t*(8+.61*i)+i);
+    });
     if(i===2||i===5)people.pole(p(.254,.476,0),p(.312,head-.068,0),.12,0x762d1b,.113,6);
     for(const d of [-1,1]){
       people.oval(...p(.38,head-.04,d*.082),.058,.09,.04,ink,4);
@@ -846,7 +897,7 @@ export function makeWinter(scene,art){
   for(let i=0;i<8;i++){
     const track=new Paint();
     const u=i*.68,rx=2.15+i*.66,rz=1.28+i*.38,speed=(i%2===0?1:-1)*rand(.23,.41);
-    const skating=a=>[4+rx*cos(a),.017+(i===2?.013:0),-7.5+rz*sin(i===2?a*2:a)];
+    const skating=a=>i===2?skatePoint(a):[4+rx*cos(a),.017,-7.5+rz*sin(a)];
     const marked=i===2;
     for(let j=0;j<90;j++){
       const a=j*TAU/90,b=(j+1)*TAU/90;
@@ -889,6 +940,35 @@ export function makeWinter(scene,art){
   penumbra.frustumCulled=false;
   // Magpies and soot-bright chimney smoke break up the silences of the sky.
   const birds=[];
+  // A long tail, slotted primaries and white scapulars read against the
+  // pale ridge even when the bird turns edge-on and the wing folds.
+  {
+    const pie=new T.Group(),body=new Paint(),wings=[];
+    scene.add(pie);
+    const black=0x100f10,blueBlack=0x1b201f;
+    body.oval(0,0,-.08,.124,.119,.35,black,7);
+    body.oval(0,.028,-.35,.099,.098,.13,black,6);
+    body.pole([0,.034,-.43],[0,.01,-.59],.051,black,.002,5);
+    for(let j=-2;j<=2;j++)body.dash([j*.031,.01,.126],[j*.058,.098,1.13-abs(j)*.103],.061,black,.025,blueBlack,[0,1,0]);
+    body.mesh(pie,'Queue de pie');
+    for(const side of [-1,1]){
+      const wing=new Paint(),p=(a,b,c)=>[side*a,b,c];
+      wing.quad(p(0,0,-.31),p(.44,.082,-.33),p(.53,.05,.05),p(0,0,.115),black);
+      wing.tri(p(.06,-.01,-.19),p(.35,.03,-.21),p(.19,-.02,.04),0xd8d5be);
+      for(let j=0;j<9;j++){
+        const u=j/8;
+        wing.dash(p(.37,.067,-.29+.321*u),p(.94-.41*u*u,.094+.03*u,-.2+.471*u),.084,black,.016,blueBlack,[0,1,0]);
+      }
+      wings.push(wing.mesh(pie,'Rémiges'));
+    }
+    birds.push(t=>{
+      const a=.132*t-.32;
+      pie.position.set(9.63-12*sin(a),12.43+.82*sin(2*a),-18+11*cos(a));
+      pie.rotation.set(.08,PI*.5-a,-1.03+.28*sin(3*a));
+      const beat=.49*sin(11*t)*max(0,sin(1.13*t))**4;
+      wings[0].rotation.z=-beat;wings[1].rotation.z=beat;
+    });
+  }
   for(let j=0;j<6;j++){
     const band=new T.Group();scene.add(band);const body=new Paint();
     body.oval(0,0,0,.108,.096,.27,0x171816,5);
@@ -923,23 +1003,31 @@ export function makeWinter(scene,art){
   const [steam,smoke]=points(chimneys.length*11,2.27,0xd5c8ae,.21,'Fumée');
   const [flurry,flakes]=points(520,.097,0xfffcf4,.96,'Neige');
   const seeds=Array.from({length:flakes.count},()=>[rand(-20,17),rand(0,16),rand(-18,15)]);
-  function tick(t,s={}){
+  const trail=ringCourse(scene);
+  function tick(t,s={},cam){
+    const w=s.winter||{};
+    blades.rotation.z=s.reduced?0:.192*t+.084*sin(.91*t);
+    partHedges(cam,s);
+    for(const paint of layers)paint(t,s,cam);
+    trail(w,t);
+
     flame.scale.y=.98+.062*sin(9*t)+.104*cos(4.1*t);
     sparks.scale.y=.86+.18*cos(t*11);
     sparks.rotation.y=.27*sin(t*4.4);
     sparks.position.x=hearth[0]+sin(5.3*t)*.042;
     for(let i=0;i<birds.length;i++)birds[i](t);
     for(let i=0;i<skaters.length;i++){
-      marks[i].visible=!!s.awake;
+      marks[i].visible=!!(s.awake||w.track===8);
       skaters[i](t);
     }
     vertices.needsUpdate=true;
-    flurry.visible=!!s.awake;
-    if(s.awake)for(let i=0;i<flakes.count;i++){
+    flurry.visible=!!(s.awake||w.track===8)&&!s.reduced;
+    if(flurry.visible)for(let i=0;i<flakes.count;i++){
       const [x,y,z]=seeds[i];
-      flakes.setXYZ(i,x+1.36*sin(t+i),(y+16-((.61+.139*(i%4))*t)%16)%16,z+.52*cos(1.7*t+i));
+      const drift=(a,b)=>a+38*Math.floor((b-a+19)/38);
+      flakes.setXYZ(i,drift(x,s.x||0)+1.36*sin(t+i),(y+16-((.61+.139*(i%4))*t)%16)%16,drift(z,s.z||0)+.52*cos(1.7*t+i));
     }
-    flakes.needsUpdate=!!s.awake;
+    flakes.needsUpdate=flurry.visible;
     for(let i=0;i<smoke.count;i++){
       const p=chimneys[Math.floor(i/11)],u=(t*.159+i*.090909)%1;
       smoke.setXYZ(i,p[0]+u*u*3.93+.126*sin(u*13+t),p[1]+u*4.76+.15,p[2]+.32*cos(u*18+t));

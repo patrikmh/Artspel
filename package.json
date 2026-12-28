@@ -1,11 +1,11 @@
 {
   "name": "efterbild",
   "type": "module",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "scripts": {
     "build": "esbuild src/main.js --format=esm --bundle --target=es2020 --minify --outfile=dist/efterbild.js",
-    "test": "node test/chapter.mjs && node test/paths.mjs && node test/visuals.mjs && node test/collection.mjs && node test/brush.mjs && node test/score.mjs && node test/instruments.mjs && node test/scoreView.mjs && node test/print.mjs && node test/coast.mjs"
+    "test": "node test/chapter.mjs && node test/paths.mjs && node test/visuals.mjs && node test/collection.mjs && node test/brush.mjs && node test/score.mjs && node test/instruments.mjs && node test/scoreView.mjs && node test/print.mjs && node test/coast.mjs && node test/winter.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

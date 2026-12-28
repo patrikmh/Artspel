@@ -1,3 +1,4 @@
+import {onIce} from './december.js';
 import {makeBoogieAudio} from './boogieAudio.js';
 // Walk sounds are procedural. The piano trio plays only inside the abstract work.
 export function makeSound(){
@@ -54,7 +55,53 @@ export function makeSound(){
    if(!ctx||ctx.currentTime<brush)return;
    brush=ctx.currentTime+.057;noisePulse([3200,1750,700][k],clamp(.05+.02*v,.05,.16),.14,0,.7);if(enabled&&navigator.vibrate&&k===1&&v<.35)navigator.vibrate(4)
  }
- function update(dt,world,near,speed,eyes,water=0){
+ let lastCreak=-1,fireAt=0,bladeAt=0;
+ // A single cast bell. Its inharmonic partials fade independently.
+ function toll(){
+   if(!ctx||!enabled)return;
+   noisePulse(1450,.078,.082,0,1.9);
+   for(const [hz,vol,life] of [[169,.061,4.7],[336,.083,3.8],[405,.037,2.4],[515,.022,2.1],[672,.041,1.6],[919,.014,.84],[1317,.006,.56]]){
+     const t=ctx.currentTime,osc=ctx.createOscillator(),level=ctx.createGain();
+     osc.frequency.value=hz;
+     level.gain.setValueAtTime(.00001,t);
+     level.gain.exponentialRampToValueAtTime(vol,t+.009);
+     level.gain.exponentialRampToValueAtTime(.00001,t+life);
+     osc.connect(level);level.connect(master);osc.start(t);osc.stop(t+life)
+   }
+ }
+ let lastClack=-1;
+ function crack(){
+   noisePulse(4100,.24,.086,0,1.4);noisePulse(1650,.17,.19,.042,2.1);thud(316,.1,.17)
+ }
+ function update(dt,world,near,speed,eyes,water=0,s){
+   if(ctx&&world===3&&s){
+     const t=ctx.currentTime;
+     const fire=Math.max(0,1-Math.hypot(s.x+6,s.z-9.2)/9);
+     const wheel=Math.max(0,1-Math.hypot(s.x-24,s.z-6)/14);
+     // Match the two impacts to the painted ice, including after a still view.
+     const impact=Math.floor(((s.time??0)-1.6)/5);
+     if(impact!==lastClack){
+       const pond=Math.max(0,1-Math.hypot(s.x-5,s.z+24.65)/14);
+       if(pond&&impact>=0&&lastClack===impact-1){
+         thud(473,.12*pond,.103);noisePulse(1840,.15*pond,.066,0,2.7);
+       }
+       lastClack=impact;
+     }
+     if(fire&&t>fireAt){
+       fireAt=t+.041+.25*Math.random();
+       noisePulse(1200+2600*Math.random(),fire*(.04+Math.random()*.13),.086);
+       noisePulse(350,.101*fire,.55)
+     }
+     if(s.winter.mill&&wheel&&t>lastCreak){
+       lastCreak=t+.65;thud(179,.067*wheel,.37);noisePulse(663,.11*wheel,.61,.04,1.6);noisePulse(1177,.058*wheel,.29,.12,4)
+     }
+     if(speed>.2&&onIce(s.x,s.z)){
+       if(t>bladeAt){
+         bladeAt=t+.39;noisePulse(4100,.111,.48,0,1.83);noisePulse(2300,.068,.37,.036,2.6);
+       }
+       speed=0;steps=0;
+     }
+   }
    blocks.update(world,eyes);
    if(!ctx)return;
    const t=ctx.currentTime;
@@ -80,7 +127,7 @@ export function makeSound(){
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
  const {boogieTime,boogiePause,playBlock,tempo,resetBoogie,cancelBlocks,boogieFocus,previewBlock,stopPreview}=blocks;
  return {clock:boogieTime,boogieTime,boogiePause,playBlock,tempo,resetBoogie,cancelBlocks,boogieFocus,previewBlock,stopPreview,
-  start,update,bristle,rustle,minute,portal:()=>{noisePulse(810,.21,1.74);noisePulse(287,.42,2,.56);noisePulse(2200,.10,1.8,.86)},
+  start,update,crack,toll,bristle,rustle,minute,portal:()=>{noisePulse(810,.21,1.74);noisePulse(287,.42,2,.56);noisePulse(2200,.10,1.8,.86)},
   toggle(){enabled=!enabled;blocks.mute(!enabled);if(master)master.gain.setTargetAtTime(enabled?.65:0,ctx.currentTime,.009);if(enabled)start();else{insects.pause()}return enabled},
   get enabled(){return enabled},
   sleep(h){blocks.hide(h);if(!ctx)return;if(h){insects.pause();ctx.suspend().catch(()=>{})}else if(enabled)start()}
