@@ -1,3 +1,4 @@
+import {throwCamera} from './iceStock.js';
 import {makeSight} from './sight.js';
 import {studyPlaces} from './mirages.js';
 import {winterWalk,winterCamera} from './winterWalk.js';
@@ -66,7 +67,7 @@ for(let i=0;i<88;i++){
  for(let [k,v] of Object.entries({cx:Math.random()*1600,cy:Math.random()*820,r:.5+Math.random()*1.8,fill:'#ffeab5'}))c.setAttribute(k,v);
  c.style.animationDelay=-Math.random()*7+'s';$('motes').appendChild(c)
 }
-const december=winterWalk({s,lines,panel,show,back,save,note,sound,teleport,near,cam,
+const december=winterWalk({s,obstacles:()=>stage.cameraObstacles,people:()=>stage.peopleAt(s.winter),height:(x,z)=>stage.height(x,z),lines,panel,show,back,save,note,sound,teleport,near,cam,
  restore(){moveX=moveZ=0;walkTo=null;pitch=yaw=facing=0;detailView.reset();canvasRest.wake();stage.traces?.clear()}
 });
 function save(){
@@ -89,9 +90,10 @@ function show(m){
  if(mode==='journal'&&m!==mode)showBook?.stopDuet?.();
  canvasRest.wake();
  mode=m;artStill=false;
- if(m==='transit'||m==='art'||m==='dialogue'||m==='frost'){detailView.reset();cam.userData.closeView=0}
+ if(m==='transit'||m==='art'||m==='dialogue'||m==='stock'||m==='observe'||m==='frost'){detailView.reset();cam.userData.closeView=0}
  document.body.classList.remove('remember');
  for(const n of ['cover','dialogue','art','panel','journal'])$(n).hidden=n!==m&&!(n==='cover'&&m==='panel'&&!started);
+ $('cover').inert=m==='panel'&&!started;
  $('hud').hidden=m!=='play';$('paint').hidden=s.world!==1||!s.vincent;if(s.world===4)sound.boogiePause(m!=='play'&&m!=='transit');
  if(m!=='play'){clearInput();note('');if(m!=='transit'){closed=0;fx.clearRect(0,0,veil.width,veil.height)}}
  prompt='';$('act').hidden=true
@@ -124,7 +126,7 @@ function panel(title,body,buttons,go=back){
 }
 function instructions(){
  const go=started?pause:back;
- panel('Så spelar du','<p>'+hotkeys+'</p><p>Stå stilla en stund så blir vyn en målning. Rör musen eller tryck en gång för att få tillbaka kontrollerna.</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. På Broadway spelar du med Piet Mondrian. På Dalís strand talar du med ett självporträtt. Tryck på målet eller H för att gå dit. Vid de tre valven får du själv välja väg. Vid tebordet drar du palettkniven över guldet. Öppna kartan för att utforska fyra utsikter och Fjärilsskeppet. Vid varje utsikt provar du med knapparna eller 1–3. Z ångrar, H ger en ledtråd och Esc tar dig tillbaka. I Jägarna i snön hittar du Pieter bakom värdshuset. Tryck på kartan för att vandra till en plats. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt instrument hos Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>På Broadway är du rektangeln i mitten. Rör dig för att spela. Tonhöjden ändras när du går uppåt eller nedåt. Byt instrument med färgknapparna eller 1–3. Tryck på tempot eller T för att byta hastighet. Följ pilen eller tryck på målet för att gå till Piet. Härma, flytta och spegla hans toner. Välj fyra egna till er duett.</p><p>I de fyra tredimensionella tavlorna kan du zooma med mushjulet eller två fingrar. Tryck Z för att växla mellan närbild och normal vy.</p><p>I Stjärnenatt leder färgspåret dig till Vincents staffli. Tryck på uppdraget eller H för att gå dit. Vid lyktan målar du en sluten gul ögla, väljer Signera, ritar ditt märke och väljer Ge liv. Vid kyrkan får vinden två riktningar. Vid bron kan du lägga flera tunna lager eller använda palettkniven. Välj Ledtråd om du fastnar. Visa drag låter dig se ett exempel. Tryck på Lyft och sedan på ett streck för att ta bort just det. Lämnar du duken ligger utkastet kvar tills du stänger spelet. Byt färg på paletten eller med 1–6. Tryck på verktygets namn för att byta mellan pensel, palettkniv och finger. Ångra med knappen eller Ctrl/⌘ Z. Skissbokens karta visar fyra målarutflykter. Bland cypresserna kan du måla fram ett minne på två olika sätt. Under Ateljé kan du öva igen eller ångra det senaste signerade verket.</p>',[['Tillbaka',go,'gold']],go)
+ panel('Så spelar du','<p>'+hotkeys+'</p><p>Stå stilla en stund så blir vyn en målning. Rör musen eller tryck en gång för att få tillbaka kontrollerna.</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. På Broadway spelar du med Piet Mondrian. På Dalís strand talar du med ett självporträtt. Tryck på målet eller H för att gå dit. Vid de tre valven får du själv välja väg. Vid tebordet drar du palettkniven över guldet. Öppna kartan för att utforska fyra utsikter och Fjärilsskeppet. Vid varje utsikt provar du med knapparna eller 1–3. Z ångrar, H ger en ledtråd och Esc tar dig tillbaka. I Jägarna i snön hittar du Pieter bakom värdshuset. Tryck på klockan eller T för att vänta eller följa en av sju bybor. När du följer någon byter du tempo med F, hoppar till nästa klockslag med mellanslag och byter person med B. Esc tar dig tillbaka. Tryck på kartan för att vandra till en plats. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt instrument hos Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>På Broadway är du rektangeln i mitten. Rör dig för att spela. Tonhöjden ändras när du går uppåt eller nedåt. Byt instrument med färgknapparna eller 1–3. Tryck på tempot eller T för att byta hastighet. Följ pilen eller tryck på målet för att gå till Piet. Härma, flytta och spegla hans toner. Välj fyra egna till er duett.</p><p>I de fyra tredimensionella tavlorna kan du zooma med mushjulet eller två fingrar. Tryck Z för att växla mellan närbild och normal vy.</p><p>I Stjärnenatt leder färgspåret dig till Vincents staffli. Tryck på uppdraget eller H för att gå dit. Vid lyktan målar du en sluten gul ögla, väljer Signera, ritar ditt märke och väljer Ge liv. Vid kyrkan får vinden två riktningar. Vid bron kan du lägga flera tunna lager eller använda palettkniven. Välj Ledtråd om du fastnar. Visa drag låter dig se ett exempel. Tryck på Lyft och sedan på ett streck för att ta bort just det. Lämnar du duken ligger utkastet kvar tills du stänger spelet. Byt färg på paletten eller med 1–6. Tryck på verktygets namn för att byta mellan pensel, palettkniv och finger. Ångra med knappen eller Ctrl/⌘ Z. Skissbokens karta visar fyra målarutflykter. Bland cypresserna kan du måla fram ett minne på två olika sätt. Under Ateljé kan du öva igen eller ångra det senaste signerade verket.</p>',[['Tillbaka',go,'gold']],go)
 }
 function pause(){
  save();
@@ -407,8 +409,10 @@ function endEye(){
 $('eyes').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);beginEye()};$('eyes').onlostpointercapture=endEye;
 let lastSaved=0;
 function keyboard(e){
+ if(mode==='observe'){december.watch.key(e);return}
+ if(mode==='stock'){december.stock.key(e);return}
+ if(s.world===3&&mode==='play'&&e.code==='KeyT'&&!e.repeat&&!travel&&!e.ctrlKey&&!e.metaKey){december.watch.menu();return}
  if(mode==='frost'){december.key(e);return}
- if(s.world===3&&mode==='panel'&&e.target.nodeName==='BUTTON'&&(e.code==='Space'||e.code==='Enter'))return;
  if(s.world===3&&s.winter.skating&&mode==='play'&&e.code==='Escape'){december.stopSkating();return}
  if(e.altKey||e.ctrlKey||e.metaKey)return;
  const k=e.code;if(e.target.nodeName==='TEXTAREA'||e.target.nodeName==='INPUT')return;
@@ -420,8 +424,10 @@ function keyboard(e){
    if(k==='Escape'&&!e.repeat)coast.leaveKnife();
    return
  }
- if(s.world===5&&e.target.nodeName==='BUTTON'&&(k==='Space'||k==='Enter')&&
-    (mode==='journal'||mode==='panel'||mode==='play'&&e.target.matches(':focus-visible')))return;
+ // Let the browser activate the focused button, including the studio on the cover.
+ if(e.target.nodeName==='BUTTON'&&(k==='Space'||k==='Enter')&&
+    (mode==='cover'||mode==='art'||mode==='journal'||mode==='panel'||
+     s.world===5&&mode==='play'&&e.target.matches(':focus-visible')))return;
  if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();
  if(e.repeat)return;
  if(s.world===4&&mode==='play'&&!eye&&music.key(k)){e.preventDefault();return}
@@ -512,6 +518,7 @@ view.onpointerup=e=>{
    if(onIce(dest.x,dest.z))walkTo={x:dest.x,z:dest.z};
    return
  }
+ if(s.world===3&&december.pick(nx,ny))return;
  let nearest=s.world===5?stage.pickSite(r):null,nd=nearest?0:.126;
  for(let [k,[x,z]] of Object.entries(here(s))){
    const p=new T.Vector3(x,stage.height(x,z)+(k==='gate'||(!s.world&&slots.includes(k))?2.4:k==='light'?2:1.2),z).project(cam);
@@ -608,6 +615,8 @@ function move(dt){
  if(elapsed-lastSaved>3){save();lastSaved=elapsed}
 }
 function moveCam(dt,bob,nearGate){
+ if(s.world===3&&mode==='observe'){hero.root.visible=false;december.watch.camera(cam,stage,dt);return}
+ if(s.world===3&&mode==='stock'){hero.root.visible=false;throwCamera(cam,stage.height);return}
  // Retain the framing for a fraction of a second as the traveller sets off.
  // The painting itself still wakes up on the very first pointer event.
  const rest=cam.userData.still||0;
@@ -789,6 +798,10 @@ function frame(now){
    return
  }
  elapsed+=dt*(1-still);sceneTime+=dt*(1-still);
+ if(s.world===3&&!travel){
+   if(mode==='stock')december.stock.tick(dt);
+   else if((mode==='play'||mode==='observe')&&!eye)december.watch.tick(dt*(1-still));
+ }
  const nearGate=s.world?0:clamp((8-distance(0,-11))/7);
  const touching=!s.world&&slots.includes(hot)&&distance(...here(s)[hot])<2;
  const y=stage.height(s.x,s.z);hero.root.position.set(s.x,y,s.z);contact.position.set(s.x,y+.044,s.z);
@@ -806,7 +819,7 @@ function frame(now){
     Object.assign(state,s.hour,{still:reduced.matches,reading:coast.reading,study:sight.id,...sight.effects});
     coast.guide(walkTo?.id,t,mode==='play'&&!eye)
   }
-  stage.tick(t,{...state,x:s.x,z:s.z,speed,eyes:closed,winter:s.winter,reduced:reduced.matches},cam)
+  stage.tick(t,{...state,x:s.x,z:s.z,speed,eyes:closed,shot:december.stock.shot,winter:s.winter,reduced:reduced.matches},cam)
  }else if(s.world===1){
   sky(cam,elapsed,s.wind,s.afterglow);valley.tick(elapsed,s,cam);landmarks(elapsed,s,cam);updateWay(sceneTime);guide.trail.material.opacity=.93*(1-still);objTick(elapsed,s,mode==='dialogue'&&near(s)==='pond'?dpos:-1,cam);
   for(let i=0;i<gallery.length;i++){const m=gallery[i];m.position.y=m.userData.base+.045*sin(i+elapsed*1.3);if(m.userData.kind==='wind')m.rotation.z=.07*sin(elapsed*1.08+i)}

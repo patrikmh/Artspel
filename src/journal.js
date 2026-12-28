@@ -271,7 +271,7 @@ function notesPage(s){
  if(s.light)notes.push('En slinga av solgult räckte. Nu brinner lyktan.');
  if(s.woman)notes.push('Vid brunnen fick jag höra hur det känns att sova under den här himlen.');
  if(s.wind)notes.push('Jag följde vinden med penseln över kyrkan. Hela natten rörde sig.');
- if(s.bridge)notes.push('I vattnet bär ett valv av oljefärg. En båt med en liten lykta kom förbi.');
+ if(hasStudy(s,'bridge'))notes.push('I vattnet bär ett valv av oljefärg. En båt med en liten lykta kom förbi.');
  if(hasStudy(s,'grove'))notes.push(s.art.find(a=>a.tag==='grove').vision==='cup'?'Jag kände igen skålen. Men vem var det som satt mitt emot mig?':'När jag såg bort blev deras ansikten en enda skål av ljus.');
  else if(s.grove)notes.push('Bara en cypress vänder sig mot staffliet. Doften av kåda väcker ett minne.');
  if(s.pond)notes.push('En näckros vid dammen. Bara i spegelbilden.');
@@ -373,7 +373,7 @@ function pencilPage(host,state,save){
  let w,h,r,active=null,id=null,mask=0;
  const xy=k=>[(k>>12)/4095*w,(k&4095)/4095*h];
  function label(){
-   info.textContent=state.linked?(state.returned&&!state.finished?(state.bridge?'Samma rörelse i båda händerna. Hur ser de ut i kvarndammen?':'Något glimmar under stenbron. Följ spåret österut.'):'Samma rörelse i båda händerna.'):ready?'Dra en linje mellan staffliet och solen.':'Rita fritt på bladet. Strecken sparas i boken.';
+   info.textContent=state.linked?(state.returned&&!state.finished?(hasStudy(state,'bridge')?'Samma rörelse i båda händerna. Hur ser de ut i kvarndammen?':'Något glimmar under stenbron. Följ spåret österut.'):'Samma rörelse i båda händerna.'):ready?'Dra en linje mellan staffliet och solen.':'Rita fritt på bladet. Strecken sparas i boken.';
    clear.disabled=back.disabled=!notes.length;
  }
  function motif(x,path){

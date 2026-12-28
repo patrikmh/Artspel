@@ -222,7 +222,7 @@ export function lowlands({scene,height,g,smudge,road,hit,cottage,elm,tempera}){
   g.restore();
   glaze(wood.mesh(scene,'Släden vid bäcken'),tempera,3.55,1.13);
   glaze(figures.mesh(scene,'På väg till kyrkbyn'),tempera,1.74,1.12);
-  return t=>{move(t);breath(t)};
+  return (t,s)=>{move(t,s.winter?.field);breath(t)};
 }
 
 // A patient draft horse with its weight on three legs, a raised left
@@ -365,15 +365,16 @@ function iceStock(scene,figures,tempera,y,tracks){
       wash.position.copy(m.position);
     });
   }
-  return time=>{
+  return (time,field)=>{
     const a=time%10;
     const glide=(u,k)=>{u=Math.min(1,Math.max(0,u));return u*(1+k*(1-u))};
     // Exchange momentum as the stocks meet. The second runs out
     // gently and is then returned by the players at that end.
     const lo=glide(a/1.6,.15)-glide((a-6.6)/2.14,1);
     const hi=glide((a-1.6)/2.14,1)-glide((a-5)/1.6,.15);
-    left.position.set(1.68+3.13*lo,y+.011,-24.65);
-    right.position.set(5.14+2.95*hi,y+.011,-24.65);
+    const offset=field?field==='gold'?-1.35:1.35:0;
+    left.position.set(1.68+3.13*lo+offset,y+.011,-24.65);
+    right.position.set(5.14+2.95*hi+offset,y+.011,-24.65);
     for(const move of skating)move(time);
   };
 }

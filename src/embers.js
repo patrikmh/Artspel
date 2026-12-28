@@ -1,3 +1,4 @@
+import {breadTime} from './winterDay.js';
 import * as T from 'three';
 import {Paint,glaze,sampler,mul,add} from './monet.js';
 
@@ -271,6 +272,7 @@ export function embers({scene,height,g,smudge,hit,cottage,elm,tempera}){
  hit(-8.53,14.48,.46,.434);
  shadow(-8.52,14.45,.94);
  const painter=person(ledge,'Pieter',0,0,0,2.38,'hill');
+ const visitor=person(scene,'Pieter',0,0,0,0,'look');
  const listener=person(yard,'Pieter',-.726,.197,.08,1.498,'look');
  const boy=person(yard,'Pojken',.594,-.129,.087,-1.672,'draw');
  const [study,portrait]=charcoal(yard);
@@ -381,10 +383,16 @@ export function embers({scene,height,g,smudge,hit,cottage,elm,tempera}){
  wash(fixed,patio,'Veden vid dörren');
  return function tick(t,s={}){
    const w=s.winter||{},atInn=w.end==='child',atTable=w.end==='supper';
-   painter.body.visible=ridgeShadow.visible=!atInn&&!atTable;
+   painter.body.visible=ridgeShadow.visible=!w.end;
+   const visit={toy:[3.03,-21,.02],pair:[7.95,-20.77,0],hunt:[-13.2,12.85,-2.36]}[w.end];
+   visitor.body.visible=!!visit;
+   if(visit){
+     visitor.body.position.set(visit[0],height(visit[0],visit[1]),visit[1]);
+     visitor.body.rotation.y=Math.PI+visit[2];visitor.head.rotation.y=.27*sin(.61*t);
+   }
    listener.body.visible=portrait.visible=portraitShadow.visible=atInn;
    study.visible=stick.visible=atInn||!!w.coal;
-   guest.body.visible=atTable;bread.visible=atTable||!!w.bread;
+   guest.body.visible=atTable;bread.visible=atTable||!!w.bread||w.loaf==='supper'&&w.minute>=breadTime(w);
    painter.head.rotation.y=.27*sin(t*.71);
    painter.head.rotation.x=.066+.069*sin(.53*t);
    listener.head.rotation.x=.576+.047*cos(t);

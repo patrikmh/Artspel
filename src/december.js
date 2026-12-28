@@ -1,3 +1,4 @@
+import {dayState,ready,chapters,strike,night,slot,breadRun,breadTime} from './winterDay.js';
 import {Paint} from './monet.js';
 
 export const winterBounds={x:34,top:-37,bottom:27};
@@ -53,34 +54,57 @@ export function winterGoal(s){
  if(w.end)return 'gate';
  if(!w.met)return 'pieter';
  if(w.skating)return 'moment';
- if(w.coal||w.bread)return 'pieter';
- if(w.charcoal)return 'child';
- if(w.mill)return 'supper';
+ if(Object.keys(chapters).some(id=>ready(w,id)))return 'pieter';
+ if(w.minute>=night&&w.branch==='supper'&&!w.loaf)return 'church';
+ if(w.branch==='toy'&&!w.loads.includes('lime'))return slot(w)>=0?'horse':'church';
+ if(w.branch==='toy'||w.branch==='pair'){
+   if(w.minute>=960)return 'church';
+   if(!w.field||w.branch==='toy'&&w.field!=='gold')return 'stock';
+   return 'church';
+ }
+ if(w.branch==='supper'&&w.mill){
+   if(w.loaf)return w.minute<breadTime(w)?'hearth':'supper';
+   if(breadRun(w)!==-1)return 'hearth';
+   return slot(w)<0?'church':'horse';
+ }
+ if(w.branch==='child'&&!w.figureEight)return 'moment';
+ if(w.branch==='child')return w.charcoal?'child':'hearth';
+ if(w.mill)return 'horse';
  if(w.cracks===7)return 'sluice';
  if(w.branch==='supper')return 'wheel';
- if(w.branch==='child')return 'hearth';
+ if(w.charcoal)return w.figureEight?'child':'moment';
  return w.track===8?'child':'moment';
 }
 export const firstSnow=[-.45,9.42,.155];
 export function readWinter(old,found=false){
- const end=['child','supper'].includes(old?.end)?old.end:'';
+ const end=Object.hasOwn(chapters,old?.end)?old.end:'';
+ const village=dayState(old);
+ if(end==='supper'&&village.groundAt==null){
+   Object.assign(village,{loaf:'supper',groundAt:450,minute:Math.max(village.minute,780)});
+   village.loads[0]='wood';
+ }
+ if(end==='toy'||end==='hunt'||end==='pair')village[end]=true;
  const coal=end==='child'||!!old?.coal,bread=end==='supper'||!!old?.bread,mill=bread||!!old?.mill;
  // Reload outside the skating camera. A practice run never costs a completed loop.
  const figureEight=old?!!old.figureEight||old.track===8:!!found;
  const track=figureEight?8:0;
  const seen={};
  for(const id of Object.keys(winterSites))if(old?.seen?.[id])seen[id]=true;
- return {day:Math.max(1,old?.day|0),met:!!end||!!old?.met,seen,end,coal,bread,mill,
-   branch:['child','supper'].includes(old?.branch)?old.branch:'',
+ return {...village,day:Math.max(1,old?.day|0),met:!!end||!!old?.met,seen,end,coal,bread,mill,
+   branch:Object.hasOwn(chapters,old?.branch)?old.branch:'',
    charcoal:coal||!!old?.charcoal,cracks:mill?7:old?.cracks&7,track,figureEight,skating:false};
 }
 export function winterHint(s){
  const w=s.winter||{};
  if(w.skating)return 'Åk genom de ljusa skären. Två slingor delar samma mittpunkt.';
  return ({
+  church:(w.branch==='pair'||w.branch==='toy')&&w.minute<990?'Följ en bybo med klockan. Vem kommer till stranden en halvtimme efter sista kastet?':w.minute>=night?'Vid kyrkan kan samma morgon börja om.':'Kyrkans slag flyttar människor genom dalen. Tryck på klockan för att se vem som är var.',
+  horse:'Kusken stannar vid släden före tio och två. På flaket finns både kluven ved och hela grenar.',
+  stock:'Vilken strand samlar spelarna? Se vem som följer dem och vem som står kvar.',
+  hunters:'Kvinnan med korgen kände igen den röda vanten vid jägarstigen.',
   pieter:w.met?'Gå tillbaka till Pieter på höjden. Vem vill du visa honom?':'Se dig om på höjden bakom värdshuset. En man står och tecknar dalen.',
   child:w.charcoal?'Följ spåren runt värdshuset med kolbiten.':'Gå runt värdshuset. Ett barn gömmer en ljus planka bakom huset.',
-  hearth:'Det ligger svarta träbitar där elden brunnit ner, utanför värdshuset.',
+  hearth:w.branch==='supper'?'Vid elden möts de som bär mjöl och ved. Tryck på klockan för att låta tiden gå.':'Det ligger svarta träbitar där elden brunnit ner, utanför värdshuset.',
   moment:'En röd kappa rör sig annorlunda än de andra. Se vart skären leder på den övre dammen.',
   wheel:'Kvarnen står still. Se vad som sitter fast mellan skovlarna vid bäcken i öster.',
   sluice:'Hjulet är fritt. Följ bäcken mot stenbron och leta efter ett rött handtag.',
@@ -90,10 +114,14 @@ export function winterHint(s){
 }
 export function winterLabel(w,id){
  if(w.skating)return 'Avbryt åket';
+ if(w.end&&id&&id!=='church'&&id!=='gate'&&id!=='pieter')return 'Stanna upp';
  if(id==='moment'&&w.track===8)return 'Åk åttan igen';
  if(id==='pieter'&&w.end)return 'Läs det lösa bladet';
- if(id==='child'&&w.charcoal&&!w.coal)return 'Räck fram kolbiten';
- if(id==='supper'&&w.mill&&!w.bread)return 'Dela brödet';
+ if(id==='child'&&w.charcoal&&w.figureEight&&!w.coal)return 'Räck fram kolbiten';
+ if(id==='supper'&&w.loaf==='supper'&&w.minute>=breadTime(w)&&!w.bread)return 'Dela brödet';
+ if(id==='horse'&&slot(w)>=0)return 'Se på vedlasset';
+ if(id==='stock')return w.minute<960?'Spela isstock':'Följ spåren';
+ if(id==='hunters')return 'Se på den röda vanten';
  if(id==='wheel'&&w.cracks===7)return 'Se på hjulet';
  if(id==='sluice'&&w.mill)return 'Hör vattnet';
  return winterSites[id]?.[2]||'';
@@ -106,17 +134,16 @@ export function skateStep(w,x,z){
  return true;
 }
 export function chip(w,index){
- if(index<0||index>=3||!Number.isInteger(index)||w.cracks&(1<<index))return false;
- w.cracks|=1<<index;
- return true;
+ return ['free','break'].includes(strike(w,index));
 }
 export function lift(w){
  if(w.cracks!==7||w.mill)return false;
- w.mill=true;
+ w.mill=true;w.groundAt=w.minute;
  return true;
 }
 export function meet(w,who){
- if(w.end||!w.met||!(who==='child'?w.coal:who==='supper'&&w.bread))return false;
+ if(w.end||!w.met||!ready(w,who))return false;
  w.end=who;
+ if(!w.memories.includes(who))w.memories.push(who);
  return true;
 }

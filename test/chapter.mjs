@@ -79,3 +79,25 @@ story({s:legacy,paint:t=>opened=t})('crows');
 assert.equal(opened,'crows');hang(legacy,{tag:'crows'});unhang(legacy);
 assert.equal(legacy.crows,true);
 console.log('Optional studies, prior discoveries, ending, save recovery and undo passed.');
+
+// In older saves a walk to the bridge alone set bridge=true. Both pages
+// must follow the signed work, including when it is removed again.
+const {initBook}=await import('../src/journal.js');
+const state={world:1,art:[],bridge:true,vincent:true,boy:true,wind:true,
+ light:true,woman:true,star:true,linked:true,returned:true};
+const label={},canvas={getContext:()=>({}),getBoundingClientRect:()=>({width:0,height:0})};
+const host={parentElement:{classList:{toggle(){}}},querySelectorAll:()=>[],
+ querySelector:key=>key==='canvas'?canvas:key==='label'?label:key.startsWith('#jb-')?{}:null};
+Object.assign(document,{head:{append(){}},querySelectorAll:()=>[],getElementById:id=>id==='folio'?host:{}});
+globalThis.ResizeObserver=class{observe(){} disconnect(){}};
+const show=initBook({state,step:()=>goal(state)});
+function checkBridge(painted){
+ assert.equal(goal(state),painted?'pond':'bridge');
+ show(0);
+ assert.equal(host.innerHTML.includes('En båt med en liten lykta'),painted);
+ show(2);
+ assert.match(label.textContent,painted?/kvarndammen/:/stenbron/);
+}
+checkBridge(false);
+hang(state,{tag:'bridge'});checkBridge(true);
+unhang(state);checkBridge(false);
