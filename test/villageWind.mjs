@@ -11,6 +11,14 @@ assert.ok(wind.check([w1,w2.toReversed(),east]).error);
 assert.ok(wind.check([w1,dye(w2,1),east]).error);
 assert.ok(wind.check([west.slice(0,9),west.slice(37),east]).error);
 assert.match(wind.check([east.toReversed()]).error,/Vänd/);
+const emptyGust=west.map((p,j)=>[p[0],.315+.225*j/50,2]);
+assert.match(wind.check([emptyGust,east]).error,/fröna/);
+assert.equal(wind.check([emptyGust,east,west]).kind,'wind');
+assert.deepEqual(wind.exampleHere([emptyGust,east]),[west]);
+const spare=wind.example().map(l=>[l[0],l[25],l.at(-1)]);
+assert.equal(wind.check(spare).kind,'wind');
+assert.equal(wind.check(spare.map(l=>l.map(([x,y])=>[x-.038,y+.052,3]))).kind,'wind');
+assert.ok(wind.check(spare.map(l=>[l[0],l.at(-1)])).error);
 
 // Draw four rays outwards from the ring in any order.
 const [a,b]=star.example();

@@ -147,6 +147,15 @@ export function wellScene(g,state,frame){
  for(let j=0;j<3;j++)line(598,z+49+j*8,650,z+49+j*8,5,j===1?'#e7b560':'#8a693b',6);
  stud(g,[624,z],t,state.lifted,'#de7932');
  if(state.lifted){
+  if(!state.poured){
+   const mx=551,my=216+3*sin(t*2.7);
+   oil(g,0).glow(mx,my,68,'#99d6ff99');
+   disc(g,mx,my,36,'#142543dd');
+   for(let j=0;j<21;j++){
+    const a=PI*(-.20+j/22);
+    dab(mx+24*cos(a),my-9+25*sin(a),mx+24*cos(a+.3),my-9+25*sin(a+.3),7+9*sin(a),'#fff6b8',1)
+   }
+  }
   stud(g,[351,296],t,true,'#8bdcff');stud(g,[792,418],t,true,'#8bdcff');
   for(let i=0;i<14;i++){
    const u=(i/14+t*.61)%1;
@@ -195,7 +204,14 @@ export function letterScene(g,state,frame,seals,folds){
  }
  seals.forEach(([x,y],j)=>{
   disc(g,x,y,33,'#68352e');sun(g,x,y,20);
-  if(j===state.last||state.kind)glow(x,y,68+7*sin(t*4),'#ffffc7')
+  if(j===state.last||state.kind){
+   const hue=state.stranded?'#ff8b57':'#ffffc7';
+   glow(x,y,68+7*sin(t*4),hue);
+   if(!state.kind)for(let k=0;k<8;k++){
+    const a=t*.5+k*PI/4;
+    dab(x+38*cos(a),y+38*sin(a),x+38*cos(a+.57),y+38*sin(a+.57),6,hue,2)
+   }
+  }
  });
  if(state.kind)sun(g,500,352,43)
 }
@@ -226,11 +242,15 @@ export function dawnScene(g,state,frame){
   dab(500,302,500+136*cos(a),302-137*sin(a),r(6,28),pick(gold),r(-14,11))
  }
  if(!state.vision){
-  stud(g,[500,309],t,false,'#97c578');stud(g,[500,512],t,false,'#97c578');
-  for(let j=0;j<6;j++)dab(477+j*3,445+j*6,527-j*4,445+j*6,4,'#a8e7ff',2);
+  // A furrow and two ripples hint at the two readings of the same sun.
+  for(let j=0;j<13;j++){
+   dab(450+j*6,551,476+j*4,525-r(0,18),7,pick(['#79b366','#90bd68','#adc54e']),-4);
+   const x=335+(j%2)*271,y=351+(j%6)*14;
+   dab(x,y,x+51,y+3,4+j%3,'#9bdeee',4)
+  }
   return
  }
- const amount=!frame||frame.reduced?1:min(1,frame.age*.67);
+ const amount=!frame||frame.reduced||!state.kind?1:min(1,.8+frame.age*.4);
  if(state.vision==='flower'){
   for(let i=0;i<56*amount;i++){
    const a=i*tau/56,L=r(137,189);
@@ -240,11 +260,102 @@ export function dawnScene(g,state,frame){
   for(let i=0;i<100;i++){
    const a=i*2.4,d=6*Math.sqrt(i);disc(g,500+d*cos(a),302+d*sin(a),4,i%2?'#662c1c':'#301c2c')
   }
-  for(const d of [-1,1])dab(527,471,527+d*131,442,44,'#86a04a',51);
+  for(const d of state.kind?[-1,1]:[-1]){
+   for(let j=0;j<49;j++){
+    const f=j/49,q=44*sin(PI*f);
+    dab(535+d*210*f,466-f*58-q-17*sin(PI*f),535+d*210*f,466-f*58+q-17*sin(PI*f),8,pick(['#537b37','#86a04a','#78ac45','#adc864']),6)
+   }
+   dab(535,466,535+d*210,408,6,'#ffe384',-18)
+  }
+  if(!state.kind){stud(g,[535,466],t,false,'#93c679');stud(g,[745,408],t,true,'#c9efef')}
  }else{
   for(let i=0;i<170*amount;i++){
    const y=r(322,521),x=r(-1,1)*145*(1-(y-322)/250);
    dab(500+x+4*sin(t*3+y),y,500+x+r(11,63),y,6,pick(gold),r(-3,7))
+  }
+  // The boy leaves a bare mast. A single edge can fill the sail.
+  for(let j=0;j<16;j++)dab(138+j*2,426+j*2,390-j*3,426+j*2,8,pick(['#4a2d32','#a9532f','#bf7234']),15);
+  timber(g,253,267,253,426,8,linen);
+  if(state.kind){
+   for(let j=0;j<47;j++){
+    const f=j/47;
+    dab(257,267+f*160,255+f*128-14*sin(f*PI),267+f*160,7,pick(linen),6)
+   }
+  }else{stud(g,[253,265],t,false,'#fff4c4');stud(g,[385,429],t,true,'#fff4c4')}
+ }
+}
+
+// A second view behind the sails, with the working faces of two wooden
+// pulleys, inlaid direction marks and cut leather on their inner rims.
+const workshop=underpaint(g=>{
+ const {rand:r,pick,dab,line,glow}=oil(g,719);
+ g.fillStyle='#182643';g.fillRect(0,0,1000,600);
+ for(let i=0;i<18;i++){
+  const x=i*59;
+  for(let k=0;k<76;k++){
+   const u=x+r(2,52),y=r(-160,600);
+   dab(u,y,u+r(-7,7),y+r(53,216),r(6,19),pick(['#16244a','#163559','#274767','#122143','#091a3e','#356083']),r(-9,12))
+  }
+  line(x,0,x,600,4,'#0f1931')
+ }
+ for(const x of [190,708])timber(g,x,619,x+117,-10,62,slate);
+ for(const y of [83,515])timber(g,-25,y,1032,y,41,['#592e28','#824633','#ba7446','#c08554','#62342a']);
+ glow(506,65,215,'#e1934f77');
+ for(const x of [240,760]){
+  disc(g,x+9,311,154,'#0b1128c7');
+  disc(g,x,299,143,'#321e30');
+  disc(g,x,299,132,'#ab582e');
+  disc(g,x,299,115,'#192641');
+  for(let i=0;i<340;i++){
+   const a=r(0,tau),rad=r(120,139);
+   dab(x+rad*cos(a),299+rad*sin(a),x+rad*cos(a+.24),299+rad*sin(a+.24),r(3,9),pick(['#803524','#e89543','#c96d35','#f4be71']),2)
+  }
+ }
+ for(const x of [240,760]){
+  // Arrows on the timber remain readable when motion is reduced.
+  const k=x===240?1:-1;
+  for(let i=-25;i<25;i++){
+   const a=-PI/2+i*.024;
+   dab(x+185*cos(a),299+185*sin(a),x+185*cos(a+.07),299+185*sin(a+.07),13,'#fff1a8',1)
+  }
+  const a=-PI/2+k*.64,u=x+185*cos(a),v=299+185*sin(a);
+  for(const [dx,dy] of [[-42,0],[-13,-42]])line(u+k*dx,v+dy,u,v,10,'#ffe69a')
+ }
+});
+export function driveScene(g,state,frame,drums,pins){
+ workshop(g);
+ const {line,dab}=oil(g,17),t=frame&&!frame.reduced?frame.time:0;
+ for(const [index,[x,y]] of drums.entries()){
+  const phase=index===0?t*.56:state.kind?-t*.56:0;
+  for(let i=0;i<8;i++){
+   const a=i/8*tau+phase;
+   line(x,y,x+114*cos(a),y+114*sin(a),24,'#7c3d2c');
+   dab(x,y,x+119*cos(a),y+119*sin(a),15,'#e5a041',4);
+   disc(g,x+103*cos(a),y+103*sin(a),6,'#ffe5a0')
+  }
+  disc(g,x,y,44,'#4c2b33');disc(g,x,y,33,'#da8a41');
+  for(let j=0;j<4;j++){
+   const a=phase+j*PI/2;dab(x,y,x+31*cos(a),y+31*sin(a),10,'#ffec99',5)
+  }
+  disc(g,x,y,12,'#201e2e')
+ }
+ for(const [i,p] of pins.entries()){
+  const tight=state.belt[i===0||i===3?0:1];
+  disc(g,...p,22,'#441d22');
+  stud(g,p,t,tight,tight?'#ffda80':'#e5853e')
+ }
+ for(const j of [0,1])if(state.belt[j]){
+  const [x,y]=pins[2*j],[u,v]=pins[3-2*j];
+  for(let i=0;i<27;i++){
+   const f=(i/27+t*(j?-.24:.24)+1)%1;
+   const a=x+f*(u-x),b=y+f*(v-y);
+   dab(a-3,b-9,a+8,b+8,5,'#ffbe64')
+  }
+ }
+ if(state.kind){
+  for(let i=0;i<85;i++){
+   const x=145+i*8.15,y=516+10*sin(x*.084-5*t);
+   dab(x,y,x+22,1032-y,12,i%3?'#ffc365':'#ffeba0',3)
   }
  }
 }

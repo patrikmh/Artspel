@@ -5,9 +5,9 @@ import {study,route,glow,pull} from './crows.js';
 // need enough room for a finger to land without leaving the canvas.
 const points=stars.map(([x,y])=>[20+x*.5,32+y*.5]);
 const patterns=[
- {ink:2,colour:'#6bbdd8',nodes:[3,4,6,3]},
- {ink:0,colour:'#ffcb41',nodes:[0,5,1,2]},
- {ink:4,colour:'#79bd80',nodes:[8,9,7,10]}
+ {ink:2,turn:0,colour:'#6bbdd8',nodes:[3,4,6,3]},
+ {ink:0,turn:1,colour:'#ffcb41',nodes:[0,5,1,2]},
+ {ink:4,turn:2,colour:'#79bd80',nodes:[8,9,7,10]}
 ];
 const {hypot,min,max,cos,sin,PI}=Math;
 const length=([x,y],[u,v])=>hypot(x-u,y-v);
@@ -54,7 +54,7 @@ const recognise=study(lines=>{
  return {used,kind:next?undefined:'ink',ink:next?.ink,partial:used.size>0,
   error:wrong?'Stjärnorna hör ihop. Se efter vilken färg skissen har.':
    used.size?used.size+' av 9 förbindelser lyser. Du får lyfta penseln vid varje stjärna.':
-    'Skisserna är mindre än himlen. Leta efter samma avstånd och vinklar mellan ljusen.'}
+    'Se på kompasspilarna. Hur skulle bilden se ut om alla pekade mot norr?'}
 });
 function example(){
  return patterns.map(({ink,nodes})=>nodes.slice(1).flatMap((id,k)=>{
@@ -65,11 +65,26 @@ function example(){
 function dot(g,x,y,r,c){
  g.beginPath();g.arc(x,y,r,0,2*PI);g.fillStyle=c;g.fill()
 }
-function swatch(g,{nodes,colour},x,used){
- const coords=nodes.map(i=>points[i]),xs=coords.map(p=>p[0]),ys=coords.map(p=>p[1]);
+// The three brass slides sit at different angles. A tiny compass on
+// each one (including the upright example) gives a visual unit of rotation.
+function compass(g,x,y,turn){
+ dot(g,x,y,22,'#bb8749');dot(g,x,y,19,'#122440');
+ const a=(turn-1)*PI/2,u=cos(a),v=sin(a);
+ g.beginPath();g.moveTo(x+18*u,y+18*v);
+ g.lineTo(x-9*u-10*v,y-9*v+10*u);g.lineTo(x-4*u,y-4*v);
+ g.lineTo(x-9*u+10*v,y-9*v-10*u);g.closePath();g.fillStyle='#ffdf84';g.fill()
+}
+function swatch(g,{nodes,colour,turn},x,used){
+ const rot=turn*PI/2;
+ const coords=nodes.map(i=>{
+  const [u,v]=points[i];
+  return [u*cos(rot)-v*sin(rot),u*sin(rot)+v*cos(rot)]
+ });
+ const xs=coords.map(p=>p[0]),ys=coords.map(p=>p[1]);
  const w=max(...xs)-min(...xs),h=max(...ys)-min(...ys);
- const k=min(135/w,101/h);
- const map=([a,b])=>[x+(a-min(...xs)-w/2)*k,480+(b-min(...ys)-h/2)*k];
+ const k=min(124/w,99/h);
+ compass(g,x,413,turn);
+ const map=([a,b])=>[x+(a-min(...xs)-w/2)*k,501+(b-min(...ys)-h/2)*k];
  for(let i=1;i<nodes.length;i++){
   const [a,b]=map(coords[i-1]),[u,v]=map(coords[i]);
   const lit=[...used].some(e=>connects(e,nodes[i-1],nodes[i]));
@@ -99,18 +114,30 @@ function draw(g,paths,night,frame){
  g.save();
  g.translate(0,kind?6:0);
  for(let i=0;i<88;i++){
-  const y=380+2.18*i;
+  const y=357+2.48*i;
   pull(g,420+7*sin(i*3),y,547+10*cos(i),3*sin(2*i),11,'#081b35',1)
  }
- g.fillStyle='#0a1e38';g.fillRect(434,391,513,171);
- g.strokeStyle='#dca660';g.lineWidth=2;g.strokeRect(441,396,499,160);
+ g.fillStyle='#0a1e38';g.fillRect(434,369,513,194);
+ g.strokeStyle='#dca660';g.lineWidth=2;g.strokeRect(441,374,499,182);
+ for(const x of [607,773])pull(g,x,387,0,158,3,'#93794d');
  for(const [i,pattern] of patterns.entries())swatch(g,pattern,524+166*i,used);
  g.restore()
 }
 export const chart={
  place:'Observatoriet · Elva ljus',prompt:'Hitta tre bilder bland stjärnorna',
  ink:2,colors:[0,2,4],give:'skicka ljuset till fönstret',ok:'Alla elva lyser',
- how:'Förena stjärnorna med skissernas färger. Det blå seglet sitter till vänster om månen. Den gröna grenen når ner mot Venus.',
+ observation:'Tre små skisser i locket. Bara den första ligger rättvänd.',
+ idea:'Pilarna visar norr. Vänd skisserna i tanken så att alla pilar pekar uppåt.',
+ how:'Följ skissernas färger. Blått ligger till vänster om månen. Vrid gult ett kvarts varv åt vänster och grönt ett halvt varv.',
+ exampleHere(lines){
+  const {used}=recognise(lines);
+  // Only uncover the next unfinished drawing. Match either stroke order.
+  for(const [i,line] of example().entries()){
+   const strokes=[0,1,2].filter(j=>!used.has(edges[i*3+j])).map(j=>line.slice(j*17,(j+1)*17));
+   if(strokes.length)return strokes
+  }
+  return []
+ },
  example,draw,check:lines=>{
   const {kind,error,ink,partial}=recognise(lines);
   return kind?{kind}:{error,ink,partial}

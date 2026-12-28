@@ -6,22 +6,23 @@ const buds=[[.205,.371],[.51,.181],[.79,.402]];
 const wood=ink=>ink===5||ink===4;
 function example(){
  const fork=[.49,.47];
- const twig=(a,b,c)=>Array.from({length:25},(_,i)=>{
+ const twig=(a,b,c,ink=5)=>Array.from({length:25},(_,i)=>{
   const t=i/24,u=1-t;
-  return [0,1].map(k=>a[k]*u*u+2*b[k]*t*u+c[k]*t*t).concat(5)
+  return [0,1].map(k=>a[k]*u*u+2*b[k]*t*u+c[k]*t*t).concat(ink)
  });
  return [twig(knot,[.536,.612],fork),twig(fork,[.314,.50],buds[0]),
-  twig(fork,[.438,.267],buds[1]),twig(fork,[.65,.32],buds[2])]
+  twig(fork,[.438,.267],buds[1]),twig(fork,[.65,.32],buds[2]),
+  twig(buds[0],[.32,.104],buds[1],0),twig(buds[1],[.716,.148],buds[2],0)]
 }
 
 // Strokes can meet anywhere, including in the middle of a previous
 // stroke. Resolve connected components on coarse paper cells, independent
 // of touch event rate, gesture direction, branching order or screen size.
 const cell=(x,y)=>53+Math.floor(x*49.99)+52*Math.floor(y*29.99);
-const tree=study(paths=>{
- const tips=[knot,...buds],contacts=tips.map(()=>new Set());
+function network(paths,tips,accept){
+ const contacts=tips.map(()=>new Set());
  const cells=new Array(52*32),links=new Int16Array(cells.length),order=[];
- const limbs=[];
+ const limbs=[],grafts=[];
  function dab(x,y){
   const id=cell(x,y);
   if(!cells[id])cells[id]=[x*1000,y*600];
@@ -30,7 +31,7 @@ const tree=study(paths=>{
   })
  }
  for(const path of paths){
-  if(path.length<2||!wood(path[0][2]))continue;
+  if(path.length<2||!accept(path[0][2]))continue;
   const points=path.map(([x,y])=>[x*1000,y*600]);
   limbs.push(points);
   for(let i=1;i<path.length;i++){
@@ -44,8 +45,22 @@ const tree=study(paths=>{
  function visit(id,parent){
   if(cells[id]&&!links[id]){links[id]=parent;order.push(id)}
  }
+ // Only join an isolated twig after all continuous growth stops.
+ // A lifted thumb can land a little beside a previous branch.
+ function graft(){
+  for(const id of order){
+   const [x,y]=cells[id];
+   for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+    const k=id+dx+dy*52;
+    if(!cells[k]||links[k])continue;
+    const [u,v]=cells[k];
+    if(Math.hypot(x-u,y-v)>46)continue;
+    visit(k,id);grafts.push([x,y,u,v]);return
+   }
+  }
+ }
  for(const id of contacts[0])visit(id,-1);
- const roots=[0,0,0];
+ const roots=Array(tips.length-1).fill(0);
  for(let i=0;i<order.length;i++){
   const id=order[i];
   for(let dy=-52;dy<=52;dy+=52)for(let dx=-1;dx<=1;dx++)visit(id+dx+dy,id);
@@ -56,20 +71,39 @@ const tree=study(paths=>{
     for(const next of cluster)visit(next,id)
    }
   })
+  if(i===order.length-1&&accept===wood&&limbs.length>1)graft()
  }
  const branches=limbs.filter(([[x,y]])=>links[cell(x/1000,y/600)])
   .map(points=>({points,path:route(points)}));
- return {rooted:!!order.length,touched:limbs.length,grown:roots.map(Boolean),branches,roots,cells,links,order}
+ return {rooted:!!order.length,touched:limbs.length,grown:roots.map(Boolean),branches,grafts,roots,cells,links,order}
+}
+const branches=study(paths=>network(paths,[knot,...buds],wood));
+const tree=study(paths=>{
+ const trunk=branches(paths.filter(l=>wood(l[0]?.[2])));
+ // Dust only travels between open flowers. Recompute the first bloom
+ // after an undo, including a branch lifted out of the middle of the tree.
+ if(trunk.grown.every(Boolean)){
+  const last=paths.findLastIndex(l=>wood(l[0]?.[2]));
+  const first=paths.findIndex((l,i)=>l[0]?.[2]===0&&(i>last||network(paths.slice(0,i),[knot,...buds],wood).grown.every(Boolean)));
+  const pollen=network(first<0?[]:paths.slice(first),buds,c=>c===0);
+  return {...trunk,pollen}
+ }
+ return trunk
 });
 function check(paths){
- const {rooted,touched,grown}=tree(paths);
+ const {rooted,touched,grown,pollen}=tree(paths);
  const count=grown.filter(Boolean).length;
- if(count===3)return {kind:'ink'};
- if(!touched)return {error:'Välj bränd sienna eller cypress och måla en gren.'};
- if(!rooted)return {error:'Ge grenarna sav. Anslut dem till den gula spiralen på stammen.'};
- const target=['vänstra','översta','högra'][grown.indexOf(false)];
- return {error:count?count+' av 3 blommar. Låt en kvist nå den '+target+' knoppen.':
-  'Sav i grenen! Fortsätt till en av de tre rosa knopparna.',partial:true}
+ if(pollen){
+  if(pollen.grown.every(Boolean))return {kind:'ink'};
+  const waiting=pollen.grown[0]?'till höger':'högst upp';
+  return {error:!pollen.touched?'Nu doftar det mandel. Humlan har guld på benen.':
+   !pollen.rooted?'Pollen finns bara där humlan sitter. Din gula färg når inte dit.':
+   'Blomman '+waiting+' har ännu inget pollen. Var tar det gula spåret slut?',partial:true,ink:0}
+ }
+ if(!touched)return {error:'Bara trä leder sav. Titta på färgerna i barken.',ink:5};
+ if(!rooted)return {error:'Kvistarna är torra. Sav finns kvar där stammen gick av.'};
+ return {error:count?count+' av 3 blommar. Där guldet tar slut finns ett glapp.':
+  'Sav i grenen! Ingen knopp har fått del av den än.',partial:true}
 }
 
 function flower(g,x,y,r,angle){
@@ -218,12 +252,60 @@ function petal(g,x,y,angle,s){
  dab(-9,0,10,0,12,'#ffcbb8',4);dab(-9,0,9,0,8,'#fff8df',-1);
  g.restore()
 }
+function pollinate(g,pollen,time){
+ const {line,dab,glow,rand}=oil(g,627);
+ for(let n=0;n<pollen.order.length;n+=2){
+  const [x,y]=pollen.cells[pollen.order[n]],v=rand(-23,23);
+  dab(x,y+v,x+6,y+v-4,6,'#ffe984')
+ }
+ const reached=[true,...pollen.grown];
+ for(const [i,[u,v]] of buds.entries()){
+  const x=u*1000,y=v*600;
+  if(!reached[i]){
+   line(x-4,y,x+4,y-2,23,'#814432');
+   dab(x-7,y+3,x+10,y-5,14,'#5b302c');
+   continue
+  }
+  glow(x,y,62,'#ffc513cd');
+  for(let j=0;j<24;j++){
+   const a=j*2.39,r=Math.sqrt(j)*4.3;
+   const dx=x+r*Math.cos(a),dy=y+r*Math.sin(a);
+   dab(dx,dy+5,dx+3,dy-4,9,rand()>.45?'#ffe872':'#dc7622')
+  }
+ }
+ const i=pollen.grown[1]?2:pollen.grown[0]?1:0;
+ const x=buds[i][0]*1000-44+6*Math.sin(time*1.6),y=buds[i][1]*600-41+4*Math.sin(time*3);
+ g.save();g.translate(x,y);g.rotate(.35);
+ for(const d of [-1,1]){
+  const lift=32+6*Math.sin(13*time);
+  dab(-6,0,d*21,-lift,23,'#123b4f',-5);
+  dab(-6,-1,d*20,-lift+2,20,'#d7f0e2',-5);
+  line(-4,0,d*18,-lift+4,2,'#83adc5',-6)
+ }
+ line(-17,2,12,-2,32,'#222230');
+ for(const k of [-21,-7,7]){
+  line(k-2,-9,k+1,12,8,'#f3a212',-2);
+  dab(k-4,-10,k,-3,6,'#ffe68a')
+ }
+ line(17,-2,22,-4,21,'#262631');
+ line(22,-6,23,-7,4,'#ffffe4');
+ for(const d of [-1,1]){
+  line(8,9,13+d*14,22,4,'#181f2f',5);
+  line(13+d*14,22,17+d*13,23,9,'#ffb41d')
+ }
+ g.restore()
+}
 function draw(g,paths,night,frame){
  g.save();grove(g);
- const network=tree(paths),{rooted,grown,branches,order,cells,roots}=network;
- const live=frame&&!frame.reduced,age=sap(g,network,frame);
+ const trunk=tree(paths),{rooted,grown,branches,order,cells,roots}=trunk;
+ const live=frame&&!frame.reduced,age=sap(g,trunk,frame);
  const {dab,glow,line}=oil(g,9);
  if(rooted)glow(knot[0]*1000,knot[1]*600,120,'#fff86bc6');
+ for(const [x,y,u,v] of trunk.grafts){
+  line(x,y,u,v,19,'#273332',2);
+  line(x,y,u,v,13,'#805432',2);
+  dab(x,y,u,v,6,'#efc260',-3)
+ }
  bark(g,branches,age);
  if(live){
   for(const id of order){
@@ -266,10 +348,27 @@ function draw(g,paths,night,frame){
   }
   line(-1,17,0,22,14,'#ffd64b');g.restore()
  });
+ if(trunk.pollen)pollinate(g,trunk.pollen,live?frame.time:0);
  g.restore()
 }
 export const puzzle={
- place:'Mandellunden',prompt:'Ge tre knoppar liv',ink:5,colors:[5,4],
- how:'Måla från den gula spiralen till de tre rosa knopparna. Grenar kan mötas.',
- ok:'Alla tre knoppar slår ut',give:'låta mandellunden blomma',example,check,draw
+ place:'Mandellunden',prompt:'Ge tre knoppar liv',ink:5,colors:[5,4,0],
+ observation:'Ett färskt brott i stammen och tre svävande knoppar. Var finns saven kvar?',
+ exampleFrom:paths=>tree(paths).pollen?4:0,
+ guidance(paths){
+  if(tree(paths).pollen)return {
+   prompt:'Hjälp humlan vidare',
+   idea:'Titta på blommornas mitt. En har redan fått färg från humlans ben.',
+   how:'Välj solgult och dra från den vänstra blomman via den översta till den högra.'
+  }
+ },
+ exampleHere(paths){
+  const {pollen}=tree(paths),marks=example();
+  if(!pollen)return marks.slice(0,4);
+  const flights=marks.slice(4);
+  return flights.filter((_,i)=>!pollen.grown[i])
+ },
+ idea:'En gren kan ge liv åt flera kvistar. När trädet blommar får du besök från luften.',
+ how:'Måla grenar i bränd sienna eller grönt. Förbind den gula spiralen med alla tre knopparna.',
+ ok:'Humlan har besökt alla tre',give:'låta mandellunden blomma',example,check,draw
 };

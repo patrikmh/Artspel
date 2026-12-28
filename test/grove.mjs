@@ -15,6 +15,16 @@ for(const [pair,outcome] of [[green,'faces'],[gold,'cup']]){
  assert.ok(check(pair.map(l=>l.map(([x,y])=>[.5,y,4]))).error)
 }
 assert.equal(check(example(0)).vision,'cup');
+for(const [ink,vision,x] of [[4,'faces',.302],[0,'cup',.444]]){
+ const pair=example(ink);
+ const broad=pair.map(l=>[l[0],l[Math.floor(l.length*.47)],l.at(-1)]);
+ assert.equal(check(broad).vision,vision);
+ assert.equal(check(pair.map(l=>l.map(([u,v,c],i)=>[u+.019*Math.cos(i),v+.021*Math.sin(i),c]))).vision,vision);
+ // Parallel bars cross the guides without describing either curve.
+ const bars=[x,1-x].map(u=>[[u,.19,ink],[u,.79,ink]]);
+ assert.ok(check(bars).error);
+ assert.equal(check([...bars,...broad]).vision,vision)
+}
 assert.ok(check([green[0],gold[1]]).error);
 assert.ok(check([]).error);
 const s={world:1,art:[],returned:true,linked:true,finished:true};

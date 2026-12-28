@@ -98,7 +98,7 @@ const start=[124,298],finish=[868,217];
 const flock=[[807,240,.42,.04],[866,179,.67,-.17],[911,264,.63,.1],[935,130,.39,-.08],[882,305,.27,.11],[778,162,.3,.11],[954,217,.3,-.03],[744,273,.29,.12]];
 const storms=[[379,291,107],[612,218,87]];
 const blue=[2,3];
-const how='Måla blå vind från den ensamma kråkan till flocken. Runda ovädren.';
+const how='Måla blå vind från kråkan runt ovädren till flocken. Skär sedan av båda stråna med solgula drag under den röda tråden.';
 const near=([x,y],[u,v],r)=>hypot(x-u,y-v)<=r;
 // First intersection, including a fast flick all the way through a cell.
 function entry([x,y],[u,v],[sx,sy],r){
@@ -109,11 +109,42 @@ function entry([x,y],[u,v],[sx,sy],r){
  if(!a||disc<=0||b<=0)return Infinity;
  return (b-Math.sqrt(disc))/a
 }
+const stems=[273,673],knotY=414;
+// Across the stalk, below the snag. One long sweep, two cuts or several
+// short nicks all work. Test segments, including a fast two-point flick.
+function harvest(lines,x){
+ const ranges=[];
+ for(const l of lines){
+  if(l[0][2]!==0)continue;
+  for(let i=1;i<l.length;i++){
+   const [u,v]=l[i-1],[a,b]=l[i];
+   const dx=(a-u)*1000,dy=(b-v)*600;
+   if(Math.abs(dx)<Math.abs(dy)*.73||!dx)continue;
+   const lo=min(u,a)*1000,hi=max(u,a)*1000;
+   if(hi<x-77||lo>x+77)continue;
+   const h=v*600+dy*max(0,min(1,(x-u*1000)/dx));
+   if(h>knotY+24&&h<594)ranges.push([lo,hi])
+  }
+ }
+ let reach=x-48;
+ for(const [a,b] of ranges.sort((p,q)=>p[0]-q[0])){
+  if(a<=reach+(reach===x-48?0:38))reach=max(reach,b);
+  if(reach>=x+48)return true
+ }
+ return false
+}
 const flight=study(paths=>{
- let best={error:how,step:0};
+ let best={error:'Flocken ropar. Varifrån kommer svaret?',step:0};
+ // A flight may have been joined from several gestures. Remember the
+ // gesture that reached the flock, so earlier marks cannot cut the straw.
+ const gestures=[];
+ for(const [i,l] of paths.entries())if(blue.includes(l[0]?.[2]))
+  for(let j=0;j<l.length;j++)gestures.push(i);
+ let count=0;
  for(const run of trails(paths,blue,start)){
+  const first=count;count+=run.length;
   if(!near(run[0],start,88)){
-   if(!best.step)best.error='Börja på den ensamma kråkan till vänster.';
+   if(!best.step)best.error='Den ensamma kråkan känner ingen vind under vingarna.';
    continue
   }
   let blocked;
@@ -132,15 +163,21 @@ const flight=study(paths=>{
    path.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])]);
    if(land<=1&&land<hit){
     path.push(finish);
-    return {kind:'ink',step:3,track:route(path)}
+    const strokes=paths.slice(gestures[first+i]+1);
+    const cut=stems.map(x=>harvest(strokes,x));
+    const kind=cut.every(Boolean)?'ink':undefined;
+    const error=cut.some(Boolean)?'Ena änden är fri. Det andra strået håller fast tråden.':
+     strokes.length?'Låt tråden vara hel. Det är de gyllene stråna som håller den kvar.':
+      'Fåglarna är samlade. Två strån håller fast en röd tråd i kråkans näbb.';
+    return {kind,step:3,cut,error,track:route(path)}
    }
    if(blocked)break
   }
   const track=route(path);
-  if(!blocked)best={step:2,track,error:'Fortsätt där du slutade, ända fram till flocken.'};
+  if(!blocked)best={step:2,track,error:'Kråkan stannar där vinden tar slut. Flocken är ännu utom räckhåll.'};
   else{
    const side=blocked===storms[0]?'vänstra':'högra';
-   best={step:1,blocked,track,error:'Den '+side+' virveln fångade kråkan. Börja om vid fjädern och runda den.'}
+   best={step:1,blocked,track,error:'Den '+side+' virveln fångade kråkan. En fjäder ligger kvar där hon lyfte.'}
   }
  }
  return best
@@ -229,6 +266,61 @@ const cells=storms.map(([, ,radius])=>painting((g,r,pick)=>{
  },368,368));
 
 const journeys=new WeakMap();
+// The red yarn snags on two oversized ears. As each comes loose the yarn
+// lifts away and the cut ear bends under its own weight into the wheat.
+function snag(g,cut,time,beak){
+ const knots=[];
+ for(const [i,x] of stems.entries()){
+  const lean=(i?1:-1)*(.037+.023*sin(time*2+i));
+  const h=cut[i]?98:0;
+  const y=knotY+h;
+  glow(g,x,knotY+76,133,'#49262c');
+  g.save();g.translate(x,600);g.rotate(lean);
+  for(let k=0;k<8;k++){
+   const side=k%2?-1:1;
+   pull(g,side*7,-31-k*11,side*(49+7*k),-27,19,k%3?'#5c441b':'#9a5520',-28)
+  }
+  const height=600-knotY-h;
+  pull(g,0,15,0,-height-26,33,'#301d29',-11);
+  pull(g,-2,8,2,-height-16,16,'#f8ae22',-8);
+  pull(g,-5,2,4,-height-16,5,'#fff295',-7);
+  g.translate(0,-height);g.rotate(cut[i]?(i?1:-1)*1.3:lean*2);
+  for(let j=0;j<7;j++){
+   const k=1-j*.081;
+   for(const d of [-1,1]){
+    const b=-7-j*12;
+    pull(g,-d*3,b,d*34*k,-25,23,'#4e2c22',-5);
+    pull(g,0,b-3,d*31*k,-23,16,j%2?'#ffcd45':'#ea8d16',-5);
+    pull(g,d*4,b-4,d*25*k,-22,5,'#fff69c',-4);
+    pull(g,d*26*k,b-20,d*11,-35,3,'#ffec70')
+   }
+  }
+  g.restore();
+  if(!cut[i]){
+   knots.push([x,knotY]);
+   glow(g,x,knotY,69+7*sin(time*3+i),'#e4521f');
+   for(let j=-1;j<2;j++){
+    pull(g,x-26,knotY+6*j-5,52,10,14,'#5a1324',4);
+    pull(g,x-26,knotY+6*j-7,52,10,8,'#ff502b',4)
+   }
+  }
+ }
+ const [u,v]=knots[0]??beak;
+ const tail=knots.length?[u-95,v+19]:[u-232,v-9];
+ let a=tail;
+ for(const b of [...knots,beak]){
+  const dx=b[0]-a[0],dy=b[1]-a[1];
+  const sag=min(67,hypot(dx,dy)*.14);
+  const point=t=>[a[0]+dx*t,a[1]+dy*t+(sag+6*sin(3*time+9*t))*sin(t*PI)];
+  for(let j=0;j<20;j++){
+   const [x,y]=point(j/20),[p,q]=point((j+1.6)/20);
+   pull(g,x,y,p-x,q-y,14,'#491733');
+   pull(g,x,y-1,p-x,q-y,9,'#ff4829');
+   pull(g,x,y-4,p-x,q-y,3,'#ffd688')
+  }
+  a=b
+ }
+}
 function distance(g,frame,track){
  if(!frame||frame.reduced)return track.length;
  const previous=journeys.get(g);
@@ -244,7 +336,7 @@ function distance(g,frame,track){
 }
 function draw(g,paths,night,frame){
  const live=frame&&!frame.reduced,time=live?frame.time:0;
- const {track,blocked,kind}=flight(paths);
+ const {track,blocked,kind,cut}=flight(paths);
  const age=live&&kind&&frame.solved?frame.age:0;
  g.save();field(g);
  storms.forEach(([x,y],i)=>{
@@ -283,7 +375,11 @@ function draw(g,paths,night,frame){
  }else glow(g,x,y,kind?113:68,kind?'#fff696db':'#bde8edcf');
  const [u,v]=track.at(d-24);
  const tilt=max(-.44,min(.44,(y-v)*.023));
- if(kind&&d>=track.length)fly(x,y-20,.76,-.16,7);
+ if(cut&&d>=track.length){
+  const t=max(0,age-.82-7*.064),advance=t*t/(t+.53);
+  snag(g,cut,time,[x+28+advance*263,y-31-advance*132]);
+  fly(x,y-20,.76,-.16,7)
+ }
  else{
   // Bank into the turn without turning the silhouette upside down.
   g.save();g.translate(x,y+(y<45?23:-20));if(x<u)g.scale(-1,1);
@@ -292,14 +388,28 @@ function draw(g,paths,night,frame){
  g.restore()
 }
 export const puzzle={
- place:'Vetefältet',prompt:'För kråkan tillbaka till flocken',how,
- ok:'Flocken är samlad',give:'släppa kråkorna fria',ink:2,colors:blue,
+ place:'Vetefältet',prompt:'Hjälp kråkan hem',how,
+ observation:'Ett vingslag till vänster. Åtta svar till höger. Vad är det som drar i vetet?',
+ idea:'Den blå vinden bär kråkan, men mörka virvlar fångar den. När flocken samlas, följ tråden dit den sitter fast.',
+ ok:'Flocken lyfter med tråden',give:'släppa kråkorna fria',ink:2,colors:[...blue,0],
  example:()=>[Array.from({length:65},(_,i)=>{
   const t=i/64;
-  return [.124+t*.744,.497-.134*t+.365*sin(t*PI),2]
- })],
+  return [.124+t*.744,.497-.134*t-.31*sin(t*PI),2]
+ }),...stems.map(x=>Array.from({length:21},(_,j)=>[(x-105+j*10.5)/1000,.866+.019*sin(j*PI/20),0]))],
+ exampleFrom:paths=>flight(paths).step===3?1:0,
+ guidance(paths){
+  if(flight(paths).cut)return {
+   prompt:'Lossa den röda tråden',
+   idea:'Om du skär i tråden blir den för kort. Vad brukar man skörda här?',
+   how:'Skär med solgult tvärs över de två stora vetestråna, ett stycke nedanför de röda knutarna.'
+  }
+ },
+ exampleHere(paths){
+  const {cut}=flight(paths),all=puzzle.example();
+  return cut?all.slice(1).filter((l,i)=>!cut[i]):all
+ },
  check(paths){
   const {kind,error,step}=flight(paths);
-  return kind?{kind}:{error,partial:step===2}
+  return kind?{kind}:{error,partial:step>=2,ink:step===3?0:2}
  },draw
 };
