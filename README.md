@@ -1,6 +1,12 @@
 # Efterbild · Fem målningar
 
-En museisal med fem spelbara målningar. Stjärnenatt, Broadway Boogie Woogie och Minnets envishet har egna kapitel. Näckrosor och Jägarna i snön är kortare studier. Dialogen och situationerna i spelet är fiktiva. Det finns en museisal, en öppen dal, tre målningspussel och en avslutande upptäckt. Huvudpersonens symbol och de signerade penseldragen ingår i det lokala sparläget.
+En museisal med fem spelbara målningar. Stjärnenatt, Jägarna i snön, Broadway Boogie Woogie och Minnets envishet har egna kapitel. Näckrosor är en kortare studie. Dialogen och situationerna i spelet är fiktiva. Det finns en museisal, en öppen dal, tre målningspussel och en avslutande upptäckt. Huvudpersonens symbol och de signerade penseldragen ingår i det lokala sparläget.
+
+## Jägarna i snön
+
+Välj Bruegels målning med **G**. Pieter står på höjden bakom värdshuset. **H** följer nästa ledtråd. Med **M** kan du själv välja mellan tretton platser på kartan. Skissboken (**B**) minns vilka människor du mött.
+
+Följ den röda kappans åtta på övre dammen med styrspaken, pilarna eller genom att trycka på isen. Vid vattenkvarnen kan du röra vid isen eller använda siffertangenterna 1–3. Spåren efter pojken och kvinnan vid bordet kan följas samma dag. Du väljer vem Pieter ska möta. Vid kyrkan kan du låta samma morgon börja om och pröva ett annat val.
 
 ## Spela
 

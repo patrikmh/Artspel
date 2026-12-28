@@ -1,5 +1,7 @@
 import {makeSight} from './sight.js';
 import {studyPlaces} from './mirages.js';
+import {winterWalk,winterCamera} from './winterWalk.js';
+import {readWinter,firstSnow,winterLabel,onIce} from './december.js';
 import {makeCoast} from './coast.js';
 import {readHour,coastLabel} from './hours.js';
 import {hasPortrait,compose,coastLift,coastRoom} from './framing.js';
@@ -44,6 +46,8 @@ const studios=[],images=[];
 s.discoveries??={};s.hue=validHue(s.hue)?s.hue:2;
 s.hour=readHour(s.hour,s.discoveries[5]);s.discoveries[5]=s.hour.phase===5;
 s.score=readScore(s.score);s.discoveries[4]=s.score.progress===4;
+s.winter=readWinter(s.winter,s.discoveries[3]);
+s.discoveries[3]=!!s.winter.end;
 if(!works[s.world])Object.assign(s,{world:0,x:0,z:6.4,yaw:0});
 const sound=makeSound(),cam=new T.PerspectiveCamera(54,1,.05,580),museumScene=new T.Scene(),villageScene=new T.Scene(),gallery=[];
 const detailView=closeup();
@@ -61,6 +65,9 @@ for(let i=0;i<88;i++){
  for(let [k,v] of Object.entries({cx:Math.random()*1600,cy:Math.random()*820,r:.5+Math.random()*1.8,fill:'#ffeab5'}))c.setAttribute(k,v);
  c.style.animationDelay=-Math.random()*7+'s';$('motes').appendChild(c)
 }
+const december=winterWalk({s,lines,panel,show,back,save,note,sound,teleport,near,cam,
+ restore(){moveX=moveZ=0;walkTo=null;pitch=yaw=facing=0;detailView.reset();canvasRest.wake();stage.traces?.clear()}
+});
 function save(){
  if(!started||travel)return;
  s.yaw=yaw;
@@ -81,7 +88,7 @@ function show(m){
  if(mode==='journal'&&m!==mode)showBook?.stopDuet?.();
  canvasRest.wake();
  mode=m;artStill=false;
- if(m==='transit'||m==='art'||m==='dialogue'){detailView.reset();cam.userData.closeView=0}
+ if(m==='transit'||m==='art'||m==='dialogue'||m==='frost'){detailView.reset();cam.userData.closeView=0}
  document.body.classList.remove('remember');
  for(const n of ['cover','dialogue','art','panel','journal'])$(n).hidden=n!==m&&!(n==='cover'&&m==='panel'&&!started);
  $('hud').hidden=m!=='play';$('paint').hidden=s.world!==1||!s.vincent;if(s.world===4)sound.boogiePause(m!=='play'&&m!=='transit');
@@ -116,13 +123,13 @@ function panel(title,body,buttons,go=back){
 }
 function instructions(){
  const go=started?pause:back;
- panel('Så spelar du','<p>'+hotkeys+'</p><p>Stå stilla en stund så blir vyn en målning. Rör musen eller tryck en gång för att få tillbaka kontrollerna.</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. På Broadway spelar du med Piet Mondrian. På Dalís strand talar du med ett självporträtt. Tryck på målet eller H för att gå dit. Vid de tre valven får du själv välja väg. Vid tebordet drar du palettkniven över guldet. Öppna kartan för att utforska fyra nya utsikter. Vid varje utsikt provar du med knapparna eller 1–3. Z ångrar, H ger en ledtråd och Esc tar dig tillbaka. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt instrument hos Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>På Broadway är du rektangeln i mitten. Rör dig för att spela. Tonhöjden ändras när du går uppåt eller nedåt. Byt instrument med färgknapparna eller 1–3. Tryck på tempot eller T för att byta hastighet. Följ pilen eller tryck på målet för att gå till Piet. Härma, flytta och spegla hans toner. Välj fyra egna till er duett.</p><p>I de fyra tredimensionella tavlorna kan du zooma med mushjulet eller två fingrar. Tryck Z för att växla mellan närbild och normal vy.</p><p>I Stjärnenatt leder färgspåret dig till Vincents staffli. Tryck på uppdraget eller H för att gå dit. Vid lyktan målar du en sluten gul ögla, väljer Signera, ritar ditt märke och väljer Ge liv. Du kan ångra ett verk i skissboken.</p>',[['Tillbaka',go,'gold']],go)
+ panel('Så spelar du','<p>'+hotkeys+'</p><p>Stå stilla en stund så blir vyn en målning. Rör musen eller tryck en gång för att få tillbaka kontrollerna.</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. På Broadway spelar du med Piet Mondrian. På Dalís strand talar du med ett självporträtt. Tryck på målet eller H för att gå dit. Vid de tre valven får du själv välja väg. Vid tebordet drar du palettkniven över guldet. Öppna kartan för att utforska fyra utsikter och Fjärilsskeppet. Vid varje utsikt provar du med knapparna eller 1–3. Z ångrar, H ger en ledtråd och Esc tar dig tillbaka. I Jägarna i snön hittar du Pieter bakom värdshuset. Tryck på kartan för att vandra till en plats. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt instrument hos Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>På Broadway är du rektangeln i mitten. Rör dig för att spela. Tonhöjden ändras när du går uppåt eller nedåt. Byt instrument med färgknapparna eller 1–3. Tryck på tempot eller T för att byta hastighet. Följ pilen eller tryck på målet för att gå till Piet. Härma, flytta och spegla hans toner. Välj fyra egna till er duett.</p><p>I de fyra tredimensionella tavlorna kan du zooma med mushjulet eller två fingrar. Tryck Z för att växla mellan närbild och normal vy.</p><p>I Stjärnenatt leder färgspåret dig till Vincents staffli. Tryck på uppdraget eller H för att gå dit. Vid lyktan målar du en sluten gul ögla, väljer Signera, ritar ditt märke och väljer Ge liv. Du kan ångra ett verk i skissboken.</p>',[['Tillbaka',go,'gold']],go)
 }
 function pause(){
  save();
  panel('Paus','<p>'+hint(s)+'</p>',[['Fortsätt',back,'gold'],['Välj tavla',choose],['Karta',()=>book(1)],[s.keepMoving?'Slå på stillbilder':'Stäng av stillbilder',()=>{s.keepMoving=!s.keepMoving;back()}],...(s.world===1?[[s.noGuide?'Visa vägledning':'Dölj vägledning',()=>{s.noGuide=!s.noGuide;back()}]]:[]),...(s.world===5?[[s.hideHours?'Visa vägledning':'Dölj vägledning',()=>{s.hideHours=!s.hideHours;back()}],['Spela om minuten',coast.restart]]:[]),['Så spelar du',instructions],[sound.enabled?'Stäng av ljudet':'Slå på ljudet',()=>{toggleSound();pause()}],[s.world?'Tillbaka till museet':'Till salens mitt',()=>{if(s.world){back();enter()}else{teleport(0,6.4,0);back()}}],...(s.world===4?[['Spela om Broadway',restartCity]]:[]),['Om verket',credits],['Börja om',resetRequest,'text']])
 }
-function credits(){panel('Om verket','<p>Fem tavlor. Tre kapitel och två korta studier. Mötena med Vincent, byborna, Piet och Dalí är fiktiva. Alla repliker är skrivna för spelet.</p><p>Stjärnenatt och Självporträtt av Vincent van Gogh. Näckrosor av Claude Monet. Jägarna i snön av Pieter Bruegel den äldre. Broadway Boogie Woogie av Piet Mondrian. Minnets envishet av Salvador Dalí. Reproduktioner från Wikimedia Commons. Dalís motiv visas med en rendering från spelet. Världarna är fria tolkningar.</p><p>Typografi · Cormorant Garamond<br>3D · Three.js</p>',[['Tillbaka',pause,'gold']],pause)}
+function credits(){panel('Om verket','<p>Fem tavlor. Fyra kapitel och en kortare studie. Mötena med Vincent, byborna, Pieter, Piet och Dalí är fiktiva. Alla repliker är skrivna för spelet.</p><p>Stjärnenatt och Självporträtt av Vincent van Gogh. Näckrosor av Claude Monet. Jägarna i snön av Pieter Bruegel den äldre. Broadway Boogie Woogie av Piet Mondrian. Minnets envishet av Salvador Dalí. Reproduktioner från Wikimedia Commons. Dalís motiv visas med en rendering från spelet. Världarna är fria tolkningar.</p><p>Typografi · Cormorant Garamond<br>3D · Three.js</p>',[['Tillbaka',pause,'gold']],pause)}
 function restartCity(){
  panel('Spela om Broadway?','<p>Du börjar om vid Gula torget. Bara dina toner, steg och er duett i skissboken ersätts.</p>',
  [['Behåll min resa',pause,'gold'],['Spela om Broadway',()=>{
@@ -149,9 +156,15 @@ function book(page=0){
 }
 $('book').onclick=()=>book();
 function point(id){
+ if(s.world===3&&s.winter.skating)december.stopSkating();
  if(!here(s)[id])return;
  back();const [x,z,title]=here(s)[id];yaw=atan2(x-s.x,s.z-z);pitch=0;facing=yaw;
  if(s.world===5){
+   if(near(s)===id)doAction();
+   else walkTo=route(id,id!=='gate');
+   return
+ }
+ if(s.world===3){
    if(near(s)===id)doAction();
    else walkTo=route(id,id!=='gate');
    return
@@ -162,6 +175,11 @@ function point(id){
 const pathButton=$('pathButton');
 $('mapButton').onclick=()=>book(1);
 function follow(){
+ if(s.world===3&&mode==='play'&&!travel&&!eye){
+   if(s.winter.skating)return;
+   if(walkTo?.id){walkTo=null;moveX=moveZ=0;return}
+   point(goal(s));return
+ }
  if(mode!=='play'||(s.world!==1&&s.world!==4&&s.world!==5)||travel||eye)return;
  if(walkTo?.id){walkTo=null;moveX=moveZ=0;return}
  const key=goal(s);
@@ -284,7 +302,7 @@ function switchScene(){
  }
  [scene,stage]=studios[s.world];scene.userData.world=s.world;
  if(!stage.traces)stage.traces=makeTraces(scene,s.world,stage);
- stage.traces?.clear();guide?.reset();pathButton.hidden=true;$('mapButton').hidden=s.world!==1&&s.world!==4&&s.world!==5;music.enter();lastTip='';
+ stage.traces?.clear();guide?.reset();pathButton.hidden=true;$('mapButton').hidden=s.world!==3&&s.world!==1&&s.world!==4&&s.world!==5;music.enter();lastTip='';
  scene.add(hero.root,contact,ground.body);tintPlayer();updateEcho();
  $('vignette').style.opacity=[1,.94,.33,.52,0,.54][s.world];
  document.body.dataset.world=s.world;
@@ -293,6 +311,7 @@ function switchScene(){
  cam.up.set(0,1,0);sceneTime=0;
 }
 function enter(to=s.world?0:1){
+ if(s.world===3&&s.winter.skating)december.stopSkating();
  if(travel||!started)return;
  travel={t:0,swapped:false,from:s.world,to};show('transit');sound.portal();if(navigator.vibrate)navigator.vibrate(12);
 }
@@ -301,6 +320,7 @@ function tickTransition(dt){
  if(q.t>.94&&!q.swapped){
    q.swapped=true;s.world=q.to;
    if(s.world===1){teleport(0,22,.012);s.visited=true}
+   else if(s.world===3)teleport(...firstSnow);
    else if(s.world>1)teleport(0,s.world===4?0:10,0);
    else if(q.from>1){
     const [x,z]=here(s)[slotFor(q.from,s)];
@@ -319,6 +339,12 @@ function doAction(){
  if(mode==='dialogue'){next();return}
  if(mode!=='play'||eye||closed>.3)return;walkTo=null;
  const id=near(s);
+ if(s.world===3&&id!=='gate'){
+   if(id&&!s.winter.skating){
+     const [x,z]=here(s)[id];yaw=facing=atan2(x-s.x,s.z-z);pitch=0;
+   }
+   december.interact(id);return
+ }
  if(s.world===5&&id!=='gate'){
    if(!id){note(hint(s));return}
    const [x,z]=here(s)[id];yaw=facing=atan2(x-s.x,s.z-z);pitch=0;
@@ -359,6 +385,9 @@ function endEye(){
 $('eyes').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);beginEye()};$('eyes').onlostpointercapture=endEye;
 let lastSaved=0;
 function keyboard(e){
+ if(mode==='frost'){december.key(e);return}
+ if(s.world===3&&mode==='panel'&&e.target.nodeName==='BUTTON'&&(e.code==='Space'||e.code==='Enter'))return;
+ if(s.world===3&&s.winter.skating&&mode==='play'&&e.code==='Escape'){december.stopSkating();return}
  if(e.altKey||e.ctrlKey||e.metaKey)return;
  const k=e.code;if(e.target.nodeName==='TEXTAREA'||e.target.nodeName==='INPUT')return;
  if(mode==='study')return sight.keyboard(e);
@@ -423,7 +452,7 @@ view.onpointerdown=e=>{
    return
  }
  if(mode!=='play'||music.active())return;
- if(hasPortrait(s.world)&&detailView.down(e)){
+ if(!(s.world===3&&s.winter.skating)&&hasPortrait(s.world)&&detailView.down(e)){
   view.setPointerCapture(e.pointerId);drag.id=null;walkTo=null;return
  }
  if(drag.id!==null)return;
@@ -434,7 +463,7 @@ view.onpointermove=e=>{
  if(detailView.move(e))return;
  if(e.pointerId!==drag.id||mode!=='play')return;
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.d+=abs(dx)+abs(dy);drag.x=e.clientX;drag.y=e.clientY;
- if(s.world===4)return;
+ if(s.world===4||s.world===3&&s.winter.skating)return;
  yaw+=dx*3.1/min(innerWidth*1.35,920);pitch=clamp(pitch+dy*1.7/innerHeight,-.36,.71)
 };
 view.onpointerup=e=>{
@@ -455,6 +484,12 @@ view.onpointerup=e=>{
  }
  const nx=e.clientX/innerWidth*2-1,ny=1-e.clientY/innerHeight*2;
  const r=new T.Raycaster();r.setFromCamera({x:nx,y:ny},cam);
+ if(s.world===3&&s.winter.skating){
+   const {origin,direction}=r.ray;
+   const dest=r.ray.at(-origin.y/direction.y,new T.Vector3());
+   if(onIce(dest.x,dest.z))walkTo={x:dest.x,z:dest.z};
+   return
+ }
  let nearest=s.world===5?stage.pickSite(r):null,nd=nearest?0:.126;
  for(let [k,[x,z]] of Object.entries(here(s))){
    const p=new T.Vector3(x,stage.height(x,z)+(k==='gate'||(!s.world&&slots.includes(k))?2.4:k==='light'?2:1.2),z).project(cam);
@@ -485,12 +520,12 @@ function move(dt){
  if(music.active())return;
  const down=(...ks)=>+ks.some(k=>keys.has(k));
  let sx=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+stick.x,sy=down('KeyW','ArrowUp')-down('KeyS','ArrowDown')+stick.y;
- if(s.world===4)yaw=pitch=0;
+ if(s.world===4||s.world===3&&s.winter.skating)yaw=pitch=0;
  else if(!eye){yaw+=(down('KeyE')-down('KeyQ'))*dt*1.77}
  let dx=sx*cos(yaw)+sy*sin(yaw),dz=sx*sin(yaw)-sy*cos(yaw);
  if(walkTo){
   dx=walkTo.x-s.x;dz=walkTo.z-s.z;
-  if(hypot(dx,dz)<.44){
+  if(hypot(dx,dz)<(s.world===3?.15:.44)){
     if(walkTo.tail?.length){
      Object.assign(walkTo,walkTo.tail.shift());dx=walkTo.x-s.x;dz=walkTo.z-s.z;
     }else{
@@ -507,7 +542,8 @@ function move(dt){
  const farWalk=walkTo?.id&&s.world===1&&distance(...places[walkTo.id])>26;
  const maxSpeed=(s.world===4?(walkTo?8.7:5.7):farWalk?7.3:s.world===5?(walkTo?.id&&distance(...here(s)[walkTo.id])>13?9.35:s.x< -3?(walkTo?4.3:2.1):s.x>3?6.6:4.15):s.world?4.7:3.85)*(down('ShiftLeft','ShiftRight')?1.44:1);
  const factor=eye?0:maxSpeed/max(walkTo?.44:1,hypot(dx,dz)),ease=walkTo?1:1-exp(-13*dt);
- moveX=mix(moveX,dx*factor,ease);moveZ=mix(moveZ,dz*factor,ease);
+ const grip=s.world===3&&!walkTo&&onIce(s.x,s.z)?1-exp(-(sx||sy?6.7:4.7)*dt):ease;
+ moveX=mix(moveX,dx*factor,grip);moveZ=mix(moveZ,dz*factor,grip);
  const x0=s.x,z0=s.z,{x:X,top:zMin,bottom:zMax}=worldBounds(s.world);
  const x=clamp(s.x+moveX*dt,-X,X),z=clamp(s.z+moveZ*dt,zMin,zMax);
  if(!blocked(x,s.z))s.x=x;
@@ -515,6 +551,7 @@ function move(dt){
  speed=hypot(s.x-x0,s.z-z0)/Math.max(.0001,dt);
  if(walkTo&&speed<.025){walkTo=null;note('Vägen är skymd. Prova att gå runt.',2100)}
  if(speed>.14)facing=atan2(moveX,-moveZ);
+ if(s.world===3)december.move();
  if(s.world===5&&!walkTo&&(sx||sy)&&coast.contact(blocked(x,z),x0,z0,dx,dz))return;
  const close=near(s);let label=close?here(s)[close][2]:'';
  if(!s.world&&abs(s.x)>11.86&&slots.includes(close)&&abs(s.z-here(s)[close][1])<1.98&&abs(s.x)>abs(x0)){enter(slotWorld(close,s));return}
@@ -523,9 +560,9 @@ function move(dt){
    if(index>=0)label=index<s.score.progress?'Hör duetten':index>s.score.progress?'Spela först vid '+stationList[s.score.progress].title:'Spela med Piet';
    if(close===goal(s))label='';
  }else if(s.world===5&&close)label=coastLabel(s,close);
- else if(s.world>1&&close==='moment'&&s.discoveries[s.world])label=works[s.world].undo;
+ else if(s.world>1&&s.world!==3&&close==='moment'&&s.discoveries[s.world])label=works[s.world].undo;
  if(!s.world&&abs(s.x)<3.16&&s.z<=-10.23){enter();return}
- if(s.world>1&&s.world!==4&&s.world!==5&&abs(s.x)<1&&z0<12.75&&s.z>=12.75){enter(0);return}
+ if(s.world===2&&abs(s.x)<1&&z0<12.75&&s.z>=12.75){enter(0);return}
  if(s.world===1&&(!walkTo?.id||walkTo.id==='gate')&&abs(s.x)<1.17&&abs(s.z-27)<.37&&s.z>z0){enter();return}
  if(s.world===1&&close==='vincent')label=s.vincent?'Tala med Vincent':'Hämta penseln';
  if(s.world===1&&excursions[close]&&s[close])label='Minns platsen';
@@ -533,6 +570,7 @@ function move(dt){
  if(s.world&&close==='light'&&!s.light&&s.vincent)label='Tänd lyktan';
  if(s.world&&close==='boy'&&s.boy&&!s.star&&s.light&&s.wind&&s.woman)label='Rita en stjärna';
  if(!close&&goal(s)==='book')label='Förbind skisserna';
+ if(s.world===3)label=winterLabel(s.winter,close);
  if(walkTo?.id)label='';
  if(label!==prompt){
   prompt=label;$('act').hidden=!label;
@@ -551,6 +589,12 @@ function moveCam(dt,bob,nearGate){
  const room=s.world===5&&mode==='play'&&!reduced.matches?coastRoom(s,cam,yaw,pitch):0;
  const fov=(cam.aspect<.9?68:cam.aspect>2?57:55)+7*room;
  if(fov!==cam.fov){cam.fov=fov;cam.updateProjectionMatrix()}
+ if(s.world===3){
+   const skating=s.winter?.skating&&mode==='play';
+   if((skating||mode==='dialogue'||mode==='frost')&&winterCamera(cam,skating?'skate':december.focus,stage.height)){
+     hero.root.visible=!!skating;return
+   }
+ }
  const y=hero.root.position.y;
  if(s.world===4){
     yaw=pitch=0;cam.up.set(0,0,-1);
@@ -566,7 +610,7 @@ function moveCam(dt,bob,nearGate){
  const close=hasPortrait(s.world)&&mode==='play'?(cam.userData.closeView||0):0;
  const vista=ridge*ridge*(3-2*ridge)*(1-close);
  const arm=1.38*room+mix((s.world===3?7.46:s.world===2?6.4:long?5.52:s.world?5.12:4.23)*(mode==='art'?.83:1)+vista*.95,s.world===3?(long?2.58:2.89):s.world===5?2.52:long?2.16:2.33,close);
- const angle=pitch+[-.031,.152,.342,.336,.152,.103][s.world]-vista*.077;
+ const angle=pitch+[-.031,.152,.342,.209+.078*close,.152,.103][s.world]-vista*.077;
  const aimY=y+(s.world?1.47:1.54)+bob+(s.world===5?.21*close:0)-.26*close;
  let sinY=sin(yaw),cosY=cos(yaw);
  let back=arm*cos(angle),ox=-back*sinY,oz=back*cosY,oy=arm*sin(angle);
@@ -585,7 +629,10 @@ function moveCam(dt,bob,nearGate){
  const cx=s.x+ox*lim+cosY*shift,cz=s.z+oz*lim+sinY*shift;
  // Sample all the way from the boots to the camera. The ridge behind the
  // easel can be higher than either endpoint of this sight line.
- let cy=max(stage.height(cx,cz)+.59,aimY+oy*lim);
+ // Raise the horizon on the snowy shoulder, keeping the near figures
+ // low in the frame. Fade back to the walking lens on the ponds.
+ const overlook=s.world===3?clamp((y-1.6)/3.7)*clamp((cosY-.4)*2.1)*lim*(1-close):0;
+ let cy=max(stage.height(cx,cz)+.59,aimY+oy*lim+1.2*overlook);
  if(s.world){
    for(let i=2;i<=16;i++){
      const t=i/16,tx=mix(s.x,cx,t),tz=mix(s.z,cz,t);
@@ -593,8 +640,8 @@ function moveCam(dt,bob,nearGate){
      cy=max(cy,y+.15+(required-y-.15)/t);
    }
  }
- const lift=cy-(aimY+oy*lim);
- const adjust=s.world?lift*min(.78,2.7/(back*lim))*.92:0;
+ const lift=cy-(aimY+oy*lim+1.2*overlook);
+ const adjust=s.world?lift*min(.78,2.7/(back*lim))*.92-.78*overlook:0;
  cam.position.set(cx,cy,cz);
  cam.userData.focus=hypot(cx-s.x,cy-y-1.22,cz-s.z);
  const reach=2.7-close*1.84,focusShift=shift-convergence;
@@ -721,6 +768,7 @@ function frame(now){
  hero.tick(elapsed,dt,speed,phase,eye?'eyes':mode==='art'?'paint':travel||nearGate>.74||touching?'touch':mode==='dialogue'?'listen':speed>.22?'walk':hot?'look':'idle');
  moveCam(dt,.013*sin(elapsed*1.6)*(1-still),nearGate);
  if(s.world>1){
+  if(s.world===3)december.guide(walkTo?.id,pathButton,mode==='play'&&!eye);
   stage.threshold(cam);
   const t=s.world===4?sound.boogieTime(sceneTime):sceneTime;
   const state=s.world===4?music.tick(t,speed,walkTo?.id,hot,mode==='play'&&!eye):{awake:!!s.discoveries[s.world]};
@@ -728,7 +776,7 @@ function frame(now){
     Object.assign(state,s.hour,{still:reduced.matches,reading:coast.reading,study:sight.id,...sight.effects});
     coast.guide(walkTo?.id,t,mode==='play'&&!eye)
   }
-  stage.tick(t,{...state,x:s.x,z:s.z,speed,eyes:closed},cam)
+  stage.tick(t,{...state,x:s.x,z:s.z,speed,eyes:closed,winter:s.winter,reduced:reduced.matches},cam)
  }else if(s.world===1){
   sky(cam,elapsed,s.wind,s.afterglow);valley.tick(elapsed,s,cam);landmarks(elapsed,s,cam);updateWay(sceneTime);guide.trail.material.opacity=.93*(1-still);objTick(elapsed,s,mode==='dialogue'&&near(s)==='pond'?dpos:-1,cam);
   for(let i=0;i<gallery.length;i++){const m=gallery[i];m.position.y=m.userData.base+.045*sin(i+elapsed*1.3);if(m.userData.kind==='wind')m.rotation.z=.07*sin(elapsed*1.08+i)}
@@ -737,7 +785,7 @@ function frame(now){
   if(echo.root.visible){echo.tick(elapsed*.8,dt,0,.4,'paint');echo.root.position.x=sin(elapsed*.55)*.34}
   if(surface){surface.uniforms.clock.value=elapsed;surface.uniforms.gate.value=nearGate;surface.uniforms.shift.value=s.x/14}
  }
- sound.update(dt,s.world,nearGate,speed,closed,s.world===2?.7:s.world===1?clamp((10-distance(26,-13))/10):0);
+ sound.update(dt,s.world,nearGate,speed,closed,s.world===2?.7:s.world===1?clamp((10-distance(26,-13))/10):0,s.world===3?{x:s.x,z:s.z,winter:s.winter,time:sceneTime}:null);
  contact.visible=hero.root.visible&&s.world!==4;
  ground.update(s,stage,speed,dt,contact.visible);
  stage.traces?.(sceneTime,s.x,s.z);
@@ -815,7 +863,9 @@ async function init(){
  act=story({s,lines,paint,enter,book,ending,save,change:updateEcho});
  switchScene();
  // Keep progress when a prop added in a later version covers a saved position.
- if(haveSave&&blocked(s.x,s.z))teleport(0,[6.4,22,10,10,0,10][s.world],s.world===1?.012:0);
+ if(haveSave&&blocked(s.x,s.z)){
+   if(s.world===3)teleport(...firstSnow);else teleport(0,[6.4,22,10,10,0,10][s.world],s.world===1?.012:0)
+ }
  updateEcho();ready=true;
  $('select').disabled=false;$('begin').disabled=false;$('begin').textContent=haveSave?'Fortsätt':'Stig in';$('new').hidden=!haveSave;$('begin').onclick=awaken
 }

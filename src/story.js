@@ -1,3 +1,4 @@
+import {winterGoal} from './december.js';
 import {coastGoal} from './hours.js';
 import {cityGoal} from './score.js';
 import {works,slots,slotWorld,miniMap,miniHint} from './works.js';
@@ -43,6 +44,7 @@ export function near(s){
  return key
 }
 export function goal(s){
+ if(s.world===3)return winterGoal(s);
  if(s.world===5)return coastGoal(s);
  if(s.world===4)return cityGoal(s);
  if(s.world>1)return s.discoveries?.[s.world]?'gate':'moment';

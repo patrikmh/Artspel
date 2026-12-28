@@ -1,3 +1,4 @@
+import {winterMap,winterNotes} from './decemberBook.js';
 import {coastMap,coastNotes} from "./coastJournal.js";
 import {goal,places} from './story.js';
 import {excursions} from './guide.js';
@@ -146,6 +147,7 @@ function broadwayMap(s){
 }
 
 function mapPage(state,overview){
+ if(state.world===3)return winterMap(state);
  if(state.world===5)return coastMap(state);
  if(state.world===4)return broadwayMap(state);
  const mini=state.world>1,valley=state.world===1,spots=mini?Object.entries(miniMap(state)).map(([key,[x,z]])=>[key,x,z]):valley?sites:gallery;
@@ -257,6 +259,7 @@ function broadwayNotes(s){
 }
 
 function notesPage(s){
+ if(s.world===3)return winterNotes(s);
  if(s.world===5)return coastNotes(s);
  if(s.world===4)return broadwayNotes(s);
  const notes=[];
