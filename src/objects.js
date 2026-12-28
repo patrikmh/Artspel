@@ -1,3 +1,4 @@
+import {sketch} from './portraits.js';
 import * as T from 'three';
 import {neighbours} from './villagers.js';
 const TAU=Math.PI*2;
@@ -46,11 +47,44 @@ export function details(scene,land,portrait){
  for(const dir of [-1,1])plank(easel,.37*dir,1.06,-.13,.088,2.38,.1,grain,1+dir).rotation.z=dir*.22;
  cube(easel,0,1.2,-.28,.12,2.54,.12,wood).rotation.x=.14;
  cube(easel,0,1.48,0,1.25,1.5,.09,wood);
- flat(easel,0,1.48,.05,1.21,1.47,portrait);
+ // Preserve the full painted image on a shallow relief. The ridges of
+ // the brow, locks and cheeks change its silhouette at a grazing angle.
+ const panel=new T.PlaneGeometry(1.21,1.47,64,78),points=panel.attributes.position;
+ const colors=[];
+ for(let i=0;i<points.count;i++){
+  const x=panel.attributes.uv.getX(i),y=1-panel.attributes.uv.getY(i);
+  const mound=(u,v,w,h)=>Math.exp(-(((u-x)/w)**2+((v-y)/h)**2));
+  const mask=mound(.526,.42,.19,.25);
+  const ridge=.003*Math.sin(138*y+7*Math.sin(41*x+32*y))+.0015*Math.cos(299*x+63*y);
+  const relief=.044*mask+.021*mound(.476,.45,.041,.067)+.038*mound(.421,.55,.031,.042)
+    +.014*mound(.52,.414,.068,.018)+.012*mound(.491,.684,.098,.061)
+    +.011*mound(.605,.535,.049,.048)+.009*mound(.539,.24,.14,.123);
+  points.setZ(i,relief+ridge*mask);
+  const light=1+ridge*(17+mask*14)+.13*mound(.516,.367,.085,.104)-.18*mound(.69,.55,.095,.15);
+  colors.push(light,light,light)
+ }
+ panel.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ const sitter=mesh(easel,panel,new T.MeshBasicMaterial({map:portrait,vertexColors:true,side:T.DoubleSide}),0,1.48,.051);
+ sitter.name='Vincent på staffliet';
+ const distant=new T.PlaneGeometry(1.21,1.47);
+ distant.setAttribute('color',new T.Float32BufferAttribute(Array(12).fill(1),3));
+ for(const side of [-1,1]){
+  plank(easel,.614*side,1.48,.051,.021,1.5,.033,copper);
+  plank(easel,0,1.48+.743*side,.051,1.25,.017,.031,copper,2+side)
+ }
  plank(easel,0,.72,.05,1.54,.08,.28,copper);
  plank(easel,0,.69,.19,1.54,.025,.026,edging,3);
  cube(easel,0,2.245,.02,.4,.06,.17,bronze);
- for(let i=0;i<5;i++)cube(easel,i*.15-.36,.778,.13,.12,.033,.08,bright([0xfac34b,0x3e84a7,0x254588,0xf2e5ad,0x558a61][i]));
+ for(let i=0;i<5;i++){
+  const paint=mesh(easel,new T.SphereGeometry(.052,10,5),oil([0xffce48,0x418dab,0x314baf,0xffebad,0x58a263][i]),i*.15-.36,.772,.129);
+  paint.scale.set(1+.26*Math.cos(i),.48,.67)
+ }
+ // Vincent offers this brush when the first conversation is over.
+ const brush=new T.Group();brush.position.set(.447,.915,.131);
+ brush.rotation.z=-.42;easel.add(brush);
+ plank(brush,0,0,0,.026,.324,.026,copper);
+ plank(brush,0,.145,0,.033,.06,.035,cool);
+ mesh(brush,new T.ConeGeometry(.019,.065,7),oil(0xffdf6a),0,.198,0);
  shadow(easel,0,.01,0);
  const easelGlow=new T.PointLight(0xffc56a,3.8,5,2);easelGlow.position.set(-1.3,1,.91);easel.add(easelGlow);
  land.colliders.push({x:-3,z:15,w:1.26,d:.63});
@@ -72,17 +106,18 @@ export function details(scene,land,portrait){
  plank(table,.01,.77,.395,2,.119,.074,grain,2);
  for(let a of [-1,1])for(let b of [-1,1])plank(table,a*.95,.41,b*.366,.1,.84,.12,grain,1+a);
  cube(table,-.41,.94,.06,1.04,.04,.69,ivory).rotation.y=.22;
- const paper=texture(canvas(512,600,c=>{
- c.fillStyle='#ffe2a1';c.fillRect(0,0,512,600);
- c.fillStyle='#ae753b';for(let i=0;i<12000;i++){c.globalAlpha=Math.random()*.23;c.fillRect(Math.random()*512,Math.random()*600,1,3)}c.globalAlpha=1;
- // A small charcoal silhouette, pencil lines, and the same unfinished sun on both pages.
- c.translate(0,50);c.fillStyle='#51341f';c.beginPath();c.moveTo(100,460);c.bezierCurveTo(120,400,123,338,190,322);c.lineTo(193,292);c.bezierCurveTo(110,242,151,73,276,114);c.lineTo(348,156);c.lineTo(326,159);c.lineTo(324,186);c.lineTo(316,202);c.lineTo(343,237);c.lineTo(324,241);c.lineTo(324,254);c.lineTo(318,259);c.lineTo(323,264);c.bezierCurveTo(320,309,306,286,267,300);c.lineTo(276,324);c.quadraticCurveTo(362,371,388,460);c.closePath();c.fill();
- c.strokeStyle='#69462d';for(let a=0;a<90;a++){c.lineWidth=.9+Math.random()*2;c.beginPath();c.moveTo(242+80*Math.random(),129);c.quadraticCurveTo(110+Math.random()*90,42+Math.random()*70,144+Math.random()*49,235+Math.random()*57);c.stroke()}
- c.strokeStyle='#ffcb6e';for(let i=0;i<130;i++){c.lineWidth=Math.random()*.87;c.beginPath();c.moveTo(153+Math.random()*212,460);c.lineTo(253+Math.random()*60,360+Math.random()*84);c.stroke()}
- c.strokeStyle='#744624';for(let k=0;k<14;k++){c.lineWidth=1+Math.random()*2;c.beginPath();c.arc(402+Math.random()*6,81+Math.random()*7,25+k,0,4.7);c.stroke()}
- }));
- const portraitBoy=flat(table,0,1.46,-.22,.91,1.07,paper);portraitBoy.rotation.x=-.14;cube(table,0,1.44,-.33,1.02,1.17,.052,wood).rotation.x=-.14;
- cube(table,.76,1.138,0,.1,.42,.1,ivory);mesh(table,new T.SphereGeometry(.069),bright(0xffe6a3),.76,1.42,0).scale.y=1.5;shine(table,.76,1.43,0,1);
+ const paper=texture(canvas(512,600,sketch));
+ const portraitBoy=flat(table,0,1.46,-.22,.91,1.07,paper);
+ portraitBoy.name='Pojkens skiss';portraitBoy.rotation.x=-.14;
+ cube(table,0,1.46,-.258,.968,1.122,.052,wood).rotation.x=-.14;
+ mesh(table,new T.CylinderGeometry(.041,.062,.409,11),oil(0xffe4a3),.76,1.13,0);
+ mesh(table,new T.CylinderGeometry(.139,.102,.049,14),bronze,.76,.949,0);
+ mesh(table,new T.CylinderGeometry(.005,.007,.063,5),black,.76,1.35,0);
+ const flame=mesh(table,new T.SphereGeometry(.036,10,7),bright(0xffdda0),.76,1.398,0);
+ flame.scale.set(.73,1.92,.75);flame.rotation.z=-.16;
+ shine(table,.76,1.43,0,.94);
+ plank(table,.324,.952,.18,.029,.028,.467,edging).rotation.y=-.63;
+ plank(table,.47,.953,-.024,.026,.025,.048,copper).rotation.y=-.63;
  const candle=new T.PointLight(0xffa646,3,4);candle.position.set(.66,1.56,.3);table.add(candle);land.colliders.push({x:-20,z:-22.6,w:2.4,d:1});
  const returnGate=at(0,27,Math.PI);
  for(const s of [-1,1]){
@@ -134,6 +169,8 @@ export function details(scene,land,portrait){
  let copies=[],prior=null;
  return function(t,s,waterPage=-1,cam){
   villagers(t,s,cam);
+  brush.visible=!s.vincent;
+  if(cam)sitter.geometry=cam.position.distanceToSquared(easel.position)<18*18?panel:distant;
   // If the return frame sits directly between the traveller and camera, look past it.
   if(cam)returnGate.visible=(cam.position.z-27)*(s.z-27)>=0||Math.abs(cam.position.x)>2.6;
 

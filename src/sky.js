@@ -10,34 +10,50 @@ function backdrop(art,night){
  const g=c.getContext('2d');
  g.drawImage(source,0,0);
  // Trace the space behind the two trunks in the 1568-wide reference.
- // Continue the slope of each coloured band from either side. Keep the
- // bordering stars in place, never fold them back through the gap.
  const regions=[[48,295,301],[83,290,314],[116,280,326],[165,277,326],
    [210,276,315],[267,274,309],[301,278,318],[338,289,334],[364,287,345],
    [382,231,350],[433,225,354],[486,224,356],[526,226,378],[569,235,384],
-   [599,241,386],[631,230,390],[707,214,397],[825,214,410],[892,216,420]];
- const scale=w/1568,src=g.getImageData(0,0,w,h),dst=g.getImageData(0,0,w,h);
- for(let j=Math.ceil(48*scale);j<890*scale;j++){
-  const y=j/scale,i=regions.findIndex(v=>y<v[0]);
-  const [a,l,r]=regions[i-1],[b,x,z]=regions[i],t=(y-a)/(b-a);
-  const u=l+(x-l)*t,v=r+(z-r)*t;
-  const left=ease((y-189)/61)*(1-ease((y-469)/58))+ease((y-665)/85);
-  const right=ease((y-226)/48)*(1-ease((y-438)/93))+1-ease((y-111)/45);
-  const L=left*51+14,D=right*48+17;
-  const start=u-L,end=v+D,mid=u+(v-u)*(.5+.32*(left-right)-.44*ease((y-491)/48)*(1-ease((y-636)/43)));
-  for(let ix=Math.floor(start*scale);ix<=end*scale;ix++){
-   const X=ix/scale,k=(X-start)/(end-start);
-   const taper=ease((y-48)/9)*ease((X-start)/L)*ease((end-X)/D);
-   const jitter=sin(.043*X+.61*y+sin(.064*y))*5.3+sin(y*2.7+.023*X)*1.25;
-   const overlap=ease(.5+(X-mid+jitter*.98)/(18+(v-u)*.3));
-   const q=max(0,min(1,k));
-   const dy=sin(PI*q)*(4.7*sin(.023*y)+1.85*sin(y*.147+X*.104));
-   const yl=Math.round((y+dy-11*q*sin(y*.015)+.4*jitter*q)*scale);
-   const yr=Math.round((y+dy+(1-q)*(17*sin(y*.016)+.22*jitter))*scale);
-   const A=start+(L-4)*min(1,(X-start)/(mid+16-start)),B=end-(D-4)*min(1,(end-X)/(end-mid+16));
-   const p=(j*w+ix)*4,al=(yl*w+Math.round(A*scale))*4,ar=(yr*w+Math.round(B*scale))*4;
-   for(let c=0;c<3;c++)dst.data[p+c]=src.data[p+c]*(1-taper)+taper*(src.data[al+c]*(1-overlap)+src.data[ar+c]*overlap);
-  }
+   [599,241,386],[631,230,390],[707,214,402],[710,214,414],
+   [714,214,472],[743,214,479],[774,214,484],[825,214,490],[832,216,492]];
+ const scale=w/1568,src=g.getImageData(0,0,w,h).data,dst=g.getImageData(0,0,w,h);
+ function sample(x,y){
+   return (max(0,min(h-1,Math.round(y*scale)))*w+max(0,min(w-1,Math.round(x*scale))))*4
+ }
+ for(let j=Math.ceil(48*scale);j<830*scale;j++){
+   const y=j/scale,i=regions.findIndex(v=>y<v[0]);
+   const [a,l,r]=regions[i-1],[b,x,z]=regions[i],t=(y-a)/(b-a);
+   const u=l+(x-l)*t,v=r+(z-r)*t;
+   for(let ix=Math.floor((u-30)*scale);ix<=(v+30)*scale;ix++){
+     const X=ix/scale;
+     const curl=sin(.043*X+.61*y+sin(.064*y))*3.4+sin(y*2.7+.023*X)*1.25;
+     const f=ease((y-48)/9)*ease((X-u+27+curl)/27)*ease((v-X+27-curl)/27);
+     if(!f)continue;
+     // Pick up whole neighbouring brush strokes, advancing along the curve
+     // of the cloud. A seam follows the broken edges of the pigment.
+     const d=sin(.03*y+.06*X)*2+1.6*sin(.117*y+.08*X);
+     const top=sample(148+X,y+d);
+     const blue=sample(223-(X-321)*.77,y+.9*d);
+     const lift=113+71*ease((y-336)/123)+.12*(278-X);
+     const bandY=y-.48*lift+.5*d+14*sin(.013*y)+21*(1-ease((y-318)/78));
+     const cloud=sample(X+lift,bandY);
+     const second=sample(395+(X-275)*.54,y-.19*(463-X)-26);
+     const dusk=sample(818+(X-326),.74*(y-683)+700-.11*(X-285)+.5*d);
+     const start=ease((y-110+curl)/30),white=ease((y-296+curl+.18*(X-276))/35);
+     const base=ease((y-405+.39*(X-285)+curl)/36),low=ease((y-548+.33*(X-285)+curl)/56);
+     // Extend each original corona from the opposite side of its own star.
+     const cx=y<345?372:208,cy=y<345?217:593;
+     const dist=Math.hypot(X-cx,y-cy);
+     const halo=ease((76-dist+curl)/23);
+     const star=sample(2*cx-X+3*sin(.07*y),y+d+4*sin(.12*X));
+     const p=(j*w+ix)*4;
+     for(let c=0;c<3;c++){
+       const dark=src[top+c]*(1-start)+src[blue+c]*start;
+       const light=src[cloud+c]*(1-base)+src[second+c]*base;
+       const sky=dark*(1-white)+light*white;
+       const band=sky*(1-low)+src[dusk+c]*low;
+       dst.data[p+c]=src[p+c]*(1-f)+f*(band*(1-halo)+src[star+c]*halo)
+     }
+   }
  }
  g.putImageData(dst,0,0);
  // Fade only the outside of the original into a separate dome of painted

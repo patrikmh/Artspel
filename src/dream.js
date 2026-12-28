@@ -107,7 +107,7 @@ export function makeDream(scene,art) {
     g.fillStyle=grad(g,0,0,0,h,[[0,'#b3c2a8'],[.32,'#b1cebf'],[.45,'#628b83'],[.49,'#46837e'],[.51,'#196973'],[.56,'#488584'],[1,'#477075']]);
     g.fillRect(0,0,w,h);
     for(let i=0;i<6900;i++){
-      g.fillStyle=pick(['#fff6bb70','#dbecc576','#367883aa','#0d3a6060']);g.fillRect(R(0,w),R(0,h),R(1,94),R(.26,1.17))
+      g.fillStyle=pick(['#fff6bb53','#dbecc55b','#367883aa','#0d3a6060']);g.fillRect(R(0,w),R(0,h),R(1,23),R(.25,.97))
     }
   });sea.wrapS=sea.wrapT=T.RepeatWrapping;
   const water=mesh(scene,new T.PlaneGeometry(230,230),new T.MeshBasicMaterial({map:sea,fog:false}),0,-.55,-6);
@@ -153,22 +153,29 @@ export function makeDream(scene,art) {
     rp.setXYZ(i,rp.getX(i)-h*.85,-.543,rp.getZ(i)+1.85*h+.51*sin(h*5));
   }
   mesh(scene,reflected,new T.MeshBasicMaterial({map:rock,side:T.DoubleSide,color:0xb7af8e,transparent:true,opacity:.32,depthWrite:false,fog:false}));
-  // Three smaller outcrops enclose the rear of the cove.
+  // Scratched limestone ledges on the other three shores. The upper seam
+  // is shared between the ochre lip, the cooler vertical face and the cap.
   for(const [cx,cz,U,V,H] of [[-66,-17,18,8,7],[44,24,18,6,6],[-37,11,14,9,7],[13,42,30,9,8]]){
-    let last=null;
-    for(let i=0;i<=72;i++){
-      const u=i/72,a=u*TAU,x=cx+U*cos(a)+R(-.58,.58),z=cz+V*sin(a)+R(-.48,.48);
-      const h=H*(.51+.31*sin(a*3+2.81)+.12*sin(a*9)+.091*sin(a*19)+R(-.11,.1));
-      const rgb=pick([0xfac978,0xe7a555,0xa86031,0xc58244,0xffcb76]);
-      const c=cos(a)>-.23?tone(rgb).lerp(tone(0x52384b),.73):tone(rgb);
-      const p=[[x,-.55,z],[x+cos(a)*.67,.26,z+sin(a)*1.01],[x+.54*sin(3*a),h*.66,z-.4],[x-.2,h,z],[x+(cx-x)*.24,h+R(-.21,.17),z+(cz-z)*.44],[cx,H*.55,cz]];
-      if(last)for(let k=0;k<5;k++){
-        const q=last[k],s=last[k+1];
-        const shade=c.clone().multiplyScalar(k===0?.34:k===3?1.31:k===4?.94:.8);
-        cliffs.face(q,p[k],p[k+1],s,shade,shade.clone().multiplyScalar(1.15))
-      }
-      last=p
+    const relief=new T.PlaneGeometry(1,1,132,11);
+    const p=relief.attributes.position,uv=relief.attributes.uv,tint=[];
+    for(let i=0;i<p.count;i++){
+      const a=uv.getX(i)*TAU,v=uv.getY(i),f=1-(v>.99?1:v>.81?.17*v:.015*v);
+      const flake=.064*cos(19*a+.46*v)+.033*sin(51*a-v*.62)+.071*cos(a*7);
+      const h=H*(.51+.23*sin(a*3+2.81)+.11*sin(a*9)+flake);
+      const d=f*(1+.035*sin(a*13+1.23*v)+.09*(1-v)+.014*cos(41*a-v));
+      const y=v>.99?H*.37:-1+(1+h)*min(1,v*1.17);
+      p.setXYZ(i,cx+U*d*cos(a)+.73*sin(5*a)*f,y,cz+V*d*sin(a));
+      const edge=sin(a)*.37+cos(a)*.69+.96*flake;
+      const light=ease(.49-.84*edge+.064*cos(a*51))*(.82+.14*cos(a*3));
+      const k=1+.22*sin(29*a+v*1.8)+.24*cos(7*a)+.19*sin(46*a+.36*v);
+      const warm=(.32+.81*light)*k;
+      tint.push(warm,.15+.87*warm,.51+.49*warm);
+      uv.setX(i,uv.getX(i)*(U>22?4:2));
     }
+    relief.setAttribute('color',new T.Float32BufferAttribute(tint,3));
+    rock.wrapS=T.RepeatWrapping;
+    const bank=mesh(scene,relief,new T.MeshBasicMaterial({map:rock,side:T.DoubleSide,vertexColors:true,fog:false}));
+    bank.name='Kalkens veck';
   }
   for(let i=0;i<220;i++){
     const x=R(-21,17),z=R(-70,-18.5),w=R(.03,1.16);
@@ -266,7 +273,7 @@ export function makeDream(scene,art) {
     ['#2b8ab1','#6bc6d2','#ffe39d','#f9d573','#548a8e','#c57942'],
     ['#0d1626','#17294b','#40739c','#d49a6a','#334b61','#211e2c']
   ];
-  const gates3D=[];
+  const gates3D=[],portals=[];
   const stones=batch();
   for(const [j,[x,z,w,h,ang]] of gates.entries()){
     const root=group(scene,x,height(x,z),z);root.rotation.y=ang;
@@ -343,16 +350,21 @@ export function makeDream(scene,art) {
     bits.block(0,h-.51,.013,.24,.63,.66,0xe59a42);
     bits.finish(pivot,'Ögonblick '+(j+1));
     const orb=mesh(pivot,new T.SphereGeometry(.198,16,10),j===2?silver:gold,0,h+.25,.01);
-    const steps=batch();
+    const steps=batch(),treads=[];
     let dir=j===0?-1:1;
     for(let k=0;k<22;k++){
       const u=k/21,px=dir*(ri+.48+u*3.53+sin(PI*u)*.73),pz=-1+2.31*sin(u*4.4+j*.79);
       const py=u*h*1.27+.11*sin(TAU*u*1.4);
+      treads.push([px,py,pz]);
       steps.block(px,py,pz,1.04-.37*u,.135,.548*(1-.45*u),k%2?0xe8a85c:0xedc178,u*2.35);
       if(k%2===0)steps.block(px,py-2.64*u-.23,pz,.032,2.64*u+.23,.032,0x6a392a);
     }
-    steps.finish(root,'Trappan som förlorade sin vägg');
-    gates3D.push({root,pivot,ang,orb,film});
+    const stair=steps.finish(root,'Trappan som förlorade sin vägg');
+    stair.material.transparent=true;
+    stair.material.forceSinglePass=true;
+    const portal={x,z,w:w+.08,d:.52,yaw:ang};
+    portals.push(portal);
+    gates3D.push({root,pivot,ang,orb,film,stair,treads,portal});
     colliders.push({x,z,w:w*.95,d:1.04+abs(sin(ang))*w*.65});
   }
 
@@ -563,7 +575,7 @@ export function makeDream(scene,art) {
   }
   skin.setAttribute('color',new T.Float32BufferAttribute(tint,3));
   mesh(sleeper,skin,branchMats);
-  colliders.push({x:3.88,z:4.15,w:4.22,d:1.88});
+  colliders.push({x:3.88,z:4.15,w:4.22,d:1.88,cameraHeight:1.51});
   const seat=group(sleeper,-.43,1.52,.62);
   seat.rotation.z=-.32;seat.rotation.y=-.18;
   drapeWatch(seat,faces[2],(u,v)=>[
@@ -642,18 +654,104 @@ export function makeDream(scene,art) {
   }
   stones.finish(scene,'Stenarnas efterskugga');
 
-  // A run of narrow colonnades recedes past the accessible beach. Shorter and
-  // shorter piers let the false horizon survive a full turn of the camera.
-  const ruins=batch();
-  for(let i=0;i<22;i++){
-    const q=i/21,x=23-i*1.94,z=18.4+sin(i*.46)*1.46;
-    const y=height(x,z),h=1.48+4.31*q+sin(i*.73)*1.18;
-    ruins.block(x,y-.33,z,.28,h+.35,.36,0xc8773f);
-    ruins.block(x,y+h,z,.53,.14,.53,0xffcc75);
-    if(i>0)ruins.block(x+.97,y+h+.11,z,2.12,.14,.49,0x9d4829);
-    if(i%3===0)ruins.block(x+.97,y+h+.27,z,.97,.036,.49,0x7a382e)
+  // A crushed arch springs from the point at which the next one settles.
+  // Both intrados and outer rim are modelled, so the arches stay legible
+  // from either shore. The last bays give way to a solitary human profile.
+  const ruins=batch(),piers=[];
+  for(let i=0;i<16;i++){
+    const u=i/15,x=20-38*(1-(1-u)**1.39),z=21.4+sin(u*5.7)*1.3;
+    const y=height(x,z),h=1.54+3.46*u+.79*cos(8*u)+1.62*exp(-((u-.35)**2)*55);
+    const w=.23+.18*(1-u),cap=w*1.53;
+    const c=i%4?0xaa6539:0xb97444;
+    for(const [base,H,D,ink] of [[y-.27,.43,cap+.12,0x572f2c],[y+.16,.094,cap,0xd99051],[y+.254,h-y-.5,w,c],[h-.246,.062,w+.12,0x693437],[h-.18,.13,cap,0xf5c679],[h-.053,.053,cap+.09,0x6a362d]]){
+      ruins.block(x,base,z,D,H,D,ink);
+    }
+    ruins.block(x+.03,y+.28,z-w*.508,.053,h-y-.56,.014,0xf8cd7b);
+    const prev=piers.at(-1);
+    piers.push([x,h,z]);
+    if(!prev||i===5||i===11)continue;
+    const point=(k,r,d)=>{
+      const q=.5-.5*cos(k*PI);
+      return [mix(x,prev[0],q),mix(h,prev[1],q)+r*sin(k*PI),mix(z,prev[2],q)+d];
+    };
+    const f=(prev[0]-x)*(.49+.06*sin(i));
+    for(let j=0;j<20;j++){
+      const a=j/20,b=(j+1)/20;
+      const c=j===9||j===10?0xf9db96:j%3===0?0xc47841:0xdc9256;
+      for(const side of [-.173,.173]){
+        ruins.face(point(a,f,side),point(b,f,side),point(b,f+.21,side),point(a,f+.21,side),0x6c3330,c);
+        ruins.face(point(a,f+.21,side),point(b,f+.21,side),point(b,f+.237,side),point(a,f+.237,side),0xf1c475);
+      }
+      ruins.face(point(a,f,-.173),point(b,f,-.173),point(b,f,.173),point(a,f,.173),0x522934,0x371e30);
+      ruins.face(point(a,f+.237,-.173),point(b,f+.237,-.173),point(b,f+.237,.173),point(a,f+.237,.173),0xffcf81,0xd38c4a);
+    }
   }
   ruins.finish(scene,'Baksidan av horisonten');
+
+  // A chalk promontory in profile, facing the empty bay. Model the entire
+  // volume from brow to nape. From the west it becomes a narrow stack.
+  const shore=batch();
+  const levels=[
+    [-1,3.8,13.3],[1.8,3.4,12.4],[2.5,2.1,11.9],[2.86,1.92,11.72],
+    [3.27,2.15,11.6],[3.77,2.91,11.78],[4,2.38,11.87],[4.18,2.34,11.73],
+    [4.25,2.6,11.81],[4.42,2.27,11.79],[4.57,2.35,11.72],[4.9,2.78,11.84],
+    [5.06,2.45,11.76],[5.23,1.35,11.68],[5.44,1.23,11.67],[6.91,3.14,11.98],
+    [7.28,3.35,11.93],[7.54,2.64,11.96],[8.66,2.9,11.52],[9.69,3.1,10.82],
+    [10.26,3.37,10.19],[10.78,4.22,8.94],[11,4.89,8.63],[11.03,6.42,6.42]
+  ];
+  const point=(i,j)=>{
+    const [y,left,right]=levels[i],a=TAU*j/56,t=(1-cos(a))*.5;
+    const ridge=sin(7*a+.13*y)*.14+sin(a*16+.27*y)*.047;
+    const temple=exp(-((y-6.97)**2)*6-((t-.138)**2)*71);
+    return [mix(left,right,t)+ridge,y+ridge*.4,33+(3.87*sqrt((right-left)/8)+ridge-temple*1.44)*sin(a)];
+  };
+  const limestone=(i,j)=>{
+    const y=levels[i][0],a=TAU*(j+.5)/56;
+    const s=.68+.28*cos(a)+.19*sin(a*4+.16*y)+.12*sin(15*a+.42*y);
+    const c=tone(0x513348).lerp(tone(0xfacb77),clamp(s));
+    if(i===7||i===12||i===16)c.multiplyScalar(1-.48*ease((cos(a)-.69)*5));
+    return c.multiplyScalar(.48+.54*ease(y/7))
+  };
+  for(let i=0;i<levels.length-1;i++)for(let j=0;j<56;j++){
+    shore.face(point(i,j),point(i,j+1),point(i+1,j+1),point(i+1,j),limestone(i,j),limestone(i+1,j));
+  }
+  shore.finish(scene,'Udden som blundar');
+  // The headland becomes a closed eyelid when seen from the cove.
+  const capeLid=Array.from({length:13},(_,i)=>{
+    const [x,y,z]=point(15,-4-i),arc=sin(PI*i/12);
+    return [x-.06,y-.23*arc,z-.17-.34*arc];
+  });
+  strip(scene,0x492834,capeLid,.049,36);
+  strip(scene,0xffdb94,capeLid.map(([x,y,z])=>[x,y+.072,z]),.028,36);
+  for(let i=5;i<=11;i+=2){
+    const [x,y,z]=capeLid[i],len=.17+i*.055;
+    strip(scene,0x593442,[[x,y,z],[x+.22,y-len*.72,z-.21],[x+.57,y-len,z-.39]],.022,10);
+  }
+  // Distant witnesses: two pairs of almost imperceptibly slender figures
+  // above the tide line. Their much taller shadows cross at different hours.
+  const witnesses=batch();
+  for(const [x,z,r,dir] of [[-8.3,18.55,1.1,1],[-7.66,18.64,.72,-1],[9.66,-15.78,.82,-1],[9,-15.82,1.22,1],[-16.65,-9,.76,-1]]){
+    const ground=height(x,z),a=(u,h,d=0)=>[x+u*r,ground+h*r,z+d*r];
+    const column=(u,h,w,v,H,W,c,b)=>{
+      const p=(j,o,y,s)=>a(o+s*cos(j*PI/6),y,s*.74*sin(j*PI/6));
+      for(let j=0;j<12;j++){
+        const glow=1-.54*cos(j*PI/6);
+        witnesses.face(p(j,u,h,w),p(j+1,u,h,w),p(j+1,v,H,W),p(j,v,H,W),tone(c).multiplyScalar(glow),tone(b).multiplyScalar(glow));
+      }
+    };
+    for(const sign of [-1,1])column(.083*sign,-.05,.049,.043*sign,.88,.066,0x191528,0x553435);
+    column(.01,.58,.21,-.019,1.22,.088,0x2d2331,0x6a3635);
+    column(-.019,1.22,.088,.016,1.54,.18,0x5e2c32,dir<0?0xde6431:0x623b36);
+    column(.016,1.54,.18,.01,1.62,.06,0x5b3931,0xa05938);
+    column(.01,1.62,.057,.044*dir,1.79,.111,0x372531,0xb4723b);
+    column(.044*dir,1.79,.111,.044*dir,1.91,.013,0xb4723b,0xfedb8e);
+    column(.13*dir,1.48,.06,.36*dir,1.28,.026,0x592c31,0xc98452);
+    for(let j=0;j<14;j++){
+      const p=(n,k)=>{const u=n/14,X=x+r*(u*3.1+k*.11),Z=z+u*1.98*r;return [X,height(X,Z)+.029,Z]};
+      witnesses.face(p(j,-1),p(j,1),p(j+1,1),p(j+1,-1),0x2b1825);
+    }
+  }
+  witnesses.finish(scene,'De väntande');
   const mutedLinen=new T.MeshPhongMaterial({color:0xce4528,side:T.DoubleSide,shininess:9});
   const linen=new T.PlaneGeometry(1,1,39,5),fold=mesh(scene,linen,mutedLinen,9,0,3.5);
   fold.frustumCulled=false;
@@ -692,10 +790,27 @@ export function makeDream(scene,art) {
     moon.rotation.z=-.37+.08*cos(.22*time);
     pearl.position.y=1.53+.38*sin(time*.55)+q*.57;
     glimmer.position.y=pearl.position.y+.09;
-    for(const [i,{root,pivot,ang,orb}] of gates3D.entries()){
+    for(const [i,{root,pivot,ang,orb,stair,treads,portal}] of gates3D.entries()){
       root.rotation.y=ang*(1-q*1.6)+.02*sin(time*.47+i);
+      portal.yaw=root.rotation.y;
       pivot.rotation.z=[-.128,.064,.175][i]*(1-q)+.01*sin(.28*time+i);
       orb.position.y=gates[i][3]+.29+.11*sin(time+i);
+      // The unsupported stairs dissolve if they float between the lens
+      // and the traveller. They never push the camera through the figure.
+      if(camera){
+        const {x,z}=state,y=height(x,z)+1.2;
+        const c=cos(root.rotation.y),s=sin(root.rotation.y);
+        const dx=camera.position.x-x,dy=camera.position.y-y,dz=camera.position.z-z;
+        const length=dx*dx+dy*dy+dz*dz+.0001;
+        let clearance=2;
+        for(const [px,py,pz] of treads){
+          const u=root.position.x+px*c+pz*s-x,v=root.position.y+py-y,w=root.position.z-px*s+pz*c-z;
+          const t=clamp((u*dx+v*dy+w*dz)/length);
+          clearance=min(clearance,hypot(u-dx*t,v-dy*t,w-dz*t));
+        }
+        stair.material.opacity=ease((clearance-1.05)/.84);
+        stair.visible=stair.material.opacity>.01;
+      }
     }
     satellites.rotation.y=time*.47+q*PI*.67;satellites.position.y=2.36+.07*sin(1.7*time)+q*.31;
     if(camera)glint.lookAt(camera.position);
@@ -723,5 +838,5 @@ export function makeDream(scene,art) {
     A.needsUpdate=true;linen.computeVertexNormals();
   }
   tick(0,{});
-  return {height:(x,z)=>height(x,z)+.108*ease((3.36-hypot(x,z))/.36),colliders,tick}
+  return {height:(x,z)=>height(x,z)+.108*ease((3.36-hypot(x,z))/.36),colliders,cameraObstacles:[...portals,...colliders.slice(gates.length)],tick}
 }

@@ -125,7 +125,7 @@ function brokenColour(water,art){
 export function makeMonet(scene,art){
   const [R,pick]=sampler(1899);
   const green=0x456b5e,shade=0x203651,teal=0x609981,gold=0xf9da7a;
-  const colliders=[];
+  const colliders=[],branches=[];
   const height=()=>.043;
   scene.add(new T.HemisphereLight(0xffefd7,0xa4a3e6,1.98));
   const sun=new T.DirectionalLight(0xffe6c1,1.7);sun.position.set(-6,13,-7);scene.add(sun);
@@ -143,9 +143,9 @@ export function makeMonet(scene,art){
       ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+rnd(-14,14),y+h*.6,x+rnd(-6,6),y+h);ctx.stroke();
     }
   });
-  shore.repeat.x=8;
-  const curtain=new T.Mesh(new T.CylinderGeometry(23,22,17,48,1,true),new T.MeshBasicMaterial({map:shore,side:T.DoubleSide,fog:false}));
-  curtain.position.y=7;scene.add(curtain);
+  shore.repeat.x=12;
+  const curtain=new T.Mesh(new T.CylinderGeometry(46,45,33,96,1,true),new T.MeshBasicMaterial({map:shore,side:T.DoubleSide,fog:false}));
+  curtain.position.y=14;scene.add(curtain);
   // The actual pigments of Water Lilies form the underpainting below the moving glazes.
   const g=new T.PlaneGeometry(66,66,56,56);g.rotateX(-PI*.5);
   const uv=g.attributes.uv,base=uv.array.slice();
@@ -159,23 +159,67 @@ export function makeMonet(scene,art){
   const greens=[0x49705c,0x416f77,0x6a8458,0x607a77,0x576a78,0x7f925f,0x6773a0];
   const pale=[0xffffc1,0xbdd79c,0xf5c1c1,0xacc7c3,0x9aaabf,0xf3eeaa];
   const shadow=[0x24465f,0x2d514e,0x164248,0x485474,0x455b52];
-  // Far trees, individual layers of pastel leaves catch the light above dark trunks.
-  for(let i=0;i<42;i++){
-    const a=TAU*i/42,r=R(18,23),x=r*sin(a),z=r*cos(a),h=R(5,11);
-    const mx=x+R(-2.2,2.2),mz=z+R(-1.7,1.7),d=R(2,4.7);
-    trees.oval(x,.35,z,d,R(3,5.1),d,pick(greens),7);
-    trees.pole([x,-.4,z],[mx,h,mz],R(.19,.39),pick(shadow),.1,5);
-    for(let j=0;j<3;j++){
-      let X=mx+R(-2,2),Z=mz+R(-2,2),Y=h+R(-1,1);
-      const c=pick(greens);
-      trees.oval(X,Y,Z,d*.88,R(4.5,6.2),d*.9,c,7);
-      const u=sin(a),v=cos(a);
-      for(let k=0;k<22;k++){
-        const s=R(-2,2),y=R(-3.2,3.8);
-        const p=[X+v*s-u*d*.8,Y+y,Z-u*s-v*d*.8];
-        const dir=R(-.4,.4);
-        trees.dash(p,add(p,dir*v,R(.27,1),-dir*u),R(.07,.22),pick([c,pick(greens),pick(shadow)]),R(.022,.14),y>0?pick(pale):pick(greens),[u,0,v]);
+  // The garden is seen through broken masses of colour. Hang curtains
+  // in several planes with gaps in between, instead of closing the pond
+  // with a ring of solid crowns. Keep the four corners open to the camera.
+  const [rand,swatch]=sampler(1891);
+  const mint=[0x679485,0xacc871,0x607a38,0xcac354,0x87a5a2,0x9ea641];
+  const lilac=[0x5367a1,0x9888be,0x7471a0,0x8c85b9,0x474e7a];
+  const blooms=[0xffb7cd,0xf5c794,0xe47592,0xffeee6,0xd78fa7];
+  const stroke=(p,u,v,w,h,c,b,slant=0)=>{
+    const [x,y,z]=p;
+    trees.dash(p,[x+slant*v,y+h,z-slant*u],w,c,w*rand(.12,.77),b,[u,0,v]);
+  };
+  for(let i=0;i<64;i++){
+    const a=TAU*i/64,u=sin(a),v=cos(a),edge=max(abs(u),abs(v));
+    const r=(24.4+rand(.4,4.6))/edge,x=r*u,z=r*v;
+    const h=7.6+2.6*sin(a*7)+rand(-2,3);
+    const side=sin(a*5-.48),colour=side<-.36?lilac:mint;
+    const point=(s,y,d)=>[x+v*s-u*d,y,z-u*s-v*d];
+    const base=swatch(shadow),bark=tint(base,0x9c7961,.43);
+    const branch=point(rand(-2,2),h,0);
+    trees.pole([x,-.4,z],branch,rand(.13,.41),bark,.06,6);
+    for(let j=0;j<5;j++){
+      const s=rand(-2,2),l=rand(.2,1.1),f=rand(.06,.68);
+      trees.pole(point(0,h*f,0),point(s,h*l+.85,1),.077,base,.012,4);
+    }
+    // Build the silhouette from a few wide strokes and scores of short,
+    // tapering responses. Violet shadow remains between the leaves.
+    for(let k=0;k<8;k++){
+      const ox=rand(-2.2,2.2),oy=k<3?rand(.75,2.31):h*rand(.41,1.19);
+      const W=rand(.84,2.62),H=rand(1.34,3),d=rand(1,2.8);
+      const mass=tint(base,swatch(colour),rand(.17,.61));
+      stroke(point(ox,oy-H,d),u,v,W,2*H,mass,swatch(colour),.67*side);
+      for(let j=0;j<19;j++){
+        const s=rand(-1,1),f=rand(-1,1)*(1-.48*s*s);
+        const q=point(ox+W*s,oy+f*H,d+rand(.12,1)+.47*(1-s*s));
+        const l=rand(.24,1.28),warm=swatch(f>.3?colour:greens);
+        stroke(q,u,v,rand(.063,.38),l,tint(mass,warm,.53),f>.54&&j%3===0?swatch(pale):warm,l*(.4*side+rand(-.34,.34)));
       }
+    }
+    // Punctuate dark bends in the shore with reflected pink banks of
+    // flowers. A repeating pale strand follows the waterline in each.
+    const light=cos(7*a+.04);
+    for(let j=0;j<48;j++){
+      const y=rand(.02,1.1)*(1+.52*light);
+      const q=point(rand(-2.3,2.3),y,rand(3.21,5.7));
+      const c=light>.21&&j%4?swatch(blooms):swatch(colour);
+      stroke(q,u,v,rand(.06,.22),rand(.08,.38),c,tint(c,swatch(pale),.38),rand(-.27,.26));
+      if(j%4===0){
+        const p=point(rand(-2,2),rand(.017,.041),rand(5.8,9));
+        spots.dash(p,add(p,v*.68,.003,-u*.68),.086,c,.044,swatch(pale),[0,1,0])
+      }
+    }
+  }
+  // Strong diagonals of reflected colour lead across even the open coves.
+  for(let i=0;i<30;i++){
+    const a=i*TAU/30,u=sin(a),v=cos(a),r=rand(9,17),colour=i%4?greens:lilac;
+    const c=swatch(colour);
+    for(let j=0;j<39;j++){
+      const x=u*r+rand(-2.43,2.43),z=v*r+rand(-1.3,1.3);
+      if(hypot(x+2.7,z-3)<1.53)continue;
+      const p=[x,.012,z];
+      spots.dash(p,add(p,rand(.17,1.04),0,rand(-.23,.23)),rand(.03,.16),c,.032,swatch(j%4?colour:pale),[0,1,0]);
     }
   }
   // Japanese footbridge, painted from both banks with a small open pass under the crown.
@@ -206,7 +250,8 @@ export function makeMonet(scene,art){
   // Curtains of willow sweep over the sides while the centre of the composition stays open.
   for(const [x,z,r,h] of [[-11,1,1,8.35],[13,-1,1,9.3],[-13,-11,1.3,9.2],[11,-13,.8,8.2],[-16,11,1,9],[16,8,1,8],[-6,-15,.7,7.2],[7,-14,.6,7.9]]){
     const side=Math.sign(x),dx=-side*5;
-    colliders.push({x,z,w:r,d:r});
+    colliders.push({x,z,w:r,d:r,canopyRadius:r*.67+.38});
+    branches.push({x:x+dx*.115,z,w:r,d:r,canopyRadius:r*.68+.27});
     trees.pole([x,-.24,z],[x+dx*.33,h*.78,z],r*.58,0x594e45,.21,7);
     trees.pole([x+dx*.33,h*.78,z],[x+dx,h,z+1],.26,0x3c5343,.049,7);
     for(let j=0;j<39;j++){
@@ -272,7 +317,11 @@ export function makeMonet(scene,art){
       const col=pick(family);
       const pt=(k,s,v)=>[x+k*reach*cos(a)+s*r*sin(a),y+v*h,z+k*reach*sin(a)-s*r*cos(a)];
       target.quad(pt(.08,-.13,0),pt(.08,.13,0),pt(.7,.29,.46),pt(.7,-.29,.46),0x571a40,col);
-      target.quad(pt(.7,-.29,.46),pt(.7,.29,.46),pt(1,.13,1),pt(.98,-.19,.88),col,0xffefbb);
+      const high=tint(col,0xfff0ce,.73);
+      target.quad(pt(.7,-.29,.46),pt(.7,.29,.46),pt(1,.055,.92),pt(1,-.12,.88),col,high);
+      target.tri(pt(1,-.12,.88),pt(1,.055,.92),pt(1.08,-.035,1),high,0xffefe0);
+      target.quad(pt(.32,-.05,.21),pt(.38,.08,.28),pt(.81,.106,.76),pt(1,-.061,.96),col,0xffedb5);
+      target.dash(pt(.09,.01,.46),pt(.38,.081,.84),.011,0xfb7023,.017,0xffed81,[cos(a),0,sin(a)]);
     }
   }
   for(const [x,z,n] of [[-5,3.8,27],[4,6,23],[6,-1.7,20],[-7,-1,22],[-2,-10,21],[9,-11,12],[-11,10,17],[12,11,21],[6,14,9],[-6,13,16],[-3.65,10.96,15],[3.6,10.3,18]]){
@@ -386,5 +435,5 @@ export function makeMonet(scene,art){
     uv.needsUpdate=true;
   }
   tick(0);
-  return {colliders,height,tick};
+  return {colliders,height,tick,cameraObstacles:[...colliders,...branches]};
 }
