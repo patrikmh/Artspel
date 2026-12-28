@@ -1,8 +1,10 @@
+import {gardenBounds} from './giverny.js';
 import {winterBounds} from './december.js';
 import {cityBounds} from './score.js';
 // Cells are 50 cm wide. Share the expanded landscape with walking and the atlas.
 export const extent={x:113,top:-105,bottom:85};
 export function worldBounds(world){
+ if(world===2)return gardenBounds;
  if(world===3)return winterBounds;
  if(world===4)return cityBounds;
  if(world===5)return {x:54,top:-16,bottom:55};

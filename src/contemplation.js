@@ -25,7 +25,7 @@ export function contemplation(){
 
 // Keep a single interactive surface. While resting, a tap reveals the
 // controls. A drag or a key can resume walking or turn the camera directly.
-export function attachContemplation(hud,view){
+export function attachContemplation(hud,view,compare=()=>false){
  const rest=contemplation();
  let swallow=null,amount=-1;
  function present(q){
@@ -40,14 +40,14 @@ export function attachContemplation(hud,view){
  }
  window.addEventListener('pointerdown',e=>{
    swallow=amount>.66&&view.contains(e.target)?e.pointerId:null;
-   wake()
+   if(amount!==1||!compare(e))wake()
  },true);
  window.addEventListener('pointercancel',()=>{swallow=null},true);
  window.addEventListener('pointermove',e=>{
    if(e.pointerType==='mouse'&&(e.movementX||e.movementY))wake()
  },true);
  for(const type of ['keydown','wheel','resize','focus','focusin'])
-   window.addEventListener(type,()=>wake(),true);
+   window.addEventListener(type,e=>{if(amount!==1||!compare(e))wake()},true);
  return {
    wake,
    consume(e){

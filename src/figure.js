@@ -1,6 +1,8 @@
+import {makeTailor} from './tailor.js';
 import {portrait,comb} from './visage.js';
 import * as T from 'three';
-import {makeTailor} from './tailor.js';
+import {filaments,givernyPalette,touches,bonnet} from './brushwork.js';
+import {makeGait} from './gait.js';
 const {sin,cos,min,max,abs,sqrt,PI,exp}=Math, TAU=2*PI;
 const v = (x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const mix=(a,b,t)=>a+(b-a)*t, sat=x=>min(1,max(0,x));
@@ -66,20 +68,9 @@ function swatch(painted){
       g.strokeStyle=i%3?'#1e213411':'#fff9e385';g.lineWidth=.2+.65*rand();
       g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+2,y-2,x+rand()*12-4,y+1+rand()*9);g.stroke()
     }
-  }else if(painted===2){
-    // Broken colour. Mirror little strands of warm sky in narrow horizontal dashes.
-    g.fillStyle='#cecfdc';g.fillRect(0,0,size,size);
-    const colors=['#9499bd','#fbf3ff','#81ddd6','#ddd5fb','#c0d0e4','#adcac0','#fff1d2'];
-    for(let i=0;i<1640;i++){
-      const x=rand()*512,y=rand()*512,w=6+rand()*53,h=2+rand()*15;
-      const c=colors[Math.floor(rand()*colors.length)],bend=(rand()-.5)*12;
-      for(let dx of x+w>506?[0,-512]:[0]){
-        g.beginPath();g.strokeStyle=c;g.lineWidth=h;
-        g.moveTo(x+dx,y);g.quadraticCurveTo(x+dx+w*.52,y+bend,x+dx+w,y+bend*.42);g.stroke();
-        g.beginPath();g.strokeStyle='#fff5dfa1';g.lineWidth=.8;
-        g.moveTo(x+dx+2,y-h*.35);g.lineTo(x+dx+w*.77,y-h*.33+bend*.41);g.stroke()
-      }
-    }
+  }else if(painted===2||painted==='portrait'){
+    filaments(g,rand);
+    g.fillStyle=painted==='portrait'?'#fff6e8ac':'#f0ecd531';g.fillRect(0,0,size,size);
   }else{
     // Wet paint leaves a local shadow, a slab of pigment, and a broken edge
     // of raised filaments. Let a few stray hairs run past the end of the dab.
@@ -214,11 +205,30 @@ function oil(value=0){
       #endif
       outgoingLight=mix(natural,thick,uFresco);
       if(uArtist==2.){
-        float patchLight=.5+.5*sin(clothUV.y*145.+sin(39.*clothUV.x)*2.1);
-        vec3 pearl=mix(vec3(.21,.56,.58),vec3(.62,.44,.77),patchLight);
-        vec3 water=outgoingLight*.63+paint*.43;
-        water+=pearl*(.23*rim+.14*sunEdge+.064*gloss);
-        outgoingLight=mix(water,vec3(.89,.82,.62),.15*edge);
+        // The same relief used by the software renderer, with a second
+        // reflected colour along the raised edge of a loaded brush.
+        vec3 layer=paint;
+        float bristle=0.,press=0.;
+        #ifdef USE_MAP
+          vec3 tone=sampledDiffuseColor.rgb;
+          vec3 top=texture2D(map,vMapUv*vec2(1.63,2.38)+vec2(.17,.49)).rgb;
+          float wet=dot(tone,vec3(.29,.57,.14));
+          press=smoothstep(.72,.97,wet);
+          bristle=press*smoothstep(.88,.985,top.r);
+          vec3 reflection=mix(vec3(.33,.31,.73),vec3(.46,.79,.64),smoothstep(-.075,.088,tone.g-tone.b));
+          reflection=mix(reflection,vec3(1.,.51,.31),smoothstep(.05,.21,tone.r-tone.b));
+          reflection=mix(reflection,vec3(.91,.18,.28),wool*.72);
+          layer*=clamp(.24+.87*top,.49,1.1);
+          layer+=reflection*(.03+.086*sunEdge)*(1.-underpaint);
+        #endif
+        vec3 water=outgoingLight*.37+layer*(.62+.23*sunEdge+.14*loft);
+        vec3 sky=mix(vec3(.53,.43,.75),vec3(.97,.84,.57),sunEdge);
+        float glint=bristle*(.042+.14*sunEdge+.27*gloss)+.044*press*loft;
+        water+=sky*(.16*rim+.061*gloss+glint)*(1.-.84*underpaint);
+        water+=vec3(.11,.23,.33)*edge*(1.-underpaint);
+        vec3 delicate=vColor.rgb*(.73+.19*sunEdge+.08*loft);
+        delicate+=sky*(.019*gloss+.022*bristle);
+        outgoingLight=mix(water,delicate,underpaint*.79);
       }else if(uArtist==3.){
         vec3 dusk=outgoingLight*.66+paint*.31;
         outgoingLight=mix(dusk,vec3(.006,.009,.012),smoothstep(.59,.93,rim)*.91)
@@ -332,19 +342,15 @@ function variant(g,mode){
     return painted
   }
   if(mode===1)return pigmentVariant(g);
+  if(mode===2)return givernyPalette(g);
   const out=new T.BufferGeometry(),a=g.attributes.color.clone(),uv=g.attributes.uv;
   for(let i=0;i<a.count;i++){
     const r=a.getX(i),green=a.getY(i),b=a.getZ(i),u=uv.getX(i),t=uv.getY(i);
     const blue=b>r*1.16,red=r>green*4 && b>green*1.5;
     const k=sat((b-.009)*6),l=sat(.94*r+.31*green);
     let col;
-    if(red)col=mode===2?[r*.88+.032,green+.004,b+.028]:[r*.93,green,b];
-    else if(mode===2){
-      const f=.5+.3*sin(24*u+5*sin(18*t))+.20*sin(116*t+6*u);
-      const h=.63+.41*k+.12*cos(u*44-t*18);
-      col=blue?[(.087+.285*f)*h,(.433-.168*f)*h,(.352+.155*f)*h]:
-        [.048+.69*l,.068+.45*l,.13+.37*l];
-    }else if(mode===3){
+    if(red)col=[r*.93,green,b];
+    else if(mode===3){
       const h=.67+.072*sin(u*37+5*t)+.06*cos(22*t+5*u);
       col=blue?[(.043+.127*k)*h,(.017+.054*k)*h,(.009+.027*k)*h]:
         [.012+.49*l,.007+.21*l,.006+.082*l];
@@ -360,6 +366,7 @@ function variant(g,mode){
   for(const [name,att] of Object.entries(g.attributes))out.setAttribute(name,name==='color'?a:att);
   out.setIndex(g.index);return out
 }
+const flesh=new WeakMap();
 function setStyle(root,mat,style,world=0){
   const mode=world>=2?world:+(style>.49);
   mat.userData.oil.value=world>=2?0:style;
@@ -368,7 +375,13 @@ function setStyle(root,mat,style,world=0){
   mat.userData.mode=mode;mat.map=mode===5?null:swatch(mode===2?2:mode===1);
   // A nullable texture changes the active GLSL macros, so reselect the shader.
   mat.needsUpdate=true;
+  if(mode===2&&!flesh.has(mat)){
+    const portrait=oil();portrait.map=swatch('portrait');
+    portrait.userData.artist.value=2;flesh.set(mat,portrait);
+  }
+  const portrait=flesh.get(mat);
   root.traverse(o=>{
+    if(portrait&&o.material===portrait)o.material=mat;
     if(o.userData.natural){
       o.material=mode===0?o.userData.natural:mat;
       if(mode===0&&o.userData.variants)o.geometry=o.userData.variants[0];
@@ -379,7 +392,8 @@ function setStyle(root,mat,style,world=0){
       return
     }
     const variants=o.userData.variants??=[o.geometry];
-    o.geometry=variants[mode]??=variant(variants[0],mode)
+    o.geometry=variants[mode]??=variant(variants[0],mode);
+    if(mode===2&&['face','eyes','hand'].includes(variants[0].userData.pigment))o.material=portrait;
   })
 }
 function group(parent,x=0,y=0,z=0){
@@ -900,38 +914,38 @@ function relief(base,n,h,material,fabric,count,first=0){
 }
 function paintLayer(base,n,h,material,fabric,count,first,monet){
   const reverse=fabric&&!base.userData.collar;
-  const scroll=n===92&&!monet, wrapped=!!base.userData.collar&&!monet;
+  const scroll=n===92&&!monet, wrapped=!!base.userData.collar;
   const marks=[],s=new Surface(), ink=fabric?
    [0xea5a48,0xb43850,0x651439,0x74132d,0xc5293c,0x9c1837,0xf07450]:
-   monet?[0x598c9a,0x438281,0x9fc3b4,0x60bfb3,0x7d7fb8,0xa590ce,0x9fafd4,0xded7c7,0xdcaacd,0x57999a]:
    [0x7dbbe5,0x4777b9,0x76b8b2,0x1b2b6b,0x21428b,0x111e4e,0x3a57a6,0x7faebb,0xd7b661,0x3d66a6,0x265188];
-  let seed=58293+n*7+first+(monet?41071:0);
+  let seed=58293+n*7+first;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  for(let i=0;i<count;i++){
-    const u=fabric?.07+.86*rand():rand(),v=rand()*(monet?.95:.85);
+  if(monet)touches(s,marks,n,h,count,first,fabric,base.userData.collar);
+  else for(let i=0;i<count;i++){
+    const u=fabric?.07+.86*rand():rand(),v=rand()*.85;
     const arc=fabric?(rand()-.5)*.117:.038*sin(u*15+v*5);
     const length=fabric?.042+.16*rand():.091+.232*rand();
     const w=fabric?.035+.056*rand():(.006+.012*rand())*34/min(38,n);
     const pigment=ink[Math.floor(rand()*ink.length)];
     const phase=rand()*6.28,travel=(fabric?.31:1.75/min(n,38))*(.36+.77*rand());
-    const height=monet?.013+.032*rand():.008+.006*rand();
+    const height=.008+.006*rand();
     // Reserve room on the lower back for the crest of a spiral. On
     // either flank the large vertical marks turn inward as if in a gust.
     if(scroll&&Math.hypot((u-.477)*7,(v-.357)*2.8)<.65)continue;
-    s.net(monet?2:3,monet?3:5,(q,t)=>{
+    s.net(3,5,(q,t)=>{
       const f=sin(t*PI),half=f**.55;
       const wake=scroll?.049*sin(PI*t)*sin((u-.471)*16)*sat(2.2-5*abs(u-.48)-2*v):0;
       // Follow each coil of the neck wrap across the shoulders. The
       // trailing scarf ends keep their longer strokes along the warp.
       const along=wrapped?.114+.064*sin(phase):travel;
-      const x=((wrapped||monet)?sat(u+(t-.5)*along):sat(u+wake+arc*sin(t*PI+phase)+(2*q-1)*w*(.04+half)))*(n-.0001);
+      const x=(wrapped?sat(u+(t-.5)*along):sat(u+wake+arc*sin(t*PI+phase)+(2*q-1)*w*(.04+half)))*(n-.0001);
       const y=(wrapped?sat(v+(1-2*q)*w*(.14+.86*half)+.035*sin(t*4+phase)):
-        monet?sat(v+(1-2*q)*height*(.45+.55*half)+.009*sin(t*4+phase)):sat(v+t*length))*(h-.0001);
+        sat(v+t*length))*(h-.0001);
       const a=Math.floor(x),b=Math.floor(y),p=b*(n+1)+a;
       const d=x-a,e=y-b;
-      const lift=monet?.003+.005*f:.003+height*(.27+.73*f)*(q>.2&&q<.8?1:.14);
+      const lift=.003+height*(.27+.73*f)*(q>.2&&q<.8?1:.14);
       marks.push([p+first,(1-d)*(1-e),d*(1-e),(1-d)*e,d*e,lift]);
-      return [0,0,0,pigment,monet?q*.016:u+(.055+.025*cos(phase))*q,monet?t*length:v+t*length*1.38,monet?.82+.11*q+.1*f:q<.1?.43:q<.5?.96:q<.86?1.39:.76];
+      return [0,0,0,pigment,u+(.055+.025*cos(phase))*q,v+t*length*1.38,q<.1?.43:q<.5?.96:q<.86?1.39:.76];
     })
   }
   if(scroll){
@@ -961,7 +975,10 @@ function paintLayer(base,n,h,material,fabric,count,first,monet){
   }
   const m=s.mesh(base,material);m.frustumCulled=false;
   m.userData.impasto=true;m.userData.artist=monet?2:1;
-  if(!monet){
+  if(monet){
+    const glaze=new Uint8Array(m.geometry.attributes.position.count);
+    m.geometry.setAttribute('glazeWeight',new T.BufferAttribute(glaze,1,true));
+  }else{
     const col=m.geometry.attributes.color,glaze=new Uint8Array(col.count);
     for(let i=0;i<col.count;i++){
       if(scroll&&col.getX(i)>.23&&col.getX(i)>col.getZ(i)*1.3){
@@ -1030,7 +1047,7 @@ function tails(parent,mat,yarn){
       detail:relief(m,n,h,mat,true,short?23:43)})
   }
   let g=0,whip=0;
-  return (t,motion,wind,turn,bob,dt)=>{
+  return (t,motion,wind,turn,bob,dt,crosswind=0,calm=1)=>{
     const step=1-exp(-4.2*dt);
     g=mix(g,sat(motion*.88+wind*.29),step);
     whip=mix(whip,turn,step);
@@ -1040,13 +1057,13 @@ function tails(parent,mat,yarn){
       for(let j=0;j<=h;j++){
         const f=j/h, a=2.54*t-5.22*f+(short?.87:0);
         const freq=27-18*f+3*short;
-        const wriggle=.27*sin(a)+.11*sin(1.97*a-.64*t+.53*f);
-        const gust=sin(.86*t-.8*f)+.54*cos(1.74*t-1.6*f);
-        const rawX=(short?.127:-.34-.66*wind)+f*(wriggle+1.23*whip+(short?.26:-.58)*g);
+        const wriggle=(.27*sin(a)+.11*sin(1.97*a-.64*t+.53*f))*calm;
+        const gust=(sin(.86*t-.8*f)+.54*cos(1.74*t-1.6*f))*calm+.64*abs(crosswind);
+        const rawX=(short?.127:-.34-.66*wind)+f*(wriggle+.78*crosswind+1.23*whip+(short?.26:-.58)*g);
         const rawZ=.115+.93*exp(-6*f)+(short?.96:1.3)*g+.13*sin(a+.45)*f+.12*abs(whip);
-        const rawY=-1.05+(.55+.51*g)*exp(-9*f)+.22*gust*f+.13*sin(2*a)*f
-          +(short?.32:.54)*g+bob*2+.38*g*sin(a+1.7)*f;
-        const twist=lag(tangents,8*j+6,.23+.61*sin(a+.8)*f+.22*g+.67*f*whip,freq,dt);
+        const rawY=-1.05+(.55+.51*g)*exp(-9*f)+.22*gust*f+.13*sin(2*a)*f*calm
+          +(short?.32:.54)*g+bob*2+.38*g*sin(a+1.7)*f*calm;
+        const twist=lag(tangents,8*j+6,.23+.61*sin(a+.8)*f*calm+.34*f*crosswind+.22*g+.67*f*whip,freq,dt);
         dx=lag(tangents,8*j,rawX,freq,dt);
         dy=lag(tangents,8*j+2,rawY,freq,dt);
         dz=lag(tangents,8*j+4,rawZ,freq,dt);
@@ -1144,13 +1161,14 @@ function coat(parent,mat){
     if(j%2===0&&abs(a)<3.1)s.oval(...outline(a,.033+.023*cos(a*.8)),.006,.006,.005,0xebbc79,5)
   }
   const m=s.mesh(parent,mat), p=m.geometry.attributes.position, base=p.array.slice();
+  m.geometry.userData.pigment='hem';
   m.frustumCulled=false;
   const detail=relief(m,sides,9,mat,false,294);
   const trail=new Float32Array(6);
-  return (t,stride,run,legs,turn,dt)=>{
+  return (t,stride,run,legs,turn,dt,wind=0)=>{
     const l=legs[0].kz,r=legs[1].kz;
-    const curl=lag(trail,0,-.153*turn+.019*stride*sin(5*t),10,dt);
-    const rear=lag(trail,2,.095*stride+.091*run,13,dt);
+    const curl=lag(trail,0,-.153*turn+.079*wind+.019*stride*sin(5*t),10,dt);
+    const rear=lag(trail,2,.095*stride+.091*run+.048*abs(wind),13,dt);
     const ripple=lag(trail,4,l-r,16,dt);
     const k=min(l,r),front=min(0,k+.026)*1.24;
     const kneeHeight=max(.2,.951-legs[l<r?0:1].ky);
@@ -1168,7 +1186,7 @@ function coat(parent,mat){
       const sweep=mix(max(0,max(l,r)-.117)*f*.63,front*arch*toward*lower,blend)*fabric;
       const drop=mat.userData.mode===5?f*f*(.045+.146*(.5+.5*sin(Math.atan2(x,z)*7+1.6*sin(.83*t)+2*y))**3):0;
       p.setXYZ(i,x+.06*drop*sin(t*3)+f*(.005*sin(2*t)+stride*(.017*light+.1*x))
-          +f*f*(curl+.077*ripple)+.25*flare*x,
+          +f*f*(curl+.077*ripple+.014*wind*light)+.25*flare*x,
         y-drop+stride*f*(.016*light+.038*run)+.37*flare+curl*x*f*.72,
         z+f*(.007*light+stride*mix(.025,-.009,blend))+sweep*.94+drop*.15+flare
           +.097*f*ripple*(side-.5))
@@ -1249,39 +1267,25 @@ function wardrobes(root,body,upper,head,satchel,arms){
   // A light water-garden bonnet woven from translucent-looking glazes,
   // with a small cluster of shell pink flowers. Bright horizontal dabs
   // detach from the coat hem like reflections breaking on a current.
-  const straw=new Surface(), petals=[0xf1d1b3,0xe29dbd,0xc75584,0xebc2b9];
-  straw.loft([[.243,.127,.144],[.243,.212,.224],[.25,.214,.225],[.256,.203,.219],[.272,.134,.144],[.318,.121,.126],[.334,.098,.104],[.339,.0,.0]],
-    0xd4c599,56,(a,f)=>[.001*sin(15*a),.015*sin(2*a+1)*(1-f)+.011*sin(3*a)*sin(PI*f),.9+.085*sin(17*a+f)]);
-  straw.loft([[.263,.139,.15],[.271,.138,.149],[.295,.134,.141],[.299,.129,.135]],0x508996,36);
-  for(let k=0;k<4;k++){
-    const theta=.5+k*.295,cx=.141*sin(theta),cz=.15*cos(theta),y=.285+.012*sin(3*k);
-    for(let i=0;i<8;i++){
-      const a=i/8*TAU;
-      straw.oval(cx+.017*sin(a),y+.015*cos(a),cz+.009*cos(a+k),.012,.013,.011,petals[(k+i)%4],6)
-    }
-    straw.oval(cx+.014,y,cz+.013,.01,.01,.01,0xe2af56,7);
-  }
-  // Short marks turn through the straw brim, alternating pale light and
-  // violet occlusion. Keep the paint on the hat as it tips in the wind.
-  for(let i=0;i<87;i++){
-    const a=TAU*(i+.2)/87,r=.213+.001*sin(a*15);
-    const y=.248+.012*sin(2*a+1)+.007*sin(3*a);
-    const rim=t=>[r*sin(t),y,(r+.013)*cos(t)];
-    straw.tube([rim(a-.031),rim(a),rim(a+.038)],[.0005,.004,.0002],
-      [0xf8d088,0xffe6a3,0xe5a858,0xc5927a,0x948198][i%5],4);
-    const h=.275+.005*sin(3*a)-.006*sin(i*1.78);
-    const band=t=>[.139*sin(t),h+.002*sin(8*t),.15*cos(t)];
-    straw.tube([band(a-.034),band(a),band(a+.044)],[.0001,.0038,.0003],
-      [0x526fa1,0x51736d,0x749e86,0x7763a6,0x8cc1b5][i%5],4)
-  }
-  straw.mesh(garden,pastel);garden.scale.set(1.13,1.066,1.17);
+  const straw=new Surface();bonnet(straw);
+  const wicker=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,map:swatch(2),fog:false});
+  straw.mesh(garden,wicker);garden.scale.set(1.25,1.08,1.28);
   const spray=new Surface(),glaze=[0x63afae,0xadced9,0xa7cca7,0x9775a8,0xf2cebe,0x70c3c4];
   for(let i=0;i<56;i++){
     const a=rand()*TAU,r=.32+.145*rand(),y=.36+.31*rand(),length=.077+.19*rand();
     const cx=sin(a)*r,cz=cos(a)*r,dx=cos(a)*length,dz=-sin(a)*length;
     spray.tube([[cx-dx*.4,y,cz-dz*.4],[cx,y+.009,cz],[cx+.6*dx,y-.009,cz+.6*dz]],[.0003,.007+.007*rand(),.001],glaze[i%6],4)
   }
-  spray.mesh(tide,pastel);
+  const current=spray.mesh(tide,pastel);
+  const pollen=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,fog:false});
+  const gardenDabs=new Surface();
+  for(let i=0;i<42;i++){
+    const a=2.398*i,r=.352+.068*cos(53*i),y=.37+.23*(1+sin(11.6*i));
+    const x=r*sin(a),z=r*cos(a),sun=[0xffebad,0xd78bad,0xfcf1cf,0xbdabd7,0xf1ad99];
+    gardenDabs.tube([[x,y,z],[x+.04*cos(a),y+.036,z-.05*sin(a)],[x+.054*cos(a),y+.124,z-.066*sin(a)]],
+      [.004,.018,.002],sun[i%5],4);
+  }
+  const petalsOnCoat=gardenDabs.mesh(tide,pollen);
 
   // A fluid porcelain overcoat, with glints suspended like droplets.
   // Brass orbit lines tilt independently around a pearl at the shoulder.
@@ -1333,6 +1337,9 @@ function wardrobes(root,body,upper,head,satchel,arms){
   function move(t,world){
     if(world===4)flat.rotation.y=-root.rotation.y;
     if(world===2){
+      const field=sat((-root.position.z-19)/11);
+      current.visible=field<.98;current.scale.setScalar(1-.12*field);
+      petalsOnCoat.visible=field>.014;petalsOnCoat.scale.setScalar(.81+.19*field);
       tide.position.y=.034*sin(t*1.4);
       tide.rotation.y=.27*sin(t*.71);
       garden.rotation.z=.044+.041*sin(t*.91)
@@ -1373,20 +1380,28 @@ export function makeFigure(){
   const bagLag=new Float32Array(8);
   let world=0;
   const looks=wardrobes(root,body,upper,node,satchel,arms);
+  const steps=makeGait(root,body,legs),movement=steps.state;
   function style(worldNumber,hex){
+    if(world!==worldNumber){
+      steps.reset();
+      for(const {hip} of legs)hip.rotation.order='XYZ';
+    }
     world=worldNumber;
     looks.change(world,hex);
     if(world!==4)setStyle(body,mat,+(world!==0),world)
   }
-  function tick(t,dt,speed=0,style=0,gesture='idle'){
+  function tick(t,dt,speed=0,style=0,gesture='idle',env){
     dt=min(.08,max(0,dt));
     if(world===4){looks.move(t,world);return}
     setStyle(body,mat,sat(style),world);
     const step=1-exp(-11*dt),ease=(x,y)=>mix(x,y,step);
     const diff=root.rotation.y-yaw;yaw=root.rotation.y;
     turn=mix(turn,T.MathUtils.clamp(Math.atan2(sin(diff),cos(diff))/max(.02,dt)*.24,-1,1),1-exp(-6*dt));
-    const s=abs(speed);
-    motion=ease(motion,sat(s*.91));run=ease(run,sat((s-2.2)*.44));
+    const s=abs(speed),garden=world===2;
+    const frequency=garden?steps.prepare(env,s,dt):0;
+    const {water,deck,reach:offer,watch,grade,drive,calm}=movement;
+    const wind=movement.gust*calm;
+    motion=ease(motion,sat(s*.91));run=ease(run,sat((s-2.2)*.44)*(1-.67*water-.24*deck));
     // Transfer the centre of mass onto one foot during quiet pauses.
     const settle=(1-motion)*(.51+.49*sin(.67*t));
     writing=ease(writing,+(gesture==='paint'));reaching=ease(reaching,+(gesture==='touch'));eyes=ease(eyes,+(gesture==='eyes'));
@@ -1395,24 +1410,44 @@ export function makeFigure(){
     // Adapt stance duration to match sole travel to the speed of the
     // advancing body, within the reach of the two leg segments.
     const cadence=.674+.257*min(s,5.9),stride=motion*min(.367,.215+.028*s);
-    const stance=max(.263,min(.607,2*cadence*stride/max(.03,s)));
-    phase=(phase+dt*motion*cadence)%1;
+    const stance=garden?movement.stance:max(.263,min(.607,2*cadence*stride/max(.03,s)));
+    const next=phase+dt*(garden?frequency:motion*cadence);
+    steps.contact(phase,next,s);
+    phase=next%1;
     const weightShift=-cos(TAU*(phase-.5*stance))*motion;
     const pulse=-cos(2*TAU*(phase-.5*stance));
     body.position.x=.027*weightShift+.019*settle+.005*sin(.86*t)*(1-motion);
     body.position.y=motion*(.002+pulse*(.018+.032*run))-.007*writing;
+    if(garden){
+      body.position.x+=.018*water*weightShift+.033*offer;
+      body.position.y*=mix(.67,1,calm)*(1-.38*water-.17*deck);
+    }
+    if(garden&&env?.intermediate){
+      steps.pose(env,phase,motion,run,settle,gait);
+      steps.report();return;
+    }
     // Rotate about the waist, leaving the planted foot independent of torso lean.
     upper.rotation.set(-.125*run-.05*(writing+reaching)-.035*listen+.013*motion*pulse, -.124*strut*cos(phase*TAU)+.094*writing-.08*turn,
       .025*weightShift-.055*turn+.009*sin(1.13*t)+.014*settle);
+    if(garden){
+      upper.rotation.x-=.33*offer+.124*watch+.087*drive+.12*motion*grade+.044*water*motion;
+      upper.rotation.y+=.21*offer+.053*watch*sin(.73*t);
+      upper.rotation.z+=.039*offer-.044*run*turn+.013*wind;
+    }
     upper.position.copy(waist).applyEuler(upper.rotation).negate().add(waist);
     upper.position.y+=.004*breath;
     node.rotation.set(.014*sin(1.3*t)+.18*looking-.128*writing-.074*eyes+.097*run-.053*listen-.023*motion*pulse,
       .094*cos(TAU*phase)*strut+.27*turn-.17*writing+(.084*sin(.96*t)+.059*cos(1.41*t))*(1-motion)*(.98-listen),
       -.074*listen+.024*sin(t*1.52)-.027*weightShift);
+    if(garden){
+      node.rotation.x-=.167*offer+.29*watch+.066*water*motion-.092*grade+.18*looking*max(offer,watch);
+      node.rotation.y-=.23*offer+.09*watch*cos(.69*t)+.079*drive*turn;
+      node.rotation.z+=.054*watch+.047*offer;
+    }
     const closed=max(eyes,sat((sin(1.29*t+.39*sin(.56*t))-.993)*228));
     gaze.scale.y=max(.02,1-closed);
     gaze.position.x=.0017*sin(2.1*t+.9*sin(t))*(1-.8*motion);
-    breeze(t,motion,turn);
+    breeze(t,motion,turn+.32*wind*cos(root.rotation.y));
     const swing=TAU*phase;
     // A resting pose breaks the mirrored silhouette of the idle frame.
     // Balance the turn of the chin against the leading shoulder.
@@ -1451,7 +1486,27 @@ export function makeFigure(){
         -.072*side+.13*reach,side*(.097+.049*motion+.144*reach+.013*breath+.063*still));
       elbow.rotation.set(mix(.31+1.57*bendArm+.69*run+.154*motion*cos(a-.69),.40+.23*writing*cos(2*t),reach),0,-side*(.072+.54*bendArm));
       wrist.rotation.set(.07*motion*sin(a)-.37*reach+.12*writing*sin(4*t),.072*side-.17*writing,side*.057);
+      if(garden){
+        // Balance over uncertain footing, then turn the palm up to offer
+        // the dragonfly a quiet perch. The free arm counterbalances.
+        const spread=water*(.095+.121*motion)+.048*deck*motion;
+        arm.rotation.z+=side*(spread+.034*wind*side+.02*watch);
+        arm.rotation.x+=.043*drive-.054*water*motion*cos(a+.58);
+        elbow.rotation.x+=.105*water*motion+.044*watch;
+        if(i){
+          arm.rotation.x=mix(arm.rotation.x,1.072+.019*breath,offer);
+          arm.rotation.y=mix(arm.rotation.y,.168,offer);
+          arm.rotation.z=mix(arm.rotation.z,.124,offer);
+          elbow.rotation.x=mix(elbow.rotation.x,.568+.019*sin(2.4*t),offer);
+          wrist.rotation.x=mix(wrist.rotation.x,.14,offer);
+          wrist.rotation.y=mix(wrist.rotation.y,-1.22,offer);
+        }else{
+          arm.rotation.x-=.23*offer;arm.rotation.z-=.21*offer;
+          elbow.rotation.x+=.16*offer;
+        }
+      }
       if(brush)brush.visible=writing>.3;
+      if(garden)continue;
       // Two bone inverse kinematics. Slide the foot backwards relative to
       // the advancing root while planted, then arc it forward above the floor.
       const {hip,knee,ankle}=legs[i];
@@ -1474,12 +1529,15 @@ export function makeFigure(){
       hip.rotation.z=body.position.x*-.94+side*(.018+.012*cos(a));
       ankle.rotation.set(-hip.rotation.x-knee.rotation.x+toe,-.08*side,-hip.rotation.z);
     }
-    skirt(t,motion,run,gait,turn,dt);
-    flutter(t,motion,.34+.35*style+.204*sin(.82*t)+.107*sin(1.343*t),turn,body.position.y,dt);
-    looks.move(t,world)
+    if(garden)steps.pose(env,phase,motion,run,settle,gait);
+    skirt(t,motion,run,gait,turn,dt,wind);
+    flutter(t,motion,.34+.35*style+calm*(.204*sin(.82*t)+.107*sin(1.343*t)),turn,body.position.y,dt,wind*cos(root.rotation.y),calm);
+    looks.move(t,world);
+    steps.report();
   }
   tick(0,0);root.name='Vandraren';
-  return {root,tick,style}
+  return {root,tick,style,feet:movement.feet,
+    get plant(){return movement.plant},get planted(){return movement.planted}}
 }
 export function makeVillager(){
   const root=group(), p=group(root), mat=oil(.92), c=new Surface();
