@@ -64,7 +64,7 @@ Alla fem målningar har sin egen behandling av ytan. I Stjärnenatt följer fär
 
 Börja på höjden. Gå fram till Vincent och tala med honom. Först när du väljer **Ta emot penseln** får du låna den. Följ ljuset till lyktan. Kan du hålla en gnista vid liv med ett penseldrag? Signera med en egen symbol och välj **Ge liv**. Världen behåller dina drag.
 
-Använd **H** eller tryck på målet för att gå till nästa plats. Styr själv för att lämna stigen. **M** öppnar kartan och **B** skissboken. Vid ett motiv lyser penselknappen. Tryck på den eller på **P** för att måla. Längre bort kan du måla fritt. Stäng av vägledningen i pausmenyn om du vill leta på egen hand. **Z**, mushjulet eller en nypgest skiftar avståndet till motivet.
+Använd **H** eller tryck på målet för att gå till nästa plats. Styr själv för att lämna stigen. **M** öppnar kartan och **B** skissboken. När du kommer fram till en plats där du kan måla lyser penselknappen och en guldpensel visas vid platsens namn. Tryck där eller på **P** för att måla. Längre bort kan du måla fritt. Stäng av vägledningen i pausmenyn om du vill leta på egen hand. **Z**, mushjulet eller en nypgest skiftar avståndet till motivet.
 
 ### Femton målarpussel och en skissbok
 
@@ -78,7 +78,9 @@ Välj **Prova pusslen** på startskärmen för att öva på något av de femton 
 
 Tryck på verktygets namn för att byta mellan pensel, palettkniv och finger. Ett långsamt penseldrag ger tjockare färg. Med en tryckkänslig penna påverkar trycket också bredden. Palettkniven bygger upp färg i ett brett lager, fingret ger en tunn lasyr. Färgerna finns på paletten och på tangenterna 1–6.
 
-Titta först på hur bilden svarar på penseln. Kråkan flyger längs ditt streck, saven söker sig ut i grenarna och båten prövar valvets höjd. **Ledtråd** beskriver rörelsen. **Visa drag** visar ett exempel utan att sätta färg på duken.
+Titta först på hur bilden svarar på penseln. Kråkan flyger längs ditt streck, saven söker sig ut i grenarna och båten prövar valvets höjd. **Ledtråd** ger en iakttagelse. **Mer hjälp** förklarar hur du kan gå till väga. **Visa drag** spelar upp ett exempel utan att sätta färg på duken. I skissboken motsvaras Mer hjälp av **Nästa tips**.
+
+**Min speltid** finns i pausmenyn och vid kapitlets slut. Här ser du hur länge du har arbetat med varje motiv, hur många drag du gjort och vilken hjälp du valt. Uppgifterna ligger i din lokala sparfil. Du kan ta hur lång tid du vill.
 
 När det finns plats i marginalen visar en lupp vad du målar under fingertoppen. I liggande mobilvy ligger paletten bredvid studien. Välj **Lyft** och håll kvar på ett penseldrag för att se markeringen. Flytta till ett annat drag om du vill, släpp för att ta bort det eller dra utanför duken för att avbryta.
 

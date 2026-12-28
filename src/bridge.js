@@ -4,11 +4,13 @@ const lip=.475;
 // paint.js shares a geometry snapshot across animation frames until
 // the next input sample. Reuse its section graph on those idle frames.
 const spans=new WeakMap();
+const wedge=y=>Array.from({length:17},(_,j)=>[.5,Math.max(.024,y-.098)+.012*j,0]);
 function example(){
- return [0,1].map(layer=>Array.from({length:41},(_,j)=>{
+ const ridges=[0,1].map(layer=>Array.from({length:41},(_,j)=>{
   const t=(layer?40-j:j)/40;
   return [.21+.58*t,lip-(1.14-layer*.105)*t*(1-t),5,9,0]
- }))
+ }));
+ return [...ridges,wedge(.208)]
 }
 
 // Sample the wet span at regular intervals, not once per pointer event.
@@ -59,7 +61,7 @@ function span(paths){
  // move the bridge once the player has found a strong enough route.
  let best;
  for(const p of previous)if(p.score>(best?.score??-Infinity))best=p;
- const complete=!!best,solid=complete&&best.score>=13;
+ const complete=!!best,bearing=complete&&best.score>=13;
  for(let i=sections.length-1;i>=0;i--){
   const s=sections[i];
   s.paint=best??s.hits.at(-1);
@@ -67,24 +69,51 @@ function span(paths){
  }
  const missing=sections.filter(s=>!s.paint).sort((a,b)=>Math.abs(a.x-.5)-Math.abs(b.x-.5));
  const low=missing.find(s=>s.low!=null),steep=missing.find(s=>s.steep!=null);
- return {sections,complete,solid,low,steep}
+ return {sections,complete,bearing,low,steep}
+}
+// A wedge seats across the crown, wherever the player's arch put it.
+// Connect several little daubs just as for the long courses of stone.
+function masonry(paths){
+ const state=span(paths);
+ if(!state.bearing)return state;
+ const crown=state.sections[8].paint.y,parts=[];
+ let ready=false;
+ for(const [i,l] of paths.entries()){
+  if(l.length<2||l[0][2]!==0)continue;
+  const ys=l.map(p=>p[1]),a=Math.min(...ys),b=Math.max(...ys);
+  if(!l.every(([x])=>Math.abs(x-.5)<.097)||a<crown-.31||b>crown+.31)continue;
+  if(!ready)ready=span(paths.slice(0,i)).bearing;
+  if(ready)parts.push([a,b])
+ }
+ let top,base;
+ for(const [a,b] of parts.sort((p,q)=>p[0]-q[0])){
+  if(base===undefined||a>base+.052){top=a;base=b}
+  else base=Math.max(base,b);
+  if(top<=crown-.025&&base>=crown+.025&&base-top>=.096){
+   state.solid=true;break
+  }
+ }
+ return state
 }
 const side=x=>x<.415?'till vänster':x>.585?'till höger':'i mitten';
 function check(paths){
- const {sections,complete,solid,low,steep}=span(paths);
+ const {sections,complete,solid,bearing,low,steep}=masonry(paths);
  if(solid)return {kind:'ink'};
+ if(bearing)return {partial:true,ink:0,error:paths.at(-1)?.[0][2]===0?
+  'Slutstenen sitter löst. Den behöver gripa om bågens båda kanter.':
+  'Bågen bär. I mitten fattas en sten. Vilken färg har de två andra?'}
  if(complete){
   const thin=sections.filter(s=>!s.paint.strong);
   const where=thin.length>9?'bågen':'bågen '+side(thin[Math.floor(thin.length/2)].x);
-  return {partial:true,error:'Färgen droppar. Förstärk '+where+' med ett lager till.'}
+  return {partial:true,ink:5,error:'Färgen droppar från '+where+'. En tunn yta håller inte för tyngden.'}
  }
- if(low)return {error:'Lyktan tar i. Lyft bort draget och höj bågen '+side(low.x)+'.'};
- if(steep)return {error:'För brant. Sänk bågen '+side(steep.x)+'.'};
+ if(low)return {ink:5,error:'Lyktan tar i '+side(low.x)+'. Båten behöver mer rum.'};
+ if(steep)return {ink:5,error:'Bågen är för brant '+side(steep.x)+'. Stenarna glider isär.'};
  if(sections.some(s=>s.paint)){
   const gap=sections.find(s=>!s.hits.some(p=>Number.isFinite(p.score)));
-  return {partial:true,error:'Fyll glipan '+side(gap.x)+'. Låt dragen överlappa.'}
+  return {partial:true,ink:5,error:'Stenarna når inte varandra '+side(gap.x)+'.'}
  }
- return {error:'Dra en båge i bränd sienna mellan de gula fästena.'}
+ return {ink:5,error:'Än bär bara fästena. Se på teglets färg och hur högt lyktan når.'}
 }
 
 // Lay successive courses on the battered face of each pier. The thin
@@ -205,9 +234,44 @@ function passage(g,{low,steep,solid},frame){
  glow(u,target,52,'#ffcc42b2')
 }
 
+// Two weathered wedges show how far the keystone must sit across the rim.
+// The lip and lower tooth remain visible on either side of the player's ink.
+function wedges(g,{sections,solid},time){
+ const {rand,dab,line,glow,pick}=oil(g,367);
+ for(const j of [4,12,8]){
+  const y=600*sections[j].paint.y,tall=j===8,filled=!tall||solid;
+  const rise=600*(sections[j+1].paint.y-sections[j-1].paint.y);
+  g.save();g.translate(sections[j].x*1000,y);g.rotate(tall?0:Math.atan2(rise,72.5));
+  if(!tall)g.scale(.73,.7);
+  if(filled)glow(0,0,tall?92:72,'#fdb435a1');
+  else glow(0,-37,68+9*Math.sin(time*3),'#ffb74178');
+  const face=filled?'#e7a12d':'#111d36',rim=filled?'#fff093':'#ad6437';
+  for(let k=0;k<23;k++){
+   const y=-52+k*4.6,w=39-k*.87;
+   line(-w,y+6,w,y+4,11,'#211934');
+   line(-w+2,y,w-2,y-2,7,face);
+   const x=rand(-w,w*.45);
+   dab(x,y,x+rand(5,w*.55),y+rand(-4,3),rand(2,7),
+    filled?pick(['#ffdb3d','#cb691b','#ffe76c','#f0b736']):'#28324f')
+  }
+  for(const d of [-1,1]){
+   line(d*39,-53,d*20,50,5,d<0?rim:'#8a4c26');
+   dab(d*34,-45,d*21,19,4,filled?'#fff8b6':'#864622')
+  }
+  line(-39,-52,39,-54,7,rim,1);
+  line(-18,50,19,48,5,rim,-2);
+  if(filled)for(let k=0;k<3;k++)dab(-17+10*k,-41,-11+7*k,31,8,'#fff08dd4',-6);
+  for(let k=0;k<32;k++){
+   const x=rand(-23,19),y=rand(-49,40);
+   dab(x,y,x+rand(-6,6),y+rand(4,12),rand(2,5),
+    filled?pick(['#fff9a877','#e687277e','#99543c66']):'#74749a36')
+  }
+  g.restore()
+ }
+}
 function draw(g,paths,night,frame){
  g.save();river(g);
- const state=spans.get(paths)??span(paths),{sections,solid}=state,{dab,glow,line}=oil(g,1);
+ const state=spans.get(paths)??masonry(paths),{sections,bearing}=state,{dab,glow,line}=oil(g,1);
  if(frame&&!frame.painting)spans.set(paths,state);
  const time=!frame||frame.reduced?0:frame.time;
  // Broken reflections of the arch undulate below the hull.
@@ -216,7 +280,7 @@ function draw(g,paths,night,frame){
   const u=x*1000,y=596-paint.y*163;
   for(let i=0;i<4;i++){
    const v=y+4*i+5*Math.sin(17*x+time*2+i);
-   dab(u-26,v,u+29,v+3,6,solid?'#ffd4779c':'#df7a4359')
+   dab(u-26,v,u+29,v+3,6,bearing?'#ffd4779c':'#df7a4359')
   }
  }
  passage(g,state,frame);
@@ -228,7 +292,7 @@ function draw(g,paths,night,frame){
   const next=sections[j+1];
   if(next?.paint&&Math.abs(next.paint.y-paint.y)<.135){
    const b=next.x*1000,z=next.paint.y*600;
-   const thick=solid||paint.strong&&next.paint.strong;
+   const thick=bearing||paint.strong&&next.paint.strong;
    line(u,y+5,b,z+5,thick?27:13,'#301e31');
    line(u,y,b,z,thick?26:12,thick?'#b8622d':'#7f422e');
    if(thick){
@@ -236,17 +300,32 @@ function draw(g,paths,night,frame){
     dab(u-3,y+10,b+3,z+10,5,'#df843f',2)
    }
   }
-  if(solid||paint.strong)glow(u,y,49,'#ffb33e7b');
+  if(bearing||paint.strong)glow(u,y,49,'#ffb33e7b');
   else if(j%2||next?.paint?.strong){
    const fall=(time*.76+.31*j)%1,v=y+10+fall*fall*65;
    line(u,y,u+1,y+17,5,'#d08241');
    dab(u,v,u+2,v+16,8,'#ffbe57')
   }
  }
+ if(bearing)wedges(g,state,time);
  g.restore()
 }
 export const puzzle={
- place:'Bäcken · Två stränder',prompt:'Bygg en bro som båten ryms under',ink:5,colors:[5],
- how:'Dra en båge mellan de gula fästena. Måla långsamt för tjockare färg.',
+ place:'Bäcken · Två stränder',prompt:'Bygg en bro som båten ryms under',ink:5,colors:[5,0],
+ observation:'Två murar slutar mitt i luften. På båten höjs en lykta.',
+ idea:'Teglet visar färgen, lyktan visar höjden. Där färgen rinner saknas styrka.',
+ how:'Måla två bågar i bränd sienna ovanpå varandra mellan fästena, eller en med palettkniven. Sätt en gul sten i mitten.',
+ guidance(paths){
+  if(span(paths).bearing)return {
+   prompt:'Lås valvet med slutstenen',
+   idea:'Två gyllene stenar griper om valvet. Jämför dem med den tomma platsen mellan dem.',
+   how:'Dra ett kort solgult streck uppifrån och ner genom den mörka öppningen mitt på bågen.'
+  }
+ },
+ exampleFrom:paths=>span(paths).bearing?2:0,
+ exampleHere(paths){
+  const {bearing,sections}=span(paths);
+  return bearing?[wedge(sections[8].paint.y)]:example()
+ },
  ok:'Bron bär och båten ryms',give:'bygga bron',example,check,draw
 };

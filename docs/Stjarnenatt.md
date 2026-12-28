@@ -16,24 +16,39 @@ Här finns lösningarna. Spelaren ska tidigt förstå att penseln behövs. Själ
 
 ## Speltest med nya spelare
 
-En timme är ett designmål. Tabellen fördelar den tänkta tiden på samtal, utforskning och problemlösning. Kolumnen med minuter innehåller inga mätvärden. Spelet har ingen nedräkning eller obligatorisk väntetid.
+En timme är ett designmål. Tiderna nedan är en plan för en förstagångsspelare. I varje rad ingår vägen dit, samtal och tid att läsa bilden. Ordningen på de två resorna från brunnen och på de två lundarna kan växlas.
 
-| Del | Vad spelaren upptäcker | Mål i minuter |
+Penseln lyser i verktygsfältet när spelaren kan måla. Samma signal visas vid platsens namn. När spelaren ber om hjälp visar **Ledtråd** vad som är värt att undersöka och **Mer hjälp** beskriver tekniken. Endast **Visa drag** visar rörelsen. Med minskad rörelse visas ett stilla exempel.
+
+| Motiv | Vad spelaren upptäcker | Mål i minuter |
 | --- | --- | ---: |
-| Höjden och byn | Få penseln, slut en gul ögla runt gnistan och lyssna på kvinnan. | 5 |
-| Österut | Måla ett bärande valv med plats för båten. Läs av tre speglingar i hamnen för att få segelduk. | 7 |
-| Västerut | Väck båda vimplarna och led kråkan genom ovädret. | 6 |
-| Kvarnen och brunnen | Läs av seglet som finns kvar. Klä tre vingar, led repet över trissan och fyll krukan med en blå båge. | 9 |
-| Två lundar | Låt knoppar dela sav. Se antingen en skål eller två ansikten mellan träden. | 7 |
-| Brevet | Följ alla åtta veck en gång. Hörnen fungerar som vilopunkter. | 5 |
-| Observatoriet | Frigör stjärnan med en spiral. Hitta seglet, vingen och grenen bland elva ljus i tavlan. | 8 |
-| Två händer | Rita med pojken, visa Vincent skissen, förbind motiven i boken och bryt speglingen i dammen. | 8 |
-| Fönstret | Låt en solbåge bli en solros eller en spegling. Stanna på höjden och se hur himlen svarar. | 5 |
-| **Totalt** | **15 målningar och ett samband i skissboken** | **60** |
+| 1. Lyktan | Ta emot Vincents pensel och skydda gnistan. De våta ändarna visar var vinden kommer in. Prata med kvinnan. | 3 |
+| 2. Stenbron | Läs av lyktans höjd på båten. Bygg ett bärande valv med flera lager eller ett tjockt drag och kila fast slutstenen. | 4 |
+| 3. Hamnen | Läs strömmen i den fjärde speglingen. Återskapa de tre andra med rätt färg, höjd och förskjutning. | 3 |
+| 4. Kyrkplatsen | Följ två moln av frön på olika höjd. För vinden från samma källa till vimplarna. | 3 |
+| 5. Vetefältet | Undvik båda ovädren och nå flocken. Skär av stråna som håller fast tråden. | 4 |
+| 6. Väderkvarnen | Läs av den hela vingen. Spänn de tre andra seglen. Korsa remmen så att hjulen drar åt motsatta håll. | 5 |
+| 7. Brunnen | Hitta repets väg över trissan. Fånga månskäran i strålen från den upphissade hinken till krukan. | 4 |
+| 8. Mandellunden | Led saven från stammen till tre knoppar. För humlans pollen vidare. | 4 |
+| 9. Cypresserna | Läs träden som gröna profiler eller den ljusa glipan som en gyllene skål. Båda bilderna fungerar. | 4 |
+| 10. Brevet till Theo | Hitta möjliga startpunkter och följ åtta veck en gång vardera. Stanna vid en stjärna vid behov. | 5 |
+| 11. Stjärnbanan | Rita en växande spiral från morgonstjärnan och hitta ut genom öppningen i mässingen. | 3 |
+| 12. Elva ljus | Vrid de tre skisserna i tanken med hjälp av kompasspilarna. Måla nio förbindelser bland elva ljus. | 5 |
+| 13. Pojkens sol | Para ihop dagens och nattens tecken med olika färger. Låt dem mötas i ringen och visa Vincent teckningen. | 3 |
+| 14. Skissboken | Låna konturer mellan kväll och morgon. Rita valvet, fågeln och skrovet med den andra handen som spegel. | 4 |
+| 15. Kvarndammen | Bryt tråden mellan händerna. Ge ljusen olika mål och olika böjning så att händerna rör sig självständigt. | 3 |
+| 16. Morgon i fönstret | Låt valvet bli en sol. Välj mellan stjälk och vatten. Svara på pojkens teckning med en bladnerv eller ett segel. | 3 |
+| **Totalt** | **15 målningar och ett uppslag i skissboken** | **60** |
+
+### Mätning i spelet
+
+Öppna **Min speltid** i pausmenyn eller på slutsidan. Anteckna totaltiden och de längsta motiven. **Drag** räknar även försök som senare ångrats. **Hjälp** visar högsta öppnade nivån, från tips till exempel. **I dalen** omfattar också utflykter till frivilliga fynd. Be testspelare som tar en avstickare att notera tiden för den separat.
+
+Klockan är lokal och påverkar aldrig gåtorna. Pausmenyer, övningsmålningar, fria målningar, andra världar, dolda flikar och inaktivitet efter första minuten räknas bort. På en äldre resa anges att mätningen börjar vid uppdateringen. En ny spelare bör använda en egen tom webbläsarprofil.
 
 ### Kvar att mäta
 
-- [ ] Låt nya spelare prova utan lösningsbeskrivning. Mät aktiv tid per del och anteckna när de använder **Ledtråd** respektive **Visa drag**. Håll frivilliga fynd och pauser utanför huvudtiden.
+- [ ] Låt nya spelare prova utan lösningsbeskrivning. Jämför medianen för hela resan med 60 minuter. Granska särskilt motiv där många behöver ett exempel, eller där nästan alla får rätt på första försöket.
 - [ ] Be spelarna beskriva vad de försöker göra. Om en spelare har rätt idé men inte får draget godkänt, kontrollera toleransen. Om spelaren missar penseln, kontrollera signalen på platsen.
 - [ ] Testa en fysisk telefon i båda riktningarna. Kontrollera bildtider vid rörelse, läsbarhet vid dialog, penselns svar under fingret samt om spelaren ser var repet fäster.
 

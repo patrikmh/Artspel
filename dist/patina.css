@@ -87,3 +87,27 @@ body[data-world="1"] #dialogue.conversation #lines{max-height:100%;overflow-y:au
  #dialogue.conversation #translation{font-size:clamp(14px,2.4vh,19px)}
  #dialogue.conversation #next{margin-top:clamp(10px,4vh,28px)}
 }
+
+/* The same brush appears at every playable scene, in the action and the tool. */
+body[data-world="1"] #act.useBrush{border-color:#ffd974;background:linear-gradient(108deg,#48321bfa,#102037f2 63%);color:#fff3c8;box-shadow:0 3px 20px #0005,0 0 17px #ecc35a55}
+#act.useBrush svg{width:26px;height:26px;flex-shrink:0;stroke:#ffdb7c;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:665px){body[data-world="1"] #act.useBrush{max-width:56vw;gap:7px;line-height:1.06;text-wrap:balance;padding:7px 10px}}
+@media(prefers-reduced-motion:no-preference){
+ #paint.ready svg{animation:inviteBrush 1.65s ease-in-out 2}
+ @keyframes inviteBrush{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(11deg) scale(1.09)}}
+}
+.nightTime{border-collapse:collapse;width:100%;font:clamp(12px,3.3vw,15px)/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#f3e7d0}
+.nightTime th,.nightTime td{padding:7px 2px;text-align:right;border-bottom:1px solid #edcd8b33}
+.nightTime th:first-child{text-align:left}
+.nightTime tbody th{font-weight:400}
+.nightTime thead{color:#fbd88c}
+/* Let longer clues use the space beneath the close button on small phones. */
+@media(max-width:415px) and (min-height:511px){
+ #art.board #paintHead #brushHint{margin:10px -44px 0 0;min-height:3.8em;font-size:14px;line-height:1.26}
+}
+@media(min-width:416px) and (max-width:730px) and (min-height:511px){
+ #art.board #paintHead #brushHint{min-height:3.99em}
+}
+@media(min-width:620px) and (max-width:812px) and (max-height:510px) and (min-aspect-ratio:3/2){
+ #art.board #paintHead #brushHint{min-height:3.45em}
+}

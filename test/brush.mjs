@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
-import {brushExample,guideBounds,identify,initPainting} from '../src/paint.js';
+import {studyClue,brushExample,guideBounds,identify,initPainting} from '../src/paint.js';
 
+const tasks='light bridge quay wind crows mill well almond grove letter orbit chart star pond dawn'.split(' ');
+for(const tag of tasks){
+ const clues=[0,1,2].map(n=>studyClue(tag,n));
+ assert.ok(clues.every(Boolean),tag);
+ assert.equal(new Set(clues).size,3,tag)
+}
 // Check that the demonstration shown above the palette is always an
 // accepted answer, even when the canvas uses a different aspect ratio.
 for(const [w,h,top,bottom] of [[320,568,142,395],[390,844,126,644],[844,390,77,265],[1363,936,119,760],[568,320,85,208]]){
@@ -22,6 +28,27 @@ for(const [w,h,top,bottom] of [[320,568,142,395],[390,844,126,644],[844,390,77,2
  assert.ok(identify([first],'star').partial);
  assert.ok(identify([first,first.map(([x,y,...p])=>[x+.17,y,...p])],'star').error);
  assert.equal(identify([first,second.toReversed()],'star').kind,'sun');
+}
+
+// A small hand drift and wavy brush path should still carry the same
+// intention. At 366 px paper width the maximum offset per axis is 7.3 px.
+globalThis.innerWidth=1000;globalThis.innerHeight=600;
+let seed=0x5eed;
+const wiggle=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)*2-1;
+for(const tag of [...tasks,'water']){
+ const id=tag==='water'?'dawn':tag;
+ const base=brushExample(id,1000,600,tag==='water'?2:4);
+ for(let trial=0;trial<32;trial++){
+  const attempt=base.map(line=>{
+   const dx=13*wiggle(),dy=13*wiggle(),u=6*wiggle(),v=6*wiggle();
+   return line.map(([x,y,...rest],i)=>[
+    x+(dx+7*Math.sin(i/line.length*9+u))/1000,
+    y+(dy+7*Math.cos(i/line.length*11+v))/600,...rest
+   ])
+  });
+  const result=identify(attempt,id,[.5,.5]);
+  assert.ok(result.kind,tag+' · '+trial+' · '+result.error)
+ }
 }
 
 // Exercise pointer capture, error recovery, the real two-step signature
@@ -60,12 +87,14 @@ assert.equal(nodes.brushColour.textContent,'Solgult');
 assert.ok(nodes.finish.disabled&&nodes.brushGuide.hidden);
 stroke([[.5,.4],[.6,.53]]);
 assert.ok(nodes.brushGuide.hidden&&nodes.finish.disabled);
-assert.match(nodes.brushHint.textContent,/ögla/);
+assert.match(nodes.brushHint.textContent,/ändarna/);
 nodes.paints.children[3].onclick();
 assert.match(nodes.brushHint.textContent,/solgult/);
 nodes.brushReplay.onclick();
 assert.equal(nodes.brushColour.textContent,'Solgult');
 assert.ok(nodes.brushGuide.hidden&&!nodes.undo.disabled);
+nodes.brushReplay.onclick();
+assert.ok(nodes.brushGuide.hidden);
 nodes.brushReplay.onclick();
 assert.ok(!nodes.brushGuide.hidden&&!nodes.undo.disabled);
 nodes.undo.onclick();
@@ -102,10 +131,10 @@ nodes.confirm.onclick();
 assert.equal(works[1].kind,'wind');
 open('star');
 const [a,b]=brushExample('star',innerWidth,innerHeight);
-stroke(a);
+nodes.paints.children[0].onclick();stroke(a);
 assert.ok(nodes.finish.disabled);
 assert.match(nodes.brushHint.textContent,/tvärs/);
-stroke(b);
+nodes.paints.children[1].onclick();stroke(b);
 assert.ok(!nodes.finish.disabled);
 nodes.finish.onclick();nodes.confirm.onclick();
 assert.equal(works[2].tag,'star');
@@ -148,6 +177,8 @@ console.log('Guides, replay, colour recovery, signature, free painting, reduced 
 for(const tag of ['bridge','pond','quay','orbit','almond','crows','grove','mill','well','letter','chart','dawn']){
  open(tag);
  assert.ok(nodes.brushGuide.hidden);
+ nodes.brushReplay.onclick();assert.equal(nodes.brushReplay.textContent,'Mer hjälp');
+ assert.ok(nodes.finish.disabled&&nodes.brushGuide.hidden);
  nodes.brushReplay.onclick();assert.equal(nodes.brushReplay.textContent,'Visa drag');
  assert.ok(nodes.finish.disabled&&nodes.brushGuide.hidden);
  nodes.brushReplay.onclick();assert.ok(nodes.finish.disabled&&!nodes.brushGuide.hidden);

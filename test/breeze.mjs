@@ -58,7 +58,8 @@ assert.ok(glows(paper()(field,[low],frame(.1))).some(([,x,y])=>x===124&&y>430&&y
 assert.ok(glows(paper()(field,[blocked],frame(1,false))).some(([,x,y])=>Math.abs(x-284)<.01&&y===291));
 assert.match(field.check([blocked]).error,/vänstra/);
 const above=wind([124,298],[382,58],[782,149],[998,248]);
-assert.equal(field.check([above]).kind,'ink');
+assert.equal(field.check([above]).ink,0);
+assert.equal(field.check([above,...field.example().slice(1)]).kind,'ink');
 
 // Mirroring the gesture reverses the painted sky, including its momentum.
 const [clockwise]=sky.example();

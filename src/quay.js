@@ -2,9 +2,14 @@
 // than CSS pixels, so a stroke still reaches its lantern after rotation.
 const lights=[[.217,.224,0],[.487,.133,2],[.789,.299,0]];
 const edge=.5;
+// Slant is shared by the working lantern, the moving water, the player's
+// three reflections and their visual response. Height still mirrors height.
+const drift=(x,y)=>x+.56*Math.max(0,y-edge);
 function example(){
- return lights.map(([x,y,ink])=>Array.from({length:33},(_,i)=>
-  [x+.009*Math.sin(.46*i),edge+.02+(edge-y-.02)*i/32,ink]))
+ return lights.map(([x,y,ink])=>Array.from({length:33},(_,i)=>{
+  const v=edge+.012+(edge-y-.012)*i/32;
+  return [drift(x,v)+.009*Math.sin(.46*i),v,ink]
+ }))
 }
 
 // A long pull or several short strokes can bridge the same two flecks.
@@ -12,18 +17,26 @@ function example(){
 function reflect(paths){
  return lights.map(([x,y,ink])=>{
   const parts=[];
-  let wrong=false,long=false;
+  let issue;
   const tip=1-y;
   for(const path of paths){
    if(path.length<2)continue;
-   let lo=1,hi=0;
+   let lo=1,hi=0,start,miss=false;
    for(const [u,v] of path){
-    if(Math.abs(x-u)>.081){lo=0;break}
-    lo=Math.min(lo,v);hi=Math.max(hi,v)
+    if(Math.abs(drift(x,v)-u)>.081)miss=true;
+    if(v<lo){lo=v;start=u}
+    hi=Math.max(hi,v)
    }
    if(lo<edge-.064||hi-lo<.013)continue;
-   if(path[0][2]!==ink){wrong=true;continue}
-   if(hi>tip+.087){long=true;continue}
+   if(miss){
+    if(lo<=edge+.073&&Math.abs(start-x)<.081){
+     issue=hi>tip+.087?'long':'across'
+    }
+    continue
+   }
+   if(path[0][2]!==ink){issue='wrong';continue}
+   if(hi>tip+.087){issue='long';continue}
+   issue=undefined;
    parts.push([lo,hi])
   }
   let end=edge,gap;
@@ -31,20 +44,21 @@ function reflect(paths){
    if(a<=end+.073)end=Math.max(end,b);
    else{gap=a;break}
   }
-  return {x,y,ink,tip,wrong,long,end,gap,lit:end>=tip-.064}
+  return {x,y,ink,tip,issue,end,gap,lit:end>=tip-.064}
  })
 }
 function check(paths){
  const echoes=reflect(paths),missing=echoes.filter(e=>!e.lit);
  if(!missing.length)return {kind:'ink'};
- const next=missing.find(e=>e.gap||e.end>edge)??missing.find(e=>e.wrong||e.long)??missing[0];
+ const next=missing.find(e=>e.gap||e.end>edge)??missing.find(e=>e.issue)??missing[0];
  const name=next.ink===2?'isblått':'solgult';
  const side=next.x<.3?'till vänster':next.x>.7?'till höger':'i mitten';
- let error='Dra '+name+' från kajen till glittret '+side+'.';
- if(next.gap)error='Fyll glipan '+side+' med '+name+'.';
- else if(next.end>edge)error='Fortsätt med '+name+' ned till glittret '+side+'.';
- else if(next.long)error='Dra lite kortare '+side+'. Sluta vid glittret.';
- else if(next.wrong)error='Måla över draget '+side+' med '+name+'.';
+ let error='Ljuset '+side+' når bara till kajkanten. Hur faller det från den första lyktan?';
+ if(next.gap)error='Glittret '+side+' bryts av en mörk lucka.';
+ else if(next.issue==='long')error='Speglingen '+side+' behöver bli kortare. Jämför med stolpens höjd.';
+ else if(next.issue==='across')error='Strömmen bär bort ljuset '+side+'. Se hur den första lyktans sken lutar.';
+ else if(next.issue==='wrong')error='Lyktan '+side+' lyser i '+name+'. Vattnet har en annan färg.';
+ else if(next.end>edge)error='Skenet '+side+' är kortare än stolpen ovanför.';
  if(missing.length<3)error=(3-missing.length)+' av 3 lyser. '+error;
  return {error,partial:missing.length<3||next.end>edge||!!next.gap,ink:next.ink}
 }
@@ -193,7 +207,9 @@ const harbour=underpaint(g=>{
   const x=r(-20,1000),y=r(291,304);
   dab(x,y,x+r(10,42),y+r(-3,3),r(1,6),pick(['#699cae','#14609a','#db9243']))
  }
- for(const [u,v,idx] of lights){
+ // One small lamp is already whole. Its light scatters into descending
+ // ribbons, worked across the current in little strokes of pearl.
+ for(const [u,v,idx] of [[.055,.287,1],...lights]){
   const x=u*1000,y=v*600,c=idx===2?'#68caff':'#ffc125';
   line(x,292,x+2,y,13,ink);line(x-4,288,x-3,y,2.4,c);
   line(x-10,292,x+10,292,11,ink);
@@ -207,14 +223,16 @@ const harbour=underpaint(g=>{
   line(x,y-12,x+1,y+11,21,idx===2?'#dafeff':'#fff9af');
   for(const d of [-1,1])line(x+d*21,y-20,x+d*16,y+22,5,ink);
   line(x-16,y+22,x+18,y+22,7,ink);
-  // Two separated flares bracket the missing reflection.
-  for(const v of [315,600-y]){
-   glow(x,v,55,c+'b8');
-   for(let j=0;j<39;j++){
-    const dx=r(-32,20),dy=r(-16,17);
-    dab(x+dx,v+dy,x+dx+r(8,33),v+dy+r(-4,4),r(2,8),c+'ae')
-   }
-   line(x-12,v,x+13,v,6,'#fffbd9',2)
+  glow(x,312,55,c+'b8');
+  for(let j=0;j<39;j++){
+   const dx=r(-32,20),dy=r(-16,17);
+   dab(x+dx,312+dy,x+dx+r(8,33),312+dy+r(-4,4),r(2,8),c+'ae')
+  }
+  line(x-12,312,x+13,312,6,'#fffbd9',2);
+  if(idx===1)for(let v=302;v<600-y;v+=2){
+   const p=drift(u,v/600)*1000+6*Math.cos(.18*v);
+   dab(p-r(3,36),v,p+r(8,31),v+r(-4,4),r(4,10),pick(['#f29431','#ffdf5a','#fff2bc']),-3);
+   if(v%8===0)glow(p,v,40,'#ffc12545')
   }
  }
 });
@@ -290,44 +308,54 @@ function draw(g,paths,night,frame){
  // Sail between the two painted reflections and out towards the viewer.
  // In a saved study keep the boat in frame.
  const distance=run*run*(2-run);
- const x=641+155*distance**2+7*Math.sin(time*1.6),y=394+550*distance+3*Math.sin(time*2);
- for(const {x:u,ink,tip,end,gap,lit,long,wrong} of echoes){
+ const x=696+155*distance**2+7*Math.sin(time*1.6),y=394+550*distance+3*Math.sin(time*2);
+ // Loose strokes of foam reveal the current without tracing the answer.
+ const water=oil(g,683);
+ for(let i=0;i<38;i++){
+  const f=(i*.382+time*.076)%1;
+  const p=drift(water.rand(-.3,1),.5+f*.5)*1000,v=300+f*300;
+  water.dab(p-31,v,p+19,v-4,5,'#85c5e87d',-4);
+  water.dab(p-14,v+4,p+8,v+4,3,'#b8e3f36b')
+ }
+ for(const {x:u,ink,tip,end,gap,lit,issue} of echoes){
   // Independent seeds keep the other reflections still as one grows.
   const {rand,pick,dab,glow}=oil(g,Math.round(u*1000));
   const blue=ink===2,swatches=blue?['#c0f8ff','#58c5fb','#9dd6e1']:['#ffc324','#ed8728','#fff095'];
-  const X=u*1000,Y=(lit?tip:end)*600;
+  const X=u*1000,Y=(lit?tip:end)*600,at=v=>drift(u,v/600)*1000;
   const pulse=.5+.5*Math.sin(time*3+X),color=blue?'#9ae2ff':'#ffcb41';
   glow(X,600-tip*600,50+28*pulse,color+'6e');
-  for(const v of [315,tip*600]){
-   for(let j=0;j<7;j++){
-    const a=rand(-34,13)+12*Math.cos(time*2+j),b=v+rand(-12,10);
-    dab(X+a,b,X+a+rand(8,40),b-1,rand(2,6),'#fffeda',3)
-   }
+  for(let j=0;j<7;j++){
+   const a=rand(-34,13)+12*Math.cos(time*2+j),b=315+rand(-12,10);
+   dab(X+a,b,X+a+rand(8,40),b-1,rand(2,6),'#fffeda',3)
   }
   if(!lit){
-   // The next glint leads the eye only as far as the missing stretch.
-   const to=(gap??tip)*600;
-   const v=Y+(to-Y)*(still ? .52 : (time*.72)%1);
-   glow(X,v,35,color+'9c');
-   dab(X-16,v,X+18,v,7,'#fff7b4',4);
-   if(wrong||long)glow(X,long?tip*600:315,61+pulse*18,'#ff764fbe')
+   if(gap||end>edge){
+    const v=(gap??tip)*600;
+    glow(at(v),v,35,color+'9c');
+    dab(at(v)-16,v,at(v)+18,v,7,'#fff7b4',4)
+   }
+   if(issue){
+    const v=issue==='long'?tip*600:315;
+    glow(at(v),v,61+pulse*18,'#ff764fbe')
+   }
   }
   if(end===edge)continue;
   for(let v=308;v<Y;v+=3){
    const wave=Math.sin(v*.137-time*3);
-   const a=X+rand(-44,2)+wave*10,b=a+rand(27,65);
+   const a=at(v)+rand(-44,2)+wave*10,b=a+rand(27,65);
    dab(a,v,b,v+rand(-3,4),rand(3,8),pick(swatches),rand(-6,6));
    if(wave>.65)dab(a-9,v,b+6,v+1,4,'#fffbd89d',2)
   }
-  glow(X,Y,(lit?90:41)+pulse*17,color+'ba');
+  const toe=at(Y);
+  glow(toe,Y,(lit?90:41)+pulse*17,color+'ba');
   if(lit){
    for(let j=0;j<23;j++){
     const v=Y+rand(-15,24)+3*Math.sin(time*1.8+j);
-    dab(X-rand(6,69),v,X+rand(13,66),v+rand(-3,3),rand(1,5),pick(swatches))
+    dab(toe-rand(6,69),v,toe+rand(13,66),v+rand(-3,3),rand(1,5),pick(swatches))
    }
    // Reflected light travels over the water to the waiting hull.
    for(let j=0;j<19;j++){
-    const k=(j/19+time*.33)%1,a=X+(x-X)*k,b=Y+(y-Y)*k+24*Math.sin(k*3.14)+rand(-4,4);
+    const k=(j/19+time*.33)%1,a=toe+(x-toe)*k,b=Y+(y-Y)*k+24*Math.sin(k*3.14)+rand(-4,4);
     const width=rand(2,5);
     if(k>distance)dab(a-11,b,a+11,b+1,width,color+'ac')
    }
@@ -338,7 +366,13 @@ function draw(g,paths,night,frame){
  g.restore()
 }
 export const puzzle={
- place:'Hamnen',prompt:'Spegla de tre lyktorna',ink:0,colors:[0,2],
- how:'Måla från kajen till glittret i vattnet. Låna färgen från varje lykta.',
+ place:'Hamnen',prompt:'Ge kajen tillbaka sitt ljus',ink:0,colors:[0,2],
+ observation:'Fyra lyktor brinner. Bara en glittrar i vattnet.',
+ idea:'Den yttersta lyktan till vänster visar hur strömmen drar i ljuset. Vad säger stolparnas höjd om speglingarna?',
+ how:'Börja under varje stolpe. Dra snett ner åt höger lika långt ner som lyktan är hög. Använd solgult, isblått och solgult.',
+ exampleHere(paths){
+  const echoes=reflect(paths);
+  return example().filter((l,i)=>!echoes[i].lit)
+ },
  ok:'Tre ljus i vattnet',give:'leda båten ut ur hamnen',example,check,draw
 };

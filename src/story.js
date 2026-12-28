@@ -63,7 +63,7 @@ export function goal(s){
 // explored in either order. The first unfinished thread drives guidance.
 export const night=[
  ['vincent','vincent','Tala med Vincent','På höjden står en man med en pensel i handen.'],
- ['light','light','Ge lyktan ljus','Under backen står en släckt lykta. Prova vad penseln kan göra med gnistan.'],
+ ['light','light','Prova penseln vid lyktan','Gå till lyktan nedanför backen och tryck på penseln när den lyser.'],
  ['woman','woman','Vem ropar vid brunnen?','Följ rösten till brunnen, till vänster om lyktan.'],
  ['bridge','bridge','En väg över vattnet','Vägen österut försvinner i bäcken. Fästena finns kvar på båda stränderna.'],
  ['quay','quay','Segelduk från hamnen','Vid kajen väntar en båt på tre ljus. Hur ser de ut under vattenlinjen?'],
@@ -72,13 +72,13 @@ export const night=[
  ['mill','mill','Fånga vinden i seglen','På åsen i nordost står väderkvarnen stilla. Betrakta den enda hela vingen.'],
  ['well','woman','Hjälp till vid brunnen','Nu finns det rep. Hur ska det ligga för att bära en full hink?'],
  ['almond','almond','Vattna mandelträdet','Kvinnan gav dig en kruka vatten. Sök de torra grenarna i sydost.'],
- ['grove','grove','Vad syns mellan träden?','En tom skål, eller två människor? Titta i glipan mellan cypresserna.'],
- ['letter','letter','Ett brev till Theo','Det blå postskåpet står på backen i sydväst. På brevet finns frimärken från hela dalen.'],
+ ['grove','grove','Vad syns mellan träden?','Två träd står tätt på västra sluttningen. Mellan dem syns ett stycke av himlen.'],
+ ['letter','letter','Ett brev till Theo','Det blå postskåpet står på backen i sydväst. Det lyser i vecken på ett gammalt brev.'],
  ['orbit','orbit','Följ morgonstjärnan','En cirkel av mässing högt över byn. Kan ljuset leta sig ut?'],
  ['chart','orbit','Elva ljus över dalen','Stanna vid observatoriet. Tre små skisser i locket visar hur stjärnorna hör ihop.'],
  ['star','boy','En hand i fönstret','Väster om kyrkan sitter en pojke vaken. Fyra små ljus darrar på hans ark.'],
  ['returned','vincent','Visa Vincent skissen','Ta pojkens teckning till Vincent på höjden. Vem känner igen solen?'],
- ['linked','book','Två teckningar','I skissboken finns en sol och ett staffli. Kan ett enda streck röra vid båda?'],
+ ['linked','book','Två teckningar','Två händer ritar på var sitt blad. Vad saknas i den ena bilden som du ser i den andra?'],
  ['pond','pond','Vem styr handen?','Se ner i kvarndammen. Vad är det som binder ihop de två händerna?'],
  ['dawn','boy','Måla med unge Vincent','Ta med skissen till fönstret igen. Hur ser en stjärna ut i dagsljus?']
 ].map(([key,site,title,clue])=>({key,site,title,clue}));
@@ -145,7 +145,7 @@ export function story({s,lines,paint,enter,book,ending,save,change}){
      ['Quiet, a moment. Do you hear that scratching?','Tyst ett ögonblick. Hör du hur det skrapar?'],
      ['A boy down there is drawing. Every time I move my hand, his pencil follows.','En pojke där nere sitter och ritar. Varje gång jag rör handen följer hans penna efter.'],
      ['Suppose somebody else held my brush for a while.','Om någon annan höll i min pensel en stund, då?'],
-     ['Here. There’s a spark left in the lamp. See if you can keep it warm.','Här. Det finns en gnista kvar i lyktan. Se om du kan hålla den varm.']),
+     ['Take my brush down to the lamp. When the bristles glow, it’s your turn.','Ta min pensel till lyktan. När stråna lyser är det din tur att måla.']),
      ()=>set('vincent'),'Ta emot penseln');return
    }
    if(s.star&&!s.returned&&!s.finished){

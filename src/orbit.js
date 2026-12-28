@@ -2,45 +2,50 @@ import {glow,painting,pull,trails,route,study} from './crows.js';
 
 const {sin,cos,hypot,min,max,abs,atan2,PI}=Math,tau=2*PI;
 const sun=[500,300],ring=230,inks=[0,1];
-const how='Börja på stjärnan. Måla ett varv ut till ringen i gult eller pärlemor.';
+const how='Börja mitt i stjärnan. Måla en växande spiral i gult eller pärlemor, ett varv ut till öppningen till höger.';
+const gap=.42;
 const fromSun=([x,y])=>[x-sun[0],y-sun[1]];
 const radius=p=>hypot(...fromSun(p));
 // Accumulate actual angle around the star, in either direction. A shaky
 // retraced arc cancels itself out. Ignore the noisy start in the bright core.
 const spiral=study(paths=>{
- let best={error:how,progress:0};
+ const empty=()=>({error:'Stjärnan står stilla. Var börjar virveln?',progress:0});
+ let best=empty();
  for(const run of trails(paths,inks,sun)){
   if(radius(run[0])>84){
-   if(!best.tip)best.error='Börja mitt i den stora stjärnan.';
+   if(!best.tip)best.error='Ytterringen rör sig inte av sig själv. Navet lyser fortfarande.';
    continue
   }
-  best={error:how,progress:0};
+  best=empty();
   let sum=0,inner=Infinity,angle;
-  for(let i=1;i<run.length;i++){
-   const p=run[i],r=radius(p);
+  const track=route(run);
+  // Sample by distance, including the leading tip. A fast swipe can
+  // otherwise skip the opening or jump across the centre in one event.
+  const count=Math.ceil(track.length/14);
+  for(let i=1;i<=count;i++){
+   const p=track.at(i*track.length/count),r=radius(p);
    if(r<42){
-    sum=0;inner=Infinity;angle=undefined;best={error:how,progress:0};continue
+    sum=0;inner=Infinity;angle=undefined;best=empty();continue
    }
    const [x,y]=fromSun(p);
    const a=atan2(y,x);
    if(angle!==undefined){
     const delta=atan2(sin(a-angle),cos(a-angle));
-    // Crossing the middle by one long segment is not a half turn.
-    if(abs(delta)>2.48){sum=0;inner=Infinity}
-    else if(r<ring+65&&radius(run[i-1])<ring+65)sum+=delta
+    if(r<ring+65)sum+=delta
    }
    angle=a;
    if(abs(sum)<3.15)inner=min(inner,r);
    const progress=min(1,abs(sum)/(tau*.71));
    const grew=r>=ring-38&&r-inner>=68;
-   if(progress===1&&grew)return {kind:'ink',progress,tip:run.at(-1),sum,track:route(run)};
+   const atRim=progress===1&&grew;
+   if(atRim&&r<ring+65&&abs(a)<gap)return {kind:'ink',progress,tip:p,sum,track};
    const turn=sum<0?'moturs':'medurs';
-   const error=progress===1?'Öka svängen utåt tills penseln når ringen.':
-      progress>.16?'Fortsätt '+turn+' runt stjärnan. Låt spiralen växa.':
-      'Ta ut svängen runt stjärnan. Börja tätt intill den.';
-   best={error,progress,tip:p,sum}
+   const error=atRim?'Stjärnan stöter i mässingen. Följ kanten vidare tills metallen tar slut.':
+      progress===1?'Hjulet snurrar, men stjärnan är för långt från kanten.':
+      progress>.16?'Hjulet vrids '+turn+'. Det fattas en bit av varvet.':
+      'Stjärnan följer penseln men hjulet har knappt vridit sig.';
+   best={error,progress,tip:p,sum,track,atRim}
   }
-  if(best.tip)best.track=route(run)
  }
  return best
 });
@@ -136,6 +141,27 @@ const aureole=painting(g=>{
  }
 },504,504);
 const sparks=[5,8,12].map(s=>painting((g,r,pick)=>star(g,r,pick,34,34,s),68,68));
+// A fixed escapement sits over the turning disc. Its two teeth stop short
+// of the eastern star. The dial below may turn in either direction.
+const rim=painting((g,r,pick)=>{
+ const step=(tau-gap*2)/180;
+ for(let i=0;i<180;i++){
+  const a=gap+i*step;
+  curve(g,280,280,238,a,step*1.6,22,'#171730');
+  curve(g,280,280,238+r()*3,a,step*1.5,15,pick(bronze));
+  curve(g,280,280,232+r()*2,a,step*1.4,4,pick(gold));
+  if(i%5===0)curve(g,280,280,244,a,.023,4,'#ffe9a7')
+ }
+ for(const side of [-1,1]){
+  const a=gap*side,x=280+238*cos(a),y=280+238*sin(a);
+  glow(g,x,y,40,'#ffb028b2');
+  for(let j=0;j<20;j++){
+   const w=23-j*.9;
+   curve(g,x,y,w,j*.92,1.8,7,pick(j>14?gold:bronze))
+  }
+  pull(g,x-13,y-5,25,11,7,'#261e30',2)
+ }
+},560,560);
 function spark(g,x,y,i){
  g.save();g.translate(x-34,y-34);sparks[i](g);g.restore()
 }
@@ -153,7 +179,7 @@ const released=painting(g=>{
 },560,560);
 function draw(g,paths,nightTexture,frame){
  const live=frame&&!frame.reduced,time=live?frame.time:0;
- const {tip,progress,sum=0,kind,track}=spiral(paths);
+ const {tip,progress,sum=0,kind,track,atRim}=spiral(paths);
  const sign=sum<0?-1:1,age=live&&kind&&frame.solved?frame.age:0;
  // The ring responds to the actual signed angle of the gesture. When the
  // brush lifts, the whole painted sky inside it carries on in that direction.
@@ -163,6 +189,13 @@ function draw(g,paths,nightTexture,frame){
  if(kind){g.translate(-280,-280);released(g)}
  else{g.translate(-268,-268);wheel(g)}
  g.restore();
+ if(!kind){
+  g.save();g.translate(220,20);rim(g);g.restore();
+  const gleam=progress*24+5*sin(time*2.7);
+  glow(g,739,300,46+gleam,'#fff688a9');
+  for(let i=0;i<3;i++)spark(g,745+27*i,300+7*sin(time+i),i);
+  if(atRim)glow(g,...tip,88,'#ff5417ec')
+ }
  if(!tip){
   if(live)glow(g,...sun,105+sin(2.2*time)*13,'#fff8a365');
   return
@@ -193,11 +226,32 @@ function draw(g,paths,nightTexture,frame){
 }
 export const puzzle={
  place:'Observatoriet',prompt:'Sätt himlen i rörelse',how,ink:0,colors:inks,
+ observation:'Morgonstjärnan sitter fast mitt i ett hjul. Var är mässingen sliten?',
+ idea:'Navet svarar när penseln vrids. Kan ljuset växa utåt och slippa förbi de två skruvarna?',
+ guidance(paths){
+  if(spiral(paths).atRim)return {
+   prompt:'Hitta vägen ut ur ringen',
+   idea:'Mellan två mässingsskruvar bryts kanten. En rad stjärnor väntar utanför.',
+   how:'Fortsätt där du slutade. Följ kanten i samma riktning fram till glipan till höger.'
+  }
+ },
  ok:'Stjärnan är fri',give:'låta himlen snurra',
  example:()=>[Array.from({length:101},(_,i)=>{
-  const t=i/100,a=-1.87+t*7.85,d=13+t*224;
+  const t=i/100,a=-1.57+t*7.85,d=13+t*224;
   return [.5+d*cos(a)/1000,.5+d*sin(a)/600,0]
  })],
+ exampleHere(paths,ink){
+  const {tip,atRim,sum}=spiral(paths);
+  if(!atRim||radius(tip)>ring+56)return puzzle.example();
+  // Carry on from the visitor's actual brush position and direction.
+  const [x,y]=fromSun(tip),a=atan2(y,x);
+  const sweep=sum<0?a<0?-tau-a:-a:a>0?tau-a:-a;
+  const continuation=Array.from({length:65},(_,i)=>{
+   const t=i/64,d=ring+(radius(tip)-ring)*(1-t)**5,b=a+t*sweep;
+   return [.5+d*cos(b)/1000,.5+d*sin(b)/600,inks.includes(ink)?ink:0]
+  });
+  return spiral([...paths,continuation]).kind?[continuation]:puzzle.example()
+ },
  check(paths){
   const {kind,error,tip}=spiral(paths);
   return kind?{kind}:{error,partial:!!tip}

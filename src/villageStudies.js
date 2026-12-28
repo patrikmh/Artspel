@@ -2,6 +2,7 @@ import {oil} from './quay.js';
 // The same coordinates describe the painted scene, the optional hint, and
 // the puzzle. A mark is in local paper coordinates, even after rotation.
 const spring=[.5,.315], vanes=[[.128,.54],[.864,.46]];
+const thistles=[[.314,.175],[.682,.624]];
 const tips=[[[.298,.29],[.702,.71]],[[.29,.705],[.71,.295]]];
 const seeds=[[.235,.285],[.235,.715]], ends=[[.79,.205],[.745,.785]];
 const near=([x,y],[u,v],r=.094)=>Math.hypot(x-u,.68*(y-v))<r;
@@ -29,13 +30,27 @@ function connections(paths,from,to,directed=false){
  }
  return complete
 }
+// A gust can pick up seed even between two far-apart touch events.
+function liftsDown(l,[x,y]){
+ for(let i=1;i<l.length;i++){
+  const [u,v]=l[i-1],dx=l[i][0]-u,dy=(l[i][1]-v)*.6;
+  const t=clamp(((x-u)*dx+(y-v)*.6*dy)/(dx*dx+dy*dy||1));
+  if(Math.hypot(u-x+t*dx,(v-y)*.6+t*dy)<.094)return true
+ }
+ return false
+}
 function winds(lines){
- const sky=lines.filter(l=>blue(l)&&l.every(p=>p[1]<.76));
- return vanes.map(v=>connections(sky,spring,v,true)[0])
+ const sky=lines.filter(blue);
+ const done=[],empty=[];
+ for(const [i,v] of vanes.entries()){
+  const routes=connections(sky,spring,v,true);
+  done[i]=routes.find(l=>liftsDown(l,thistles[i]));
+  empty[i]=routes.length&&!done[i]
+ }
+ return {done,empty}
 }
 function starState(lines){
- const paths=lines.filter(light);
- const pairs=tips.map(([a,b])=>connections(paths,a,b));
+ const pairs=tips.map(([a,b],ink)=>connections(lines.filter(l=>l[0]?.[2]===ink),a,b));
  // Only compare segments that could cross inside the ring. Include
  // sparse swipes which skip straight over it between pointer samples.
  const [left,right]=pairs.map(group=>group.flatMap(l=>{
@@ -75,9 +90,20 @@ function cutIndex(lines){
 }
 function echoes(lines){
  const split=cutIndex(lines);
- const done=seeds.map((p,i)=>split>=0&&connections(lines.slice(split+1).filter(l=>
-  l[0][2]===i&&l.every(q=>i?q[1]>.47:q[1]<.53)),p,ends[i]).length>0);
- return {split,done}
+ const pairs=seeds.map((p,i)=>split<0?[]:connections(lines.slice(split+1).filter(l=>
+  l[0]?.[2]===i&&l.every(q=>i?q[1]>.47:q[1]<.53)),p,ends[i]));
+ // Compare the paths at three vertical cuts through the pond. Sample
+ // between pointer events, not by time or by the number of points.
+ const shapes=pairs.map(group=>group.map(line=>[.413,.495,.577].map(x=>{
+  for(let i=1;i<line.length;i++){
+   const [u,v]=line[i-1],[a,b]=line[i];
+   if(u<=x&&x<a)return v+(x-u)/(a-u)*(b-v)
+  }
+ })));
+ const done=pairs.map(group=>!!group.length);
+ const independent=shapes[0].some(upper=>shapes[1].some(lower=>
+  upper.filter((y,i)=>Math.abs(y+lower[i]-1)>.069).length>=2));
+ return {split,done,mirror:done[0]&&done[1]&&!independent,echo:pairs[0].at(-1)}
 }
 const clamp=n=>Math.min(1,Math.max(0,n));
 const ease=n=>1-(1-clamp(n))**3;
@@ -100,27 +126,33 @@ function reaction(g,frame,scene,flags){
  return {time,ages}
 }
 export const wind={
- place:'Kyrkplatsen',ink:2,colors:[2,3],prompt:'Få båda vimplarna att fladdra',
- how:'Börja i virveln och måla blå vind till varje vimpel. Korta drag går att foga ihop.',
+ place:'Kyrkplatsen',ink:2,colors:[2,3],prompt:'För ett frö till varje vimpel',
+ observation:'Två moln av frön svävar stilla. Bara en del av himlen rör sig.',
+ idea:'Den blå virveln är vindens källa. Fröna till vänster svävar högre än de till höger. Vilket håll måste vinden blåsa åt?',
+ how:'Börja båda blå dragen i virveln. Svep upp genom fröna till vänster vimpel. Svep ner genom de andra till höger vimpel.',
  ok:'Två vindar från samma himmel',give:'släppa vinden fri',
- example:()=>vanes.map(v=>path(spring,v,2,-.12)),
+ example:()=>vanes.map((v,i)=>path(spring,v,2,i?.236:-.253)),
+ exampleHere(lines){
+  const {done}=winds(lines);
+  return wind.example().filter((l,i)=>!done[i])
+ },
  check(lines){
-  const done=winds(lines),last=lines.at(-1);
+  const {done,empty}=winds(lines),last=lines.at(-1);
   if(done.every(Boolean))return win('wind');
   if(last&&blue(last)&&!near(last[0],spring)&&near(last.at(-1),spring))
-   return fail('Vänd på draget. Vinden ska ut från virveln.',done.some(Boolean));
-  if(done.some(Boolean)){
-   const side=done[0]?'höger.':'vänster.';
-   if(blue(last)&&near(last[0],spring)&&!near(last.at(-1),vanes[done[0]?0:1]))
-    return fail('Fortsätt där du slutade, mot vimpeln till '+side,true);
-   return fail('Börja i virveln igen. Nå vimpeln till '+side,true)
-  }
-  if(lines.some(l=>blue(l)&&near(l[0],spring)))return fail('Fortsätt där det blå draget slutade. Nå en av vimplarna.');
-  return fail('Dra från virvelns mitt till en av vimplarna med blått.')
+   return fail('Vänd på draget. Virveln blåser utåt.',done.some(Boolean));
+  const carrying=thistles.findIndex((p,i)=>!done[i]&&last&&blue(last)&&liftsDown(last,p));
+  if(carrying>=0&&near(last[0],spring))
+   return fail('Fröna följer med vinden. Än når de inte fram till tyget.',true);
+  if(empty.some(Boolean))return fail('Vinden når tyget men fröna hänger kvar i luften.',true);
+  if(done.some(Boolean))return fail(done[0]?'Vänster vimpel lyfter. Fröna till höger svävar lägre.':
+   'Höger vimpel lyfter. Fröna till vänster svävar högre.',true);
+  if(lines.some(l=>blue(l)&&near(l[0],spring)))return fail('Du har fått fart på luften. Fröna ligger utanför vinddraget.');
+  return fail('Luften står still här. Var börjar vinden röra sig?')
  },
  draw(g,lines,night,frame){
   background(g,night,'wind');
-  const done=winds(lines),{time,ages}=reaction(g,frame,'wind',done);
+  const {done,empty}=winds(lines),{time,ages}=reaction(g,frame,'wind',done);
   const {rand,dab}=oil(g,912);
   if(frame&&!frame.reduced){
    for(const l of done)if(l)gust(g,l,time);
@@ -137,10 +169,35 @@ export const wind={
     dab(x-1,py,x+rand(-4,3),py+rand(8,21),4,'#eab65cb0')
    }
    pennant(g,x,y,d,time,ages[i]);
+   blowSeeds(g,i,time,ages[i],empty[i]);
    dot(g,x,y-14,6,'#ffeabd')
   }
  }
 };
+function blowSeeds(g,i,time,age,missed){
+ const [u,v]=thistles[i],[a,b]=vanes[i],d=i?1:-1;
+ const {rand,dab,line}=oil(g,996+i);
+ const fraction=ease(age*.87);
+ glow(g,1000*u,600*v,(missed?122:95)*(1-fraction)+1,'#ffb541');
+ for(let j=0;j<13;j++){
+  const t=j*2.4,r=Math.sqrt(j/13)*69;
+  const f=ease((age-j*.021)*1.12);
+  const sweep=j%4?ease((age-1-.025*j)*.68):0;
+  const x=u*1000+(a*1000-u*1000+d*rand(5,80))*f+r*Math.cos(t)*(1-.66*f)+d*230*sweep;
+  const y=v*600+(b-v)*600*f+r*Math.sin(t)*(1-.6*f)-38*Math.sin(f*Math.PI)+5*Math.sin(time*1.6+t)-68*sweep;
+  if(x< -35||x>1035)continue;
+  g.save();g.translate(x,y);g.rotate(d*(rand(.17,.95)+.24*Math.sin(t+time)));
+  g.scale(1-.48*f,1-.48*f);
+  line(-1,-5,1,16,5,'#162042');
+  line(0,-6,2,14,2,'#fff6b4');
+  dab(-1,20,1,9,10,'#7d3317');dab(-2,17,0,9,6,'#ffc72f');
+  for(let k=-2;k<=2;k++){
+   const w=k*8,h=-25+k*k*2;
+   dab(1,-2,w,h,7,'#233c60',2);dab(0,-4,w,h-2,5,k%2?'#ffdf72':'#fffde4',2)
+  }
+  g.restore()
+ }
+}
 // Move little ridges of paint alongside the actual curve. Resample by
 // distance so a slow hand and a sparsely sampled swipe blow equally fast.
 function gust(g,l,time){
@@ -181,28 +238,60 @@ function pennant(g,x,y,d,time,age){
  }
 }
 export const star={
- place:'Pojkens teckning',ink:1,colors:[0,1],prompt:'Låt strålarna mötas',
- how:'Måla ett ljust kryss genom ringen mellan de fyra ljusen. Pojken tecknar med dig.',
+ place:'Pojkens teckning',ink:0,colors:[0,1],prompt:'En sol av fyra ljus',
+ observation:'Pojken har ritat fyra små tecken. Två hör dagen till och två hör natten till.',
+ idea:'Samma tecken finns på två ställen. Mitt på arket har han lämnat en ring.',
+ how:'Förena solarna med solgult och månarna med pärlemor. Låt strecken korsa varandra i ringen.',
  ok:'Nu ser han sin stjärna',give:'tända stjärnan',
- example:()=>tips.map(([a,b])=>path(a,b,1)),
+ example:()=>tips.map(([a,b],i)=>path(a,b,i)),
+ exampleHere(lines){
+  const [a,b]=starState(lines),pair=star.example();
+  if(a!==b){
+   const missing=pair[a?1:0];
+   if(starState([...lines,missing])[2])return [missing]
+  }
+  return pair
+ },
  check(lines){
   const [a,b,c]=starState(lines);
   if(c)return win('sun');
-  if(a&&b)return fail('Korsningen behöver hamna i den lilla ringen.',true);
-  if(a||b)return fail('Dra tvärs över det första strecket mellan de två andra ljusen.',true);
-  if(lines.some(l=>light(l)&&near(l.at(-1),[.5,.5])))return fail('Fortsätt från ringen till ljuset snett mittemot.');
-  return fail('Dra från ett ljus till det som ligger snett mitt emot.')
+  if(a&&b)return fail('Båda paren lyser, men ringen fångar ingen korsning.',true);
+  if(a||b)return fail(a?'Halva solen lyser. De två månarna väntar tvärs över ringen.':'Månarna lyser. Två solar väntar tvärs över ringen.',true,a?1:0);
+  if(lines.some(l=>light(l)&&near(l.at(-1),[.5,.5])))return fail('En stråle når mitten. Vilket tecken svarar på andra sidan?',true);
+  return fail('Ringens ljus är svagt. Ser du skillnad på tecknen och deras färger?')
  },
  draw(g,lines,night,frame){
   background(g,night,'star');
   const state=starState(lines),{time,ages}=reaction(g,frame,'star',state);
-  for(const [i,pair] of tips.entries())for(const p of pair)swirl(g,p,33+15*ease(ages[i]*2),'#ffde72',state[i],time*.25);
+  for(const [i,pair] of tips.entries())for(const p of pair)skySign(g,p,i,state[i],ages[i],time);
   if(state[0]||state[1])sun(g,ages,time);
   if(!state[2]){
    g.beginPath();g.ellipse(500,300,58,61,-.3,0,Math.PI*2);g.strokeStyle='#ffedaaba';g.lineWidth=4;g.stroke()
   }
  }
 };
+function skySign(g,p,moon,lit,age,time){
+ const {dab}=oil(g,moon?228:151);
+ const pulse=3*Math.sin(time*2.7+moon*Math.PI),r=30+12*ease(age*2)+pulse;
+ const tone=moon?'#fff1c8':'#ffb819';
+ swirl(g,p,r,tone,lit,time*.23);
+ const x=p[0]*1000,y=p[1]*600;
+ dot(g,x,y,29,'#142044');
+ if(moon){
+  dot(g,x,y,22,'#fff1ac');
+  dot(g,x+10,y-7,20,'#142044');
+  for(let i=0;i<13;i++){
+   const a=1+i*.19;
+   dab(x+17*Math.cos(a),y+17*Math.sin(a),x+19*Math.cos(a+.46),y+19*Math.sin(a+.46),5,i%2?'#fffde6':'#f6d582',-1)
+  }
+ }else{
+  for(let j=0;j<12;j++){
+   const a=j*Math.PI/6,u=Math.cos(a),v=Math.sin(a);
+   dab(x+u*12,y+v*12,x+u*28,y+v*28,6,'#ffb128',2)
+  }
+  dot(g,x,y,13,'#ffbf1f');dab(x-8,y+5,x+6,y-9,11,'#ffe97b',-4)
+ }
+}
 function sun(g,ages,time){
  const {rand,dab,pick}=oil(g,501);
  const lit=ease(ages[2]),radius=99+lit*15+2*Math.sin(time*3);
@@ -259,19 +348,44 @@ function home(g,age){
 }
 export const pond={
  place:'Kvarndammen  ·  Två händer',ink:2,colors:[0,1,2,3],prompt:'Bryt speglingen',
- how:'En guldtråd binder ihop ljusen. Bryt den med en blå krusning.',
+ observation:'Din pensel har fått en följeslagare i vattnet. Var sitter de två händerna ihop?',
+ idea:'En våg kan lossa tråden. Sedan behöver ljusen hitta var sitt mål utan att härma varandras rörelser.',
+ how:'Dra blått tvärs över tråden vid vattenytan. Måla solgult till stjärnan och pärlemor till näckrosen. Böj båda dragen nedåt.',
+ guidance(lines){
+  const {split,mirror}=echoes(lines);
+  if(split>=0)return {
+   prompt:mirror?'Ge händerna olika rörelser':'Två händer, två vägar',
+   idea:'Jämför stjärnan med näckrosen. Skulle din spegelbild kunna måla ett annat motiv än du?',
+   how:'Dra solgult från övre ljuset till stjärnan och pärlemor från det nedre till näckrosen. Böj båda nedåt.'
+  }
+ },
+ exampleFrom:lines=>cutIndex(lines)<0?0:1,
  ok:'Var sin rörelse',give:'låta pojken välja',
- example:()=>[path([.07,.515],[.47,.5],2,-.036),path(seeds[0],ends[0],0,.077),path(seeds[1],ends[1],1,-.078)],
- check(lines){
+ example:()=>[path([.07,.515],[.47,.5],2,-.036),path(seeds[0],ends[0],0,.095),path(seeds[1],ends[1],1,.127)],
+ exampleHere(lines){
   const {split,done:[a,b]}=echoes(lines);
+  if(split<0)return pond.example();
+  const both=pond.example().slice(1);
+  if(!a&&!b)return both;
+  // A different first arc can make the usual example its mirror.
+  // Show a single correction that works with the paint already in place.
+  const i=a?1:0;
+  for(const arc of [both[i],path(seeds[i],ends[i],i,-.134)]){
+   if(pond.check([...lines,arc]).kind)return [arc]
+  }
+  return both
+ },
+ check(lines){
+  const {split,done:[a,b],mirror}=echoes(lines);
+  if(mirror)return fail('Båda ljusen når fram, men den nedre handen härmar fortfarande den övre. Ge den en egen båge.',true,1);
   if(a&&b)return win('ink');
-  if(split<0)return fail('Dra blått i sidled genom guldtråden vid vattenytan.',false,2);
-  if(!a)return fail('Led det övre ljuset till stjärnan med solgult.',true,0);
-  return fail('Led det nedre ljuset till näckrosen med pärlemor.',true,1)
+  if(split<0)return fail('Guldtråden håller. Bara där blått vatten möter tråden kan den brista.',false,2);
+  if(!a)return fail(b?'Näckrosen är fri. Vilket ljus hör hemma på himlen?':'Tråden brast. Vilka ljus har samma färg ovanför ytan?',true,0);
+  return fail('Stjärnan lyser. Under ytan väntar ett pärlemorskimrande blomblad.',true,1)
  },
  draw(g,lines,night,frame){
-  const {split,done}=echoes(lines);
-  const {time,ages}=reaction(g,frame,'pond',[split>=0,...done]);
+  const {split,done,mirror,echo}=echoes(lines);
+  const {time,ages}=reaction(g,frame,'pond',[split>=0,done[0],done[1]&&!mirror]);
   const [cut,gold,pearl]=ages,release=ease(cut*1.35);
   background(g,night,'pond',time,cut);
   if(release<1){
@@ -280,6 +394,23 @@ export const pond={
     for(const d of [-1,1])stroke(g,color,11-4*j,
      [235,300+130*d],[236+release*12*d,300+123*release*d],[235+release*32*d,300+126*release*d])
    }
+   // A plait at the waterline frays into two loose ends before it
+   // disappears. Give the player a visible seam wider than the thread.
+   g.save();g.globalAlpha=1-release;
+   glow(g,235,300,65,'#ffc347');
+   for(const side of [-1,1]){
+    const {dab}=oil(g,483);
+    for(let j=0;j<21;j++){
+     const t=j*.36,y=248+j*5;
+     const x=235+side*Math.sin(t)*(8+13*Math.sin(j*.15));
+     const u=235+side*Math.sin(t+.36)*(8+13*Math.sin(j*.15));
+     dab(x,y,u,y+8,11,'#602522',2);
+     dab(x-1,y,u-1,y+7,7,j%2?'#ffcd3c':'#fff19b',2)
+    }
+    dab(235+side*25,300,235+side*99,298,12,'#103b65',6);
+    dab(235+side*24,299,235+side*100,295,8,'#92dced',5)
+   }
+   g.restore()
   }
   if(split<0){
    // Until the binding is cut, an unseen second hand echoes the first.
@@ -288,6 +419,20 @@ export const pond={
     g.strokeStyle='#ffebb7a6';g.lineWidth=9;g.stroke()
    }
   }else ripples(g,235,300,cut,400);
+  if(mirror){
+   // The reflected hand still follows the first. A string of loose
+   // glints shows the accidental match even with motion disabled.
+   const {dab}=oil(g,94);
+   for(let i=1;i<echo.length;i++){
+    const [x,y]=echo[i-1],[u,v]=echo[i];
+    const n=Math.max(1,Math.ceil(Math.abs(x-u)*35));
+    for(let k=0;k<n;k++){
+     const a=1000*(x+(u-x)*k/n),b=600*(1-y-(v-y)*k/n);
+     const d=19+6*Math.sin(a*.025+time*3);
+     dab(a-6,b+d,a+6,b+d-1,7,'#ffb34b',-5)
+    }
+   }
+  }
   seeds.forEach((p,i)=>swirl(g,p,38+14*ease(ages[i+1]*1.8),i?'#fff1c8':'#ffb819',true,(i?-1:1)*time*.33));
   swirl(g,ends[0],57+35*ease(gold*1.3),'#ffcf39',true,time*.23);
   // The bud first lifts itself as the wave reaches the far bank. Pearl

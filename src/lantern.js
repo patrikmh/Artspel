@@ -49,7 +49,7 @@ export function traceLantern(lines,w,h,target){
   }
   return chain
  }
- let best=[],score=-Infinity,remaining;
+ let best=[],score=-Infinity,remaining,outside=false;
  function visit(entry,used,left=1,right=0,top=1,bottom=0,length=0,area=0,air=0){
   remaining--;
   const i=entry>>1,s=strokes[i],exit=entry^1;
@@ -76,7 +76,10 @@ export function traceLantern(lines,w,h,target){
     missing+=Math.abs((previous[0]-cx)*(p[1]-cy)-(previous[1]-cy)*(p[0]-cx));
     previous=ends[step^1]
    }
-   if(missing*w*h<surface*.42&&(!target||encloses(samples(route))))return true
+   if(missing*w*h<surface*.42){
+    if(!target||encloses(samples(route)))return true;
+    outside=true
+   }
   }
   for(const {entry:next,gap:d} of joins[exit]){
    if(!remaining)break;
@@ -92,5 +95,5 @@ export function traceLantern(lines,w,h,target){
   remaining=48;
   if(visit(entry,0))return {shape:samples(route),chain:[]}
  }
- return {shape:null,chain:samples(best)}
+ return {shape:null,chain:samples(best),...(outside?{outside:true}:{})}
 }

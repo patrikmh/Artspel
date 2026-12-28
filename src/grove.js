@@ -29,6 +29,10 @@ function example(ink=4){
 }
 const traces=study(paths=>{
  const tracks=[root,root,cup,cup].map((curve,k)=>rows.map(y=>({x:curve(y,k%2),y,hit:false})));
+ // Compare the broad bend to the lip (gold) or the root (green).
+ // The contour can be built up in fragments in either direction. A pair
+ // of parallel bars through the lights doesn't reveal either silhouette.
+ const bends=tracks.map(()=>({outside:Infinity,inside:-Infinity}));
  let spill=false;
  for(const path of paths){
   const ink=path[0]?.[2];
@@ -44,12 +48,17 @@ const traces=study(paths=>{
     const inside=Math.min(u,1000-u)-edge(v);
     if(ink===4?inside>24:inside< -33){spill=true;continue}
     const k=left+Number(u>500);
-    for(const p of tracks[k])if(Math.abs(p.y-v)<=31&&Math.abs(p.x-u)<(ink===4?70:51))p.hit=true
+    for(const p of tracks[k])if(Math.abs(p.y-v)<=31&&Math.abs(p.x-u)<(ink===4?74:61)){
+     p.hit=true;
+     const x=Math.min(u,1000-u),bend=bends[k];
+     if(ink===4?v>=393:v<=206)bend.outside=Math.min(bend.outside,x);
+     if(v>=244&&v<=367)bend.inside=Math.max(bend.inside,x)
+    }
    }
   }
  }
  const counts=tracks.map(t=>t.filter(p=>p.hit).length);
- const done=counts.map(n=>n>=10);
+ const done=counts.map((n,k)=>n>=10&&bends[k].inside-bends[k].outside>=30);
  const faces=done[0]&&done[1],vessel=done[2]&&done[3];
  return {tracks,counts,done,spill,faces,vessel}
 });
@@ -59,10 +68,11 @@ function check(paths){
  const gold=counts[2]+counts[3]>counts[0]+counts[1];
  const k=gold?2:0,right=done[k]||!done[k+1]&&counts[k]>counts[k+1];
  const side=right?'högra':'vänstra',n=k+Number(right);
- let error=gold?'Följ skålens '+side+' insida i solgult.':'Dra cypressgrönt mellan eldflugorna i '+side+' trädet.';
- if(done[k]||done[k+1])error=(gold?'Halva skålen glöder. ':'En blick möter din. ')+error;
- else if(spill)error='Låt grönt stanna i träden och gult i öppningen mellan dem.';
- else if(counts[n])error='Fortsätt där det fortfarande glimmar. '+error;
+ let error=gold?'Var slutar glasyren på '+side+' sidan?':'Var lyser det ännu i '+side+' trädet?';
+ if(counts[n]>=10)error=gold?'Skålen är vidare vid läppen än i mitten.':'Trädet böjer sig inåt vid näsan och utåt vid roten.';
+ else if(done[k]||done[k+1])error=(gold?'Ena sidan glöder. ':'Ett öga öppnas. ')+error;
+ else if(spill)error='Färgen rinner av. Träden och glipan tar upp olika färger.';
+ else if(!counts.some(Boolean))error='Ljusen i grenarna har en annan färg än de som svävar i luften.';
  const partial=counts.some(Boolean);
  return {error,ink:partial?(gold?0:4):undefined,partial}
 }
@@ -160,19 +170,45 @@ function draw(g,paths,night,frame){
   }
   g.restore();
   if(vessel){
+   for(const d of [-1,1]){
+    const x=cup(448,d>0);
+    for(let i=0;i<16;i++){
+     const w=r(-7,8);
+     dab(x+w,445,500+w,478,r(3,10),pick(['#ffe377','#ffbd24','#e59632']),r(2,17));
+     dab(500+w,505,500+d*r(64,101),541,r(2,8),pick(['#ffc735','#e7a54c','#fff0a1']),r(9,24))
+    }
+   }
    line(360,132,640,132,8,'#fff2a1',15);line(500,460,500,532,18,'#ffcf53');
-   dab(401,542,599,542,19,'#fff096',-12)
+   dab(496,466,497,527,5,'#fff8c7');dab(401,542,599,542,19,'#fff096',-12)
   }
  }
  if(!faces&&!vessel){
+  // Two chipped pieces of the gilded lip. A sliver along the foot
+  // suggests a vessel even when the viewer first sees the two faces.
+  for(const d of [-1,1]){
+   for(let j=0;j<9;j++){
+    const dx=d*r(92,144),y=135+r(-5,5);
+    dab(500+dx,y,500+dx-d*r(12,56),y+5,r(2,7),pick(['#713827','#ffe593','#ffbe38']),r(-3,4));
+    dab(500+dx*.73,527+y*.1,500+dx*.28,544,5,j%2?'#e79231':'#ffce60',r(-6,4))
+   }
+  }
   for(const [k,track] of tracks.entries()){
    if(done[k])continue;
    for(const [j,p] of track.entries()){
-    if(!p.hit&&![0,4,8,11].includes(j)&&!track.some(p=>p.hit))continue;
+    if(!p.hit&&![0,6,11].includes(j)&&!counts[k])continue;
     const c=k<2?'#b8ee88':'#ffdf67',a=t*2+j*.81+k*2;
     const x=p.x+(p.hit?0:5*Math.sin(a)),y=p.y+(p.hit?0:4*Math.cos(a));
-    glow(x,y,p.hit?34:20+6*Math.cos(a),c+'88');
-    dab(x-5,y+4,x+5,y-5,p.hit?9:5,c)
+    glow(x,y,p.hit?28:43+6*Math.cos(a),c+'c8');
+    if(!p.hit&&k<2){
+     const wing=15+Math.sin(4*a)*5;
+     for(const side of [-1,1]){
+      dab(x,y,x+side*21,y-wing,16,'#113038',-5);
+      dab(x,y-1,x+side*19,y-wing,12,'#dcff9e',-5)
+     }
+    }
+    dab(x-9,y+8,x+9,y-9,21,'#30241f');
+    dab(x-8,y+7,x+7,y-7,16,c);
+    dab(x-4,y,x+1,y-4,5,'#fffada')
    }
   }
  }else{
@@ -186,6 +222,8 @@ function draw(g,paths,night,frame){
 }
 export const puzzle={
  place:'Cypresserna · Efterbild',prompt:'Vad döljer sig i lunden?',ink:4,colors:[4,0],
- how:'Följ eldflugorna med grönt i båda träden. Eller måla skålens båda sidor i solgult.',
+ observation:'Eldflugor i grenarna, guld i luften. Ser du samma bild när du byter färg?',
+ idea:'Se var träden lutar mot varandra. Den ljusa glipan har också en form, med en kant och en fot.',
+ how:'Böj två gröna drag inåt genom eldflugorna vid näsorna. Eller följ skålens båda sidor i gult från kanten ned mot foten.',
  ok:'Ett minne kommer tillbaka',give:'bevara minnet',draw,check,example
 };

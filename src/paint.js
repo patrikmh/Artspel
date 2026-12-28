@@ -17,29 +17,17 @@ const colors=['#ffcb41','#fff1ac','#6bbdd8','#356fcd','#579363','#b46538'];
 const names=['Solgult','Pärlemor','Isblått','Kobolt','Cypress','Bränd sienna'];
 const instruments=['Pensel','Palettkniv','Finger'];
 const studies={
- light:{place:'Lyktan vid vägen',ink:0,colors:[0],prompt:'Håll gnistan vid liv',how:'Slut en ögla runt gnistan. Solgult är redan valt.',ok:'Öglan är sluten',give:'tända lyktan'},
+ light:{place:'Lyktan vid vägen',ink:0,colors:[0],prompt:'Håll gnistan vid liv',observation:'Måla med penseln i lyktglaset. Solgult är redan valt.',idea:'Tänk dig att du vill skydda den lilla gnistan från vinden. Var smiter luften in?',how:'Slut en solgul ögla runt gnistan. Det går bra att foga ihop flera drag.',ok:'Öglan är sluten',give:'tända lyktan'},
  free:{place:'Egen studie',ink:0,prompt:'Måla fritt i luften',how:'Måla långsamt för tjock färg. Snabba drag blir tunna.',ok:'Din skiss är klar',give:'väcka din målning'},
  mill,well,letter,dawn,chart,wind,star,crows,orbit,quay,almond,bridge,pond,grove
 };
-// The first clue belongs to the scene. The next one names the gesture.
-// A full demonstration is always a conscious choice.
-const observations={
- chart:'Leta efter skissernas former på himlen. Måla mellan ljusen i samma färg som på skissen.',
- mill:'Tre vingar saknar duk. På vilken sida om träet sitter det hela seglet?',
- well:'Ett avnött rep, en trissa och ett lod. Var måste repet ta vägen?',
- letter:'Stjärnorna håller ihop pappret. Du får vila vid en stjärna och fortsätta därifrån.',
- dawn:'Två gnistor på horisonten. Pojken väntar på att solen ska gå upp.',
- light:'Måla kring gnistan med penseln. Solgult är redan valt.',
- wind:'Båda vimplarna hänger stilla. Var börjar vinden?',
- star:'Fyra små ljus. Pojken väntar på att ditt streck ska möta hans.',
- bridge:'Båtens lykta visar hur högt valvet behöver nå. Tunn färg bär dåligt.',
- crows:'Kråkan följer blå färg. Se hur hon väjer för virvlarna.',
- orbit:'Stjärnan drar med sig färgen. Kan du få den ur sin bana?',
- quay:'Vilka ljus saknas i vattnet? Lägg märke till hur högt de sitter.',
- almond:'Tre knoppar väntar på sav. En gren kan bära flera andra.',
- pond:'Två ljus sitter ihop. Varför målar vattnet samma drag som du?',
- grove:'Två träd. Ett minne. Vad ser du i mellanrummet?'
-};
+// The first clue invites an observation. A second request explains the
+// gesture. Only a third request may put an example on the glass.
+export function studyClue(tag,level,paths=[]){
+ const task=studies[tag],part=task.guidance?.(paths);
+ const key=['observation','idea','how'][Math.min(2,level)];
+ return part?.[key]||task[key]||task.how
+}
 export function brushExample(tag,w,h,ink){
  if(studies[tag].example)return (tag==='grove'||tag==='dawn'?studies[tag].example(ink):studies[tag].example()).map(l=>l.map(([x,y,i])=>[x,y,10,colors[i],0]));
  if(tag!=='light')return [];
@@ -89,8 +77,12 @@ export function identify(lines,tag,target){
  if(pts.length<2)return {error:'Håll kvar och dra ett längre streck.'};
  const [w,h]=bounds(pts);
  if(Math.max(w,h)<16)return {error:'Håll kvar och dra ett längre streck.'};
- if(tag==='light')return lantern(lines,target).shape?{kind:'sun',color:colors[0]}:
-  {error:'Slut en ögla runt gnistan. En glipa går att fylla med ett nytt drag.'};
+ if(tag==='light'){
+  const loop=lantern(lines,target);
+  if(loop.shape)return {kind:'sun',color:colors[0]};
+  if(loop.outside)return {error:'Färgen sluter tätt, men gnistan hamnade utanför.'};
+  return {error:'Vinden tar sig in mellan de två våta ändarna. Du kan fylla glipan med ett nytt drag.'}
+ }
  const kind=lines.some(closed)?'sun':h>w*1.45?'cypress':w>h*1.4?'wind':'ink';
  return {kind,color:lines.at(-1)[0][3]}
 }
@@ -257,18 +249,23 @@ function demonstration(overlay){
  const g=overlay.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
  let frame;
  function hide(){cancelAnimationFrame(frame);frame=0;overlay.hidden=true}
- function show(tag,box,ink){
+ function show(tag,box,ink,marks,spark){
   hide();if(tag==='free'||el('art').hidden)return;
   const b=box||guideBounds(innerWidth,el('paintHead').getBoundingClientRect().bottom,el('rack').getBoundingClientRect().top);
   const w=b.width,h=b.height,d=Math.min(devicePixelRatio,1.7);
+  if(tag==='light'&&spark)b.top=spark[1]*innerHeight-h/2;
   if(h<45)return;
   overlay.width=Math.round(w*d);overlay.height=Math.round(h*d);
   Object.assign(overlay.style,{width:w+'px',height:h+'px',top:b.top+'px',left:box?(box.left+w*.5)+'px':'50%'});
   g.setTransform(d,0,0,d,0,0);overlay.hidden=false;
-  const sample=brushExample(tag,w,h,ink),started=performance.now();
+  const task=studies[tag],from=task.exampleFrom?.(marks)??0;
+  const sample=task.exampleHere?task.exampleHere(marks,ink).map(line=>line.map(([x,y,i])=>[x,y,10,colors[i],0])):
+    brushExample(tag,w,h,ink).slice(from);
+  if(!sample.length){hide();return}
+  const started=performance.now();
   // Give each fold its own beat. With reduced motion leave its number
   // on the paper so a static guide still conveys the order of the turns.
-  const paths=tag==='letter'?Array.from({length:8},(_,i)=>sample[0].slice(17*i,17*i+17)):sample;
+  const paths=sample;
   function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill()}
   let previous=-Infinity;
   function paint(now){
@@ -320,7 +317,7 @@ function demonstration(overlay){
  }
  return {show,hide}
 }
-export function initPainting({state,onFinish,onCancel,bristle,night}){
+export function initPainting({state,onFinish,onCancel,bristle,night,onClue=()=>{},onStroke=()=>{}}){
  const screen=el('drawing'),ctx=screen.getContext('2d'),sign=el('sign'),pen=sign.getContext('2d');
  const art=el('art'),signature=el('signature'),palette=el('paints');
  function add(parent,type,id='',css=''){
@@ -395,7 +392,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   if(tag==='light'){
    g.setTransform(ground.width/box.width,0,0,ground.height/box.height,0,0);
    g.clearRect(0,0,box.width,box.height);
-   const {shape,chain:wet}=lantern(lines,spark);
+   const {shape,chain:wet,outside}=lantern(lines,spark);
    if(!shape){
     const x=spark[0]*box.width,y=spark[1]*box.height;
     const glow=g.createRadialGradient(x,y,0,x,y,53);
@@ -410,7 +407,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
    if(!shape){
     // Leave the two wet ends visible. A second touch can close the gap
     // even if the player lifted the brush at the far side of the loop.
-    if(wet.length){
+    if(wet.length&&!outside){
      g.save();
      for(const pt of [wet[0],wet.at(-1)]){
       const x=pt[0]*box.width,y=pt[1]*box.height;
@@ -465,8 +462,8 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   redraw()
  }
  function guide(visible){
-  help=visible?2:0;
-  if(visible)demo.show(tag,board?box:null,colour);else demo.hide();
+  help=visible?3:0;
+  if(visible)demo.show(tag,board?box:null,colour,geometry(lines),spark);else demo.hide();
   replay.textContent=visible?'Dölj drag':'Ledtråd';
   replay.setAttribute('aria-pressed',String(visible))
  }
@@ -475,14 +472,15 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   const wrong=study.colors&&!study.colors.includes(colour);
   el('purpose').textContent=(returnToBook?'Öva · ':'')+study.place;
   const title=check.vision==='flower'?'En solros i gryningen':check.vision==='water'?'Två solar i gryningen':check.vision==='faces'?'Två blickar möts':check.vision==='cup'?'En skål av ljus':study.ok;
-  el('direction').textContent=valid?title:study.prompt;
+  const progress=study.guidance?.(geometry(lines));
+  el('direction').textContent=valid?title:progress?.prompt||study.prompt;
   if(valid&&returnToBook)hint.textContent='Övningen är klar. Välj Klar när du vill gå tillbaka.';
   else if(valid)hint.textContent=tag==='free'?'Fortsätt måla eller välj Signera.':'Välj Signera för att '+study.give+'.';
   else if(lines.length>=25)hint.textContent='Duken är full. Lyft bort ett drag för att få plats.';
   else if(wrong)hint.textContent='Välj '+study.colors.map(i=>names[i].toLowerCase()).join(' eller ')+'.';
   else{
    const hasPigment=tag==='free'||lines.some(line=>study.colors.includes(colors.indexOf(line[0][3])));
-   hint.textContent=lines.length&&hasPigment?check.error:help?study.how:observations[tag]||study.how
+   hint.textContent=help?studyClue(tag,help,geometry(lines)):lines.length&&hasPigment?check.error:studyClue(tag,0,geometry(lines))
   }
   el('finish').disabled=!valid;el('undo').disabled=!history.length;redo.disabled=!future.length;
   lift.disabled=!lines.length;
@@ -500,7 +498,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   liftingMode(false);colour=i;
   selected.textContent=names[i];selected.style.setProperty('--inkColour',colors[i]);
   Array.from(palette.children).forEach((b,j)=>{b.classList.toggle('selected',i===j);b.setAttribute('aria-pressed',String(i===j))});
-  assess();if((tag==='grove'||tag==='dawn')&&help===2)guide(true)
+  assess();if((tag==='grove'||tag==='dawn')&&help===3)guide(true)
  }
  function resize(){
   const d=Math.min(1.7,devicePixelRatio);
@@ -533,9 +531,13 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
  replay.onclick=()=>{
   if(pointer!==null)return;
   liftingMode(false);
-  if(!study.colors?.includes(colour))pick(study.ink);
-  if(!help){help=1;hint.textContent=study.how;replay.textContent='Visa drag';return}
-  guide(help===1);assess()
+  if(!study.colors?.includes(colour))pick(evaluate().ink??study.ink);
+  if(help<2){
+   help++;
+   replay.textContent=help===1?'Mer hjälp':'Visa drag';
+  }else guide(help===2);
+  if(!returnToBook&&help)onClue(tag,help);
+  assess()
  };
  function labelTool(){
   el('implement').textContent=instruments[tool];
@@ -673,7 +675,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
     active=[[...pt(e),brushWidth(tool,.72,pressure(e)),colors[colour],tool]];lines.push(active);
     lift.disabled=el('finish').disabled=el('undo').disabled=redo.disabled=true;
     if(tag==='light'&&colour===0){
-     hint.textContent='För penseln tillbaka till startpunkten.';
+     hint.textContent='Se hur guldet lyser där du har varit.';
      ctx.beginPath();ctx.fillStyle=colors[0];ctx.arc(active[0][0]*box.width,active[0][1]*box.height,6,0,Math.PI*2);ctx.fill()
     }
    }
@@ -724,11 +726,15 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
    if(sig){if(mark.length>9)mark.shift();showMark()}
    else{
     if(tapped)refresh();
-    else{remember(lines.at(-1),lines.length-1);strokeTime=time;if(study.project)refresh();else redraw()}
+    else{
+     remember(lines.at(-1),lines.length-1);strokeTime=time;
+     if(!returnToBook)onStroke(tag);
+     if(study.project)refresh();else redraw()
+    }
     assess();
     if(tapped&&!lines.length&&(!study.colors||study.colors.includes(colour))){
      hint.textContent='Håll kvar och dra med fingret eller musen.';
-     if(tag==='light')hint.textContent=study.how
+     if(tag==='light')hint.textContent='Börja ett penseldrag bredvid gnistan och håll kvar medan du målar.'
     }
    }
  }
@@ -771,6 +777,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   if(draft)el('purpose').textContent=(returnToBook?'Öva · ':'')+study.place+' · Utkast'
  }
  open.lantern=()=>can&&tag==='light'&&!returnToBook?spark:null;
+ open.current=()=>can&&!returnToBook?tag:null;
  open.draft=mode=>drafts.get('study:'+mode)?.lines;
  return open
 }
@@ -790,8 +797,13 @@ export function miniature(canvas,item,night){
  if(!study?.draw||!item.knots?.length||item.knots[0][0]?.length<5)return false;
  const g=canvas.getContext('2d'),lines=item.knots.map(l=>l.map(([x,...rest])=>[x*.6,...rest]));
  g.save();g.scale(canvas.width/1000,canvas.height/600);
- study.draw(g,geometry(lines),night);
- inkPaths(g,displayLines(study,lines),1000,600);
+ if(study.archive){
+  const n=study.archive(g,geometry(lines));
+  inkPaths(g,lines.slice(0,n),1000,600)
+ }else{
+  study.draw(g,geometry(lines),night);
+  inkPaths(g,displayLines(study,lines),1000,600)
+ }
  g.restore();
  return true
 }

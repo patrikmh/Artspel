@@ -1,3 +1,4 @@
+import {shapes as sharedLines,paintSpread,spreadPoint,pagePoint,readSketch} from './sketchLink.js';
 import {margins} from './margins.js';
 import {stops} from './giverny.js';
 import {gardenPage,gardenStyle,studied,subjects} from './carnet.js';
@@ -90,6 +91,23 @@ const style=`
 #folio .board{background:linear-gradient(to right,transparent 46%,#75412519 49.7%,#642a1933 50%,#fff5d426 50.3%,transparent 55%)}
 #folio .board label{background-color:#ebdcbcdd;padding:3px 6px}
 #folio .board .row{gap:7px}
+#folio .jb-hands.stacked{background:none}
+#folio .jb-hands.stacked #pencil{background:linear-gradient(transparent 48%,#75412519 49.7%,#642a1933 50%,#fff5d426 50.3%,transparent 53%)}
+#folio .jb-hands #pencil:focus-visible{outline:2px solid #783522;outline-offset:1px}
+#folio .jb-hands label{min-height:2.9em;display:grid;align-content:center}
+#folio .jb-hands .thin{padding:6px 12px}
+#folio .jb-hands #jb-hint-link{min-width:5.7em;background:#753322;color:#fff4d6}
+@media(max-width:540px){
+ #folio .jb-hands{padding:4px 6px 8px;gap:3px}
+ #folio .jb-hands .row{gap:4px}
+ #folio .jb-hands .thin{padding:4px 5px;letter-spacing:0;font-size:14px}
+ #folio .jb-hands label{min-height:4.3em;font-size:14px}
+}
+@media(max-height:520px){
+ #folio .jb-hands{padding:2px 6px 4px;gap:2px}
+ #folio .jb-hands label{min-height:3em;font-size:13px}
+ #folio .jb-hands .thin{min-height:34px;padding:3px 11px}
+}
 @media(min-width:681px) and (max-height:530px){#folio .jb-index{padding:4px 0}#folio .jb-map .jb-row{min-height:36px}}
 @media(max-width:680px){#folio .jb-keepsake{order:-1}}
 @media(max-width:680px) and (orientation:portrait){
@@ -408,37 +426,73 @@ function atlasOfArt(host,s,undoArt,night,practice){
 
 // Coordinates are stored as pairs of 12-bit integers in one number per point.
 // A phone can rotate between strokes without losing the position on the spread.
-function pencilPage(host,state,save){
- host.innerHTML='<div class="board"><canvas id="pencil" aria-label="Rita på bladet"></canvas><label aria-live="polite"></label><div class="row"><button class="thin" id="jb-back">Ångra</button><button class="thin" id="jb-clear">Sudda bladet</button></div></div>';
+function pencilPage(host,state,save,onClue,onStroke){
+ host.innerHTML=`<div class="board jb-hands"><canvas id="pencil" aria-label="Rita på bladet" aria-describedby="jb-answer"></canvas>
+ <label id="jb-answer" aria-live="polite"></label>
+ <div class="row"><button class="thin" id="jb-back">Ångra</button><button class="thin" id="jb-clear">Sudda bladet</button>
+ <button class="thin" id="jb-free">Rita fritt</button><button class="thin" id="jb-hint-link">Ledtråd</button></div></div>`;
  const c=host.querySelector('canvas'),g=c.getContext('2d');
  const info=host.querySelector('label'),back=host.querySelector('#jb-back'),clear=host.querySelector('#jb-clear');
+ const toggle=host.querySelector('#jb-free'),help=host.querySelector('#jb-hint-link');
  if(!Array.isArray(state.notes))state.notes=[];
- const notes=state.notes;
+ // Attach the paired drawing to this particular star. Undoing the star
+ // starts a fresh pair of pages without discarding any free sketches.
+ const star=state.art?.find(a=>a.tag==='star')??state;
  const ready=state.boy&&state.vincent&&state.returned&&state.star;
- let w,h,r,active=null,id=null,mask=0;
- const xy=k=>[(k>>12)/4095*w,(k&4095)/4095*h];
+ const available=ready&&(!state.linked||star.hands);
+ if(available&&!Array.isArray(star.hands))star.hands=[];
+ let paired=!!available,active=null,id=null,morning=false,hint=null,status,comment='';
+ let w,h,stacked,cursor;
+ const keys='Flytta pennan med pilarna. Mellanslag sätter ner eller lyfter spetsen.';
+
+ const notes=()=>paired?star.hands:state.notes;
+ const xy=k=>[(k>>12)/4095,(k&4095)/4095];
+ function assess(){
+   const last=status;
+   status=readSketch(star.hands.map(line=>line.map(xy)));
+   if(status.count===sharedLines.length)state.linked=true;
+   if(!last)return;
+   const found=status.done.findIndex((done,i)=>done&&!last.done[i]);
+   if(found!==-1){
+     comment=sharedLines[found].found;hint=null
+   }else if(!hint){
+     const piece=status.progress.findIndex((p,i)=>!status.done[i]&&p>last.progress[i]);
+     comment=piece===-1?'Hitta ett avbrutet streck som fortsätter på det andra bladet.':
+       status.progress[piece]>.34?sharedLines[piece].partial:'Pennan har hittat en bit. Var fortsätter linjen?'
+   }
+ }
  function label(){
-   if(hasStudy(state,'dawn'))info.textContent=state.finished?'Nu ritar pojken med sin egen hand.':nightStep(state).clue;
+   toggle.hidden=!available;toggle.textContent=paired?'Rita fritt':'Två händer';
+   clear.textContent=paired?'Sudda':'Sudda bladet';
+   c.tabIndex=paired?0:-1;
+   c.setAttribute?.('aria-label',paired?'Rita på ett blad så följer den andra handen. '+keys:'Rita på bladet');
+   help.hidden=!paired||!!state.linked;
+   help.textContent=['Ledtråd','Nästa tips','Visa drag','Dölj tips'][hint?.level??0];
+   if(paired&&!state.linked){
+     const clue=hint?sharedLines[hint.index].clues[hint.level-1]:
+       comment||'Rita på valfritt blad. Den andra handen följer din. Vad kan bilderna låna av varandra?';
+     info.textContent=status.count+' av 3 · '+(cursor&&!comment&&!hint?keys:clue)
+   }else if(!paired&&available)info.textContent='Rita fritt på bladet. Välj Två händer för att återvända till skisserna.';
+   else if(hasStudy(state,'dawn'))info.textContent=state.finished?'Nu ritar pojken med sin egen hand.':nightStep(state).clue;
    else if(state.linked&&hasStudy(state,'pond'))info.textContent='Den ena handen är fri. Ta med bladet till pojken.';
    else if(state.linked&&state.returned&&!state.finished)info.textContent=hasStudy(state,'bridge')?'Samma rörelse i båda händerna. Hur ser de ut i kvarndammen?':'Något glimmar under stenbron. Följ spåret österut.';
    else if(state.linked)info.textContent='Samma rörelse i båda händerna.';
-   else info.textContent=ready?'Dra en linje mellan staffliet och solen.':'Rita fritt på bladet. Strecken sparas i boken.';
-   clear.disabled=back.disabled=!notes.length;
+   else info.textContent='Rita fritt på bladet. Strecken sparas i boken.';
+   clear.disabled=back.disabled=!notes().length
  }
  function motif(x,path){
-    g.save();g.translate(w*x,h*.5);g.scale(r/24,r/24);
-    g.strokeStyle=state.linked?wine:ink;
-    const p=new Path2D(marks[path]);g.lineWidth=1.04;g.stroke(p);g.globalAlpha=.4;g.translate(.88,-.43);g.lineWidth=.68;g.stroke(p);g.restore();
+   const r=Math.min(w*.155,h*.28,85);
+   g.save();g.translate(w*x,h*.5);g.scale(r/24,r/24);
+   g.strokeStyle=state.linked?wine:ink;
+   const p=new Path2D(marks[path]);g.lineWidth=1.04;g.stroke(p);g.globalAlpha=.4;g.translate(.88,-.43);g.lineWidth=.68;g.stroke(p);g.restore()
  }
- function segment(a,b,check=false){
-   const [x,y]=xy(a),[u,v]=xy(b);
-   g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke();
-   if(ready&&check&&!state.linked){
-      const dx=u-x,dy=v-y,L=dx*dx+dy*dy||1;
-      for(const [i,cx] of [w*.25,w*.75].entries()){
-        const t=Math.max(0,Math.min(1,((cx-x)*dx+(h*.5-y)*dy)/L));
-        if(Math.hypot(x+t*dx-cx,y+t*dy-h*.5)<r*1.13)mask|=1<<i;
-      }
+ function segment(a,b){
+   const left=xy(a),right=xy(b);
+   for(let i=0;i<=(paired?1:0);i++){
+     const [x,y]=paired?spreadPoint(...left,i,stacked):left;
+     const [u,v]=paired?spreadPoint(...right,i,stacked):right;
+     g.strokeStyle=i?'#a53417':paired?'#19466b':'#47362dda';
+     g.beginPath();g.moveTo(x*w,y*h);g.lineTo(u*w,v*h);g.stroke()
    }
  }
  function paint(){
@@ -446,40 +500,111 @@ function pencilPage(host,state,save){
    if(!w||!h)return;
    const d=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(w*d);c.height=Math.round(h*d);
    g.setTransform(d,0,0,d,0,0);g.lineJoin=g.lineCap='round';
-   r=Math.min(w*.155,h*.28,85);
-   if(state.vincent)motif(.25,'vincent');
-   if(state.boy)motif(.75,'sun');
-   g.lineWidth=1.78;g.strokeStyle='#47362dda';
-   for(const path of notes)for(let i=0;i<path.length;i++)segment(path[i-1]??path[i],path[i]);
+   stacked=h>w;
+   c.parentElement?.classList.toggle('stacked',paired&&stacked);
+   if(paired)paintSpread(g,w,h,stacked,status,hint);
+   else{
+     if(state.vincent)motif(.25,'vincent');
+     if(state.boy)motif(.75,'sun')
+   }
+   g.lineWidth=paired?Math.max(2,Math.min(w,h)*.006):1.78;
+   for(const path of notes())for(let i=0;i<path.length;i++)segment(path[i-1]??path[i],path[i]);
+   if(cursor)for(const right of [false,true]){
+     const [x,y]=spreadPoint(...cursor,right,stacked);
+     g.beginPath();g.arc(x*w,y*h,active?4:7,0,Math.PI*2);
+     g.lineWidth=4;g.strokeStyle='#ffedd9';g.stroke();
+     g.lineWidth=2;g.strokeStyle=right?'#9c3013':'#10334b';g.stroke()
+   }
+ }
+ function mark(u,v){
+   const q=n=>Math.max(0,Math.min(4095,Math.round(n*4095)));
+   const point=(q(u)<<12)|q(v);
+   const p=active.at(-1);
+   if(p!==undefined){
+     const [x,y]=xy(p),[a,b]=xy(point);
+     if(Math.hypot((x-a)*w,(y-b)*h)<1.9)return
+   }
+   if(active.length>=1250)return;
+   segment(p??point,point);active.push(point)
  }
  function add(e){
    const rect=c.getBoundingClientRect();
-   const q=n=>Math.max(0,Math.min(4095,Math.round(n*4095)));
-   const point=(q((e.clientX-rect.left)/rect.width)<<12)|q((e.clientY-rect.top)/rect.height);
-   const p=active.at(-1);
-   if(p!==undefined){
-      const [x,y]=xy(p),[a,b]=xy(point);
-      if(Math.hypot(x-a,y-b)<1.9)return;
-   }
-   if(active.length>=1250)return;
-   segment(p??point,point,true);active.push(point);
+   const x=(e.clientX-rect.left)/rect.width,y=(e.clientY-rect.top)/rect.height;
+   if(!active.length)morning=(stacked?y:x)>.5;
+   mark(...(paired?pagePoint(x,y,morning,stacked):[x,y]))
  }
  c.onpointerdown=e=>{
-   if(active||e.button!==0)return;e.preventDefault();c.setPointerCapture(e.pointerId);id=e.pointerId;active=[];mask=0;notes.push(active);
-   add(e);label();
+   if(cursor)c.blur();
+   if(active||e.button!==0)return;
+   e.preventDefault();c.setPointerCapture(e.pointerId);id=e.pointerId;active=[];notes().push(active);
+   add(e)
  };
  c.onpointermove=e=>{if(active&&e.pointerId===id)add(e)};
  const finish=e=>{
    if(!active||id!==e.pointerId)return;
    if(e.type==='pointerup')add(e);
-   if(mask===3&&!state.linked)state.linked=true;
-   active=null;id=null;label();paint();save();
+   if(paired&&!state.linked&&active.length>1)onStroke('linked');
+   active=null;id=null;
+   if(paired)assess();
+   label();paint();save()
  };
  c.onpointerup=c.onpointercancel=c.onlostpointercapture=finish;
- back.onclick=()=>{if(!active){notes.pop();label();paint();save()}};
- clear.onclick=()=>{if(!active){notes.length=0;label();paint();save()}};
+ function erase(all){
+   if(active)return;
+   if(all)notes().length=0;
+   else notes().pop();
+   if(paired){status=null;assess();hint=null;comment=''}
+   label();paint();save()
+ }
+ // The same paired pen can move one step at a time without holding a
+ // mouse button down. A second press finishes the line, as does leaving it.
+ const arrows={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+ c.onfocus=()=>{if(paired&&!active){cursor=[.5,.5];label();paint()}};
+ c.onblur=()=>{
+   if(!cursor)return;
+   cursor=null;
+   if(id===-1)finish({pointerId:id});
+   else{label();paint()}
+ };
+ c.onkeydown=e=>{
+   if(!cursor)return;
+   if(e.code==='KeyZ'&&(e.ctrlKey||e.metaKey)){e.preventDefault();erase(false);return}
+   const direction=arrows[e.code];
+   if(!direction&&e.code!=='Space')return;
+   e.preventDefault();e.stopPropagation();
+   if(direction){
+     cursor=cursor.map((n,i)=>Math.max(0,Math.min(1,n+direction[i]*(e.shiftKey?.05:.025))))
+   }else{
+     if(e.repeat)return;
+     if(active)return finish({pointerId:-1});
+     id=-1;active=[];notes().push(active)
+   }
+   if(active)mark(...cursor);
+   paint()
+ };
+ back.onclick=()=>erase(false);
+ clear.onclick=()=>erase(true);
+ toggle.onclick=()=>{
+   if(active)return;
+   paired=!paired;hint=null;label();paint()
+ };
+ help.onclick=()=>{
+   if(active||!paired||state.linked)return;
+   if(hint?.level===3)hint=null;
+   else if(hint)hint.level++;
+   else{
+     const index=status.progress.reduce((best,p,i)=>status.done[i]||best!==-1&&status.progress[best]>=p?best:i,-1);
+     if(index===-1)return;
+     hint={index,level:1}
+   }
+   if(hint)onClue('linked',hint.level);
+   label();paint()
+ };
+ if(paired)assess();
  label();paint();const ro=new ResizeObserver(paint);ro.observe(c);
- return ()=>{ro.disconnect();if(active)save()};
+ const detach=()=>{ro.disconnect();if(active)finish({pointerId:id})};
+ detach.paired=()=>paired;
+ return detach
 }
 
 // Audio owns the clock. startDuet(onNote, onEnd, offset) returns a cancel
@@ -535,7 +660,7 @@ function duetControls(host,startDuet){
  return stop
 }
 
-export function initBook({state,save,close,target,step,undoArt,startDuet,night,practice}){
+export function initBook({state,save,close,target,step,undoArt,startDuet,night,practice,onClue=()=>{},onStroke=()=>{}}){
  const host=document.getElementById('folio');
  const tabs=[...document.querySelectorAll('#journal .tab')];
  const css=document.createElement('style');css.textContent=style+gardenStyle;document.head.append(css);
@@ -551,7 +676,7 @@ export function initBook({state,save,close,target,step,undoArt,startDuet,night,p
      const widen=host.querySelector('#widen');
      if(widen)widen.onclick=()=>show(1,widen.textContent==='Visa hela dalen');
 
-   }else if(i===2)detach=pencilPage(host,state,save);
+   }else if(i===2)detach=pencilPage(host,state,save,onClue,onStroke);
    else if(i===3)atlasOfArt(host,state,undoArt,night,practice);
    else if(state.world===2)gardenPage(host,state,target,show);
    else{
@@ -566,6 +691,7 @@ export function initBook({state,save,close,target,step,undoArt,startDuet,night,p
    host.scrollTop=0;
  }
  // The main game can close the journal via Escape, a shortcut or a menu.
+ show.paired=()=>detach?.paired?.()??false;
  show.stopDuet=()=>stopDuet?.();
  tabs.forEach((b,j)=>b.onclick=()=>show(j));
  document.getElementById('shut').onclick=()=>{show.stopDuet();detach?.();detach=null;close()};
