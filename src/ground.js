@@ -85,11 +85,14 @@ function pigment(){
 }
 export function paintSoil(material,path,x0,z0,size){
   const light={value:0},direction=field(path,x0,z0,size),loaded=pigment();
+  const dawn={value:0};
+  material.onBeforeRender=(_,scene)=>{dawn.value=scene.userData.firstLight||0};
   material.onBeforeCompile=shader=>{
+    shader.uniforms.firstLight=dawn;
     shader.uniforms.guideField={value:direction};shader.uniforms.loads={value:loaded};shader.uniforms.litWick=light;
     shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
     uniform sampler2D guideField,loads;
-    uniform float litWick;
+    uniform float litWick,firstLight;
     // Adjacent pixels can select different brush directions. Use derivatives
     // of the undisturbed coordinates so a change of brush does not blur the seam.
     vec3 grooves(vec2 p,float a){
@@ -132,6 +135,20 @@ export function paintSoil(material,path,x0,z0,size){
       c*=1.-nearPaint*.19*smoothstep(.04,.77,hairs.b);
       c+=lip*(.068*h.r+1.23*h.g)*contrast;
       c+=fire*vec3(.82,.34,.031)*(.07+.17*h.r+h.g*.47);
+      // The moist lip catches a different light as the camera moves.
+      // Compare the doubled direction of the ridges with the half-vector
+      // between the eye and the light. The sign of a stroke is immaterial.
+      vec2 eye=cameraPosition.xz-p;
+      vec2 beam=mix(vec2(.61,-.77),vec2(.21,-1.),firstLight);
+      vec2 halfLight=eye*inversesqrt(dot(eye,eye)+.71)+beam;
+      vec2 doubled=vec2(halfLight.x*halfLight.x-halfLight.y*halfLight.y,2.*halfLight.x*halfLight.y);
+      float across=dot(doubled,flow.xy*2.-1.)/(.19+dot(halfLight,halfLight));
+      float flash=smoothstep(-.44,.95,-across)*(.34+.66*flow.z);
+      float wet=nearPaint*flash*(.5*crest+.73*hairs.g);
+      vec3 reflection=mix(vec3(.41,.61,.89),vec3(1.,.68,.22),max(warm,firstLight));
+      c+=reflection*wet*.32;
+      c+=firstLight*vec3(.143,.065,.016)*(.077+crest+.5*h.g);
+      c*=1.-.24*nearPaint*h.b*flash;
       float distanceToCamera=gl_FragCoord.z/gl_FragCoord.w;
       float hills=smoothstep(42.,60.,-p.y)*smoothstep(13.,42.,distanceToCamera);
       vec3 rock=grooves(warp*.26,k*.785398);

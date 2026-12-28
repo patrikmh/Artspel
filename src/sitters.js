@@ -1,0 +1,454 @@
+import * as T from 'three';
+import {brush} from './villagers.js';
+
+const {PI,sin,cos,abs,min,max,exp,atan2,hypot}=Math,turn=PI*2;
+const clamp=t=>max(0,min(1,t));
+const ease=t=>(t=clamp(t),t*t*(3-2*t));
+const linen=0xffefbf,ochre=0xffc442,ginger=0xc05823,ink=0x171632;
+const blue=0x5395a2,navy=0x163656,steel=0x96ccd8;
+const skin=0xffc887,shade=0x9c5039;
+function group(parent,name,x=0,y=0,z=0){
+ const g=new T.Group();
+ g.name=name;g.position.set(x,y,z);parent.add(g);return g
+}
+
+// Both sitters inherit the actual brushwork from the two original pictures.
+// The original self-portrait is a three-quarter view. Separate coordinates for
+// either temple unwrap each onto a complete, sculpted head. Heights in mm
+// above chin, half widths, depths, front offset, then source scanlines.
+const skull=[
+ [0,3,3,65,694,509],[6,33,33,54,688,493],[16,47,51,43,667,474],
+ [28,59,64,35,643,448],[40,67,75,29,618,423],[46,69,77,29,605,412],
+ [49,70,78,28,600,404],[52,71,78,27,595,399],[56,72,80,26,587,390],
+ [63,74,83,23,574,381],[71,76,87,19,558,362],[77,78,91,16,548,350],
+ [83,79,95,13,537,343],[91,82,99,10,523,333],[102,85,103,7,500,317],
+ [115,87,107,3,473,297],[122,88,108,2,460,288],[126,89,109,0,452,283],
+ [131,90,109,-1,442,276],[135,90,109,-2,434,270],[139,90,109,-2,427,264],
+ [143,90,110,-2,418,257],[150,91,111,-2,404,242],[157,92,113,-3,391,226],
+ [174,94,115,-5,357,194],[196,94,117,-9,315,163],[216,90,111,-13,272,122],
+ [233,83,96,-14,238,91],[250,66,73,-15,205,56],[262,36,41,-16,184,22],
+ [268,1,1,-17,174,4]
+];
+function portrait(map,child,far){
+ const material=new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide});
+ const {sweep,finish}=brush(material,far);
+ sweep(84,skull.length-1,0xffffff,(a,t,i)=>{
+   const [y0,w,d,z,v,V]=skull[i],k=abs(a);
+   const childHeight=child?.84:1;
+   const y=y0*childHeight,side=a<0?-1:1;
+   const ridge=exp(-((a/.16)**2));
+   const eye=exp(-(((k-.36)/.235)**2));
+   const bridge=ease((y0-69)/14)*ease((157-y0)/83);
+   const cheek=exp(-(((k-.56)/.28)**2+((y0-116)/19)**2));
+   const lips=exp(-((a/.27)**2+((y0-53)/8)**2));
+   const orbit=eye*exp(-(((y0-135)/9)**2));
+   const temple=ease((k-.55)/.89);
+   const nose=bridge*(ridge*32+exp(-(((k-.14)/.11)**2+((y0-80)/8)**2))*8);
+   const X=w*sin(a)*(child?1+.112*cheek+.11*ease((129-y0)/103):1);
+   const Z=z+d*cos(a)+(child?.45:.94)*nose+cheek*4-5*orbit+lips*4;
+   // Turn the visible cheek of the three-quarter study around the nose
+   // and darken its far side. This avoids stretching the narrow temple.
+   const angle=min(k,1.38);
+   const mid=433-26*exp(-(((y0-81)/26)**2))+7*ease((65-y0)/30)+15*ease((y0-150)/70);
+   const trim=ease((y0-3)/56)*ease((270-y0)/43);
+   const sourceX=mid+min(182,(185-side*2)*sin(angle)+6*angle)*(.27+.73*trim);
+   const light=(1.29+.16*sin(a)-.61*temple-.093*orbit+.16*cheek-.2*ease((51-y0)/45))*(child?.89:1);
+   if(child){
+     // The child has the pencil study's chin and lips but a full view
+     // of both eyes. Align a warm flesh study from the village atlas to
+     // the sketch's ears, sockets and jaw before glazing over the hatching.
+     return [X*.001,y*.001,Z*.001,light,0xffeddf,
+       (854+a*min(97,161/(k||1)))/1024,1-V/1024]
+   }
+   return [X*.001,y*.001,Z*.001,light*(1-.38*ease(-a/.46)),0xffc1a8,sourceX/960,1-v/1167]
+ },true);
+ const head=finish();
+ head.name=child?'Blyertsstudie':'Självporträtt';
+ return head
+}
+
+// Fold the local geometry of the eyelids and jaw. The original highlights
+// move with the skin in both renderers, including on the software path.
+function expression(head,child){
+ const p=head.geometry.attributes.position,rest=[];
+ p.setUsage(T.DynamicDrawUsage);
+ const k=child?.84:1;
+ for(let i=0;i<p.count;i++){
+   const x=p.getX(i),y=p.getY(i)/k,z=p.getZ(i);
+   if(z<.067)continue;
+   const lid=ease((.026-abs(abs(x)-.031))/.011)*ease((.019-abs(y-.135))/.01);
+   const jaw=ease((.055-abs(x))/.032)*ease((.054-y)/.005)*ease((y-.002)/.042);
+   if(lid+jaw)rest.push([i,y*k,z,lid*(.135-y)*k,jaw])
+ }
+ return (blink,say)=>{
+   for(const [i,y,z,lid,jaw] of rest){
+     p.setY(i,y+lid*blink-.005*jaw*say);
+     p.setZ(i,z+.003*blink*abs(lid)*90-.0015*say*jaw)
+   }
+   p.needsUpdate=true
+ }
+}
+
+function hair(oil,child,far){
+ const {dab,rope,finish}=brush(oil,far,.153);
+ const K=child?.84:1;
+ const hues=child?[0x682d20,0xab471e,0xe78331,0x732828,0xcd6320]:
+   [0x843d18,0xc96a26,0xf7a538,0x8c3d23,0xba5321];
+ const point=(x,y,z,r,hue)=>[x*.001,y*K*.001,z*.001,r*.001,hue];
+ // Ears have a folded helix and a darker inset concha.
+ for(const s of [-1,1]){
+   dab(s*.089,.111*K,-.001,.016,.03*K,.02,skin,s*.004);
+   dab(s*.098,.115*K,.008,.008,.019*K,.013,shade);
+   rope([point(88*s,138,4,2),point(105*s,133,12,4),point(103*s,116,17,3),point(95*s,94,14,1)],0xffc688,6)
+ }
+ dab(0,.176*K,-.059,.107,.099*K,.088,hues[0]);
+ // Warmer edges pick out the temple and the taper of the hair at the nape.
+ const locks=far?16:54;
+ for(let i=0;i<locks;i++){
+   const a=turn*i/locks,x=sin(a),z=cos(a),end=100+52*z+12*sin(7*a),b=child?18:0;
+   const hue=hues[(7*i+2)%5];
+   const front=cos(a)>.58;
+   const side=sin(a)>.02?1:-1;
+   const path=front?
+    [point(28*x-21,262+6*sin(3*a),23,20),point(42*x-16,265+b*.24+6*sin(4*a),64*z,16),
+      point(56*x-12,256+b*.34,90*z,15),point(72*x-11,238+b*.26,104*z,13),
+      point(83*x-6,218-b*.52+5*sin(i),107*z,8),point(89*x+1,205-b+12*sin(i),107*z,2),
+      point(95*x+6,203-b+12*sin(i),104*z,0)]:
+    [point(-24,258,8,19),point(43*x-12,259+7*sin(4*a),59*z,20),point(74*x-8,238,93*z-4,17),
+     point(91*x-4,212,105*z-7,15),point(98*x,177,116*z-14,12),point(97*x,151,117*z-22,8),
+     point(91*x,end,98*z-22,1)];
+   if(!far){
+     for(let j=0;j<path.length;j++){
+       path[j][0]+=.009*sin(i*.99+j*.81);
+       path[j][1]+=.004*cos(i*2.7+j*.66);
+       path[j][2]+=.005*sin(i*1.95+j*.74)
+     }
+   }
+   rope(path,hue,8);
+   if(!far){
+     const ribbon=path.map(([u,v,w,r],j)=>[u+side*r*.26+r*x*.6,v+.59*r,w+.8*z*r,r*(j===1?.23:.15)]);
+     rope(ribbon,i%3===0?0xffc753:0x643423,5)
+   }
+ }
+ // The boy's forelock falls onto his forehead. His older self brushes it back.
+ if(child){
+   for(let i=0;i<(far?3:12);i++){
+     const x=5*i-34;
+     rope([point(x-41,229,50,9),point(x-26,218+6*sin(i),101,12),point(x+5,203+8*sin(i),113,9),
+      point(x+28,186+11*sin(i),112,5),point(x+45,179+12*sin(i),104,1)],hues[i%5],7)
+   }
+ }else{
+   // Follow the long russet strokes down the jaw, leaving the lips readable.
+   for(let i=-21;i<=21;i+=far?3:1){
+     const a=i/21*1.48,x=sin(a),z=cos(a),q=abs(a)/1.48;
+     const hue=hues[(i+23)%5];
+     const path=[point(84*x,34+93*q*q,97*z+4,4),
+      point(81*x,24+74*q*q,105*z+4,9),point(69*x,7+59*q*q,102*z+3,9),
+      point(57*x,-2+54*q*q+3*cos(i),92*z+3,5),point(50*x,-9+54*q*q+5*cos(i),77*z+6,1)];
+     rope(path,hue,6);
+     if(!far)rope(path.map(([u,v,w,r])=>[u+x*r,v,w+z*r,r*.18]),i%3===0?0xffb83a:0x79301d,4)
+   }
+   for(const s of [-1,1])for(let i=0;i<(far?1:6);i++){
+     const y=i*1.5;
+     rope([point((2+i)*s,68+y,109,3),point((12+i)*s,64+y,113-y*.27,3.8),
+      point((22+i*1.4)*s,60+y+sin(i),109-y*.41,3.2),point((29+y*1.43)*s,54+y+sin(2*i),106-y*.76,3),
+      point((36+y*1.18)*s,47+y,99-y*.45,2),point((43+y)*s,43+y,91,1)],hues[i%5],7)
+   }
+ }
+ return finish()
+}
+
+function jacket(oil,child,far){
+ const {profile,dab,rope,sweep,finish}=brush(oil,far,.47);
+ const coat=child?0x537677:blue,thread=child?0xffbe5b:steel;
+ const rows=[
+  [.73,.235,.176,0,ink],[.748,.244,.173,0,navy],[.77,.241,.172],
+  [.94,.219,.163],[1.058,.197,.136],[1.164,.203,.146],
+  [1.265,.221,.149],[1.326,.233,.123],[1.369,.178,.097],[1.409,.093,.069]
+ ];
+ profile(coat,rows,.026,40);
+ if(!far)for(let i=0;i<36;i++){
+   const a=turn*i/36,b=.023*sin(i);
+   const p=rows.map(([y,w,d],j)=>{
+     const k=a+b*j+.028*sin(2.7*j+i);
+     return [(w+.005)*sin(k),y,(d+.005)*cos(k),.001+.006*sin(PI*j/9)]
+   });
+   rope(p,[thread,navy,coat,coat][i%4],4)
+ }
+ // Painted buttonholes, a pocket and the broken seam down the front.
+ rope([[.015,.74,.177,.006],[.026,.96,.167,.008],[.014,1.08,.146,.005],[.009,1.203,.16,.005]],navy);
+ for(let i=0;i<4;i++){
+   const y=.831+i*.094,z=.165-.007*i;
+   dab(.043,y,z,.014,.014,.008,ink);
+   dab(.043,y+.003,z+.004,.011,.012,.007,i?thread:ochre);
+   if(!far)dab(.039,y+.008,z+.01,.004,.004,.003,linen)
+ }
+ for(const s of [-1,1]){
+   const h=s>0?.019:0;
+   rope([[s*.067,.892+h,.158,.005],[s*.13,.915+h,.155,.014],[s*.194,.94+h,.101,.008]],navy);
+   rope([[s*.067,.898+h,.165,.003],[s*.13,.921+h,.159,.006],[s*.194,.946+h,.105,.004]],thread)
+ }
+ // The white bib, high collar and both turned-back lapels use different
+ // stroke directions, mirroring the turn at the shoulder in the portrait.
+ profile(skin,[[1.377,.08,.063,0,shade],[1.426,.073,.064],[1.527,.062,.059,.011,shade]],0,18);
+ profile(linen,[[1.35,.098,.127],[1.392,.103,.108],[1.438,.092,.092],[1.451,.075,.078,0,0x939bb2]],.036);
+ sweep(14,7,linen,(a,t)=>[a*.026*t,1.141+.265*t,.16-.016*t+.008*cos(a)-.051*t**3,1-.08*cos(a*3),a<0?0xd4c59f:linen]);
+ for(const s of [-1,1]){
+   const lapel=[[.012,1.107,.159,.006],[.046,1.182,.164,.018],[.117,1.26,.136,.031],
+     [.143,1.288,.114,.03],[.12,1.299,.131,.026],[.169,1.317,.092,.022],[.11,1.404,.075,.026],[.077,1.427,.053,.008]];
+   for(const [k,hue] of [[1,navy],[.72,coat],[.25,thread]]){
+     rope(lapel.map(([x,y,z,r])=>[s*(x+.49*r*(1-k)),y,z+(1-k)*r*1.14,k*r]),hue,8)
+   }
+ }
+ dab(.008,1.377,.122,.014,.014,.009,ochre);
+ if(child){
+   profile(ginger,[[1.373,.131,.123,0,shade],[1.381,.137,.129],[1.425,.113,.11,0,0xef7842],[1.44,.095,.098,0,ochre]],.032);
+   dab(.068,1.387,.099,.042,.044,.035,ginger);
+   rope([[.061,1.389,.109,.021],[.068,1.334,.158,.027],[.036,1.258,.177,.024],[.054,1.203,.18,.008]],ginger)
+ }else{
+   // A thumbprint and stray marks where he wipes the brushes.
+   for(let i=0;i<12;i++){
+     const x=.089+.056*sin(3.21*i),y=.81+.092*cos(4.09*i),z=.183-.302*x;
+     dab(x,y,z,.003+.005*abs(cos(i)),.008+.017*abs(sin(i)),.006,[linen,navy,ochre,0xfc6b2e][i%4],.01,6)
+   }
+ }
+ return finish()
+}
+function trousers(oil,far){
+ const {profile,rope,dab,finish}=brush(oil,far,.39);
+ for(const side of [-1,1]){
+  const toe=side*.083,x=side*.135;
+  dab(x,.05,.058+toe,.084,.043,.172,ink);
+  dab(x,.091,.052+toe,.078,.073,.162,0x6f3832,.008*side);
+  rope([[x,.133,.079+toe,.006],[x-.03,.136,.133+toe,.008],[x-.038,.12,.193+toe,.002]],0xd68541,5);
+  profile(0x243b59,[[.104,.088,.093,toe,ink,1,x],[.13,.098,.1,toe,navy,1,x],
+   [.182,.087,.089,toe,0x2a4662,1,x],[.246,.077,.081,toe,navy,1,x],
+   [.433,.093,.107,toe+.028,navy,1,x],[.482,.107,.116,toe+.046,0x3e6081,1,x],
+   [.534,.114,.115,toe+.037,navy,1,x],[.683,.124,.133,toe*.44,0x2a4268,1,x*.8],
+   [.87,.122,.151,0,ink,1,x*.68]],.047,22);
+  for(let i=0;i<(far?1:6);i++){
+    const y=.128+i*.024;
+    rope([[side*.228,y-.024,toe,.004],[side*.184,y,toe+.085,.012],[side*.077,y+.022,toe+.082,.003]],i%2?navy:0x56718c,5)
+  }
+ }
+ return finish()
+}
+function sleeve(oil,child,far,forearm){
+ const {profile,rope,dab,finish}=brush(oil,far,.39);
+ const color=child?0x537677:blue;
+ // Sleeves are made along -Y. Hide the elbow join inside the cuff folds.
+ const rows=forearm?
+  [[-.278,.05,.052,0,ink],[-.273,.055,.057,0,linen],[-.249,.056,.055,0,linen],[-.247,.074,.073,0,navy],
+   [-.232,.076,.074],[-.211,.064,.066],[-.153,.076,.076],[-.084,.081,.083],[-.016,.083,.086],[.035,.069,.069],[.064,.01,.01]]:
+  [[-.38,.02,.02],[-.362,.071,.071],[-.338,.087,.083],[-.298,.091,.084],[-.264,.081,.075],
+   [-.139,.091,.093],[-.04,.092,.093],[.012,.084,.085],[.046,.058,.057],[.058,.026,.026],[.061,.001,.001]];
+ profile(color,rows,.041,20);
+ if(!far)for(let i=0;i<13;i++){
+   const a=turn*i/13;
+   rope(rows.slice(forearm?3:0).map(([y,w,d],j)=>{
+     const k=a+.1*sin(i+j*.7);
+     return [(w+.002)*sin(k),y,(d+.002)*cos(k),.005*abs(cos(i+j*.47))+.001]
+   }),i%3===0?navy:i%3===1?steel:color,5)
+ }
+ if(forearm){
+   // The wrist continues into the palm even when the cuff turns away.
+   profile(skin,[[-.323,.012,.014],[-.306,.031,.029],[-.276,.043,.039],[-.259,.045,.042]],0,12);
+   dab(.03,-.256,.039,.008,.008,.008,ochre)
+ }
+ return finish()
+}
+function hand(oil,far,side,board){
+ const {dab,rope,finish}=brush(oil,far,.041);
+ if(board){
+   // The palette rests in the palm. The fingers support it from below
+   // while the thumb lies flat on the wood, just inside the curved rim.
+   dab(-.009,-.026,-.011,.052,.03,.063,skin);
+   for(let i=0;i<4;i++){
+     const x=.021-i*.02,z=.09-.006*i*i;
+     rope([[x,-.029,-.014,.016],[x+.013,-.024,.027,.014],
+       [x+.023,-.019,z-.014,.012],[x+.03,-.014,z,.004]],skin,7)
+   }
+   rope([[-.028,-.021,-.039,.02],[-.046,.009,-.013,.023],[-.04,.023,.013,.018],
+     [-.024,.027,.037,.016],[-.003,.026,.057,.015],[.006,.021,.063,.005]],0xffca89,11);
+   if(!far)dab(-.005,.041,.053,.009,.003,.012,0xffe6b3,.002,7);
+   return finish()
+ }
+ // Fold each finger around the handle. The thumb overlaps the index
+ // finger, with a warm line of reflected gold on the upper knuckle.
+ dab(side*.007,0,-.013,.044,.048,.057,skin);
+ for(let i=0;i<4;i++){
+   const y=.035-i*.021,k=1-i*i*.021,r=.013*k;
+   const crease=(x,u,z,w,c)=>[side*x*k,y+u,z,r*w,c];
+   rope([crease(.023,-.003,-.03,1.13),crease(.044,.002,.006,1.12),
+    crease(.04,.003,.035,1),crease(.025,-.002,.049,1.01),
+    crease(.005,-.004,.054,.98),crease(-.012,-.003,.049,.89),
+    crease(-.021,.001,.038,.72,0xe68b53),crease(-.021,.004,.031,.13,shade)],i===0?0xffdb9c:skin,9);
+   if(!far){
+     dab(-side*.012,y-.001,.055,.009,.006,.003,0xffdda7,side*.002,7);
+     rope([crease(.045,.003,.013,.21),crease(.042,.006,.031,.27),crease(.029,.006,.046,.09)],0xffebad,5)
+   }
+ }
+ rope([[0,0,-.043,.021],[-side*.03,.022,-.018,.021],[-side*.042,.03,.008,.019],
+   [-side*.037,.031,.039,.017],[-side*.023,.028,.058,.015],[-side*.011,.021,.063,.008]],0xffcb89,9);
+ if(!far){
+   dab(-side*.019,.027,.071,.009,.007,.004,0xffe6b3,.003,8);
+   dab(side*.031,.032,.056,.004,.007,.004,ochre,.004,6)
+ }
+ return finish()
+}
+export function implement(oil,child,far){
+ const {profile,rope,dab,finish}=brush(oil,far,.061);
+ if(child)profile(ochre,[[-.145,.001,.001,0,ink],[-.14,.003,.003,0,linen],[-.123,.007,.007],[-.116,.007,.007,0,ginger],[.097,.007,.007],[.105,.007,.007,0,ink],[.106,0,0]],0,7);
+ else{
+   profile(ginger,[[-.183,.002,.002,0,navy],[-.172,.006,.006],[-.024,.012,.012],
+    [.124,.015,.015],[.142,.016,.016,0,ochre],[.146,.017,.017,0,navy],
+    [.157,.018,.018,0,steel],[.209,.018,.018,0,steel],[.211,.019,.019,0,ink],
+    [.215,.024,.021,0,0x844126],[.248,.021,.017,0,ochre],[.276,.003,.004,0,linen]],0,14);
+   rope([[.001,-.156,.007,.001],[.005,.074,.012,.002],[.006,.131,.013,.002]],0xffac45,5);
+   for(let i=0;i<10;i++){
+     const x=sin(turn*i/10),z=cos(turn*i/10);
+     rope([[.02*x,.212,.018*z,.003],[ .021*x,.241,.018*z,.004],[.016*x,.262,.011*z,.004],[.012*x+.008,.274+.005*sin(i),.006*z,.001]],i%3?ochre:linen,5)
+   }
+   dab(-.019,.239,.002,.006,.015,.004,ochre)
+ }
+ const tool=finish();tool.name=child?'Blyertspennan':'Vincents pensel';
+ return tool
+}
+function palette(oil,far){
+ const {sweep,dab,finish}=brush(oil,far,.11);
+ // Lay the grain across the flat of the palette and turn up a narrow rim.
+ sweep(42,5,0xb36a37,(a,t,i)=>{
+   const k=[0,.97,1,.988,.94,0][i],r=k*(1+.14*sin(3*a)+.06*cos(5*a));
+   const x=.18*r*sin(a),z=.128*r*cos(a);
+   return [x,.019*[0,.04,.54,.93,1,1][i],z,1,[ink,shade,ochre,0xe29c4c,0xcf873f,0xdb8d42][i],
+     .49+.47*z+.13*x,.142+.62*x-.106*z]
+ },true);
+ const colors=[linen,ochre,ginger,0x2d87c4,0x4ea877,0xffcb37,0xf2742d];
+ for(let i=0;i<7;i++){
+   const a=i*.71-.9,x=.119*sin(a),z=.085*cos(a);
+   dab(x,.024,z,.024,.013,.021,colors[i],.009,7);
+   if(!far)dab(x+.005,.035,z,.009,.006,.007,linen,.006,5)
+ }
+ return finish()
+}
+
+export function makeSitters({at,oil,portraitMap,paper,land,shadow,shine},hands){
+ // Glaze the warm skin with the original pencil study. Use the
+ // hatching around the contours, leaving both painted eyes clear.
+ const layer=document.createElement('canvas');
+ layer.width=layer.height=1024;
+ const g=layer.getContext('2d');
+ g.drawImage(oil.map.image,0,0);
+ g.globalAlpha=.16;g.globalCompositeOperation='multiply';
+ g.drawImage(paper.image,137,156,130,179,684,0,96,509);
+ g.drawImage(paper.image,148,174,113,150,936,0,86,509);
+ const childMap=new T.CanvasTexture(layer);
+ childMap.colorSpace=T.SRGBColorSpace;
+ function sitter(child){
+   const site=child?'boy':'vincent';
+   const x=child?-20:-3,z=child?-23.9:15,orientation=child?-.08:.38;
+   const root=at(x,z,orientation);
+   root.name=child?'Vincent som barn':'Vincent';
+   if(!child){
+     shadow(root,0,.026,0,1.58,1.25);
+     land.colliders.push({x,z,w:.6,d:.6,low:true})
+   }
+   const rig=group(root,'Hållning',0,child?.146:0,0);
+   if(child)rig.scale.setScalar(.79);
+   const models=[];
+   function fit(parent,make){
+     const m=make(false);
+     models.push([m,m.geometry,make(true).geometry]);
+     parent.add(m);return m
+   }
+   const body=group(rig,'Andning',0,.86,0);
+   if(!child)fit(rig,far=>trousers(oil,far));
+   if(child)body.scale.x=.88;
+   fit(body,far=>jacket(oil,child,far)).position.y=-.86;
+   const head=group(body,'Blick',0,.598,.018);
+   head.scale.setScalar(child?1.29:1.09);
+   const face=fit(head,far=>portrait(child?childMap:portraitMap,child,far));
+   const speak=expression(face,child);
+   fit(head,far=>hair(oil,child,far));
+   function arm(side){
+     const shoulder=group(body,side<0?'Höger axel':'Vänster axel',side*.204,.443,0);
+     fit(shoulder,far=>sleeve(oil,child,far,false));
+     const elbow=group(shoulder,'Armbåge',0,-.319,0);
+     fit(elbow,far=>sleeve(oil,child,far,true));
+     const handPivot=group(elbow,'Handled',0,-.301,0);
+     fit(handPivot,far=>hand(oil,far,side,!child&&side>0));
+     return {shoulder,elbow,hand:handPivot}
+   }
+   const right=arm(-1),left=arm(1);
+   if(child){hands.left=left.hand;hands.right=right.hand}
+   const paletteMesh=child?null:fit(left.hand,far=>palette(oil,far));
+   paletteMesh?.position.set(.11,-.006,.082);
+   const tool=fit(right.hand,far=>implement(oil,child,far));
+   tool.position.set(0,0,.031);
+   const glow=child?null:shine(tool,.004,.26,0,.28);
+   let far=false,then,offer=0,look=0,previous=-1,onset=0,focus=0,raise,empty;
+   return (t,s,cam,conversation,reduced)=>{
+     const dist=cam?cam.position.distanceToSquared(root.position):0;
+     const dt=clamp(t-(then??t));then=t;
+     const talking=conversation?.site===site;
+     const line=talking?conversation.line:-1;
+     if(previous!==line){previous=line;onset=t}
+     const age=t-onset;
+     const giving=!child&&!s.vincent&&talking&&conversation.last;
+     const reach=Number(giving);
+     offer+=(reach-offer)*(reduced?1:1-exp(-5.1*dt));
+     const finished=child&&hands.picture;
+     raise??=Number(!!finished);
+     raise+=(Number(!!finished)-raise)*(reduced?1:1-exp(-4.3*dt));
+     if(child)hands.raise=raise;
+     tool.visible=child?!finished:!s.vincent;
+     root.visible=dist<54*54;
+     if(!root.visible)return;
+     if(far?dist<14*14:dist>17*17){
+       far=!far;
+       for(const [mesh,near,low] of models)mesh.geometry=far?low:near
+     }
+     if(glow)glow.material.opacity=.35+.26*offer+(reduced?0:.08*sin(4*t));
+     const dx=(talking&&cam?cam.position.x:s.x)-x,dz=(talking&&cam?cam.position.z:s.z)-z;
+     const yaw=atan2(dx*cos(orientation)-dz*sin(orientation),dx*sin(orientation)+dz*cos(orientation));
+     const nearby=ease((5.65-hypot(dx,dz))/3.07)*ease((2.72-abs(yaw))/.96);
+     const attend=talking?1:nearby;
+     const speed=reduced||!dt?1:1-exp(-6.1*dt);
+     focus+=(attend-focus)*speed;
+     look+=(max(-.8,min(.8,yaw))*attend-look)*speed;
+     const motion=reduced?0:1;
+     const breeze=motion*(s.wind?1:.42);
+     const rhythm=t*(child?1.87:1.55);
+     const breath=motion*(.79*sin(rhythm)+.21*sin(2.07*rhythm+.35));
+     const nod=talking?motion*sin(age*7.1)*exp(-age*2.7):0;
+     const thinking=motion*(1-focus)*ease((sin(.91*t+.32)-.05)*2);
+     const glance=motion*.053*sin(t*.71+.8);
+     const lift=child?Number(!!s.star)*(1-raise):offer;
+     const sweep=child?(1-lift)*(1-focus)*(1-raise)*motion:0;
+     const scratch=sweep*(.61*sin(t*5.2)+.39*sin(t*8.9));
+     const blink=motion*max(0,1-abs(((t+.19*sin(.87*t)+(child?1.91:.21))%4.071)-3.4)*11);
+     const accent=talking&&conversation.voice?motion*ease((2.73-age)/.78)*abs(sin(age*10.4)*cos(age*3.1)):0;
+     if(!far&&dist<9*9)speak(blink,accent);
+     body.position.y=.86+.004*breath;
+     body.rotation.set((child?.061:.014)-.019*breath+.053*offer,.19*look+.022*sin(t*.61)*motion,.017*breath-.01);
+     head.rotation.set(.019*breath+.063*nod+.012*accent+.29*thinking+.2*sweep-.09*lift-(child?.105:.022)*focus,
+      .78*look+glance-.27*thinking-.18*sweep,.03*sin(t*1.15)*motion-.012+.018*nod,'YXZ');
+     // Keep the brush and pencil in the same fingers through the gesture.
+     // The empty hand settles at the artist's side once the gift is taken.
+     const released=Number(!child&&!!s.vincent);
+     empty??=released;
+     empty+=(released-empty)*(reduced?1:1-exp(-4.4*dt));
+     const elbowX=child?-.14-.11*lift-.172*raise:-.095-.81*offer+.093*empty;
+     const wristX=child?-2.07-.37*lift-.036*scratch-.22*raise:-2.09-.12*offer+1.42*empty+.07*thinking;
+     right.shoulder.rotation.set(elbowX+.03*breath,-.04,-.125-.052*scratch-.036*breeze*sin(t));
+     right.elbow.rotation.set(wristX-elbowX+.025*breath,0,.47-.2*offer-.41*empty+.087*scratch-.37*raise);
+     right.hand.rotation.set(-wristX+.026*nod,-.14+.069*breath,.064*scratch-.035*(1-empty));
+     tool.rotation.set(child?-.24:.07+.32*offer+.029*breath,0,child?-.38+.032*scratch:.48-.74*offer+.029*breath);
+     left.shoulder.rotation.set(child?-.21-.105*raise:-.16+.025*breath,0,.147);
+     left.elbow.rotation.set(child?-1.57-.407*raise:-1.59+.097*thinking,0,-.176);
+     left.hand.rotation.set(child?1.78+.51*raise:2.07+.085*breath,.19, .021*sin(t*.74)*motion)
+   }
+ }
+ const artist=sitter(false),boy=sitter(true);
+ return (...args)=>{artist(...args);boy(...args)}
+}

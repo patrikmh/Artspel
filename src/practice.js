@@ -2,8 +2,10 @@ import {studyPreview} from './paint.js';
 
 // No world is entered and no story flags are changed in the open studio.
 const list=[
- ['light','Lyktan'],['wind','Vimplarna'],['star','Pojkens sol'],['bridge','Stenbron'],['pond','Två händer'],
- ['crows','Vetefältet'],['orbit','Stjärnbanan'],['quay','Hamnen'],['almond','Mandelblom'],['grove','Cypresserna']
+ ['light','Lyktan'],['bridge','Stenbron'],['quay','Hamnen'],['wind','Vimplarna'],
+ ['crows','Vetefältet'],['mill','Väderkvarnen'],['well','Brunnen'],['almond','Mandelblom'],
+ ['grove','Cypresserna'],['letter','Brevet till Theo'],['orbit','Stjärnbanan'],
+ ['chart','Elva ljus'],['star','Pojkens sol'],['pond','Två händer'],['dawn','Morgon i fönstret']
 ];
 export function studio({draw,panel,show,back,night,sound}){
  const previews=new Map(),finished=new Map();

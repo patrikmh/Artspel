@@ -3,7 +3,7 @@ import {onIce} from './december.js';
 import {makeBoogieAudio} from './boogieAudio.js';
 // Walk sounds are procedural. The piano trio plays only inside the abstract work.
 export function makeSound(){
- let enabled=true, ctx,master,noise,stream,wind,steps=0,brush=0,beat=0,grind=0;
+ let enabled=true, ctx,master,noise,stream,wind,brush=0,beat=0,grind=0;
  let insectLevel=0,windLevel=.05;
  const blocks=makeBoogieAudio();
  const insects=new Audio(assetURL('night.mp3'));insects.loop=true;insects.volume=0;
@@ -132,7 +132,7 @@ export function makeSound(){
  function crack(){
    noisePulse(4100,.24,.086,0,1.4);noisePulse(1650,.17,.19,.042,2.1);thud(316,.1,.17)
  }
- function update(dt,world,near,speed,eyes,water=0,s){
+ function update(dt,world,near,speed,eyes,water=0,s,footprints=[]){
    if(ctx&&world===3&&s){
      const t=ctx.currentTime;
      const fire=Math.max(0,1-Math.hypot(s.x+6,s.z-9.2)/9);
@@ -158,7 +158,7 @@ export function makeSound(){
        if(t>bladeAt){
          bladeAt=t+.39;noisePulse(4100,.111,.48,0,1.83);noisePulse(2300,.068,.37,.036,2.6);
        }
-       speed=0;steps=0;
+       speed=0;
      }
    }
    blocks.update(world,eyes);
@@ -177,9 +177,16 @@ export function makeSound(){
      windLevel=windAt;
      wind.gain.setTargetAtTime(windLevel,t,.11)
    }
-   steps+=world===4||world===2?0:speed*dt;
-   if(steps>1.16){steps=0;thud(103,.09);noisePulse([850,1400,2400,3300,0,610][world],world===3?.154:.087,world===2?.43:.225);
-    if(!world){noisePulse(510,.045,.58,.06);thud(135,.035,.28,.13)}}
+   // Giverny owns its surface sounds. Silent intervals on a fast run
+   // are the flight phase, and the blades replace boots on the ice.
+   if(world!==2&&world!==4&&speed>.18)for(const step of footprints){
+     // Space out contacts from a single slow software frame.
+     const delay=(step.time-footprints[0].time)*Math.min(1,.17/dt);
+     const force=clamp(.53+.10*speed,.55,1.12),pan=step.side?.14:-.14;
+     thud(step.side?100:106,.09*force,.17,delay);
+     noisePulse([850,1400,0,3300,0,610][world],(world===3?.154:.087)*force,.225,delay,.51,pan);
+     if(!world){noisePulse(510,.045*force,.58,delay+.06);thud(135,.035*force,.28,delay+.13)}
+   }
    if(eyes>.2&&t>beat){beat=t+.98-eyes*.25;thud(87,.17,.22);thud(75,.12,.19,.18)}
    if(eyes>.1&&t>grind){grind=t+2;noisePulse(480,.12,1.3,0,1.5,-.4);noisePulse(110,.28,2.4,.33,1.3,.77);noisePulse(1820,.028,1.8,.78,.8,-.4)}
  }

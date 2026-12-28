@@ -275,6 +275,11 @@ function pigmentVariant(g){
     const dab=sin(84*u+3.1*sin(19*t+u*5)+.6*sin(67*t))+sin(174*u+15*t);
     const light=1+.18*dab;
     const x=xyz.getX(i),y=xyz.getY(i),z=xyz.getZ(i);
+    if(part==='brush'&&z<-.172){
+      glaze[i]=188;
+      a.setXYZ(i,1.55,1.04,.21);
+      continue
+    }
     if(part==='face'&&i<g.userData.brow){
       glaze[i]=210;
       if(r<.19){a.setXYZ(i,r*.65,green*.62,b+.02);continue}
@@ -863,19 +868,33 @@ function makeArm(parent,mat,a,withBrush=false){
   const forearm=c.mesh(elbow,mat);relief(forearm,15,9,mat,false,33)();
   const palm=new Surface();
   palm.loft([[-.095,.015,.029],[-.078,.021,.036],[-.043,.021,.039],[-.016,.023,.029],[.021,.028,.03]],skin,10);
+  // Two sets of knuckles with matching topology. Bend each fingertip
+  // towards the shaft as the hand closes, also in the software renderer.
+  const start=palm.p.length,closed=new Surface();
   for(let j=0;j<4;j++){
-    const z=(j-1.5)*.017, l=[.145,.152,.147,.13][j];
-    palm.tube([[0,-.079,z],[a*.002,-.107,z],[-.009*a,-l+.008,z],[-.017*a,-l,z]],[.009,.0088,.008,.003],skin,6)
+    const z=(j-1.5)*.017, l=[.145,.152,.147,.13][j],level=-.113-.6*z;
+    palm.tube([[0,-.079,z],[a*.002,-.107,z],[-.009*a,-l+.008,z],[-.017*a,-l,z]],[.009,.0088,.008,.003],skin,6);
+    closed.tube([[0,-.079,z],[-.003*a,level-.005,z],[-.028*a,level-.005,z],[-.034*a,level+.015,z]],
+      [.009,.009,.008,.004],skin,6);
   }
   palm.tube([[0,-.041,-.021],[-.006*a,-.072,-.046],[-.017*a,-.091,-.046],[-.019*a,-.092,-.041]],[.015,.013,.01,.004],skin);
-  palm.mesh(wrist,mat).geometry.userData.pigment='hand';
+  closed.tube([[0,-.041,-.021],[-.023*a,-.063,-.042],[-.033*a,-.086,-.031],[-.037*a,-.094,-.018]],[.015,.013,.01,.005],skin);
+  const hand=palm.mesh(wrist,mat);hand.geometry.userData.pigment='hand';
+  const position=hand.geometry.attributes.position;
+  let curled=0;
+  function grip(amount){
+    if(abs(amount-curled)<.002)return;
+    for(let i=0;i<closed.p.length;i++)position.array[start+i]=mix(palm.p[start+i],closed.p[i],amount);
+    position.needsUpdate=true;hand.geometry.computeVertexNormals();curled=amount
+  }
   let brush;
   if(withBrush){
-    brush=new Surface().tube([[-.013,-.181,.078],[-.014,-.042,-.13]],.006,leather)
-      .tube([[-.014,-.042,-.13],[-.014,-.019,-.163]],.007,gold)
-      .tube([[-.014,-.019,-.163],[-.014,0,-.19],[-.014,.007,-.204]],[.006,.009,.001],0xffcb43).mesh(wrist,mat)
+    brush=new Surface().tube([[-.019,-.181,.119],[-.019,-.032,-.137]],[.004,.008],leather)
+      .tube([[-.019,-.032,-.137],[-.019,-.011,-.173]],.009,gold)
+      .tube([[-.019,-.011,-.173],[-.019,.005,-.199],[-.019,.019,-.218]],[.009,.012,.001],0xffda4b).mesh(wrist,mat);
+    brush.name='Vincents pensel';brush.geometry.userData.pigment='brush'
   }
-  return {arm,elbow,wrist,brush}
+  return {arm,elbow,wrist,brush,grip}
 }
 function makeLeg(parent,mat,a){
   const hip=group(parent,a*.091,.911,0),knee=group(hip,0,-.423,0),ankle=group(knee,0,-.423,0);
@@ -1047,9 +1066,9 @@ function tails(parent,mat,yarn){
       detail:relief(m,n,h,mat,true,short?23:43)})
   }
   let g=0,whip=0;
-  return (t,motion,wind,turn,bob,dt,crosswind=0,calm=1)=>{
+  return (t,motion,wind,turn,bob,dt,crosswind=0,calm=1,swing=0)=>{
     const step=1-exp(-4.2*dt);
-    g=mix(g,sat(motion*.88+wind*.29),step);
+    g=mix(g,sat(motion*.79+wind*.19),step);
     whip=mix(whip,turn,step);
     for(const {m,n,h,short,tufts,tangents,detail} of meshes){
       const p=m.geometry.attributes.position,L=short?.65:1.14;
@@ -1057,13 +1076,15 @@ function tails(parent,mat,yarn){
       for(let j=0;j<=h;j++){
         const f=j/h, a=2.54*t-5.22*f+(short?.87:0);
         const freq=27-18*f+3*short;
-        const wriggle=(.27*sin(a)+.11*sin(1.97*a-.64*t+.53*f))*calm;
+        // Each shoulder swing sends a travelling bend from knot to fringe.
+        const wave=motion*calm*sin(swing-4.1*f+(short?.89:0));
+        const wriggle=(.27*sin(a)+.11*sin(1.97*a-.64*t+.53*f))*calm+.45*wave;
         const gust=(sin(.86*t-.8*f)+.54*cos(1.74*t-1.6*f))*calm+.64*abs(crosswind);
-        const rawX=(short?.127:-.34-.66*wind)+f*(wriggle+.78*crosswind+1.23*whip+(short?.26:-.58)*g);
+        const rawX=(short?.127:-.29-.57*wind)+f*(wriggle+.78*crosswind+1.23*whip+(short?.33:-.19)*g);
         const rawZ=.115+.93*exp(-6*f)+(short?.96:1.3)*g+.13*sin(a+.45)*f+.12*abs(whip);
         const rawY=-1.05+(.55+.51*g)*exp(-9*f)+.22*gust*f+.13*sin(2*a)*f*calm
-          +(short?.32:.54)*g+bob*2+.38*g*sin(a+1.7)*f*calm;
-        const twist=lag(tangents,8*j+6,.23+.61*sin(a+.8)*f*calm+.34*f*crosswind+.22*g+.67*f*whip,freq,dt);
+          +(short?.31:.58)*g+bob*2+.46*g*sin(a+1.7)*f*calm+.42*wave*f;
+        const twist=lag(tangents,8*j+6,.23+.61*sin(a+.8)*f*calm+.34*f*crosswind+.22*g+.67*f*whip+.66*wave*f,freq,dt);
         dx=lag(tangents,8*j,rawX,freq,dt);
         dy=lag(tangents,8*j+2,rawY,freq,dt);
         dz=lag(tangents,8*j+4,rawZ,freq,dt);
@@ -1170,26 +1191,27 @@ function coat(parent,mat){
     const curl=lag(trail,0,-.153*turn+.079*wind+.019*stride*sin(5*t),10,dt);
     const rear=lag(trail,2,.095*stride+.091*run+.048*abs(wind),13,dt);
     const ripple=lag(trail,4,l-r,16,dt);
-    const k=min(l,r),front=min(0,k+.026)*1.24;
+    const k=min(l,r),front=min(0,k+.052)*.95;
     const kneeHeight=max(.2,.951-legs[l<r?0:1].ky);
     for(let i=0;i<p.count;i++){
       const x=base[3*i],y=base[3*i+1],z=base[3*i+2],f=sat((.914-y)*1.84);
       const side=sat(.5+x*4.8),blend=sat(.5-z*8);
       const light=sin(6*t+8*z+9*x-6*y);
       const flare=rear*sat(z*4.1)*f*f;
+      const twist=.39*ripple*f;
       // Drape from the waist around the forward knee. The tension
       // spreads into the adjacent panel before relaxing into the hem.
       const weight=sat((.981-y)/kneeHeight);
-      const arch=weight*(2-weight)*(.96+.09*sin(f*PI));
+      const arch=weight*(2-weight)*(.93+.07*sin(f*PI));
       const fabric=sat(abs(z)*7.5),toward=mix(1,.74,sat(6*x*(l<r?1:-1)));
-      const lower=mix(1,.71,sat((f-.59)*2.1)*run);
+      const lower=mix(1,.62,sat((f-.59)*2.1)*run);
       const sweep=mix(max(0,max(l,r)-.117)*f*.63,front*arch*toward*lower,blend)*fabric;
       const drop=mat.userData.mode===5?f*f*(.045+.146*(.5+.5*sin(Math.atan2(x,z)*7+1.6*sin(.83*t)+2*y))**3):0;
       p.setXYZ(i,x+.06*drop*sin(t*3)+f*(.005*sin(2*t)+stride*(.017*light+.1*x))
-          +f*f*(curl+.077*ripple+.014*wind*light)+.25*flare*x,
-        y-drop+stride*f*(.016*light+.038*run)+.37*flare+curl*x*f*.72,
+          +f*f*(curl+.077*ripple+.014*wind*light)+.25*flare*x+z*twist,
+        y-drop+stride*f*(.016*light+.038*run)+.37*flare+curl*x*f*.72+.15*twist*(side-.5),
         z+f*(.007*light+stride*mix(.025,-.009,blend))+sweep*.94+drop*.15+flare
-          +.097*f*ripple*(side-.5))
+          +.097*f*ripple*(side-.5)-x*twist)
     }
     p.needsUpdate=true;m.geometry.computeVertexNormals();detail()
   }
@@ -1345,8 +1367,6 @@ function wardrobes(root,body,upper,head,satchel,arms){
       garden.rotation.z=.044+.041*sin(t*.91)
     }
     if(world===5){
-      const warp=sin(.86*t);
-      body.scale.set(.91+.041*warp,1.126-.07*warp,.91);
       upper.rotation.z+=.063*sin(.72*t);
       head.rotation.z+=.093*sin(.93*t);
       tailored.tick(t,arms);
@@ -1378,95 +1398,126 @@ export function makeFigure(){
   link.frustumCulled=false;
   const ring=v(), shoulder=v(), waist=v(0,1.008,0), gait=[{},{}];
   const bagLag=new Float32Array(8);
-  let world=0;
+  let world=0,attention=0,holding=0,initialized=false;
+  const previous=v(),footprints=[];
+  const silhouette={boots:legs.map(({ankle})=>ankle),head:node};
+  let hadBrush=false,giftTime=-Infinity;
   const looks=wardrobes(root,body,upper,node,satchel,arms);
   const steps=makeGait(root,body,legs),movement=steps.state;
   function style(worldNumber,hex){
     if(world!==worldNumber){
       steps.reset();
-      for(const {hip} of legs)hip.rotation.order='XYZ';
+      phase=motion=run=attention=holding=turn=0;
+      initialized=false;giftTime=-Infinity;
+      writing=reaching=eyes=looking=listen=0;
     }
     world=worldNumber;
     looks.change(world,hex);
     if(world!==4)setStyle(body,mat,+(world!==0),world)
   }
   function tick(t,dt,speed=0,style=0,gesture='idle',env){
-    dt=min(.08,max(0,dt));
+    footprints.length=0;
+    dt=min(.55,max(0,dt));
     if(world===4){looks.move(t,world);return}
     setStyle(body,mat,sat(style),world);
+    // Movement advances in short intervals even on a slow software frame.
+    // Sample all contacts while updating the heavy fabric meshes only once.
+    const p=root.position,x=p.x,y=p.y,z=p.z,end=root.rotation.y;
+    if(initialized&&env?.brush&&!hadBrush)giftTime=t;
+    hadBrush=!!env?.brush;
+    if(!initialized||previous.distanceTo(p)>abs(speed)*dt+.42){
+      previous.copy(p);yaw=end;turn=0;steps.reset();initialized=true;
+    }
+    const start=yaw,angle=Math.atan2(sin(end-start),cos(end-start));
+    const n=max(1,Math.ceil(dt/.05));
+    for(let j=1;j<=n;j++){
+      const u=j/n;
+      if(j===n){p.set(x,y,z);root.rotation.y=end}
+      else{
+        const px=mix(previous.x,x,u),pz=mix(previous.z,z,u);
+        p.set(px,env?.ground?env.ground(px,pz):mix(previous.y,y,u),pz);
+        root.rotation.y=start+angle*u;
+      }
+      advance(t-dt*(1-u),dt/n,abs(speed),style,gesture,env,j<n||env?.intermediate,dt);
+    }
+    previous.copy(p);
+  }
+  function advance(t,dt,s,style,gesture,env,intermediate,frame){
+    if(world===5){
+      const warp=sin(.86*t);
+      body.scale.set(.91+.041*warp,1.126-.07*warp,.91);
+    }
     const step=1-exp(-11*dt),ease=(x,y)=>mix(x,y,step);
     const diff=root.rotation.y-yaw;yaw=root.rotation.y;
-    turn=mix(turn,T.MathUtils.clamp(Math.atan2(sin(diff),cos(diff))/max(.02,dt)*.24,-1,1),1-exp(-6*dt));
-    const s=abs(speed),garden=world===2;
-    const frequency=garden?steps.prepare(env,s,dt):0;
-    const {water,deck,reach:offer,watch,grade,drive,calm}=movement;
+    turn=mix(turn,T.MathUtils.clamp(Math.atan2(sin(diff),cos(diff))/max(.01,dt)*.24,-1,1),1-exp(-6*dt));
+    const garden=world===2,frequency=steps.prepare(env,s,dt);
+    const {water,deck,reach:offer,watch,grade,drive,calm,stance}=movement;
     const wind=movement.gust*calm;
-    motion=ease(motion,sat(s*.91));run=ease(run,sat((s-2.2)*.44)*(1-.67*water-.24*deck));
-    // Transfer the centre of mass onto one foot during quiet pauses.
-    const settle=(1-motion)*(.51+.49*sin(.67*t));
+    motion=ease(motion,sat(s*.91));run=ease(run,sat((s-1.85)*.414)*(1-.67*water-.24*deck));
+    const quiet=1-motion,settle=quiet*(.51+.49*calm*sin(.67*t));
     writing=ease(writing,+(gesture==='paint'));reaching=ease(reaching,+(gesture==='touch'));eyes=ease(eyes,+(gesture==='eyes'));
     looking=ease(looking,+(gesture==='look'));listen=ease(listen,+(gesture==='listen'));
-    const strut=motion*(.85+.36*run), breath=sin(t*2.03);
-    // Adapt stance duration to match sole travel to the speed of the
-    // advancing body, within the reach of the two leg segments.
-    const cadence=.674+.257*min(s,5.9),stride=motion*min(.367,.215+.028*s);
-    const stance=garden?movement.stance:max(.263,min(.607,2*cadence*stride/max(.03,s)));
-    const next=phase+dt*(garden?frequency:motion*cadence);
-    steps.contact(phase,next,s);
+    holding=ease(holding,+!!env?.brush);
+    const strut=motion*(.79+.33*run),breath=calm*sin(t*2.03+.23*sin(t*.71));
+    const next=phase+dt*frequency;
+    const landed=steps.contact(phase,next,s);
     phase=next%1;
-    const weightShift=-cos(TAU*(phase-.5*stance))*motion;
-    const pulse=-cos(2*TAU*(phase-.5*stance));
-    body.position.x=.027*weightShift+.019*settle+.005*sin(.86*t)*(1-motion);
-    body.position.y=motion*(.002+pulse*(.018+.032*run))-.007*writing;
-    if(garden){
-      body.position.x+=.018*water*weightShift+.033*offer;
-      body.position.y*=mix(.67,1,calm)*(1-.38*water-.17*deck);
+    const swing=TAU*phase,load=swing-PI*stance;
+    // At a walk the hip rises over the planted sole. At a run the knee
+    // compresses on landing and the highest point is in the flight phase.
+    const weightShift=-cos(load)*motion,pulse=-cos(2*load);
+    body.position.x=(.032-.013*run+.018*water)*weightShift+.033*offer
+      +.022*settle+.005*calm*sin(.86*t)*quiet;
+    body.position.y=motion*(.002+pulse*mix(-.019,.047,run))-.007*writing;
+    body.position.y*=mix(.67,1,calm)*(1-.38*water-.17*deck);
+    steps.pose(env,phase,motion,run,gait);
+    steps.report();
+    if(landed&&!garden)footprints.push(steps.impression(t));
+    if(intermediate)return;
+
+    // Turn the shoulders against the pelvis. The eyes pick up nearby
+    // subjects first, then the chin follows, even as the feet come to rest.
+    let desired=0;
+    if(env?.target&&(looking+listen)>.01){
+      const dx=env.target[0]-root.position.x,dz=env.target[1]-root.position.z;
+      const a=Math.atan2(-dx,-dz)-yaw;
+      const relative=Math.atan2(sin(a),cos(a));
+      desired=T.MathUtils.clamp(relative,-.83,.83)*sat((2.44-abs(relative))*1.6)*(looking+listen);
     }
-    if(garden&&env?.intermediate){
-      steps.pose(env,phase,motion,run,settle,gait);
-      steps.report();return;
-    }
-    // Rotate about the waist, leaving the planted foot independent of torso lean.
-    upper.rotation.set(-.125*run-.05*(writing+reaching)-.035*listen+.013*motion*pulse, -.124*strut*cos(phase*TAU)+.094*writing-.08*turn,
-      .025*weightShift-.055*turn+.009*sin(1.13*t)+.014*settle);
-    if(garden){
-      upper.rotation.x-=.33*offer+.124*watch+.087*drive+.12*motion*grade+.044*water*motion;
-      upper.rotation.y+=.21*offer+.053*watch*sin(.73*t);
-      upper.rotation.z+=.039*offer-.044*run*turn+.013*wind;
-    }
+    attention=mix(attention,desired,1-exp(-6.3*frame));
+    // Examine the new brush once. Loading a saved walk or crossing
+    // through the museum must not play the handover again.
+    const gift=hadBrush&&t<giftTime+1.82?
+      sin(PI*sat((t-giftTime)/1.82))**2*quiet*(1-writing)*(1-reaching)*calm:0;
+    const still=world?quiet*(1-writing)*(1-reaching)*(1-listen)*(1-looking):0;
+    const lead=still*(world===1?.26:world===2?-.21:world===3?.19:-.24);
+    const nod=listen*calm*(.058*sin(3.83*t)*sat(sin(1.37*t)+.18)+.017*breath);
+    const chest=.153*strut*cos(swing+.09);
+    upper.rotation.set(-.159*run-.042*motion-.05*(writing+reaching)-.043*listen+.016*motion*pulse
+        -.33*offer-.124*watch-.096*drive-.16*motion*grade-.044*water*motion-.008*breath,
+      chest+.094*writing-.091*turn+.21*offer+.053*watch*sin(.73*t)-.59*lead+.23*attention,
+      -.047*weightShift+.123*turn+.009*calm*sin(1.13*t)+.014*settle+.039*offer+.013*wind+.147*lead);
     upper.position.copy(waist).applyEuler(upper.rotation).negate().add(waist);
-    upper.position.y+=.004*breath;
-    node.rotation.set(.014*sin(1.3*t)+.18*looking-.128*writing-.074*eyes+.097*run-.053*listen-.023*motion*pulse,
-      .094*cos(TAU*phase)*strut+.27*turn-.17*writing+(.084*sin(.96*t)+.059*cos(1.41*t))*(1-motion)*(.98-listen),
-      -.074*listen+.024*sin(t*1.52)-.027*weightShift);
-    if(garden){
-      node.rotation.x-=.167*offer+.29*watch+.066*water*motion-.092*grade+.18*looking*max(offer,watch);
-      node.rotation.y-=.23*offer+.09*watch*cos(.69*t)+.079*drive*turn;
-      node.rotation.z+=.054*watch+.047*offer;
-    }
+    upper.position.y+=.005*breath;
+    node.rotation.set(.014*calm*sin(1.3*t)+.14*looking-.128*writing-.074*eyes+.156*run+.025*motion
+        -.053*listen-.018*motion*pulse-.167*offer-.29*watch-.066*water*motion+.092*grade
+        -.18*looking*max(offer,watch)+still*(world===1?.035:world===3?-.081:-.044)+nod,
+      -.81*chest+.31*turn-.17*writing+(.084*sin(.96*t)+.059*cos(1.41*t))*quiet*(1-listen)*calm
+        -.23*offer-.09*watch*cos(.69*t)-.079*drive*turn+1.55*lead+.77*attention,
+      -.074*listen+.024*calm*sin(t*1.52)+.034*weightShift+.054*watch+.047*offer
+        +still*(world===2?.067:world===3?-.054:.039)-.054*turn);
+    node.rotation.y=mix(node.rotation.y,-.73,gift);
+    node.rotation.x=mix(node.rotation.x,-.32,gift);
     const closed=max(eyes,sat((sin(1.29*t+.39*sin(.56*t))-.993)*228));
     gaze.scale.y=max(.02,1-closed);
-    gaze.position.x=.0017*sin(2.1*t+.9*sin(t))*(1-.8*motion);
+    gaze.position.x=.0017*sin(2.1*t+.9*sin(t))*(1-.8*motion)-.003*(desired-attention);
     breeze(t,motion,turn+.32*wind*cos(root.rotation.y));
-    const swing=TAU*phase;
-    // A resting pose breaks the mirrored silhouette of the idle frame.
-    // Balance the turn of the chin against the leading shoulder.
-    const still=world?(1-motion)*(1-writing)*(1-reaching)*(1-listen)*(1-looking):0;
-    if(still>.001){
-      const lead=still*(world===1?.26:world===2?-.21:world===3?.19:-.24);
-      upper.rotation.y-=.59*lead;
-      upper.rotation.z+=.147*lead;
-      upper.position.copy(waist).applyEuler(upper.rotation).negate().add(waist);
-      upper.position.y+=.004*breath;
-      node.rotation.x+=still*(world===1?.035:world===3?-.081:-.044);
-      node.rotation.y+=1.55*lead;
-      node.rotation.z+=still*(world===2?.067:world===3?-.054:.039);
-    }
-    satchel.rotation.set(lag(bagLag,0,-.077-.145*strut*sin(swing)-.058*writing-.19*turn,17,dt),
-      .46+lag(bagLag,2,.132*strut*sin(swing-.94)+.133*turn,14,dt),
-      -.109+lag(bagLag,4,.083*strut*sin(swing-1.16)+.154*turn,15,dt));
-    satchel.position.y=.95+lag(bagLag,6,strut*(.018-.036*pulse),23,dt);
-    satchel.position.z=.19+.021*motion+.018*settle;
+    satchel.rotation.set(lag(bagLag,0,-.077-.145*strut*sin(swing)-.058*writing-.19*turn,17,frame),
+      .46+lag(bagLag,2,.132*strut*sin(swing-.94)+.133*turn,14,frame),
+      -.109+lag(bagLag,4,.083*strut*sin(swing-1.16)+.154*turn,15,frame));
+    satchel.position.y=.95+lag(bagLag,6,strut*(.018-.036*pulse),23,frame);
+    satchel.position.x=.177-.023*motion;
+    satchel.position.z=.181+.007*motion+.018*settle;
     for(let i=0;i<2;i++){
       const sign=i?1:-1;
       ring.set(-.04+sign*.021,-.021,.001).applyEuler(satchel.rotation).add(satchel.position);
@@ -1477,15 +1528,33 @@ export function makeFigure(){
     }
     link.geometry.computeVertexNormals();
     for(let i=0;i<2;i++){
-      const side=i*2-1, ph=(phase+i*.5)%1, a=ph*TAU, reach=i?max(reaching,writing):0;
-      const {arm,elbow,wrist,brush}=arms[i];
+      const side=i*2-1,a=swing+i*PI,reach=i?max(reaching,writing):0;
+      const {arm,elbow,wrist,brush,grip}=arms[i];
       // The winter pose draws both hands closer to the coat. Elsewhere
       // let the arm opposite the bag reach slightly towards the light.
       const bendArm=still*(i?(world===3?.36:0):(world===3?.44:world===5?.57:.28));
-      arm.rotation.set(mix(-.156-.57*bendArm-.457*strut*cos(a-.18)-.19*run-.032*listen+.027*sin(2.03*t+side),1.16+.135*writing*sin(3.2*t),reach),
-        -.072*side+.13*reach,side*(.097+.049*motion+.144*reach+.013*breath+.063*still));
-      elbow.rotation.set(mix(.31+1.57*bendArm+.69*run+.154*motion*cos(a-.69),.40+.23*writing*cos(2*t),reach),0,-side*(.072+.54*bendArm));
-      wrist.rotation.set(.07*motion*sin(a)-.37*reach+.12*writing*sin(4*t),.072*side-.17*writing,side*.057);
+      // The trailing arm opens while the leading arm folds. Bring the
+      // brush around the satchel and let the wrist follow the elbow.
+      const carry=i?holding*(1-reach):0;
+      const back=cos(a-.19)*strut;
+      const elbowOut=(i?.167:.052)*max(0,back);
+      arm.rotation.set(mix(-.157-.48*bendArm-.518*back-.081*run-.032*listen+.027*sin(2.03*t+side)
+            +.065*carry+.052*drive,1.16+.135*writing*sin(3.2*t),reach),
+        -.072*side+.13*reach+.063*turn,side*(.142+.082*motion+.144*reach+.013*breath+.063*still+elbowOut+.076*carry));
+      elbow.rotation.set(mix(.36+1.48*bendArm+.78*run-.208*motion*cos(a-.48)+.22*carry,.40+.23*writing*cos(2*t),reach),
+        -.084*side*motion,-side*(.08+.54*bendArm+.27*max(0,-back)));
+      wrist.rotation.set(.084*motion*sin(a-.33)-.37*reach+.12*writing*sin(4*t)+.12*carry,
+        .072*side-.17*writing-.52*carry,side*(.057+.04*motion*sin(a-.57)));
+      grip(max(brush?max(holding,writing):0,.14+.17*run+.17*listen+.22*still*(world===3)));
+      if(brush&&gift>0){
+        arm.rotation.x=mix(arm.rotation.x,.71,gift);
+        arm.rotation.y=mix(arm.rotation.y,-.54,gift);
+        arm.rotation.z=mix(arm.rotation.z,.38,gift);
+        elbow.rotation.x=mix(elbow.rotation.x,1.51,gift);
+        elbow.rotation.z=mix(elbow.rotation.z,-.08,gift);
+        wrist.rotation.x=mix(wrist.rotation.x,-.87,gift);
+        wrist.rotation.y=mix(wrist.rotation.y,-.31+.52*sin((t-giftTime)*4),gift);
+      }
       if(garden){
         // Balance over uncertain footing, then turn the palm up to offer
         // the dragonfly a quiet perch. The free arm counterbalances.
@@ -1505,38 +1574,15 @@ export function makeFigure(){
           elbow.rotation.x+=.16*offer;
         }
       }
-      if(brush)brush.visible=writing>.3;
-      if(garden)continue;
-      // Two bone inverse kinematics. Slide the foot backwards relative to
-      // the advancing root while planted, then arc it forward above the floor.
-      const {hip,knee,ankle}=legs[i];
-      const planted=ph<stance;
-      const u=planted?ph/stance:(ph-stance)/(1-stance);
-      const heel=.137+.102*run,tip=.235+.26*run;
-      const toe=motion*(planted?heel*sat(1-4*u)**2-tip*sat((u-.68)/.32)**2:
-        -tip*cos(PI*u*.81)-.38*sin(PI*u)-(.827*tip-heel)*u*u);
-      const pivot=toe>0?.08:-.207;
-      const z=stride*(planted?2*u-1:cos(u*PI))+.116*sin(toe)+pivot*(1-cos(toe))+.047*settle*side;
-      const lift=planted?0:motion*sin(PI*u)*(.104+.123*run)*(.83+.27*cos(u*PI));
-      hip.position.y=.95-.037*motion;
-      const vertical=hip.position.y+body.position.y-.116*cos(toe)-pivot*sin(toe)-lift;
-      const bend=Math.acos(sat(Math.hypot(vertical,z)/.846));
-      hip.rotation.x=Math.atan2(-z,vertical)+bend;
-      knee.rotation.x=-2*bend;
-      const leg=gait[i];
-      leg.kz=-.423*sin(hip.rotation.x);
-      leg.ky=hip.position.y-.423*cos(hip.rotation.x);
-      hip.rotation.z=body.position.x*-.94+side*(.018+.012*cos(a));
-      ankle.rotation.set(-hip.rotation.x-knee.rotation.x+toe,-.08*side,-hip.rotation.z);
+      if(brush)brush.visible=writing>.3||!!env?.brush;
     }
-    if(garden)steps.pose(env,phase,motion,run,settle,gait);
-    skirt(t,motion,run,gait,turn,dt,wind);
-    flutter(t,motion,.34+.35*style+calm*(.204*sin(.82*t)+.107*sin(1.343*t)),turn,body.position.y,dt,wind*cos(root.rotation.y),calm);
+    skirt(t,motion,run,gait,turn,frame,wind);
+    flutter(t,motion*(.52+.48*run),.15+.52*style+calm*(.204*sin(.82*t)+.107*sin(1.343*t)),turn,body.position.y,frame,
+      wind*cos(root.rotation.y),calm,swing);
     looks.move(t,world);
-    steps.report();
   }
   tick(0,0);root.name='Vandraren';
-  return {root,tick,style,feet:movement.feet,
+  return {root,tick,style,feet:movement.feet,silhouette,footprints,
     get plant(){return movement.plant},get planted(){return movement.planted}}
 }
 export function makeVillager(){

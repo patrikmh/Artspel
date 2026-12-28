@@ -1,3 +1,5 @@
+import {frameSpeaker} from './nocturne.js';
+import {margins} from './margins.js';
 import {assetURL} from './assets.js';
 import {inPool,pondPose,pondWalk} from './flight.js';
 import {heronHint} from './plumePage.js';
@@ -32,7 +34,7 @@ import {makeGuide,lesson,excursions} from './guide.js';
 import {makeLandmarks} from './landmarks.js';
 import {readScore,stationList,instruments,validHue} from './score.js';
 import {makeScoreView} from './scoreView.js';
-import {worldBounds,makeRoute} from './path.js';
+import {worldBounds,makeRoute,waypointRadius} from './path.js';
 import * as T from 'three';
 import {makeRaster} from './software.js';
 import {makeMuseum} from './museum.js';
@@ -43,7 +45,7 @@ import {starrySky,shadow,clamp,artObject,details,texture,canvas} from './objects
 import {studio} from './practice.js';
 import {initPainting} from './paint.js';
 import {initBook} from './journal.js';
-import {goal,hint,story,near,signed,here,places,trips,hasStudy,hang,unhang} from './story.js';
+import {goal,hint,story,near,signed,here,places,trips,hasStudy,hang,unhang,missing,complete} from './story.js';
 const $=id=>document.getElementById(id);
 const {abs,min,max,sin,cos,hypot,PI,atan2,exp}=Math, TAU=2*PI;
 const interactiveTouch=matchMedia('(pointer:coarse)').matches;
@@ -292,6 +294,7 @@ function show(m){
 function back(){show(started?'play':'cover');if(started)save()}
 function lines(pages,done=null,endText='Fortsätt'){
  if(!pages.length)return;
+ $('dialogue').classList.toggle('conversation',s.world===1&&['vincent','boy','woman'].includes(near(s)));
  dialog=pages;dpos=0;dialogueDone=done;show('dialogue');
  $('next').dataset.last=endText;
  renderLine()
@@ -306,7 +309,8 @@ function renderLine(){
 function next(){
  if(mode!=='dialogue')return;
  if(++dpos<dialog.length){renderLine();return}
- back();const then=dialogueDone;dialogueDone=null;then?.()
+ back();const then=dialogueDone;dialogueDone=null;then?.();
+ if(mode==='play'&&s.world===1)$('paint').hidden=!s.vincent
 }
 $('next').onclick=next;
 const hotkeys=interactiveTouch?'Dra med vänster tumme för att gå. Svep med höger för att se dig omkring. Tryck på ett namn för att interagera.':'Gå med WASD eller piltangenterna. Dra för att se dig omkring eller vrid med Q och E. Gå nära och tryck på mellanslag för att interagera.';
@@ -317,7 +321,7 @@ function panel(title,body,buttons,go=back){
 }
 function instructions(){
  const go=started?pause:back;
- panel('Så spelar du','<p>'+hotkeys+'</p><p>Stå stilla en stund så blir vyn en målning. Rör musen eller tryck en gång för att få tillbaka kontrollerna.</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. På Broadway spelar du med Piet Mondrian. På Dalís strand talar du med ett självporträtt. Tryck på målet eller H för att gå dit. Vid de tre valven får du själv välja väg. Vid tebordet drar du palettkniven över guldet. Öppna kartan för att utforska fyra utsikter och Fjärilsskeppet. Vid varje utsikt provar du med knapparna eller 1–3. Z ångrar, H ger en ledtråd och Esc tar dig tillbaka. I Jägarna i snön hittar du Pieter bakom värdshuset. Tryck på klockan eller T för att vänta eller följa en av åtta bybor. Prova att följa släden eller besök spången väster om nedre dammen. När du följer någon byter du tempo med F, hoppar till nästa syssla med mellanslag och byter person med B. Esc tar dig tillbaka. Tryck på kartan för att vandra till en plats. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt instrument hos Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>I Näckrosor finns fem pussel i trädgården. Välj ett motiv med M och följ stigen. Prova olika ljus med solknappen, L eller 1–4. V visar en närbild. H ger ledtrådar när du är vid ett motiv. Tryck Esc för att fortsätta vandra.</p><p>På Broadway är du rektangeln i mitten. Rör dig för att spela. Tonhöjden ändras när du går uppåt eller nedåt. Byt instrument med färgknapparna eller 1–3. Tryck på tempot eller T för att byta hastighet. Följ pilen eller tryck på målet för att gå till Piet. Härma, flytta och spegla hans toner. Välj fyra egna till er duett.</p><p>I de fyra tredimensionella tavlorna kan du zooma med mushjulet eller två fingrar. Tryck Z för att växla mellan närbild och normal vy.</p><p>I Stjärnenatt leder färgspåret dig till Vincents staffli. Tryck på uppdraget eller H för att gå dit. Vid lyktan målar du en sluten gul ögla, väljer Signera, ritar ditt märke och väljer Ge liv. Vid kyrkan får vinden två riktningar. Vid bron kan du lägga flera tunna lager eller använda palettkniven. Välj Ledtråd om du fastnar. Visa drag låter dig se ett exempel. Tryck på Lyft och sedan på ett streck för att ta bort just det. Lämnar du duken ligger utkastet kvar tills du stänger spelet. Byt färg på paletten eller med 1–6. Tryck på verktygets namn för att byta mellan pensel, palettkniv och finger. Ångra med knappen eller Ctrl/⌘ Z. Skissbokens karta visar fyra målarutflykter. Bland cypresserna kan du måla fram ett minne på två olika sätt. Under Ateljé kan du öva igen eller ångra det senaste signerade verket.</p>',[['Tillbaka',go,'gold']],go)
+ panel('Så spelar du','<p>'+hotkeys+'</p><p>Stå stilla en stund så blir vyn en målning. Rör musen eller tryck en gång för att få tillbaka kontrollerna.</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. På Broadway spelar du med Piet Mondrian. På Dalís strand talar du med ett självporträtt. Tryck på målet eller H för att gå dit. Vid de tre valven får du själv välja väg. Vid tebordet drar du palettkniven över guldet. Öppna kartan för att utforska fyra utsikter och Fjärilsskeppet. Vid varje utsikt provar du med knapparna eller 1–3. Z ångrar, H ger en ledtråd och Esc tar dig tillbaka. I Jägarna i snön hittar du Pieter bakom värdshuset. Tryck på klockan eller T för att vänta eller följa en av åtta bybor. Prova att följa släden eller besök spången väster om nedre dammen. När du följer någon byter du tempo med F, hoppar till nästa syssla med mellanslag och byter person med B. Esc tar dig tillbaka. Tryck på kartan för att vandra till en plats. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt instrument hos Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>I Näckrosor finns fem pussel i trädgården. Välj ett motiv med M och följ stigen. Prova olika ljus med solknappen, L eller 1–4. V visar en närbild. H ger ledtrådar när du är vid ett motiv. Tryck Esc för att fortsätta vandra.</p><p>På Broadway är du rektangeln i mitten. Rör dig för att spela. Tonhöjden ändras när du går uppåt eller nedåt. Byt instrument med färgknapparna eller 1–3. Tryck på tempot eller T för att byta hastighet. Följ pilen eller tryck på målet för att gå till Piet. Härma, flytta och spegla hans toner. Välj fyra egna till er duett.</p><p>I de fyra tredimensionella tavlorna kan du zooma med mushjulet eller två fingrar. Tryck Z för att växla mellan närbild och normal vy.</p><p>I Stjärnenatt leder färgspåret till Vincent. Tala med honom så får du en pensel. Tryck på uppdraget eller H för att gå dit. Vid ett motiv kan du trycka på penseln eller P. Måla, välj Signera, rita ditt märke och välj Ge liv. Vid kyrkan får vinden två riktningar. Vid bron kan du lägga flera tunna lager eller använda palettkniven. Välj Ledtråd om du fastnar. Visa drag låter dig se ett exempel. Tryck på Lyft och sedan på ett streck för att ta bort just det. Lämnar du duken ligger utkastet kvar tills du stänger spelet. Byt färg på paletten eller med 1–6. Tryck på verktygets namn för att byta mellan pensel, palettkniv och finger. Ångra med knappen eller Ctrl/⌘ Z. Skissboken visar nästa steg och minns dina fynd. Både hamnen och vetefältet hör ihop med kvarnen. Bland cypresserna kan du måla fram ett minne på två olika sätt. Under Ateljé kan du öva igen eller ångra det senaste signerade verket.</p>',[['Tillbaka',go,'gold']],go)
 }
 function pause(){
  save();
@@ -350,8 +354,10 @@ function resetRequest(){
  }]],go)
 }
 function ending(){
- const next=[...trips,'grove'].find(k=>!hasStudy(s,k));
- panel('Två händer','<p>Du har nått slutet på det första kapitlet. Pojken ritade något eget, om så bara för ett ögonblick.</p><p>På baksidan av hans blad finns två spår. En näckros och skuggan av ett ur.</p><p>De fyra andra ramarna är öppna. På Broadway väntar Piet Mondrian. Du kan stanna i dalen och fortsätta måla.</p>',[['Stanna i dalen',back,'gold'],...(next?[[places[next][2],()=>point(next)]]:[]),['Återvänd till museet',()=>{back();enter()}]])
+ const next=Object.keys(margins).find(k=>!s.finds?.[k]);
+ const flower=s.art.some(a=>a.tag==='dawn'&&a.vision==='flower');
+ panel('Morgon i fönstret','<p>'+(flower?'En solros lutar sig ut mot ljuset.':'En andra sol darrar i vattnet.')+' Under bilden står två namn. Det ena är Vincent. Det andra är ditt märke.</p><p>Från höjden kan du se era penseldrag i himlen. De fyra andra målningarna väntar i museet.</p>',[
+  ['Se himlen från höjden',()=>{teleport(0,22,.012);back();canvasRest.wake(3)},'gold'],['Stanna i dalen',back],...(next?[[places[next][2],()=>point(next)]]:[]),['Återvänd till museet',()=>{back();enter()}]])
 }
 function toggleSound(){const on=sound.toggle();document.querySelectorAll('.sound').forEach(e=>{e.classList.toggle('off',!on);e.setAttribute('aria-label',on?'Stäng av ljud':'Sätt på ljud')})}
 document.querySelector('.sound').onclick=toggleSound;$('introHelp').onclick=instructions;$('menu').onclick=pause;$('new').onclick=resetRequest;
@@ -476,16 +482,22 @@ function toggleLoupe(){
  else note('');
 }
 $('loupe').onclick=toggleLoupe;
+function studyAt(id){
+ if(id==='woman')return 'well';
+ if(id==='orbit'&&hasStudy(s,'orbit'))return 'chart';
+ if(id==='boy')return s.star?'dawn':'star';
+ return id
+}
 function updateWay(t){
  if(s.world!==1||mode!=='play'||s.noGuide||eye){
    pathButton.hidden=true;guide.reset();return
  }
  const id=goal(s),walk=walkTo?.id,close=near(s);
  const target=walk||id;
- const side=excursions[close]&&!hasStudy(s,close)||close==='grove';
+ const side=(excursions[close]||close==='grove')&&!hasStudy(s,close)&&!missing(s,close);
  const hereGoal=close===id;
  const auto=!!walk;
- const visible=auto||(!hereGoal&&!side&&!s.finished);
+ const visible=auto||(!hereGoal&&!side&&id!=='gate');
  pathButton.hidden=!visible;
  const mark=auto?target:!visible||id==='gate'?null:id;
  guide.tick(s,mark,t,reduced.matches);
@@ -504,7 +516,11 @@ function updateEcho(){
  if(!echo)return;echo.root.visible=s.changes>0||s.mirror||s.world===1
 }
 function addArtwork(work){
- const object=artObject(work);
+ // These strokes become the moving sail, bucket, envelope or window paper.
+ // They still occupy their slot in gallery so a journal undo stays aligned.
+ const builtIn=['bridge','mill','well','letter','chart','dawn'].includes(work.tag);
+ const object=builtIn?new T.Group():artObject(work);
+ if(builtIn)object.userData.base=0;
  if(work.tag==='pond'||work.tag==='bridge')object.rotation.x=-1.42;
  gallery.push(object);villageScene.add(object)
 }
@@ -512,6 +528,10 @@ function removeObject(object){object.removeFromParent();object.traverse(m=>{m.ge
 function undoArt(){
  const a=unhang(s);if(!a){back();return}
  removeObject(gallery.pop());
+ if(a.tag==='bridge'){
+   valley.crossing(false);
+   if(s.world===1&&blocked(s.x,s.z))teleport(21,-13,PI/2)
+ }
  back();note('Det senaste verket är borttaget.');save();
 }
 function paint(tag){
@@ -520,7 +540,7 @@ function paint(tag){
  if(tag==='grove')yaw=1.95;
  else if(excursions[tag]){yaw=excursions[tag][0]}
  else if(tag!=='free'){
-   const [x,z]=places[tag==='star'?'boy':tag];if(distance(x,z)>.45)yaw=atan2(x-s.x,s.z-z);
+   const [x,z]=places[tag==='star'||tag==='dawn'?'boy':tag==='well'?'woman':tag==='chart'?'orbit':tag];if(distance(x,z)>.45)yaw=atan2(x-s.x,s.z-z);
  }
  pitch=excursions[tag]?.[1]??(tag==='wind'?-.07:0);facing=yaw;show('art');draw(tag)
 }
@@ -528,10 +548,9 @@ function penAction(){
  if(s.world!==1)return;
  if(!s.vincent){if(near(s)==='vincent')doAction();else point('vincent');return}
  const id=near(s);
- if((excursions[id]||id==='grove'||id==='bridge'||id==='pond'&&s.linked)&&!hasStudy(s,id)){doAction();return}
- if(id==='light'&&!s.light||id==='wind'&&!s.wind||id==='boy'&&!s.star){act(id);return}
+ if(id&&id!=='gate'&&id!=='vincent'&&!margins[id]&&!complete(s,studyAt(id))){doAction();return}
  if(!s.light&&!s.noGuide){
-   panel('Tänd lyktan','<p>Gå fram till lyktan i byn. Där kan du måla en sluten ögla med solgult och signera den för att tända ljuset.</p>',
+   panel('Tänd lyktan','<p>Vid lyktan i byn kan du använda penseln direkt. Titta efter en liten gnista.</p>',
      [['Gå till lyktan',()=>point('light'),'gold'],['Måla fritt här',()=>{back();paint('free')}],['Tillbaka',back]]);
    return
  }
@@ -550,7 +569,11 @@ function painted(work){
  if(tag==='grove'){x=-36+3.1*sin(yaw);z=-5-3.1*cos(yaw);offset=2.2}
  if(tag==='light'){x=2;z=-4;offset=2.95}
  if(tag==='wind'){x=5;z=-18;offset=4.2}
- if(tag==='star'){x=-20;z=-22.6;offset=2.9}
+ if(tag==='star'){x=-20;z=-22.6;offset=3.12}
+ if(tag==='dawn'){x=-20;z=-23;offset=2.99}
+ if(tag==='mill'){[x,z]=places.mill;offset=8.52}
+ if(tag==='letter'){[x,z]=places.letter;z-=2;offset=2.08}
+ if(tag==='well'){x=-4.2;z=-11;offset=2.72}
  if(excursions[tag]){
   [x,z]=places[tag];x+=3.2*sin(yaw);z-=3.2*cos(yaw);
   offset=tag==='orbit'?4.4:tag==='crows'?3.15:tag==='almond'?2.42:1.75
@@ -558,9 +581,15 @@ function painted(work){
  if(tag==='bridge'){x=24.2;z=-16.6;offset=.19-valley.height(x,z)}
  if(tag==='pond'){x=29.4;z=-30.75;offset=.36-valley.height(x,z)}
  work.xyz=[x,valley.height(x,z)+offset,z];work.yaw=tag==='pond'||tag==='bridge'?0:-yaw;
- work.scale=({wind:4.3,light:1.02,star:1.42,pond:2.2,bridge:2.8,orbit:2.7,crows:3.3,quay:2,almond:1.64})[tag]||2.24;
- hang(s,work);addArtwork(work);sound.portal();back();
- if(tag==='pond'){act('pond');return}
+ work.scale=({well:.62,dawn:1.55,letter:.74,mill:1.02,wind:4.3,light:1.02,star:1.42,pond:2.2,bridge:2.8,orbit:2.7,crows:3.3,quay:2,almond:1.64})[tag]||2.24;
+ hang(s,work);
+ if(tag==='bridge'){
+   valley.crossing(true);
+   // A rail can appear where the visitor stood while signing.
+   if(blocked(s.x,s.z))teleport(s.x<26?21:31,-13,s.x<26?PI/2:-PI/2)
+ }
+ addArtwork(work);sound.portal();back();
+ if(tag==='dawn'){act('boy');return}
  const msg=signed(tag,s);
  if(msg)lines(msg);else note({sun:'En ny sol över dalen',wind:'Ett vinddrag av färg',cypress:'En cypress rotar sig i färgen',ink:'Ett nytt penseldrag'}[kind],2400)
 }
@@ -597,7 +626,7 @@ function switchScene(){
    studios[s.world]=[lab,created];
  }
  [scene,stage]=studios[s.world];scene.userData.world=s.world;
- if(lens&&gardenScale<1){elevated=false;renderer.setPixelRatio(pixelDensity()*motionScale())}
+ if(lens&&(elevated||walkScale[1]<1||walkScale[2]<1)){elevated=false;renderer.setPixelRatio(pixelDensity()*motionScale())}
  reachStarted=-Infinity;
  if(!stage.traces&&!stage.ripples)stage.traces=makeTraces(scene,s.world,stage);
  stage.traces?.clear();guide?.reset();pathButton.hidden=true;$('mapButton').hidden=!s.world;music.enter();lastTip='';
@@ -864,7 +893,7 @@ view.onpointerup=e=>{
        nearest=k;nd=0;break
      }
    }
-   const p=new T.Vector3(x,stage.height(x,z)+(k==='gate'||(!s.world&&slots.includes(k))?2.4:k==='light'?2:1.2),z).project(cam);
+   const p=new T.Vector3(x,stage.height(x,z)+(k==='gate'||(!s.world&&slots.includes(k))?2.4:k==='light'?2:1.2),s.world===1&&k==='boy'?-23.9:z).project(cam);
    const d=hypot((p.x-nx)*cam.aspect,p.y-ny);
    if(p.z<1&&d<nd){nearest=k;nd=d}
  }
@@ -902,7 +931,7 @@ function move(dt){
  let dx=sx*cos(yaw)+sy*sin(yaw),dz=sx*sin(yaw)-sy*cos(yaw);
  if(walkTo){
   dx=walkTo.x-s.x;dz=walkTo.z-s.z;
-  if(hypot(dx,dz)<(outlook||s.world===3?.15:s.world===2&&walkTo.tail?.length?.16:.44)){
+  if(hypot(dx,dz)<waypointRadius(s.world,walkTo.tail?.length,outlook)){
     if(walkTo.tail?.length){
      Object.assign(walkTo,walkTo.tail.shift());dx=walkTo.x-s.x;dz=walkTo.z-s.z;
     }else{
@@ -959,17 +988,17 @@ function move(dt){
  }else if(s.world===5&&close)label=coastLabel(s,close);
  if(!s.world&&abs(s.x)<3.16&&s.z<=-10.23){enter();return}
  if(s.world===1&&(!walkTo?.id||walkTo.id==='gate')&&abs(s.x)<1.17&&abs(s.z-27)<.37&&s.z>z0){enter();return}
- if(s.world===1&&close==='vincent')label=s.vincent?'Tala med Vincent':'Hämta penseln';
- if(s.world===1&&excursions[close]){
-  label=hasStudy(s,close)?'Minns platsen':s.vincent?
-   ({crows:'Led kråkan hem',orbit:'Vrid himlen',almond:'Måla grenar',quay:'Spegla lyktorna'})[close]:'Betrakta platsen'
- }
- if(s.world===1&&close==='grove'&&s.vincent)label=hasStudy(s,'grove')?'Minns lunden':'Måla fram ett minne';
- if(s.world===1&&close==='bridge'&&s.vincent&&!hasStudy(s,'bridge'))label='Måla valvet';
- if(s.world===1&&close==='pond'&&s.linked&&!hasStudy(s,'pond'))label=s.finished||hasStudy(s,'bridge')?'Bryt speglingen':'Se mot bron';
- if(s.world&&close==='wind'&&!s.wind&&s.vincent)label='Måla vinden';
- if(s.world&&close==='light'&&!s.light&&s.vincent)label='Tänd lyktan';
- if(s.world&&close==='boy'&&s.boy&&!s.star&&s.light&&s.wind&&s.woman)label='Rita en stjärna';
+ if(s.world===1&&close==='vincent')label='Tala med Vincent';
+ if(s.world===1&&close&&close!=='gate'&&close!=='vincent'&&!margins[close]){
+   const tag=studyAt(close),canPaint=!complete(s,tag)&&!missing(s,tag);
+   if(close==='boy')label=canPaint?'Måla med pojken':'Tala med pojken';
+   else if(close==='woman'&&!canPaint)label='Tala med kvinnan';
+   else if(canPaint)label=({wind:'Måla vinden',light:'Måla i lyktan',well:'Måla vid brunnen',
+     bridge:'Måla bron',pond:'Måla i vattnet',grove:'Måla i glipan',mill:'Måla seglen',letter:'Måla på brevet',
+     crows:'Måla en flyktväg',orbit:'Måla stjärnljus',chart:'Måla stjärnbilder',almond:'Måla grenar',quay:'Måla ljus'})[tag];
+   else label=complete(s,tag)?'Minns platsen':'Undersök platsen';
+   $('paint').classList.toggle('ready',canPaint)
+ }else $('paint').classList.remove('ready');
  if(!close&&goal(s)==='book')label='Förbind skisserna';
  if(s.world===3)label=winterLabel(s.winter,close);
  if(outlook)label=atDesk()?'Signera':'Fortsätt vandra';
@@ -1086,6 +1115,15 @@ function moveCam(dt,bob,nearGate){
    cam.position.set(-14.84,3.05,long?-63.5:-66.3);
    cam.lookAt(-14.42,long?2.36:2.73,-68.93);
  }
+ // Keep the remaining spark at the centre of the actual glass even when
+ // the mobile palette takes up more space than the desktop one.
+ const spark=mode==='art'&&s.world===1&&draw.lantern();
+ if(spark){
+   const h=stage.height(2,-4)+2.93;
+   const d=long?1.64:1.55,offset=(.5-spark[1])*2*d*Math.tan(cam.fov*PI/360);
+   hero.root.visible=false;cam.position.set(2,h-offset,-4+d);
+   cam.lookAt(2,h-offset,-4);cam.userData.focus=d
+ }
  // The last conversation is framed around two versions of the player's own drawing.
  if(mode==='dialogue'&&s.world===1){
    const site=near(s);
@@ -1094,19 +1132,21 @@ function moveCam(dt,bob,nearGate){
      cam.position.set(x-4.9*sinY,H+1.57,z+4.9*cosY);cam.lookAt(x+4*sinY,H+up,z-4*cosY);hero.root.visible=false;cam.updateMatrixWorld();return
    }
    const location=near(s);
-   if(location==='bridge'&&hasStudy(s,'bridge')){
-    hero.root.visible=false;cam.position.set(22.7,cam.aspect<.87?3.7:2.7,-19.2);cam.lookAt(25.1,.27,-14.9)
+   if(location==='bridge'){
+    hero.root.visible=false;cam.position.set(22.7,cam.aspect<.87?5.8:3.9,cam.aspect<.87?-25:-21);cam.lookAt(26,-.1,-13)
    }else if(location==='pond'&&s.linked){
     hero.root.visible=false;cam.position.set(29.35,cam.aspect<.87?6:4, -26.15);cam.lookAt(29.4,-.78,-30.05);
-   }else if(location==='vincent'&&dialog[dpos][0]==='Vincent'){
-    const y=stage.height(-3,15);
-    hero.root.visible=false;cam.position.set(-1.68,y+1.83,18.34);cam.lookAt(-3.06,y+.91,15);
-   }else if(location==='woman'){
-    const y=stage.height(-4.2,-11);
-    hero.root.visible=false;cam.position.set(-3.55,y+1.54,-9.6);cam.lookAt(-4.2,y+1.19,-11);
-   }else if(location==='boy'&&dialog[dpos][0]==='Pojken'){
-    const y=stage.height(-20,-22.6);
-    hero.root.visible=false;cam.position.set(-19.33,y+1.66,-19.98);cam.lookAt(-19.97,y+1.05,-22.65)
+   }else if(frameSpeaker(cam,stage,location,s,dpos))hero.root.visible=false;
+   else if(location==='mill'||location==='letter'||margins[location]){
+    hero.root.visible=false;
+    const [x,z]=places[location],y=stage.height(x,z);
+    if(location==='mill'){
+      cam.position.set(x-6,y+4.4,z+(cam.aspect<.87?19:14));cam.lookAt(x,y+5.9,z-2.8)
+    }else if(location==='letter'){
+      cam.position.set(x+1.6,y+1.81,z+.9);cam.lookAt(x,y+1.14,z-2.2)
+    }else{
+      cam.position.set(x+.77,y+1.85,z+1.65);cam.lookAt(x,y+.94,z)
+    }
    }
  }
  cam.updateMatrixWorld()
@@ -1160,8 +1200,9 @@ function effects(t){
  }
  fx.globalAlpha=1;fx.globalCompositeOperation='source-over'
 }
-let elevated=false,gardenScale=1;
-function motionScale(){return s.world===2?min(gardenScale,resolution):resolution}
+let elevated=false;
+const walkScale={1:1,2:1};
+function motionScale(){return min(walkScale[s.world]??1,resolution)}
 function pixelDensity(){
  return Math.min(1.7,devicePixelRatio,Math.sqrt(2350000/(innerWidth*innerHeight)));
 }
@@ -1173,24 +1214,28 @@ function resize(){
  veil.width=innerWidth;veil.height=innerHeight;
 }
 window.addEventListener('resize',resize);
-let last=0,frames=0,avg=0,artStill=false,gardenLag=0;
+let last=0,frames=0,avg=0,artStill=false,landscapeLag=0;
 function frame(now){
  requestAnimationFrame(frame);
  let raw=min(.65,(now-last)/1000);last=now;
  if(document.hidden||!ready||!started||['panel','journal','cover','knife'].includes(mode))return;
  if(mode==='art'&&artStill&&(renderer.software||$('art').classList.contains('board')))return;
- // Do not wait for sixty garden frames to identify a very slow GPU.
+ // Do not wait for sixty frames in a large landscape to identify a very slow GPU.
  // Keep the full resolution exposure for every finished painting.
- const gardenMotion=s.world===2&&mode==='play'&&cam.userData.still!==1;
- gardenLag=gardenMotion&&raw>.11?gardenLag+1:0;
- if(lens&&gardenLag===6&&motionScale()>.64){
-   gardenScale=.64;resize();frames=avg=0
+ const landscapeMotion=(s.world===2||s.world===1)&&mode==='play'&&cam.userData.still!==1;
+ landscapeLag=landscapeMotion&&raw>.11?landscapeLag+1:0;
+ if(lens&&landscapeLag===6&&motionScale()>.64){
+   walkScale[s.world]=.64;resize();frames=avg=0
  }
- const sluggish=gardenMotion&&gardenLag>=3;
+ const sluggish=landscapeMotion&&landscapeLag>=3;
  let dt=clamp(raw,.001,renderer.software?.55:sluggish?.24:.085);
  if(mode==='play'){
    if(cam.userData.still!==1){frames++;avg+=raw}
-   if(!renderer.software&&frames>=60){if(avg>2.42&&resolution>.64){resolution*=.85;resize()}frames=avg=0}
+   if(!renderer.software&&frames>=60){if(avg>2.42&&motionScale()>.64){
+     const next=max(.64,motionScale()*.85);
+     if(walkScale[s.world])walkScale[s.world]=next;else resolution=next;
+     resize()
+    }frames=avg=0}
    if(eye)held+=dt;
    closed=mix(closed,eye?1:0,1-exp(-5*dt));const reps=Math.ceil(dt/.05);for(let n=0;n<reps&&mode==='play';n++)move(dt/reps)
  }
@@ -1234,7 +1279,10 @@ function frame(now){
  }else{
    hero.root.position.set(s.x,y,s.z);
    hero.root.rotation.y=mix(hero.root.rotation.y,mod(hero.root.rotation.y,-facing),1-exp(-13*dt));
-   hero.tick(elapsed,dt,speed,phase,gesture);
+   hero.tick(elapsed,dt,speed,phase,gesture,{
+     ground:stage.height,reduced:reduced.matches,brush:s.world===1&&!!s.vincent&&!hasStudy(s,'dawn'),
+     target:hot?here(s)[hot]:null
+   });
  }
  if(!frozen){
    // A previous transitional zoom must not feed back into the destination.
@@ -1254,20 +1302,22 @@ function frame(now){
   stage.tick(t,{...state,x:s.x,z:s.z,speed,eyes:closed,shot:december.stock.shot,winter:s.winter,reduced:reduced.matches},cam)
   if(s.world===2)gardenWay()
  }else if(s.world===1){
-  sky(cam,elapsed,s.wind,s.afterglow);valley.tick(elapsed,s,cam);landmarks(elapsed,s,cam);updateWay(sceneTime);guide.trail.material.opacity=.93*(1-still);objTick(elapsed,s,mode==='dialogue'&&near(s)==='pond'?dpos:-1,cam);
+  sky(cam,elapsed,s.wind,s.afterglow,s);valley.tick(elapsed,s,cam,reduced.matches);landmarks(elapsed,s,cam,reduced.matches);updateWay(sceneTime);guide.trail.material.opacity=.93*(1-still);
+  objTick(elapsed,s,mode==='dialogue'&&near(s)==='pond'?dpos:-1,cam,
+   mode==='dialogue'?{site:near(s),line:dpos,last:dpos===dialog.length-1,voice:dialog[dpos]?.[0]}:null,reduced.matches);
   for(let i=0;i<gallery.length;i++){const m=gallery[i];m.position.y=m.userData.base+.045*sin(i+elapsed*1.3);if(m.userData.kind==='wind')m.rotation.z=.07*sin(elapsed*1.08+i)}
  }else{
   museum.tick(elapsed,nearGate,cam);
   if(echo.root.visible){echo.tick(elapsed*.8,dt,0,.4,'paint');echo.root.position.x=sin(elapsed*.55)*.34}
   if(surface){surface.uniforms.clock.value=elapsed;surface.uniforms.gate.value=nearGate;surface.uniforms.shift.value=s.x/14}
  }
- sound.update(dt,s.world,nearGate,speed,closed,s.world===2?.7*clamp((8-stage.bank(s.x,s.z))/8):s.world===1?clamp((10-distance(26,-13))/10):0,s.world===3?{x:s.x,z:s.z,winter:s.winter,time:sceneTime}:null);
+ sound.update(dt,s.world,nearGate,speed,closed,s.world===2?.7*clamp((8-stage.bank(s.x,s.z))/8):s.world===1?clamp((10-distance(26,-13))/10):0,s.world===3?{x:s.x,z:s.z,winter:s.winter,time:sceneTime}:null,hero.footprints);
  contact.visible=hero.root.visible&&s.world!==4&&!(s.world===2&&stage.wet(s.x,s.z));
- ground.update(s,stage,speed,dt,contact.visible);
- stage.traces?.(sceneTime,s.x,s.z);
+ ground.update(s,stage,speed,dt,contact.visible,hero);
+ stage.traces?.(sceneTime,s.x,s.z,hero.footprints);
  // The adaptive walk resolution should never determine the detail of
  // a finished print. Keep the larger buffer through all four exposures.
- const highDetail=lens&&motionScale()<1&&s.world===2&&still===1;
+ const highDetail=lens&&motionScale()<1&&(s.world===1||s.world===2)&&still===1;
  if(lens&&highDetail!==elevated){
    elevated=highDetail;
    renderer.setPixelRatio(pixelDensity()*(highDetail?1:motionScale()));
@@ -1338,7 +1388,7 @@ async function init(){
  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,10)));
  masonry.wrapS=masonry.wrapT=T.RepeatWrapping;
  valley=makeValley(villageScene,masonry,!!renderer.software,mountains);sky=starrySky(villageScene,art,night);objTick=details(villageScene,valley,portrait);
- landmarks=makeLandmarks(villageScene,valley);guide=makeGuide(villageScene,valley);
+ valley.crossing(hasStudy(s,'bridge'));landmarks=makeLandmarks(villageScene,valley);guide=makeGuide(villageScene,valley);
  studios.push([museumScene,museum],[villageScene,valley]);
  s.art.forEach(addArtwork);
  showBook=initBook({state:s,night:art.image,save,

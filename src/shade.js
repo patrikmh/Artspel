@@ -37,12 +37,12 @@ export function makeGrounding(){
  const surface=new T.MeshBasicMaterial({transparent:true,map,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
  const body=new T.Mesh(geo,surface);body.frustumCulled=false;
  const positions=geo.attributes.position,uv=geo.attributes.uv;
- let walk=0,sx=0,sz=0,lag=0,previous=-1;
- function update(state,stage,velocity,dt,visible){
+ const chin=new T.Vector3(),gap=new T.Vector3(),other=new T.Vector3();
+ let sx=0,sz=0,lag=0,previous=-1;
+ function update(state,stage,velocity,dt,visible,hero){
    const {world,x,z}=state;
    body.visible=visible;
    if(!visible)return;
-   walk+=dt*velocity*2.88;
    const dream=world===5,bridge=world===2&&stage.onPont?.(x,z);
    surface.map=world===1||world===2?oilShadow:map;
    // In the slow half of the coast the shadow retains the previous instant.
@@ -56,7 +56,18 @@ export function makeGrounding(){
    const borrowed=dream&&state.hour?.phase>=2&&state.hour.phase<5;
    let cast=borrowed?(state.hour.phase===2?1:-.32):dream?1:world?-1:1;
    const span=dream?4.03:world?1.86:3.74;
-   const s=Math.sin(walk)*Math.min(.26,velocity*.063);
+   // The boots and head drive the silhouette. An independent shadow
+   // clock would drift out of step on a slope or after a short stop.
+   let s=0;
+   chin.set(0,0,0);
+   if(hero?.silhouette){
+     const {boots,head}=hero.silhouette;
+     head.getWorldPosition(chin).sub(hero.root.position);
+     boots[1].getWorldPosition(gap).sub(boots[0].getWorldPosition(other));
+     const yaw=hero.root.rotation.y;
+     const step=gap.z*Math.cos(yaw)+gap.x*Math.sin(yaw);
+     s=Math.max(-.31,Math.min(.31,.43*step));
+   }
    let length=span*(world?1:.94+.06*Math.cos(z*1.04));
    surface.opacity=world?.50:.44+.15*Math.cos(z*1.05-.7);
    let turn=borrowed?(state.hour.phase===2?-.23:-.93):dream?.52:world?.33:-.26;
@@ -77,7 +88,9 @@ export function makeGrounding(){
     const u=uv.getX(i)-.5,v=uv.getY(i),stride=Math.max(0,1-v*3.1)*s*Math.sign(u);
     const along=(v-.088)*length+stride,w=u*1.52;
     const memory=dream?lag*Math.min(1,Math.max(0,v-.08)*1.46):0;
-    const px=x+cast*along-turn*w+(sx-x)*memory,pz=z+turn*along+cast*w+(sz-z)*memory;
+    const lean=v*v;
+    const px=x+cast*along-turn*w+(sx-x)*memory+chin.x*lean;
+    const pz=z+turn*along+cast*w+(sz-z)*memory+chin.z*lean;
     const edge=bridge?Math.max(-7.14,Math.min(-4.86,pz)):pz;
     positions.setXYZ(i,px,stage.height(px,edge)+(world?.047:.027),edge)
    }

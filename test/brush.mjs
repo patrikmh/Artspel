@@ -9,7 +9,7 @@ for(const [w,h,top,bottom] of [[320,568,142,395],[390,844,126,644],[844,390,77,2
  assert.ok(b.top>=top&&b.top+b.height<=bottom&&b.width<=w);
  const samples=tag=>brushExample(tag,b.width,b.height).map(line=>line.map(([x,y,...rest])=>
    [(.5*(w-b.width)+x*b.width)/w,(b.top+y*b.height)/h,...rest]));
- for(const [tag,kind] of [['light','sun'],['wind','wind'],['star','sun'],...['bridge','crows','orbit','quay','almond','pond','grove'].map(k=>[k,'ink'])]){
+ for(const [tag,kind] of [['light','sun'],['wind','wind'],['star','sun'],...['bridge','crows','orbit','quay','almond','pond','grove','mill','well','letter','chart','dawn'].map(k=>[k,'ink'])]){
    const paths=samples(tag);
    assert.ok(paths.every(l=>l.every(([x,y])=>x>0&&x<1&&y*h>top&&y*h<bottom)));
    assert.equal(identify(tag==='light'?paths:brushExample(tag,b.width,b.height),tag).kind,kind,tag);
@@ -57,7 +57,7 @@ globalThis.innerWidth=390;globalThis.innerHeight=844;
 open('light');
 assert.equal(scheduled,0);
 assert.equal(nodes.brushColour.textContent,'Solgult');
-assert.ok(nodes.finish.disabled&&!nodes.brushGuide.hidden);
+assert.ok(nodes.finish.disabled&&nodes.brushGuide.hidden);
 stroke([[.5,.4],[.6,.53]]);
 assert.ok(nodes.brushGuide.hidden&&nodes.finish.disabled);
 assert.match(nodes.brushHint.textContent,/ögla/);
@@ -65,6 +65,8 @@ nodes.paints.children[3].onclick();
 assert.match(nodes.brushHint.textContent,/solgult/);
 nodes.brushReplay.onclick();
 assert.equal(nodes.brushColour.textContent,'Solgult');
+assert.ok(nodes.brushGuide.hidden&&!nodes.undo.disabled);
+nodes.brushReplay.onclick();
 assert.ok(!nodes.brushGuide.hidden&&!nodes.undo.disabled);
 nodes.undo.onclick();
 assert.ok(nodes.undo.disabled);
@@ -116,11 +118,11 @@ assert.equal(works[3].kind,'cypress');assert.equal(works[3].knots[0][0][4],1);
 assert.equal(works[3].color,'#579363');
 
 // Returning from free paint must re-select the right colour. A tap
-// demonstrates the motion again without adding an invisible mark.
+// offers a text clue without adding an invisible mark.
 open('light');
 assert.equal(nodes.brushColour.textContent,'Solgult');
 stroke([[.32,.42]]);
-assert.ok(nodes.finish.disabled&&nodes.undo.disabled&&!nodes.brushGuide.hidden);
+assert.ok(nodes.finish.disabled&&nodes.undo.disabled&&nodes.brushGuide.hidden);
 nodes.paints.children[3].onclick();
 stroke(brushExample('light',innerWidth,innerHeight)[0]);
 assert.ok(nodes.finish.disabled&&nodes.brushGuide.hidden);
@@ -143,7 +145,7 @@ console.log('Guides, replay, colour recovery, signature, free painting, reduced 
 
 // A hint is never applied as paint. Incomplete strokes and spare fingers
 // cannot finish an attempt or clobber the undo history.
-for(const tag of ['bridge','pond','quay','orbit','almond','crows','grove']){
+for(const tag of ['bridge','pond','quay','orbit','almond','crows','grove','mill','well','letter','chart','dawn']){
  open(tag);
  assert.ok(nodes.brushGuide.hidden);
  nodes.brushReplay.onclick();assert.equal(nodes.brushReplay.textContent,'Visa drag');
@@ -166,7 +168,7 @@ for(const tag of ['bridge','pond','quay','orbit','almond','crows','grove']){
  nodes.finish.onclick();nodes.confirm.onclick();
  assert.equal(works.at(-1).tag,tag)
 }
-console.log('Ten studies, explicit hints, redo, cancellation and repeated signing passed.');
+console.log('Fifteen studies, explicit hints, redo, cancellation and repeated signing passed.');
 const saved=works.length;
 let returned=0;
 open('wind',()=>returned++);
