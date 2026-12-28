@@ -2,6 +2,8 @@
 
 En museisal med fem spelbara målningar. Stjärnenatt, Jägarna i snön, Broadway Boogie Woogie och Minnets envishet har egna kapitel. Näckrosor har fem pussel i en sammanhängande trädgård i Giverny. Dialogen och situationerna i spelet är fiktiva. I Stjärnenatt finns tio målarpussel och en skissbok där du kan upptäcka samband. Huvudpersonens symbol och de signerade penseldragen ingår i det lokala sparläget.
 
+[Det ursprungliga designdokumentet](docs/Efterbild-Speldesign.md) beskriver den första prototypen och visionen för hela spelet. Det innehåller också berättelsens slut.
+
 ## Näckrosor · Giverny
 
 Alla fem pusslen utspelar sig i samma trädgård. Gå med styrspaken, WASD eller piltangenterna. Med **M** kan du välja en plats på kartan. Vandraren tar sig dit till fots och kameran visar motivet. Om du går själv får du samma utsikt med mellanslag eller handlingsknappen nära motivet. Då kan du också peka dit du vill gå. Välj **Fortsätt vandra** eller tryck Esc för att lämna utsikten. Det går bra att fortsätta experimentera medan du går fritt.
@@ -62,7 +64,7 @@ Alla fem målningar har sin egen behandling av ytan. I Stjärnenatt följer fär
 
 Tryck på Z för att växla mellan vanlig vy och närbild. Du kan också zooma steglöst med mushjulet eller genom att dra isär och nypa ihop två fingrar på skärmen. Prova att stå vid det stängda fönstret medan du tänder lyktan. Ljuset fångar färgen på både väggen, vägen och rocken.
 
-Välj Stjärnenatt. Följ spåret av färg eller tryck H för att gå till Vincent. Hämta penseln och lyssna på honom. Vid lyktan följer du den gula öglan med ett sammanhängande drag. Välj Signera, rita en egen symbol och tryck på Ge liv. Stäng av vägledningen i pausmenyn om du hellre vill leta själv.
+Välj Stjärnenatt. Följ spåret av färg eller tryck H för att gå till Vincent. Hämta penseln och lyssna på honom. Vid lyktan kan du sluta öglan med flera solgula drag i valfri riktning. De lysande ändarna visar glipan som är kvar. Välj Signera, rita en egen symbol och tryck på Ge liv. Stäng av vägledningen i pausmenyn om du hellre vill leta själv.
 
 ### Tio målarpussel
 
@@ -85,7 +87,9 @@ Tryck på verktygets namn för att byta mellan pensel, palettkniv och finger. Et
 
 Titta först på hur bilden svarar på penseln. Kråkan flyger längs ditt streck, saven söker sig ut i grenarna och båten prövar valvets höjd. **Ledtråd** beskriver rörelsen. **Visa drag** visar ett exempel utan att sätta färg på duken.
 
-Välj **Lyft** och tryck på valfritt penseldrag för att ta bort det. Utkastet ligger kvar om du lämnar en målning och återvänder under samma spelsession. Du kan ångra och göra om drag med knapparna på paletten eller Ctrl/⌘ Z och Ctrl/⌘ Skift Z. Signera för att låta motivet påverka dalen. I skissbokens **Ateljé** kan du ta bort det senaste signerade verket eller välja **Öva igen** för att prova andra lösningar i Stjärnenatt. När du övar finns originalet och framstegen kvar.
+När det finns plats i marginalen visar en lupp vad du målar under fingertoppen. I liggande mobilvy ligger paletten bredvid studien. Välj **Lyft** och håll kvar på ett penseldrag för att se markeringen. Flytta till ett annat drag om du vill, släpp för att ta bort det eller dra utanför duken för att avbryta.
+
+Målningen och din påbörjade signatur ligger kvar om du går ifrån dem under samma spelsession. I **Prova pusslen** markeras påbörjade målningar med **Utkast**. Du kan ångra och göra om drag med knapparna på paletten eller Ctrl/⌘ Z och Ctrl/⌘ Skift Z. Signera för att låta motivet påverka dalen. I skissbokens **Ateljé** kan du ta bort det senaste signerade verket eller välja **Öva igen** för att prova andra lösningar i Stjärnenatt. När du övar finns originalet och framstegen kvar.
 
 ## Broadway Boogie Woogie
 
@@ -134,6 +138,21 @@ Tryck på knapparna i vyn eller använd 1, 2 och 3 från vänster till höger. D
 Följ repen under skeppet i sydost. Sex fjärilar vill byta sida och det finns bara en ledig ring. En fjäril kan flyga ett steg framåt eller hoppa över en fjäril av motsatt färg. Tryck direkt på en vinge eller välj blå med 1 och guld med 2. Vid skeppet minns spelet hela dragföljden, så det går att ångra även efter att ha lämnat platsen. Om vägen är stängd kan H visa hur långt du behöver backa. Överfarten är frivillig och går att göra före det första samtalet med Dalí.
 
 ## Bygga och kontrollera
+
+### En fristående HTML-fil
+
+Kör följande från projektets rot med Node.js och npm installerade.
+
+```sh
+npm ci
+npm run build:standalone
+```
+
+Öppna HTML-filen i `build/` direkt i webbläsaren. Alla fem tavlor, museet, bilderna, ljudet, typsnittet, licenserna, WebAssembly och Monets arbetstråd ingår. Du behöver ingen server eller nätanslutning för att spela.
+
+[Byggskriptet](scripts/standalone.mjs) använder samma webbbygge som `npm run build`. På en ren gren får filen namnet `Efterbild-<kort commit-id>.html`. Det fullständiga id:t står i HTML-fältet `artspel-commit`. Lokala ändringar ger suffixet `-local`. Utan Git-historik heter filen `Efterbild-local.html`. Mappen `build/` är undantagen från Git.
+
+### Webbversion och tester
 
 Kör `npm ci`, `npm test` och `npm run build` med en aktuell installation av Node.js. För lokal körning kan du sedan använda `python3 -m http.server 8080 --directory dist` och öppna [localhost](http://localhost:8080/). Den färdiga webbplatsen finns i `dist` och kräver en statisk HTTP-server. Visningsläget använder Three.js och WebGL 2. Där WebGL saknas ritas samma 3D-geometri med en enklare WebAssembly-renderare i lägre upplösning. Ljus och material är förenklade i reservläget.
 

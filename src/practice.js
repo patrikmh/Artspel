@@ -15,20 +15,25 @@ export function studio({draw,panel,show,back,night,sound}){
   for(const [tag,name] of list){
    const b=document.createElement('button'),c=document.createElement('canvas'),text=document.createElement('span');
    b.dataset.study=tag;b.className='practice';
+   const draft=draw.draft(tag),partial=!!draft?.length;
    c.width=320;c.height=192;c.setAttribute('aria-hidden','true');
    text.textContent=name+(finished.has(tag)?'  ✓':'');
    b.append(c,text);holder.appendChild(b);
-   if(previews.has(tag))c.getContext('2d').putImageData(previews.get(tag),0,0);
+   if(partial){
+    const tab=document.createElement('small');tab.textContent='Utkast';b.append(tab);
+    b.setAttribute('aria-label',name+' · Fortsätt måla')
+   }
+   if(!partial&&previews.has(tag))c.getContext('2d').putImageData(previews.get(tag),0,0);
    else pending.push(()=>{
-    studyPreview(c,tag,night,finished.get(tag));
-    previews.set(tag,c.getContext('2d').getImageData(0,0,c.width,c.height))
+    studyPreview(c,tag,night,partial?draft:finished.get(tag));
+    if(!partial)previews.set(tag,c.getContext('2d').getImageData(0,0,c.width,c.height))
    });
    b.onclick=()=>{
     if(sound.enabled)sound.start();
     scroll=sheet.scrollTop;show('art');
     draw(tag,paths=>{
      if(paths){finished.set(tag,paths);previews.delete(tag)}
-     choose()
+     choose();document.querySelector('[data-study="'+tag+'"]')?.focus({preventScroll:true})
     })
    }
   }

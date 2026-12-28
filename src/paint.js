@@ -1,3 +1,5 @@
+import {traceLantern} from './lantern.js';
+import {framing,glassPosition,magnify,touched,selection} from './easel.js';
 import {brushWidth,drawLine} from './oil.js';
 import {puzzle as bridge} from './bridge.js';
 import {wind,star,pond} from './villageStudies.js';
@@ -65,19 +67,7 @@ function closed(l){
 }
 function distance(a,b){return Math.hypot((a[0]-b[0])*innerWidth,(a[1]-b[1])*innerHeight)}
 function lantern(lines){
- const paths=lines.filter(l=>l.length>1&&l[0][3]===colors[0]);
- for(let i=0;i<paths.length;i++){
-  const shape=paths[i].slice();
-  if(closed(shape))return shape;
-  for(let j=i+1;j<paths.length;j++){
-   const l=paths[j],p=shape.at(-1);
-   const gap=distance(p,l[0]),end=distance(p,l.at(-1));
-   if(Math.min(gap,end)>25)continue;
-   shape.push(...(gap<=end?l:l.slice().reverse()));
-   if(closed(shape))return shape
-  }
- }
- return false
+ return traceLantern(lines.filter(l=>l.length>1&&l[0][3]===colors[0]),innerWidth,innerHeight)
 }
 export function identify(lines,tag){
  const study=studies[tag];
@@ -91,7 +81,7 @@ export function identify(lines,tag){
  if(pts.length<2)return {error:'Håll kvar och dra ett längre streck.'};
  const [w,h]=bounds(pts);
  if(Math.max(w,h)<16)return {error:'Håll kvar och dra ett längre streck.'};
- if(tag==='light')return lantern(lines)?{kind:'sun',color:colors[0]}:
+ if(tag==='light')return lantern(lines).shape?{kind:'sun',color:colors[0]}:
   {error:'Slut öglan vid startpunkten. Du kan fylla i glipan med ett nytt drag.'};
  const kind=lines.some(closed)?'sun':h>w*1.45?'cypress':w>h*1.4?'wind':'ink';
  return {kind,color:lines.at(-1)[0][3]}
@@ -208,6 +198,44 @@ const paintingCSS=`
  #art #rack{padding-block:1px 5px}
 }
 
+#art .swatch::before{content:'';position:absolute;inset:2px;pointer-events:none;border-radius:48% 67% 38% 58%;background:repeating-linear-gradient(165deg,transparent 0 3px,#3016112b 4px,#fffcda4d 5px,transparent 6px);transform:rotate(-9deg)}
+#art .swatch:nth-child(even)::before{transform:rotate(55deg)}
+#art #brushColour::before{transition:height .14s,transform .14s}
+#art #brushColour[data-tool="1"]::before{border-radius:1px;height:10px;transform:skewX(-22deg)}
+#art #brushColour[data-tool="2"]::before{border-radius:50%;filter:blur(1px);height:12px}
+#art #fingerLens,#art #strokeRim{position:absolute;pointer-events:none;z-index:1}
+#art #fingerLens{border-radius:50%;box-shadow:0 0 0 2px #f4d492,0 0 0 5px #142135cc,0 7px 21px #06112988;background:#081727}
+#art #sigs{gap:clamp(7px,3vw,16px)}
+#art #sigs .text:disabled{opacity:.42}
+#art #sign{background:repeating-linear-gradient(3deg,#ae753408 0 1px,transparent 1px 3px),linear-gradient(112deg,#ead8b1,#fff5d8 49%,#f2dfb6)}
+@media(max-width:415px){
+ #art #sigs .text{font-size:14px;letter-spacing:0}
+ #art #confirm{padding-inline:13px;font-size:20px}
+}
+@media(min-width:620px) and (max-height:510px) and (min-aspect-ratio:3/2){
+ #art.board{--tray:clamp(206px,26vw,245px)}
+ #art.board #rack{left:auto;right:var(--r);width:var(--tray);top:50%;bottom:auto;transform:translateY(-50%);padding:6px 10px 11px;gap:6px}
+ #art.board #brushOptions{flex-direction:column;gap:6px;width:100%}
+ #art.board #paints{display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;gap:12px;width:100%}
+ #art.board .swatch{width:37px;height:34px}
+ #art.board #brushLegend{display:grid;grid-template-columns:auto auto 1fr;gap:2px 6px;font-size:14px}
+ #art.board #brushReplay{grid-column:1/-1;justify-self:center;margin:0}
+ #art.board #brushColour{max-width:106px;gap:3px}
+ #art.board #brushColour::before{display:none}
+ #art.board #tools{display:grid;width:100%;grid-template-columns:1.2fr 1fr;gap:7px}
+ #art.board #tools>button{padding-inline:3px}
+ #art.board #finish{grid-column:1/-1}
+ #art.board #cancel{right:auto;left:var(--l);width:38px;height:38px;min-height:38px}
+ #art.board #paintHead{left:calc(var(--l) + 48px);width:calc(100% - var(--tray) - var(--l) - var(--r) - 62px);transform:none}
+ #art.board #paintHead>*{text-align:left;text-wrap:pretty}
+ #art.board #direction{margin:0}
+}
+@media(max-height:345px) and (min-width:620px) and (min-aspect-ratio:3/2){
+ #art.board #rack{gap:3px;padding-block:4px 8px}
+ #art.board #tools>button{min-height:34px;padding-block:4px}
+ #art.board #paints{gap:10px}
+ #art.board .swatch{height:30px}
+}
 `;
 // Restrict the overlay to the free space left by the actual painted
 // heading and palette, including when a line wraps on a narrow phone.
@@ -227,7 +255,7 @@ function demonstration(overlay){
   const w=b.width,h=b.height,d=Math.min(devicePixelRatio,1.7);
   if(h<45)return;
   overlay.width=Math.round(w*d);overlay.height=Math.round(h*d);
-  Object.assign(overlay.style,{width:w+'px',height:h+'px',top:b.top+'px'});
+  Object.assign(overlay.style,{width:w+'px',height:h+'px',top:b.top+'px',left:box?(box.left+w*.5)+'px':'50%'});
   g.setTransform(d,0,0,d,0,0);overlay.hidden=false;
   const paths=brushExample(tag,w,h,ink),started=performance.now();
   function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill()}
@@ -295,6 +323,8 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
  redo.textContent='↷';redo.title='Gör om';redo.setAttribute('aria-label','Gör om senaste penseldraget');
  const lift=add(legend,'button','lift');
  lift.textContent='Lyft';lift.title='Lyft bort ett valfritt penseldrag';lift.setAttribute('aria-label',lift.title);
+ const rim=add(art,'canvas','strokeRim'),lens=add(art,'canvas','fingerLens');
+ for(const layer of [rim,lens]){layer.hidden=true;layer.setAttribute('aria-hidden','true')}
  const tip=add(art,'i','tip');tip.hidden=true;tip.setAttribute('aria-hidden','true');
  const replay=add(legend,'button','brushReplay');
  const options=add(el('rack'),'div','brushOptions');options.append(palette,el('tools'));
@@ -307,9 +337,16 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
  let box,board,cacheFrame,history=[],future=[],returnToBook,help=0,lifting=false;
  const drafts=new Map(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
  let time,prev,completed,strokeTime,paths;
+ let scale,paper,glass,finger,hover=-1;
+ function clearDetail(){
+  finger=null;hover=-1;rim.hidden=lens.hidden=true
+ }
+ function showDetail(){
+  if(glass&&finger)magnify(lens,glass,box,finger,[ground,screen,rim])
+ }
  function stop(){
   if(cacheFrame!=null)cancelAnimationFrame(cacheFrame);
-  cacheFrame=null;prev=null;tip.hidden=true
+  cacheFrame=null;prev=null;tip.hidden=true;clearDetail()
  }
  function animate(now){
   cacheFrame=null;
@@ -336,12 +373,11 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   if(tag==='light'){
    g.setTransform(ground.width/box.width,0,0,ground.height/box.height,0,0);
    g.clearRect(0,0,box.width,box.height);
-   const shape=lantern(lines);
+   const {shape,chain:wet}=lantern(lines);
    if(!shape){
     // Leave the two wet ends visible. A second touch can close the gap
     // even if the player lifted the brush at the far side of the loop.
-    const wet=lines.findLast(l=>l.length>1&&l[0][3]===colors[0]);
-    if(wet){
+    if(wet.length){
      g.save();
      for(const pt of [wet[0],wet.at(-1)]){
       const x=pt[0]*box.width,y=pt[1]*box.height;
@@ -379,6 +415,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   study.draw(g,paths,night,{time,dt,age:completed==null?0:time-completed,
    solved:completed!=null,reduced:reduce.matches,painting:!!active,strokeAge:time-strokeTime});
   g.restore();
+  showDetail();
   if(!reduce.matches)schedule()
  }
  function redraw(){
@@ -390,10 +427,8 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   underlay(performance.now())
  }
  function refresh(){
-  ctx.clearRect(0,0,box.width,box.height);
-  for(const path of lines)for(let i=1;i<path.length;i++){
-    const pt=path[i];drawLine(ctx,path[i-1],pt,box.width,box.height,pt[2],pt[3],pt[4])
-  }
+  ctx.clearRect(0,0,paper.width,paper.height);
+  inkPaths(ctx,lines,paper.width,paper.height);
   redraw()
  }
  function guide(visible){
@@ -418,7 +453,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   }
   el('finish').disabled=!valid;el('undo').disabled=!history.length;redo.disabled=!future.length;
   lift.disabled=!lines.length;
-  if(lifting)hint.textContent='Tryck på ett penseldrag för att lyfta bort det. Tryck på Lyft igen för att avbryta.';
+  if(lifting)hint.textContent='Håll på ett drag och släpp för att lyfta det. Dra utanför duken för att avbryta.';
   replay.hidden=tag==='free'||valid;
   const next=check.ink??study.ink;
   Array.from(palette.children).forEach((b,j)=>b.classList.toggle('suggest',!valid&&j!==colour&&
@@ -426,7 +461,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   if(valid||wrong)guide(false)
  }
  function liftingMode(value){
-  lifting=value;lift.setAttribute('aria-pressed',String(lifting));art.classList.toggle('lifting',lifting);tip.hidden=true
+  clearDetail();lifting=value;lift.setAttribute('aria-pressed',String(lifting));art.classList.toggle('lifting',lifting);tip.hidden=true
  }
  function pick(i){
   liftingMode(false);colour=i;
@@ -436,18 +471,18 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
  }
  function resize(){
   const d=Math.min(1.7,devicePixelRatio);
-  const gap=innerHeight<=510?6:14,top=el('paintHead').getBoundingClientRect().bottom+gap;
-  const bottom=el('rack').getBoundingClientRect().top-gap;
-  const height=Math.max(50,Math.min(648,bottom-top,(innerWidth-24)/1.22));
-  const width=Math.min(innerWidth-24,height*2.09,1080);
-  box=board?{width,height,left:(innerWidth-width)/2,top:top+(bottom-top-height)*.5}:
-    {width:innerWidth,height:innerHeight,left:0,top:0};
+  const head=el('paintHead').getBoundingClientRect(),rack=el('rack').getBoundingClientRect();
+  box=board?framing(innerWidth,innerHeight,head,rack):{width:innerWidth,height:innerHeight,left:0,top:0};
+  paper=board?{width:1000,height:600}:box;
+  scale=box.width/paper.width;
+  glass=board?glassPosition(box,innerWidth,innerHeight,head.bottom,rack.top):null;
+  clearDetail();
   for(const c of [screen,ground]){
    if(c===ground&&ground.hidden)continue;
    c.width=Math.round(box.width*d);c.height=Math.round(box.height*d);
    for(const [k,v] of Object.entries(box))c.style[k]=v+'px'
   }
-  ctx.setTransform(screen.width/box.width,0,0,screen.height/box.height,0,0);
+  ctx.setTransform(screen.width/paper.width,0,0,screen.height/paper.height,0,0);
   refresh();assess();
   if(signature.hidden&&(!overlay.hidden||tag==='light'&&!lines.length))guide(true)
  }
@@ -466,9 +501,14 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   if(board&&!help){help=1;hint.textContent=study.how;replay.textContent='Visa drag';return}
   guide(!board||help===1);assess()
  };
+ function labelTool(){
+  el('implement').textContent=instruments[tool];
+  el('implement').title='Byt till '+instruments[(tool+1)%3].toLowerCase();
+  selected.setAttribute('data-tool',String(tool))
+ }
  el('implement').onclick=()=>{
   if(pointer!==null)return;
-  liftingMode(false);tool=(tool+1)%3;el('implement').textContent=instruments[tool];assess()
+  liftingMode(false);tool=(tool+1)%3;labelTool();assess()
  };
  // A lifted stroke keeps its old layer index. Undoing the lift restores
  // intersections (and the order of puzzle gestures) exactly.
@@ -493,38 +533,53 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   if(pointer!==null||!lines.length)return;
   guide(false);liftingMode(!lifting);assess()
  };
- function liftAt([x,y],touch){
-  let nearest=touch?15:8,index=-1;
-  for(let i=lines.length-1;i>=0;i--){
-   const line=lines[i];
-   for(let j=1;j<line.length;j++){
-    const a=line[j-1],b=line[j],dx=(b[0]-a[0])*box.width,dy=(b[1]-a[1])*box.height;
-    const u=(x-a[0])*box.width,v=(y-a[1])*box.height,t=clamp((u*dx+v*dy)/(dx*dx+dy*dy||1));
-    const gap=Math.max(0,Math.hypot(u-dx*t,v-dy*t)-.5*(a[2]+t*(b[2]-a[2])));
-    if(gap<nearest){nearest=gap;index=i}
-   }
+ function previewLift(e,rect){
+  const u=(e.clientX-rect.left)/rect.width,v=(e.clientY-rect.top)/rect.height;
+  const inside=u>=0&&u<=1&&v>=0&&v<=1;
+  const touch=e.pointerType==='touch';
+  const hit=inside?touched(lines,[u,v],touch,box,scale):-1;
+  if(hover!==hit){
+   hover=hit;selection(rim,box,lines[hover],scale);
+   hint.textContent=hit<0?'Släpp här för att behålla färgen.':'Släpp för att lyfta det markerade draget.'
   }
-  if(index<0){hint.textContent='Tryck närmare färgen du vill lyfta bort.';return}
+  if(touch&&inside){finger=[u,v];showDetail()}
+  else{finger=null;lens.hidden=true}
+ }
+ function releaseLift(){
+  const index=hover;
+  pointer=null;clearDetail();
+  if(index<0){hint.textContent='Färgen ligger kvar. Välj ett drag eller tryck på Lyft igen.';return}
   remember(lines.splice(index,1)[0],index,true);changed()
  }
  el('undo').onclick=()=>revise(true);
  redo.onclick=()=>revise(false);
  window.addEventListener('keydown',e=>{
-  if(!can||art.hidden||!signature.hidden||e.altKey||pointer!==null)return;
+  if(!can||art.hidden||e.altKey||pointer!==null)return;
   const mod=e.ctrlKey||e.metaKey;
+  if(!signature.hidden){
+   if(mod&&e.code==='KeyZ'&&!e.shiftKey){e.preventDefault();undoMark()}
+   return
+  }
   if(mod&&(e.code==='KeyZ'||e.code==='KeyY')){
    e.preventDefault();revise(e.code==='KeyZ'&&!e.shiftKey)
   }else if(!mod&&/^Digit[1-6]$/.test(e.code))pick(Number(e.code.at(-1))-1)
  });
  function showMark(renderOnly=false){
   pen.clearRect(0,0,sign.width,sign.height);
-  pen.lineWidth=5;pen.strokeStyle='#462a1c';pen.lineCap='round';pen.lineJoin='round';
-  for(let line of mark){pen.beginPath();for(let p of line)pen.lineTo(p[0]*sign.width,p[1]*sign.height);pen.stroke()}
+  pen.lineCap='round';
+  // A tilted nib lays down a broad downstroke and a finer return stroke.
+  // Keep the mark itself as normalized pairs for pre-existing saved games.
+  for(const line of mark)for(let i=1;i<line.length;i++){
+   const x=line[i-1][0]*sign.width,y=line[i-1][1]*sign.height;
+   const u=line[i][0]*sign.width,v=line[i][1]*sign.height;
+   pen.lineWidth=2.7+3.1*Math.abs(Math.sin(Math.atan2(v-y,u-x)-.35));
+   pen.strokeStyle='#462a1c';pen.beginPath();pen.moveTo(x,y);pen.lineTo(u,v);pen.stroke()
+  }
   // Keep the paper still beneath the pointer even if the feedback
   // would otherwise wrap into a different number of lines.
   if(renderOnly)return;
   const ready=mark.some(l=>l.length>1);
-  el('confirm').disabled=!ready;el('clear').disabled=!mark.length;
+  el('confirm').disabled=!ready;el('undoMark').disabled=el('clear').disabled=!mark.length;
   const title=ready?'Ditt märke':'Rita ett eget märke';
   if(sigTitle.textContent!==title){
     sigTitle.textContent=title;
@@ -536,21 +591,21 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
    for(const node of [el('rack'),el('cancel'),el('paintHead'),screen])node.inert=open;
    if(open){
     stop();demo.hide();
-    mark=state.mark?structuredClone(state.mark):[];
+    mark??=state.mark?structuredClone(state.mark):[];
     el('sigLabel').textContent=study.place;
     sigTitle.textContent='';showMark()
    }
  }
  function discard(){
   if(active)(signature.hidden?lines:mark).pop();
-  active=null;pointer=null;
+  active=null;pointer=null;clearDetail();
   if(signature.hidden){refresh();assess()}else showMark()
  }
  function draftKey(){return returnToBook?'study:'+tag:tag}
  function close(finished=false){
   if(!can)return;
-  if(active)discard();
-  if(!finished&&(lines.length||future.length))drafts.set(draftKey(),{lines,history,future,tool,colour});
+  if(pointer!==null)discard();
+  if(!finished&&(lines.length||future.length))drafts.set(draftKey(),{lines,history,future,tool,colour,mark});
   else drafts.delete(draftKey());
   stop();can=false;active=pointer=null;guide(false);
   if(returnToBook)returnToBook(finished?lines:null);else onCancel()
@@ -566,13 +621,18 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   panel.onpointerdown=e=>{
    if(pointer!==null||!can||art.hidden||sig===signature.hidden||e.button!==0)return;
    e.preventDefault();
-   if(!sig&&lifting){rect=panel.getBoundingClientRect();liftAt(pt(e),e.pointerType==='touch');return}
+   if(!sig&&lifting){
+    rect=panel.getBoundingClientRect();panel.setPointerCapture(e.pointerId);pointer=e.pointerId;
+    previewLift(e,rect);return
+   }
    if(!sig&&lines.length>=25){
     hint.textContent=el('finish').disabled?'Duken är full. Välj Ångra för att få plats.':'Duken är full. Avsluta eller ångra ett drag.';return
    }
    rect=panel.getBoundingClientRect();panel.setPointerCapture(e.pointerId);pointer=e.pointerId;last=e.timeStamp??performance.now();guide(false);
    if(sig){active=[pt(e)];mark.push(active)}
    else{
+    finger=e.pointerType==='touch'?pt(e):null;
+    showDetail();
     active=[[...pt(e),brushWidth(tool,.72,pressure(e)),colors[colour],tool]];lines.push(active);
     lift.disabled=el('finish').disabled=el('undo').disabled=redo.disabled=true;
     if(tag==='light'&&colour===0){
@@ -583,21 +643,28 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   };
   function sample(e){
    const a=active.at(-1),q=pt(e),dist=Math.hypot((q[0]-a[0])*rect.width,(q[1]-a[1])*rect.height);
-   if(dist<1.6)return;
+   if(dist<(sig?1.6:Math.max(.82,1.6*scale)))return;
    if(active.length>=350)active.splice(0,174,...active.slice(0,174).filter((_,i)=>!(i%2)));
    if(sig){active.push(q);showMark(true);return}
-   const now=e.timeStamp??performance.now(),velocity=dist/Math.max(1,now-last);last=now;
+   const now=e.timeStamp??performance.now(),velocity=dist/scale/Math.max(1,now-last);last=now;
    const width=brushWidth(tool,velocity,pressure(e),a[2]);
    const b=[...q,width,colors[colour],tool];active.push(b);
-   drawLine(ctx,a,b,box.width,box.height,width,b[3],tool);
+   if(finger)finger=q;
+   drawLine(ctx,a,b,paper.width,paper.height,width,b[3],tool,active.at(-3));
    paths=null;
    if(board||tag==='light')schedule();
    bristle(velocity,tool)
   }
-  if(!sig)panel.onpointerleave=()=>tip.hidden=true;
+  if(!sig)panel.onpointerleave=()=>{
+   tip.hidden=true;
+   if(lifting&&pointer===null)clearDetail()
+  };
   panel.onpointermove=e=>{
+   if(!sig&&can&&lifting&&signature.hidden&&(e.pointerId===pointer||pointer===null&&e.pointerType!=='touch')){
+    previewLift(e,pointer===null?panel.getBoundingClientRect():rect);return
+   }
    if(!sig&&can&&!lifting&&signature.hidden&&e.pointerType!=='touch'&&(pointer===null||e.pointerId===pointer)){
-    const size=active?.at(-1)?.[2]||brushWidth(tool,.72,pressure(e));
+    const size=Math.max(3,scale*(active?.at(-1)?.[2]||brushWidth(tool,.72,pressure(e))));
     tip.hidden=false;tip.classList.toggle('blade',tool===1);
     Object.assign(tip.style,{left:e.clientX+'px',top:e.clientY+'px',width:size+'px',height:(tool===1?size*.42:size)+'px',background:active?'transparent':colors[colour]+'88'})
    }
@@ -606,11 +673,17 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
    sample(e)
   };
   panel.onpointerup=e=>{
-   if(pointer!==e.pointerId||!active)return;
-   sample(e);
+   if(pointer!==e.pointerId)return;
+   if(!sig&&lifting){previewLift(e,rect);releaseLift();return}
+   if(!active)return;
+   sample(e);endStroke(sig)
+  };
+  panel.onlostpointercapture=panel.onpointercancel=e=>{if(pointer===e.pointerId)discard()}
+ }
+ function endStroke(sig){
    const tapped=active.length===1;
    if(tapped)(sig?mark:lines).pop();
-   pointer=null;active=null;
+   pointer=null;active=null;clearDetail();
    if(sig){if(mark.length>9)mark.shift();showMark()}
    else{
     if(tapped)refresh();
@@ -621,8 +694,6 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
      if(tag==='light')guide(true)
     }
    }
-  };
-  panel.onlostpointercapture=panel.onpointercancel=e=>{if(pointer===e.pointerId)discard()}
  }
  connect(screen,false);connect(sign,true);
  el('finish').onclick=()=>{
@@ -631,29 +702,45 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   if(returnToBook){close(true);return}
   signing(true)
  };
+ function undoMark(){if(pointer===null&&mark?.length){mark.pop();showMark()}}
+ el('undoMark').onclick=undoMark;
  el('clear').onclick=()=>{if(pointer===null){mark=[];showMark()}};
- el('back').onclick=()=>{pointer=null;active=null;signing(false);assess();resume()};
+ el('back').onclick=()=>{if(active)endStroke(true);signing(false);assess();resume()};
  el('confirm').onclick=()=>{
   if(!can||pointer!==null||signature.hidden||!mark.some(l=>l.length>1))return;
-  const check=identify(lines,tag);if(check.error){signing(false);assess();return}
+  const check=identify(lines,tag);if(check.error){signing(false);assess();resume();return}
   stop();can=false;signing(false);demo.hide();drafts.delete(tag);
   const ratio=board?5/3:innerWidth/innerHeight;
   const knots=lines.filter(l=>l.length>1).map(l=>l.filter((p,i)=>i%Math.max(1,Math.floor(l.length/80))===0||i===l.length-1)
    .map(p=>[finite(p[0]*ratio),p[1],p[2],p[3],p[4]]));
   onFinish({tag,...check,knots,mark})
  };
- window.addEventListener('resize',()=>{if(can&&!art.hidden){if(active)discard();resize()}});
- return (mode,practiceDone=null)=>{
+ window.addEventListener('resize',()=>{
+  if(!can||art.hidden)return;
+  if(active)endStroke(!signature.hidden);
+  else if(pointer!==null)discard();
+  resize()
+ });
+ function open(mode,practiceDone=null){
   returnToBook=practiceDone;el('finish').textContent=returnToBook?'Klar':'Signera';
   stop();time=strokeTime=0;completed=null;paths=null;
   can=true;tag=mode;study=studies[mode];pointer=null;active=null;
   const draft=drafts.get(draftKey());
   art.classList.toggle('rehearsal',!!returnToBook);
-  lines=draft?.lines||[];history=draft?.history||[];future=draft?.future||[];tool=draft?.tool||0;
+  mark=draft?.mark??null;lines=draft?.lines||[];history=draft?.history||[];future=draft?.future||[];tool=draft?.tool||0;
   board=!!study.draw;ground.hidden=!board&&tag!=='light';art.classList.toggle('board',board);
-  el('implement').textContent=instruments[tool];
+  labelTool();
   guide(false);signing(false);pick(draft?.colour??study.ink);resize();
-  if(draft)el('purpose').textContent=study.place+' · Utkast'
+  if(draft)el('purpose').textContent=(returnToBook?'Öva · ':'')+study.place+' · Utkast'
+ }
+ open.draft=mode=>drafts.get('study:'+mode)?.lines;
+ return open
+}
+
+function inkPaths(g,lines,w,h){
+ for(const path of lines)for(let i=1;i<path.length;i++){
+  const p=path[i];
+  drawLine(g,path[i-1],p,w,h,p[2],p[3],p[4],path[i-2])
  }
 }
 
@@ -663,11 +750,10 @@ export function miniature(canvas,item,night){
  const study=studies[item.tag];
  if(!study?.draw||!item.knots?.length||item.knots[0][0]?.length<5)return false;
  const g=canvas.getContext('2d'),lines=item.knots.map(l=>l.map(([x,...rest])=>[x*.6,...rest]));
- g.save();g.scale(canvas.width/1000,canvas.height/600);study.draw(g,geometry(lines),night);g.restore();
- for(const path of lines)for(let i=1;i<path.length;i++){
-  const p=path[i],a=path[i-1];
-  drawLine(g,[a[0],a[1],a[2]*.5],p,canvas.width,canvas.height,p[2]*.5,p[3],p[4])
- }
+ g.save();g.scale(canvas.width/1000,canvas.height/600);
+ study.draw(g,geometry(lines),night);
+ inkPaths(g,lines,1000,600);
+ g.restore();
  return true
 }
 
@@ -681,12 +767,11 @@ export function studyPreview(c,tag,night,lines=[]){
   const halo=g.createRadialGradient(500,267,0,500,267,264);
   halo.addColorStop(0,'#fff291');halo.addColorStop(1,'#ffb32600');
   g.fillStyle=halo;g.fillRect(0,0,1000,600);
-  g.beginPath();g.ellipse(500,267,98,116,-.24,0,Math.PI*2);
-  g.strokeStyle='#ffcb41';g.lineWidth=14;g.stroke()
+  if(!lines.length){
+   g.beginPath();g.ellipse(500,267,98,116,-.24,0,Math.PI*2);
+   g.strokeStyle='#ffcb41';g.lineWidth=14;g.stroke()
+  }
  }
- g.restore();
- for(const path of lines)for(let i=1;i<path.length;i++){
-  const p=path[i],a=path[i-1];
-  drawLine(g,[a[0],a[1],a[2]*.4],p,c.width,c.height,p[2]*.4,p[3],p[4])
- }
+ inkPaths(g,lines,1000,600);
+ g.restore()
 }

@@ -211,6 +211,30 @@ assert.equal(works.at(-1).vision,'faces');
 open('grove',noop);assert.ok(!nodes.undo.disabled);stroke(g1);assert.ok(!nodes.finish.disabled);nodes.finish.onclick();
 open('grove',noop);assert.ok(nodes.undo.disabled);
 
+// The ink in a personal mark survives going back to the palette and
+// leaving the easel. Repairing the last flourish keeps earlier lines.
+open('free');stroke(horizontal);nodes.finish.onclick();nodes.clear.onclick();
+stroke(horizontal,nodes.sign);stroke(vertical,nodes.sign);
+nodes.undoMark.onclick();assert.ok(!nodes.confirm.disabled);
+nodes.back.onclick();nodes.finish.onclick();assert.ok(!nodes.confirm.disabled);
+nodes.back.onclick();nodes.cancel.onclick();open('free');
+nodes.finish.onclick();nodes.confirm.onclick();
+assert.deepEqual(works.at(-1).mark,[horizontal]);
+open('free');stroke(horizontal);stroke(vertical);
+const finger=(x,y)=>({button:0,pointerId:6,pointerType:'touch',preventDefault:noop,clientX:x*innerWidth,clientY:y*innerHeight});
+const d=nodes.drawing;
+nodes.lift.onclick();
+d.onpointerdown(finger(.25,.52));assert.ok(!nodes.strokeRim.hidden);
+d.onpointermove(finger(.46,.22));d.onpointercancel(finger(.46,.22));
+assert.ok(nodes.strokeRim.hidden&&nodes.redo.disabled);
+d.onpointerdown(finger(.25,.52));d.onpointermove(finger(.46,.22));d.onpointerup(finger(.46,.22));
+nodes.finish.onclick();nodes.confirm.onclick();
+assert.equal(works.at(-1).knots.length,1);assert.equal(works.at(-1).knots[0][0][1],.52);
+open('free');d.onpointerdown(finger(.22,.31));d.onpointermove(finger(.8,.3));resize();
+d.onlostpointercapture(finger(.8,.3));assert.ok(!nodes.undo.disabled&&!nodes.finish.disabled);
+nodes.cancel.onclick();
+console.log('Mark editing, natural lift release, touch cancellation and rotation passed.');
+
 // Exactly one animation loop belongs to a board, and it stops for a
 // signature, cancellation, hidden page or the reduced motion preference.
 let key=0,frames=new Map(),listener;

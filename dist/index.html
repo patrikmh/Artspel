@@ -103,7 +103,7 @@
 <canvas id="drawing"></canvas><div id="paintHead"><div id="purpose" class="small"></div><div id="direction"></div></div>
 <button class="icon exit" aria-label="Avbryt" id="cancel"><svg><use href="#i-close"/></svg></button>
 <div id="rack"><div id="paints"></div><div id="tools"><button id="implement" class="thin">Pensel</button><button id="undo" class="thin">Ångra</button><button id="finish" class="gold">Signera</button></div></div>
-<div id="signature" hidden><div class="small" id="sigLabel">Dra ditt eget märke</div><canvas id="sign" width="570" height="226"></canvas><div id="sigs"><button id="back" class="text">Tillbaka</button><button id="clear" class="text">Sudda</button><button id="confirm" class="gold" disabled>Ge liv</button></div></div>
+<div id="signature" hidden><div class="small" id="sigLabel">Dra ditt eget märke</div><canvas id="sign" width="570" height="226"></canvas><div id="sigs"><button id="back" class="text">Tillbaka</button><button id="undoMark" class="text" aria-label="Ångra sista strecket i märket">Ångra</button><button id="clear" class="text">Sudda</button><button id="confirm" class="gold" disabled>Ge liv</button></div></div>
 </section>
 <noscript>Spelet kräver JavaScript.</noscript>
 <script>window.addEventListener('error',function(e){if(!document.getElementById('cover').hidden){const b=document.getElementById('topError');b.hidden=false;b.textContent='Kunde inte starta. '+(e.message||'Kontrollera anslutningen.')}})</script>
