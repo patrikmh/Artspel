@@ -1,3 +1,4 @@
+import {drive,sleighTracks} from './sleighRide.js';
 import {Paint,add,glaze,mul,sampler} from './monet.js';
 import {villager} from './hunt.js';
 
@@ -113,7 +114,7 @@ export function lowlands({scene,height,g,smudge,road,hit,cottage,elm,tempera}){
     }
   }
   // The mare and the family cart are an ochre accent opposite the spire.
-  const breath=sleigh(scene,wood,figures,height,hit,smudge,line);
+  const journey=sleigh(scene,wood,height,hit,smudge,line,tempera);
   const village=[
     [12,-33.5,4.27,5.1,3.15,-.12,true],[5.3,-35,3.34,4.4,2.77,.24],
     [-1.4,-34.5,4.7,4.3,2.52,-.39],[20.7,-34.9,4.55,4.3,2.6,.19],
@@ -193,7 +194,7 @@ export function lowlands({scene,height,g,smudge,road,hit,cottage,elm,tempera}){
     const x=-37+5.27*j,z=rand(-48,-41);
     cottage(x,z,rand(2,3.6),rand(2.4,4.4),rand(1.7,2.74),rand(-.51,.59));
   }
-  for(const [x,z,h] of [[-32,-32,7.3],[-16,-26,5.3],[-14,-22.3,6.41],[-8,-31,7.7],[.91,-30.8,4.97],[16.4,-34,5.43],[24.6,-21,6.4],[32.6,-19.76,8.94],[23.43,-8.7,7.39]]){
+  for(const [x,z,h] of [[-32,-32,7.3],[-17.13,-26.3,5.3],[-16.11,-21.71,6.41],[-8,-31,7.7],[.91,-30.8,4.97],[16.4,-34,5.43],[24.6,-21,6.4],[32.6,-19.76,8.94],[23.43,-8.7,7.39]]){
     elm(x,z,h,h*.027,true);
   }
   for(let j=0;j<44;j++){
@@ -203,7 +204,7 @@ export function lowlands({scene,height,g,smudge,road,hit,cottage,elm,tempera}){
   // A low line of pollards follows the stream. Broken trunks are frayed
   // into bundles of willow switches, opened like a fan at the crown.
   for(let i=0;i<18;i++){
-    const x=-37+i*1.32,z=stream(x)-1.4+rand(-.44,.13),y=height(x,z);
+    const x=-37+i*1.32,z=stream(x)-(x>-17?2.54:1.4)+rand(-.44,.13),y=height(x,z);
     const top=[x+.14,y+rand(.68,1.71),z+.04];
     wood.pole([x,y-.31,z],top,.163,coal,.084,6);
     smudge(x,z,.96,.46,'#523d2fa0');
@@ -214,24 +215,42 @@ export function lowlands({scene,height,g,smudge,road,hit,cottage,elm,tempera}){
       wood.dash(q,add(q,rand(-.36,.34),rand(.72,1.39),rand(-.31,.27)),.018,coal,.003);
     }
   }
-  for(const [x,z,h,a,c,i] of [[7.5,-29.84,1.47,3.32,0x372a21,6],[8.2,-30.17,.98,2.54,0x88341e,7],[-13.37,-20.4,1.6,2.7,0x432d24,1],[19.4,-21.45,1.67,-1.47,0x463323,4],[-26,-24,1.46,2.2,0x624731,9]]){
+  for(const [x,z,h,a,c,i] of [[4.5,-30.56,1.47,3.32,0x372a21,6],[5.3,-30.57,.98,2.54,0x88341e,7],[-13.37,-20.4,1.6,2.7,0x432d24,1],[22.64,-20.86,1.67,-1.47,0x463323,4],[-26,-24,1.46,2.2,0x624731,9]]){
     villager(figures,x,height(x,z),z,h,a,c,'shore',i);
     tracks(x,z,h);
   }
   const move=iceStock(scene,figures,tempera,iceY,tracks);
   g.restore();
-  glaze(wood.mesh(scene,'Släden vid bäcken'),tempera,3.55,1.13);
+  glaze(wood.mesh(scene,'Bron vid bäcken'),tempera,3.55,1.13);
   glaze(figures.mesh(scene,'På väg till kyrkbyn'),tempera,1.74,1.12);
-  return (t,s)=>{move(t,s.winter?.field);breath(t)};
+  return (t,s)=>{move(t,s.winter?.field,s.shot);journey(t,s.winter,s.reduced)};
 }
 
-// A patient draft horse with its weight on three legs, a raised left
-// forefoot and an iron-bound sledge full of split wood, facing west.
-function sleigh(scene,p,actors,height,hit,smudge,line){
+// Keep only the hitching rail in the landscape. The mare, carriage,
+// reins and shafts use independent coordinates as the team turns.
+function sleigh(scene,wood,height,hit,smudge,line,tempera){
   const [rand]=sampler(4022);
-  const x=18.94,z=-22.6,y=height(x,z);
-  const P=(u,v,w=0)=>[x+u,y+v,z+w];
-  const leg=(u,v,w,s)=>P(u,height(x+u,z+s*w)-y+v,s*w);
+  const x=19.25,z=-23.75,y=height(x,z);
+  for(const s of [-1,1]){
+    const a=x+s*.873;
+    wood.pole([a,y-.12,z],[a,y+1.12,z],.085,nut,.073);
+    wood.oval(a,y+1.13,z,.096,.043,.082,cream);
+    smudge(a,z,.36,.25,'#4e392db3');
+  }
+  for(const d of [-.128,.128]){
+    wood.pole([x-1.09,y+.933,z+d],[x+1.09,y+.933,z+d],.07,nut);
+    wood.pole([x-1.09,y+.987,z+d],[x+1.09,y+.987,z+d],.032,cream,.027);
+  }
+  // The axe waiting by the beam marks the two choices at an empty stop.
+  const axe=[x-.87,y+.745,z+.12];
+  wood.pole([x-1.23,y+.063,z+.18],axe,.024,0x964f24,.034);
+  wood.quad(add(axe,-.173,-.033,0),add(axe,-.095,.139,0),add(axe,.103,.071,0),add(axe,.073,-.03,0),0x241e1a,0x695a4c);
+  wood.pole(add(axe,-.173,-.033,0),add(axe,-.095,.139,0),.014,0xc3b794,.01,4);
+  hit(x,z,2.1,.36);
+  sleighTracks(line);
+  const mare=new Paint(),cart=new Paint(),leather=new Paint(),legs=[];
+  let p=mare;
+  const P=(u,v,w=0)=>[u,v,w],leg=(u,v,w,s)=>P(u,v,s*w);
   const rod=(a,b,r,c,e=r,n=6)=>p.pole(a,b,r,c,e,n);
   const oval=(u,v,w,a,b,d,c,n=8)=>p.oval(...P(u,v,w),a,b,d,c,n);
   const hide=0x9a5528,umber=0x532c1a,strap=0x352014,felt=0x874125,gold=0xd59832;
@@ -260,7 +279,18 @@ function sleigh(scene,p,actors,height,hit,smudge,line){
     oval(-1.19,1.804,.149*s,.049,.044,.018,coal);
     oval(-1.206,1.819,.166*s,.013,.012,.008,cream,5);
     oval(-1.46,1.415,.093*s,.021,.013,.019,coal,5);
+    for(let i=0;i<5;i++){
+      const u=-1.227+.018*i;
+      rod(P(u,1.827,.164*s),P(u-.02,1.871,.189*s),.007,coal,.002,3);
+    }
+    // A rough winter coat and a short fringe of faded red braid.
+    for(let i=0;i<13;i++){
+      const u=-.36+i*.061,v=1.19+.078*sin(14*i);
+      const side=s*(.329*Math.sqrt(1-(u/.848)**2-((v-1.14)/.411)**2));
+      rod(P(u,v,side),P(u+.057,v-.023,side-.003*s),.009,i%3?0x9d5425:0xb26b34,.002,3);
+    }
     for(const rear of [false,true]){
+      const start=p.v.length;
       const root=rear?.635:-.576,base=P(root,1.08,.18*s);
       const thigh=P(root-.142+(rear?0:.166),.824,.198*s);
       const knee=P(root+(rear?.223:-.04)+s*.103,.503,.202*s);
@@ -272,24 +302,30 @@ function sleigh(scene,p,actors,height,hit,smudge,line){
       rod(knee,ankle,.058,strap,.044);
       rod(ankle,hoof,.057,s===1?0xc68a47:umber,.066);
       p.oval(...hoof,.109,.066,.074,coal);
-      if(!raised)smudge(hoof[0],hoof[2],.235,.124,'#221b19dd');
+      legs.push({start,end:p.v.length,rear,s,hoof,raised});
     }
     const under=P(-.75,1.125,.293*s),cap=P(-.513,1.632,.157*s);
     rod(under,cap,.069,strap,.077);rod(cap,P(-.52,1.702),.069,strap,.063);
     rod(P(-.57,1.558,.241*s),P(-.61,1.536,.232*s),.046,gold);
     oval(-.72,1.196,.341*s,.053,.058,.024,gold);
+    for(let i=0;i<5;i++){
+      const u=-.759+.016*i;
+      rod(P(u,1.165,.343*s),P(u-.014,1.017+.034*sin(1.62*i),.374*s),.013,i%2?0xa22213:0xc34a20,.009,3);
+    }
     const bit=P(-1.303,1.483,.153*s);
     rod(P(-1.006,1.934,.132*s),bit,.018,coal);
     rod(bit,P(-1.387,1.589,.095*s),.022,strap);
     rod(bit,P(-1.387,1.611),.017,strap);
     p.oval(...bit,.038,.038,.025,gold,5);
     // Leather reins sag in a shallow arc towards the driver.
+    p=leather;
     const rein=u=>P(-1.31+3.46*u,1.48-.35*sin(PI*u)-u*.269,(.155+.28*sin(PI*u))*s);
     for(let i=0;i<18;i++)rod(rein(i/18),rein((i+1)/18),.011,coal,.011,4);
     // Shafts, braces and runners follow the snow rather than a flat plane.
     const runner=(u,h=0)=>leg(u,.062+h,.437,s);
     const rail=(u,v)=>P(u,v,.452*s);
     rod(rail(1.96,.572),P(-.731,1.175,.339*s),.048,nut,.03,5);
+    p=cart;
     const front=runner(1.54,.34),low=runner(1.78,.083);
     rod(front,low,.043,coal,.066);rod(low,runner(2),.064,coal);
     rod(rail(1.84,.438),rail(4.01,.438),.06,nut);
@@ -297,15 +333,15 @@ function sleigh(scene,p,actors,height,hit,smudge,line){
       const u=2+i*.166;
       rod(runner(u),runner(u+.17),.062,coal,.06,4);
       if(i%5===0)rod(runner(u),rail(u-.049,.878),.049,strap,.036);
-      line([x+u,z+.438*s],[x+u+.182,z+.438*s],.19,'#41291bc2');
-      line([x+u+2.2,z+.471*s],[x+u+2.38,z+.471*s],.106,'#77685b73');
     }
     for(let j=0;j<3;j++){
       const h=.489+j*.126;
       p.quad(rail(2,h),rail(3.92,h),rail(3.92,h+.109),rail(2,h+.109),j%2?nut:felt,0xa26b39);
       for(const u of [2.12,3.83])oval(u,h+.047,.457*s,.018,.017,.024,coal,4);
     }
+    p=mare;
   }
+  p=cart;
   p.quad(P(1.86,.467,-.46),P(4,.467,-.46),P(4,.467,.46),P(1.86,.467,.46),nut,0x815432);
   for(let j=0;j<17;j++){
     const h=.583+.145*Math.floor(j/5),w=.155*(j%5-2),u=rand(3.92,4.27);
@@ -313,28 +349,23 @@ function sleigh(scene,p,actors,height,hit,smudge,line){
     rod(P(u,h-.05,w),P(u+.013,h-.05,w),.073,0xc1894e,.004,6);
     if(j>=12)rod(P(2.59,h+.038,w),P(u-.15,h+.01,w),.031,cream,.014,4);
   }
-  villager(actors,x+2.26,y+.461,z,1.32,-PI/2,0x553928,'shore',1);
-  smudge(x-.38,z+.24,1.94,.72,'#30211bef',-.08);
-  smudge(x+2.29,z+.39,2.53,.81,'#453828cc',-.08);
-  hit(x-.18,z,2.55,.65);
-  hit(x+2.88,z,2.54,.94);
+  villager(cart,2.26,.461,0,1.32,-PI/2,0x713322,'shore',1);
+  const horse=glaze(mare.mesh(scene,'Stoet'),tempera,1.74,1.12);
+  const sled=glaze(cart.mesh(scene,'Släden vid bäcken'),tempera,2.23,1.13);
+  sled.geometry.translate(-3,0,0);
+  const tack=leather.mesh(scene,'Tömmarna');
   const frost=new Paint();
   for(let i=0;i<13;i++)frost.oval(rand(-.19,.13),rand(-.089,.084),rand(-.116,.124),rand(.065,.17),.085,.106,cream,5);
-  const breath=frost.mesh(scene,'I vinterkylan',{transparent:true,depthWrite:false,opacity:0});
-  return t=>{
-    const u=(t*.244)%1;
-    breath.position.set(...P(-1.48-.816*u,1.385-.15*sin(u*PI)+.17*u,.05*u));
-    breath.material.opacity=.061*sin(PI*u)**2;
-    breath.scale.setScalar(.091+1.84*u);
-  };
+  const breath=frost.mesh(horse,'I vinterkylan',{transparent:true,depthWrite:false,opacity:0});
+  return drive(scene,height,horse,sled,tack,legs,breath);
 }
 
 // Iron-handled ice stocks. A slowing throw nudges the other side's stock
 // along the contact normal. The reply returns it after the interval.
 function iceStock(scene,figures,tempera,y,tracks){
-  for(const [x,z,r,a,c,i] of [[1,-24.39,1.53,1.5,0x55321f,4],[1.61,-23.74,1.28,1.91,0x2e362d,6],
-    [8.52,-24.64,1.54,-1.2,0x472d21,8],[8.93,-25.28,1.32,-2.16,0x792618,1],
-    [9.58,-24.37,1.05,-1.38,0x4e4130,7],[-2.8,-25.91,1.58,2.4,0x523325,10]]){
+  for(const [x,z,r,a,c,i] of [[.24,-24.39,1.53,1.5,0x55321f,4],[.29,-23.64,1.28,1.91,0x2e362d,6],
+    [9.69,-24.64,1.54,-1.2,0x472d21,8],[9.54,-25.38,1.32,-2.16,0x792618,1],
+    [10.23,-24.37,1.05,-1.38,0x4e4130,7],[-2.8,-25.91,1.58,2.4,0x523325,10]]){
     villager(figures,x,y+.012,z,r,a,c,'shore',i);
     tracks(x,z,r);
   }
@@ -365,16 +396,17 @@ function iceStock(scene,figures,tempera,y,tracks){
       wash.position.copy(m.position);
     });
   }
-  return (time,field)=>{
+  return (time,field,shot)=>{
+    left.visible=right.visible=!shot;
     const a=time%10;
     const glide=(u,k)=>{u=Math.min(1,Math.max(0,u));return u*(1+k*(1-u))};
     // Exchange momentum as the stocks meet. The second runs out
     // gently and is then returned by the players at that end.
     const lo=glide(a/1.6,.15)-glide((a-6.6)/2.14,1);
     const hi=glide((a-1.6)/2.14,1)-glide((a-5)/1.6,.15);
-    const offset=field?field==='gold'?-1.35:1.35:0;
-    left.position.set(1.68+3.13*lo+offset,y+.011,-24.65);
-    right.position.set(5.14+2.95*hi+offset,y+.011,-24.65);
+    const offset=field?field==='gold'?-.41:.41:0;
+    left.position.set(2.04+2.77*lo+offset,y+.011,-25.97);
+    right.position.set(5.14+2.82*hi+offset,y+.011,-25.97);
     for(const move of skating)move(time);
   };
 }

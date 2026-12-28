@@ -1,3 +1,7 @@
+import {snowSteps,churchyard} from './snowSteps.js';
+import {flemishGables} from './flemishGables.js';
+import {winterValley} from './winterValley.js';
+import {makeFord} from './ford.js';
 import {stockGame} from './iceStock.js';
 import {winterLight} from './almanacLight.js';
 import {winterFolk} from './winterFolk.js';
@@ -442,6 +446,7 @@ export function makeWinter(scene,art){
         }
       }
     }
+    if(close&&z< -14)flemishGables(homes,P,q,m,h,r,x,z,turn,plaster,height,smudge,tower);
     const p=P(q*.51,h+r+.61,m*.45);
     homes.pole(P(q*.51,h,m*.45),p,.249,oak,.23,4);
     homes.pole(p,add(p,0,.13,0),.28,snow,.255,4);
@@ -978,27 +983,6 @@ export function makeWinter(scene,art){
       wings[0].rotation.z=-beat;wings[1].rotation.z=beat;
     });
   }
-  for(let j=0;j<6;j++){
-    const band=new T.Group();scene.add(band);const body=new Paint();
-    body.oval(0,0,0,.108,.096,.27,0x171816,5);
-    body.dash([0,0,.19],[0,-.013,.55],.074,0x111515,.064,ink,[0,1,0]);
-    const wings=[];
-    for(const s of [-1,1]){
-      const wing=new Paint();
-      wing.tri([0,0,-.18],[s*.52,.085,-.078],[s*.32,.076,.087],0x121519);
-      wing.tri([0,0,-.18],[0,0,.112],[s*.32,.076,.087],0x15181b,0x282e2d);
-      wing.tri([s*.46,.094,-.093],[s*.75,.083,.05],[s*.31,.076,.085],0x161b1f);
-      wings.push(wing.mesh(band,'Ailes'));
-    }
-    body.mesh(band,'Pie');
-    const x=rand(-15,15),z=rand(-20,-8),y=rand(7.5,12.3),p=rand(.08,.15);
-    birds.push(t=>{
-      const a=t*p+j;
-      band.position.set(x+sin(a)*10,y+sin(.7*a),z+cos(a)*9);
-      band.rotation.set(.16*sin(a),a-PI/2,-.33);
-      wings[0].rotation.z=.28*sin(a*25)*max(0,sin(3*a));wings[1].rotation.z=-wings[0].rotation.z;
-    });
-  }
   const b=document.createElement('canvas');b.width=b.height=48;
   const ctx=b.getContext('2d'),glow=ctx.createRadialGradient(24,24,0,24,24,24);
   glow.addColorStop(0,'#ffffffaa');glow.addColorStop(.52,'#ffffff45');glow.addColorStop(1,'#ffffff00');
@@ -1013,13 +997,19 @@ export function makeWinter(scene,art){
   const [flurry,flakes]=points(520,.097,0xfffcf4,.96,'Neige');
   const seeds=Array.from({length:flakes.count},()=>[rand(-20,17),rand(0,16),rand(-18,15)]);
   const trail=ringCourse(scene);
+  hit(-14.28,-25.86,3.8,1.25,{x:-14.28,z:-25.86,w:3.8,d:1.25,cameraHeight:1.09});
   const signs=villageSigns(scene,height,tempera),peopleAt=villageWalks(colliders);
   const playStock=stockGame(scene,height);
+  const footsteps=snowSteps(scene,height,peopleAt),grave=churchyard(scene,height,tempera);
+  const backdrop=winterValley(scene,height,tempera),net=makeFord(scene,height,tempera);
   const folk=winterFolk(scene,tempera,height),light=winterLight(scene,houses,height);
   const morning=dayState({minute:630});
   function tick(t,s={},cam){
     const w=s.winter?.played?s.winter:morning;
-    folk(t,peopleAt(w),s.reduced);
+    backdrop(t,w,s.reduced);net(t,w,s.reduced);
+    footsteps(w);grave(w);
+    const cast=peopleAt(w);
+    folk(t,w.end==='supper'?cast.filter(a=>!a.seated):cast,s.reduced);
     playStock(s.shot);signs(w,t);light(w.minute/60);
 
     blades.rotation.z=s.reduced?0:.192*t+.084*sin(.91*t);

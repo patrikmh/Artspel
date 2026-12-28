@@ -1,3 +1,7 @@
+import {crank,rotated,hintPath,sockets,aligned} from '../src/cords.js';
+import {crankAt,crankPoint} from '../src/ford.js';
+import {nextActivity} from '../src/winterWatch.js';
+import {sleighPose} from '../src/sleighRide.js';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {makeWinter} from '../src/winter.js';
@@ -24,7 +28,7 @@ globalThis.document={body:{appendChild(node){overlay=node}},createElement(){
 const scene=new T.Scene(),stage=makeWinter(scene,new T.Texture({width:1280,height:911}));
 const s={x:firstSnow[0],z:firstSnow[1],world:3,discoveries:{},winter:readWinter()};
 const spots=Object.entries(here(s)),map=winterMap(s);
-assert.equal(spots.length,13);
+assert.equal(spots.length,14);
 const starts=spots.map(([id,p])=>{
  assert.ok(map.includes('data-id="'+id+'"'),id);
  const dest=makeRoute(3,stage.colliders,s,p).at(-1);
@@ -68,8 +72,14 @@ for(const aspect of [.44,.56,1,16/9,2.18]){
    assert.equal(iceTarget(cam,pin.x,pin.y,0),i);
    assert.equal(iceTarget(cam,pin.x,pin.y,1<<i),-1);
  }
+ winterCamera(cam,'ford',stage.height);
+ for(let i=0;i<3;i++){
+   const pin=new T.Vector3(...crankPoint(i,stage.height)).project(cam);
+   assert.ok(Math.abs(pin.x)<.92&&Math.abs(pin.y)<.79);
+   assert.equal(crankAt(cam,pin.x,pin.y,stage.height),i);
+ }
  throwCamera(cam,stage.height);
- for(const [x,z] of [[5,-26.85],...Object.values(icePosts)]){
+ for(const [x,z] of [[5,-26.85],[.25,-22.85],[9.75,-22.85],...Object.values(icePosts)]){
    const pin=new T.Vector3(x,stage.height(x,z),z).project(cam);
    assert.ok(Math.abs(pin.x)<.94&&Math.abs(pin.y)<.94,'isstock '+aspect);
  }
@@ -80,7 +90,20 @@ for(const aspect of [.44,.56,1,16/9,2.18]){
 assert.equal(throwStock(0,0).landing,undefined);
 assert.equal(throwStock(0,500).d,6.65);
 for(const side of ['gold','blue']){
- const shot=throwStock(side==='gold'?-2.5:2.5,4);
+ const sign=side==='gold'?-1:1;
+ const direct=throwStock(sign*2.5,4);
+ assert.ok(direct.blocked);
+ assert.equal(direct.landing,undefined);
+ assert.ok(glide(direct.duration+1,direct)[1]<icePosts[side][1]-1);
+ assert.equal(throwStock(sign*4.75,2).landing,undefined);
+ const shot=throwStock(sign*4.75,4);
+ assert.ok(shot.bank);
+ const [x,z]=glide(shot.impact,shot);
+ assert.ok(Math.abs(x-5-sign*3.625)<1e-6);
+ for(const dt of [-.01,.01]){
+   const [u,v]=glide(shot.impact+dt,shot);
+   assert.ok((u-x)*sign<0&&(v-z)*dt>0);
+ }
  assert.equal(shot.landing,side);
  assert.deepEqual(glide(-1,shot),[5,-26.85]);
  assert.deepEqual(glide(shot.duration+1,shot),icePosts[side]);
@@ -99,6 +122,65 @@ function thaw(w){
  assert.ok(lift(w));assert.equal(w.groundAt,w.minute);
  assert.equal(lift(w),false);
 }
+// The crossed ropes have 64 configurations. Even a detour must be reversible.
+for(let mask=0;mask<64;mask++){
+ const d=[mask%4,(mask>>2)%4,mask>>4];
+ assert.ok(aligned(hintPath(d).reduce(rotated,d)));
+}
+const solution=hintPath([0,0,0]);
+assert.equal(solution.length,6);
+assert.equal(new Set(solution).size,3);
+const loose=readWinter();
+crank(loose,2);crank(loose,0);crank(loose,'undo');
+assert.deepEqual(loose.dials,[0,1,1]);
+assert.deepEqual(readWinter(JSON.parse(JSON.stringify(loose))),loose);
+crank(loose,'reset');assert.deepEqual(loose.dials,[0,0,0]);
+const launch=(time,flag=true)=>{
+ const w=readWinter({met:true,mill:true,groundAt:452,loads:['wood','lime'],field:'blue',flag});
+ passTime(w,time);
+ for(const i of solution)assert.ok(crank(w,i));
+ assert.deepEqual(w.dials,sockets);assert.equal(w.repairedAt,time);
+ assert.equal(crank(w,1),false);
+ return w;
+};
+for(const m of [600,840]){
+ const pose=sleighPose(m+23);
+ assert.ok(pose.away&&pose.walk>0&&pose.z>-21);
+ assert.ok(!sleighPose(m+102).away);
+ assert.equal(nextActivity({minute:m},'coach'),m+9);
+}
+const fish=launch(569.5);
+passTime(fish,570);assert.equal(fish.catchAt,570);
+assert.equal(actor(fish,'fisher').parcel,'fish');
+passTime(fish,639);assert.ok(apart(fish,'hunter','fisher')<1.6);
+assert.ok(!fish.hunt&&fish.flag);
+passTime(fish,640);assert.ok(fish.hunt);assert.equal(actor(fish,'hunter').parcel,'fish');
+assert.equal(actor(fish,'fisher').parcel,undefined);
+passTime(fish,680);assert.ok(!fish.flag);assert.equal(actor(fish,'hunter').site,'post');
+passTime(fish,780);assert.equal(fish.loaf,'supper');assert.ok(apart(fish,'widow','baker')<2.1);
+passTime(fish,880);assert.equal(actor(fish,'widow').site,'sill');
+passTime(fish,990);assert.ok(fish.pair&&fish.hunt);
+assert.ok(visible(fish,'Flöten i strömmen'));assert.ok(visible(fish,'Margriets järnek'));
+const missedCatch=launch(570,false);
+passTime(missedCatch,880);assert.equal(missedCatch.catchAt,null);
+passTime(missedCatch,990);assert.ok(!missedCatch.pair&&!missedCatch.hunt);
+assert.ok(apart(missedCatch,'weaver','fisher')>8);
+passTime(missedCatch,995);assert.ok(missedCatch.hunt);
+assert.equal(actor(missedCatch,'hunter').parcel,'fish');
+assert.ok(apart(missedCatch,'hunter','fisher')<2.1);
+assert.match(winterNotes({winter:missedCatch}),/ensam vid den blå/);
+const tooLate=launch(915,false);
+passTime(tooLate,1030);assert.ok(tooLate.pair&&!tooLate.hunt);
+const resetNet=readWinter(nextMorning(fish));
+assert.deepEqual(resetNet.dials,[0,0,0]);assert.equal(resetNet.catchAt,null);
+assert.ok(!visible(resetNet,'Margriets järnek'));
+for(const [time,flag] of [[532,true],[570,false],[601,true],[914.99,false],[915,false]]){
+ const leap=launch(time,flag),step=readWinter(leap),log=[];
+ for(let m=Math.floor(time)+1;m<=night;m++)log.push(...passTime(step,m));
+ assert.deepEqual(passTime(leap,night),log);
+ assert.deepEqual(leap,step);
+ assert.deepEqual(readWinter(step),step);
+}
 const ice=readWinter();
 assert.equal(strike(ice,3),'empty');
 assert.equal(strike(ice,2),'break');
@@ -116,7 +198,9 @@ assert.equal(loadCart(early,'flour'),false);
 assert.ok(loadCart(early,'lime'));assert.ok(loadCart(early,'wood'));
 assert.ok(visible(early,'Kluven ved'));assert.equal(delivered(early,'wood'),-1);
 passTime(early,600);assert.equal(slot(early),1);assert.equal(delivered(early,'wood'),0);
-assert.ok(visible(early,'Ved vid elden'));
+assert.ok(!visible(early,'Ved vid elden'));assert.ok(visible(early,'Ved på väg'));
+const woodOnRoad=readWinter(early);passTime(woodOnRoad,645);
+assert.ok(visible(woodOnRoad,'Ved vid elden'));assert.ok(!visible(woodOnRoad,'Ved på väg'));
 assert.ok(loadCart(early,'lime'));assert.deepEqual(early.loads,['wood','lime']);
 passTime(early,630);thaw(early);
 assert.equal(breadTime(early),780);
@@ -162,8 +246,8 @@ for(const flag of [false,true]){
 // from one hand to the other, then the couple meet on the other bank.
 const river=readWinter({met:true,heard:['daughter','weaver']});
 assert.ok(loadCart(river,'lime'));assert.equal(setField(river,'red'),false);
-assert.ok(setField(river,throwStock(-2.5,4).landing));
-passTime(river,720);assert.ok(setField(river,throwStock(2.5,4).landing));
+assert.ok(setField(river,throwStock(-4.75,4).landing));
+passTime(river,720);assert.ok(setField(river,throwStock(4.75,4).landing));
 passTime(river,749);assert.equal(river.played[0],'gold');
 assert.ok(actor(river,'carver').carry&&!actor(river,'daughter').carry);
 assert.equal(meet(river,'toy'),false);
@@ -203,19 +287,19 @@ assert.equal(legacy.minute,breadTime(legacy));
 
 // Follow each villager over the real road mesh and check the same status
 // strings, close camera and positions that the observer sees.
-assert.equal(Object.keys(names).length,7);
+assert.equal(Object.keys(names).length,8);
 for(const id of Object.keys(names)){
  const plan=itinerary(id,early);
  assert.equal(plan[0].start,dawn);assert.equal(plan.at(-1).end,night);
  for(let i=1;i<plan.length;i++)assert.ok(plan[i].start>=plan[i-1].end,id);
 }
 let samples=0;
-for(const w of [readWinter(),readWinter({loads:['lime','wood'],field:'gold',mill:true}),readWinter({loads:['wood','lime'],field:'blue',mill:true,flag:true})]){
+for(const w of [readWinter({repairedAt:450,flag:true,loads:['wood','lime'],field:'blue',mill:true}),readWinter(),readWinter({loads:['lime','wood'],field:'gold',mill:true}),readWinter({loads:['wood','lime'],field:'blue',mill:true,flag:true})]){
  const memory={},moved=new Set();
  for(let minute=dawn;minute<=night;minute+=3){
    passTime(w,minute);
    const group=stage.peopleAt(w);
-   assert.equal(group.length,7);
+   assert.equal(group.length,8);
    for(const [i,a] of group.entries())for(const b of group.slice(i+1)){
      if(!a.walking&&!b.walking)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>.52,a.id+' and '+b.id+' overlap at '+minute);
    }
@@ -231,7 +315,7 @@ for(const w of [readWinter(),readWinter({loads:['lime','wood'],field:'gold',mill
      samples++;
    }
  }
- assert.equal(moved.size,7);
+ assert.equal(moved.size,8);
 }
 let choices,mode,saved;
 const walk=winterWalk({s,cam,near,restore:noop,note:noop,back:()=>mode='play',show:m=>mode=m,
@@ -250,6 +334,15 @@ assert.equal(readWinter(null,true).track,8);
 assert.equal(goal(s),'pieter');
 visit('pieter');
 assert.equal(goal(s),'moment');
+const initial=s.winter;
+s.winter=readWinter({met:true});
+visit('ford');assert.equal(mode,'frost');
+walk.key({code:'Digit1'});walk.key({code:'KeyU'});assert.deepEqual(s.winter.dials,[0,0,0]);
+walk.key({code:'KeyH'});walk.key({code:'KeyH'});walk.key({code:'KeyH'});
+for(const i of solution)walk.key({code:'Digit'+(i+1)});
+walk.key({code:'Escape'});assert.equal(mode,'play');
+assert.equal(readWinter(JSON.parse(saved)).repairedAt,dawn);
+s.winter=initial;
 skateEight();
 assert.match(winterNotes(s),/korsade/);
 visit('moment');walk.stopSkating();

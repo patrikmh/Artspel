@@ -8,7 +8,7 @@ export const works=[
  {title:'Näckrosor',by:'Claude Monet',year:'1916',src:'nymph',note:'Måla på vattnet. Följ din spegelbild.',
   target:[-2.7,3,'Måla på vattnet',3.65],mark:'Trollsländan',lead:'Vingarna orkar snart inte mer.',
   hint:'En trollslända kretsar över ett blad till vänster, hitom bron.',done:'Hennes vingar bär igen.',undo:'Prova en annan lösning'},
- {title:'Jägarna i snön',by:'Pieter Bruegel d.ä.',year:'1565',src:'hunters',note:'En vinterdag. Sju bybor. Fem möjliga möten.',
+ {title:'Jägarna i snön',by:'Pieter Bruegel d.ä.',year:'1565',src:'hunters',note:'En vinterdag. Åtta bybor. Fem möjliga möten.',
   target:winterSites.moment,mark:'Övre dammen',lead:'Vem av alla dessa människor ser mig?',
   hint:'På höjden bakom värdshuset står en man och tecknar.',done:'Pieter har lämnat höjden för att möta någon i dalen.'},
  {title:'Broadway Boogie Woogie',by:'Piet Mondrian',year:'1942–43',src:'boogie',note:'Spela en duett med Piet i fyra kvarter.',
