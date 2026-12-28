@@ -6,7 +6,9 @@ En museisal med fem spelbara målningar. Stjärnenatt, Jägarna i snön, Broadwa
 
 Välj Bruegels målning med **G**. Pieter står på höjden bakom värdshuset. **H** följer nästa ledtråd. Med **M** kan du själv välja mellan tretton platser på kartan. Skissboken (**B**) minns vilka människor du mött.
 
-Följ den röda kappans åtta på övre dammen med styrspaken, pilarna eller genom att trycka på isen. Vid vattenkvarnen kan du röra vid isen eller använda siffertangenterna 1–3. Spåren efter pojken och kvinnan vid bordet kan följas samma dag. Du väljer vem Pieter ska möta. Vid kyrkan kan du låta samma morgon börja om och pröva ett annat val.
+Tryck på klockan eller **T** för att följa en av sju bybor. **F** växlar tempo, **mellanslag** väntar till nästa klockslag, **B** byter person och **Esc** tar dig tillbaka. Du kan också peka på någon i närheten. Dagen börjar 07.30. Tiden stannar vid samtal, när du löser ett pussel och när bilden blir en stilla målning.
+
+Följ den röda kappans åtta på övre dammen. Vid vattenkvarnen kan du röra vid isen eller använda siffertangenterna 1–3. Spela isstock på nedre dammen genom att dra över isen och släppa eller sikta med pilarna och kasta med mellanslag. Följ spåren från vedsläden och se vem som får användning för lasset. Fem möten är möjliga. Du väljer ett av dem med Pieter. Vid kyrkan börjar samma morgon om och du behåller minnena av de tidigare dagarna.
 
 ## Spela
 

@@ -1,3 +1,10 @@
+import {stockGame} from './iceStock.js';
+import {winterLight} from './almanacLight.js';
+import {winterFolk} from './winterFolk.js';
+import {villageWalks} from './villageWalks.js';
+import {frostwork} from './frostwork.js';
+import {villageSigns} from './villageSigns.js';
+import {dayState} from './winterDay.js';
 import * as T from 'three';
 import {watermill,millHeight} from './watermill.js';
 import {lowlands} from './lowlands.js';
@@ -315,7 +322,7 @@ export function makeWinter(scene,art){
     }
   }
   glaze(peaks.mesh(scene,'Les cimes'),tempera,7.1,1.18);
-  const chimneys=[],outside=[];
+  const chimneys=[],outside=[],houses=[];
   function cottage(x,z,w,d,h,turn,close=false,tower=false){
     const y=height(x,z)-.06,a=cos(turn),b=sin(turn),oak=0x352821;
     const P=(u,v,t)=>[x+u*a+t*b,y+v,z+t*a-u*b];
@@ -327,6 +334,7 @@ export function makeWinter(scene,art){
     else if(abs(x)<24&&z<23&&z>-24)outside.push({x,z,w:W,d:D});
     smudge(x,z,w,d,'#53453791');
     const toe=(u,v)=>[x+a*u+b*v,z+a*v-b*u];
+    houses.push({P,q,m,h,x,z});
     cast(x-q*.76,z+.2*m,h+q,m*1.42,'#48564f59');
     line(toe(-q,-m),toe(-q,m),.45,'#32291e54');
     line(toe(-q,m),toe(q,m),.37,'#332c2143');
@@ -735,6 +743,7 @@ export function makeWinter(scene,art){
     }
   }
   fences.mesh(scene,'Clôtures');
+  frostwork({scene,height,g,smudge,tempera});
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
   const plane=new T.PlaneGeometry(112,112,244,244);plane.rotateX(-PI*.5);
   const pos=plane.attributes.position;
@@ -1004,8 +1013,15 @@ export function makeWinter(scene,art){
   const [flurry,flakes]=points(520,.097,0xfffcf4,.96,'Neige');
   const seeds=Array.from({length:flakes.count},()=>[rand(-20,17),rand(0,16),rand(-18,15)]);
   const trail=ringCourse(scene);
+  const signs=villageSigns(scene,height,tempera),peopleAt=villageWalks(colliders);
+  const playStock=stockGame(scene,height);
+  const folk=winterFolk(scene,tempera,height),light=winterLight(scene,houses,height);
+  const morning=dayState({minute:630});
   function tick(t,s={},cam){
-    const w=s.winter||{};
+    const w=s.winter?.played?s.winter:morning;
+    folk(t,peopleAt(w),s.reduced);
+    playStock(s.shot);signs(w,t);light(w.minute/60);
+
     blades.rotation.z=s.reduced?0:.192*t+.084*sin(.91*t);
     partHedges(cam,s);
     for(const paint of layers)paint(t,s,cam);
@@ -1035,5 +1051,5 @@ export function makeWinter(scene,art){
     smoke.needsUpdate=true;
   }
   tick(0);
-  return {height,colliders,cameraObstacles:[...colliders,...outside],tick};
+  return {height,colliders,peopleAt,cameraObstacles:[...colliders,...outside],tick};
 }

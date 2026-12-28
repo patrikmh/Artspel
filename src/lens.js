@@ -37,6 +37,7 @@ const finishShader=`
 uniform sampler2D beauty,field,zMap;
 uniform vec2 pixel;
 uniform float painting,focus,still;
+uniform vec3 winterAir;
 varying vec2 v;
 float luma(vec3 x){return dot(x,vec3(.27,.65,.08));}
 float noise(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
@@ -178,10 +179,9 @@ void main(){
  // houses beyond them. Keep the sky and the mountain study transparent.
  if(painting>2.5&&painting<3.5&&z<105.){
    float farBank=smoothstep(9.,54.,z);
-   float grey=clamp(.65*luma(c)+.155,.0,1.);
-   vec3 shell=vec3(grey*.92,grey,grey*.89);
+   vec3 shell=(.65*luma(c)+.155*winterAir)*vec3(.92,1.,.89);
    c=mix(c,shell,.48*farBank);
-   c=mix(c,vec3(.503,.537,.448),.214*farBank);
+   c=mix(c,vec3(.503,.537,.448)*winterAir,.214*farBank);
    c*=vec3(.969,.986,.989);
  }
  gl_FragColor=vec4(max(c,vec3(0.)),1.);
@@ -195,7 +195,7 @@ export function makeLens(renderer){
  const samples=renderer.capabilities?.maxSamples>=4&&!globalThis.matchMedia?.('(pointer:coarse)')?.matches?4:0;
  const target=new T.WebGLRenderTarget(1,1,{samples,colorSpace:T.SRGBColorSpace,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)});
  const A=new T.WebGLRenderTarget(1,1,{depthBuffer:false}),B=A.clone();
- const u={beauty:{value:target.texture},zMap:{value:target.depthTexture},field:{value:A.texture},
+ const u={winterAir:{value:new T.Vector3(1,1,1)},beauty:{value:target.texture},zMap:{value:target.depthTexture},field:{value:A.texture},
    painting:{value:0},still:{value:0},pixel:{value:new T.Vector2()},strideUV:{value:new T.Vector2()},focus:{value:5}};
  const mat=fragmentShader=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,depthWrite:false,depthTest:false});
  const collect=mat(lightShader),blur=mat(blurShader),finish=mat(finishShader);
@@ -211,6 +211,7 @@ export function makeLens(renderer){
      u.pixel.value.set(1/w,1/h)
    }
    if(!world&&renderer.isWebGLRenderer)reflect(scene,cam,w,h);
+   if(world===3&&scene.userData.winterAir)u.winterAir.value.copy(scene.userData.winterAir);
    u.still.value=world?(cam.userData.still??0):0;u.painting.value=world;u.focus.value=close?3.3:cam.userData.focus??4.25;
    renderer.setRenderTarget(target);renderer.render(scene,cam);
    pass(A,collect);

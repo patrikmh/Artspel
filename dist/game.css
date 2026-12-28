@@ -110,3 +110,17 @@ body:is([data-world="1"],[data-world="3"]) #location{display:none}
 /* Keep the canvas clear while the painting rests. */
 body.still #hud,body.still #note{visibility:hidden}
 body.still #hud *{pointer-events:none!important}
+
+body:not([data-world="3"]) #belfry{display:none}
+#belfry{position:absolute;top:var(--t);right:calc(var(--r) + 56px);width:84px;border-radius:26px;display:flex;justify-content:center;align-items:center;gap:6px;color:#ffefcf;font:500 19px/1 Ink,Georgia,serif;background:#20251fc4;border-color:#e4c78e8a;font-variant-numeric:tabular-nums}
+#belfry:before{content:"";height:13px;width:13px;border:1px solid currentColor;border-radius:50%;background:linear-gradient(currentColor,currentColor) center 2px/1px 5px no-repeat,linear-gradient(currentColor,currentColor) 7px 6px/4px 1px no-repeat}
+#witness,#stockGame{padding:var(--t) var(--r) var(--b) var(--l);display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;background:linear-gradient(#142019af,transparent 21%,transparent 60%,#121912ce);color:#fff3d4;text-shadow:0 2px 6px #19120a,0 0 2px #19120a}
+#witness span,#stockGame span,#witness p{font:500 clamp(18px,2.4vw,25px)/1.14 Ink,Georgia,serif;max-width:670px;pointer-events:none;position:relative}
+#witness p{margin:auto 0 16px;font-style:italic;max-width:590px}
+#witness nav{display:flex;gap:5px;max-width:100%;flex-wrap:wrap;justify-content:center}
+#witness button,#stockGame button{border:1px solid #e4c78e8a;border-radius:3px;background:#1a211cba;color:#fff4d6;font-size:14px;position:relative}
+#witness button:hover,#stockGame button:hover,#belfry:hover{background:#121914e8}
+#stockGame div{position:absolute;inset:0;cursor:crosshair;touch-action:none}
+@media(max-width:440px){#witness button{font-size:12px;padding:0 6px}#witness nav{gap:3px}#belfry{width:71px;font-size:17px;gap:4px}body[data-world="3"] #corner{gap:4px}}
+@media(max-width:334px){#belfry{width:56px}#belfry:before{display:none}}
+@media(max-height:500px){#witness p{font-size:17px;margin-bottom:7px}#stockGame span{max-width:82%;font-size:16px}}

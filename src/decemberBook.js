@@ -1,4 +1,5 @@
-import {winterSites,winterGoal,winterTitles,notch} from './december.js';
+import {winterSites,winterGoal,winterHint,winterTitles,notch} from './december.js';
+import {dayState,clock,nextBell,night,runs,chapters,names,trades,clues,breadTime,toyTime,ready} from './winterDay.js';
 
 const red='#913320',coal='#513d30',paper='#f7eacb';
 const wash='#5f858059',ice='#486460';
@@ -46,6 +47,17 @@ function badges(){
 }
 const pins=badges();
 
+const flags={gold:['gul','#e9a335'],blue:['blå','#326992']};
+function pennants(w){
+ if(!w.seen?.stock&&!w.field)return '';
+ // The numbered pond is between the pennants. Fold the cloth outwards
+ // so it can't cover the destination when it catches the wind.
+ return Object.entries(flags).map(([id,[label,dye]])=>`<g pointer-events="none" transform="translate(${id==='gold'?1.96:8.04} -22.85) scale(${id==='gold'?-1:1} 1)" stroke="${coal}" stroke-width=".2">
+   <title>${label} vimpel${w.field===id?' · min isstock':''}</title>
+   <path d="M0 0L.1-3.68M-1 0L1-.1"/><path d="M.12-3.5q1.6-.4 3.53.92L.08-1.7Z" fill="${dye}"/>
+   ${w.field===id?`<circle r=".69" fill="${dye}"/>`:''}</g>`).join('')
+}
+
 export function winterMap(state){
  const w=state.winter||{},next=winterGoal(state);
  const px=Number(state.x)||0,pz=Number(state.z)||0;
@@ -59,17 +71,17 @@ export function winterMap(state){
    <text x="${a}" y="${b+1.09}" fill="${id===next?paper:coal}" text-anchor="middle" stroke="none" style="font:bold 3.23px Georgia,serif">${i+1}</text>
   </g>`).join('');
  return `<div class="jb-map"><svg aria-label="Vinterbyn och de båda isarna" viewBox="-39 -41 78 72">
-  ${atlas}${dots}<g transform="translate(${px} ${pz})" pointer-events="none">
+  ${atlas}${pennants(w)}${dots}<g transform="translate(${px} ${pz})" pointer-events="none">
    <circle stroke="#fff9e1" stroke-width=".61" r="1.77" opacity=".8"/><circle r="1.77" stroke="${red}" stroke-width=".33"/>
    ${near?'':`<circle r="1.12" stroke="none" fill="${red}"/>`}
   </g>
-  </svg><div class="jb-index"><h3>Vinterbyn</h3><div class="jb-legend">${rows}</div>
+  </svg><div class="jb-index"><h3 style="font-size:22px">Vinterbyn · ${clock(dayState(w).minute)}</h3><div class="jb-legend">${rows}</div>
   <p class="jb-caption">Den röda ringen visar var du är. Välj ett namn eller en siffra för att gå dit. Styr själv för att avbryta.</p></div></div>`
 }
 
 // A graphite double line, with the second impression slightly off register.
 function drawing(strokes,accent=''){
- return `<svg class="sketch" aria-hidden="true" viewBox="-58 -30 116 60" style="stroke:${coal};stroke-width:.73;width:100%;flex:none">
+ return `<svg class="sketch" aria-hidden="true" viewBox="-58 -30 116 60" style="stroke:${coal};stroke-width:.73;width:100%;flex:none;margin:0 auto">
   <path d="${strokes}"/><path d="${strokes}" opacity=".36" transform="translate(-.48 .85) skewX(1.7)" stroke-width=".4"/>${accent}
  </svg>`
 }
@@ -77,8 +89,16 @@ const portrait='M-53 20Q-11 13 3 19T54 16M-43 21l.8-14 -6-2 8-7 6 6 5-2 -6-5 -6 
 const table='M-32 19l1-15 58-1 1 17M-31 6l58-.9M-29 11l53 1M-31 2l4-8h50l4 9M-21-3q4 2 11 .3l-2 4h-7zM11-2q3 1 10-1l-2 4h-6zM-25 1l8 1M13 2l11-2M-1-2l.6-10 2 .3L2-2ZM0-13q-2-2 1-7 2 5-1 7M-33 9l-13 1 -1 9m2-8 9 2 -1 7M32 10l14 .4 1 8m-2-6-9 1 1 6M-49 21l29-1m27 1 46-.4M-45 8l-1-9 4-7 -1-6 -4-1 4-5h7l3 6 -4 5 4 5 1 9M-41-8l10 8M-30 4l3 4m1-3 3 3m-1-3 3 3';
 const cup='M31 9l-1-12 5-5 -1-6 -4-1 17-1 -4-5h-7l-4 5M43-15l-1 7 4 7 -2 9M37-7l-6 8 -10-1M30 3l7 2 5-4';
 const landscape='M-55-1Q-35-9-3-4L18-6 25-11 28-8 38-18 40-12 42-16 50-7 55-4M37-16l-3 7 4-2 1 5M-55 14C-29 7-14 3 22 5T54 1M-48 18Q-39 13-34 15T3 20M-24 23l30-1M13 23l21-1M41 19l11-2M3 2v-7l1-11 1 11 4 3v4zM-1-2h10M-20 1v-3l3-3 5 4v2h-8M-22-1l5-5 5 5M-30 5l-1-20 -4-8M-31-9l-6-8 -8-1M-37-17l-3-5M-30-13l7-7 3-6M-24-19l7-2M-48 8l2-19 -3-9M-46-7l7-5M-8-16q2-1 4 1 3-3 5-2';
+// A keepsake for each encounter. Only the small wash of pigment survives
+// the transfer to pencil, as in the skater's red coat below.
+const pony='M-53 22Q-29 18 2 21T54 19M-16 20L-18 4Q-24-9-9-8L8-7 12-17 11-25 16-21 22-24 21-19 31-11 27-6 18-9 16 1 11 8 14 19 9 20 5 8 -6 8 -12 20ZM-9 7l-6-4M-16 17l-5 2 2-13 1-4M8 8l-1 10 -5 1 1-11M-17-6Q-27-8-28 1L-34 7Q-24 9-22-1L-18 0M-13 4l4 4m0-3 3 3m2-3 3 3m1-3 3 3M19-16l1 .1M24-8l3-6M12-19l-5 7 3-1M-29 3l4-3M-34 19l-10 1 2-2m73 1 6-1-2-2-1 2M42 20l5-3-7-1';
+const bank='M-55 16Q-24 12-10 16T55 15M-36 19l21-1M-7 22l24-1m6-2 17-.8M-30 3l-2-18 -6-10M-33-17l-6-4 -5 1M-31-9l7-10 1-6M-27-15l6-3M-36 11l1-17 -3-8M-49 10Q-31 6-14 8M23 6L53-2M27 6l12-1 -4-3M37 3l4-8 7 4M-14 14l4-10 -1-8 4-5 -3-5 6-5 5 5 -2 6 3 6 -4 15ZM-10-12l10-1M-6 3l1 7M-10 4l-2 7M3 15l4-12 -3-5 2-7 2-1 -3-5 -2-1 4-5 7 1 5 4 -14 1M14-15l-1 5 5 4 2 10 -6 1 -1 10 -3-.2 -1-10 -3 10ZM4-6l-4 5 -4-4M11-7l-4 6 -6 1M23-10L22 15M22-9l-7 7M0 17l16-.6';
+const glove='M-53 20Q-20 17-2 20T53 18M-6 18l1-42 2 3v40M-17-17l29-4 1 2 -29 4ZM0-16l15-2 .4 5 -15 2ZM2-11Q-2 5 5 8Q16 10 14-2Q23 3 20-5L15-13M13-7l3 5M1-9L14-11M-5-7l1-3m-1 9 1-3m-1 11 1-4M-12 17l-21 1 -9-8 5-4 11 3 4-1 -2-4 3-3 6 5 -2 3 5 5M-31 10l5 8m-11-8 4 7m3-8-13-5 -5-5M-24 16l2-4m0 4 4-5M24 13l8-6 9 6v5M25 14l10-11 8 9M30 17v-4h3v4M37 10l-1-7h2v5';
 function vignette(w){
  if(w.end==='child')return drawing(portrait);
+ if(w.end==='toy')return drawing(pony,'<path stroke="#985323" fill="#b57532aa" d="M-9-8l12 1-1 9q-5 2-10-1Z"/><path stroke="#a73b24" d="M25-10Q5 6 12-16"/>');
+ if(w.end==='pair')return drawing(bank,'<path stroke="#32567a" fill="#326992a3" d="M-8-10L0-9 -1-6 -6-7Q-13 1-23-4Q-13-3-8-10Z"/>');
+ if(w.end==='hunt')return drawing(glove,'<path stroke="#832719" fill="#b93627aa" d="M2-11Q-2 5 5 8Q16 10 14-2Q23 3 20-5L15-13Z"/>');
  if(w.end==='supper'||w.bread)return drawing(table+(w.end?' '+cup:''),'<path stroke="#984a22" fill="#ca8b413d" d="M-6 2Q-4-6 3-3L7 1Z"/>');
  // The red stroke in the sketch follows precisely the turns already made.
  const point=t=>{
@@ -92,36 +112,125 @@ function vignette(w){
  return drawing(landscape,`<g stroke="${red}" stroke-width=".93"><path d="${d}"/><path transform="translate(${x} ${y})" d="M-1-.3l1-4 1.53-2 -.2 4 -2 2 M0-4l-3-2 M1-5l3 1m-2-4 .4.1"/></g>`);
 }
 
+
+const dialMarks=Array.from({length:12},(_,i)=>`<path d="M0-15v${i%3?2:4}" transform="rotate(${i*30})"/>`).join('');
+function watch(w){
+ const time=Math.floor(w.minute),next=nextBell(w);
+ let line=next===night?'Kvällsklockan slår '+clock(night):'Nästa slag '+clock(next)+' · kväll '+clock(night);
+ if(time>=night)line='Kyrkan har slagit kväll.';
+ if(w.end)line='Pieter har lagt undan sitt block.';
+ return `<div style="display:flex;gap:12px;align-items:center">
+  <svg aria-hidden="true" viewBox="-20 -20 40 40" style="width:44px;height:44px;stroke:${coal};fill:none;stroke-width:1.04;flex:none">
+   <circle r="18"/><ellipse rx="17.4" ry="17" cx=".1" cy=".2"/>${dialMarks}
+   <path d="M0 2V-9" stroke-width="2.1" transform="rotate(${time/2})"/>
+   <path d="M0 3V-13" stroke="${red}" stroke-width="1.5" transform="rotate(${time*6})"/>
+   <circle r="1.8" fill="${red}"/>
+  </svg>
+  <div><div class="small">Dag ${Math.max(1,w.day|0)} · ${clock(time)}</div>
+   <em>${line}</em>
+  </div></div>`
+}
+
+// Show only times learnt at the sled or at the game. A selected load can
+// change until departure, and the same pennant can outlast the first game.
+function ledger(w){
+ const rows=[];
+ const entry=(m,line)=>rows.push([m,line]);
+ const sled=w.seen?.horse||w.loads.some(Boolean);
+ const game=w.seen?.stock||w.field;
+ const side=key=>flags[key]?`<svg aria-hidden="true" viewBox="0 0 16 15" style="display:inline-block;width:16px;height:15px;vertical-align:-2px;stroke:${coal};stroke-width:.8"><path d="M2 14L3 1"/><path fill="${flags[key][1]}" d="M3 1Q7 0 15 6L2.5 9Z"/></svg> ${flags[key][0]} vimpel`:'inget kast';
+ for(const [i,m] of runs.entries()){
+   if(sled){
+     const load=w.loads[i]==='wood'?'kluven ved':w.loads[i]==='lime'?'hel lindgren':'';
+     entry(m,w.minute>=m?(load?'Levererat · '+load:'Släden körde förbi'):(load?'På släden · '+load:'Släden · inget valt'));
+   }
+   if(game){
+     const done=w.minute>=m+120;
+     entry(m+120,(done?'Spelet · ':'Just nu · ')+side(done?w.played[i]:w.field));
+   }
+ }
+ if(!rows.length)return '';
+ return `<div class="jb-note"><div class="small" style="margin-bottom:5px">${sled&&game?'Släden och isen':sled?'Vedsläden':'Nedre dammen'}</div>
+  ${rows.map(([t,label])=>`<p style="display:flex;gap:10px;align-items:baseline;line-height:1.4"><b style="color:${t>w.minute?red:ice};font-variant-numeric:tabular-nums">${clock(t)}</b><span>${label}</span></p>`).join('')}</div>`
+}
+
+function voices(w){
+ const ids=w.heard;
+ if(!ids.length)return '';
+ return `<div class="jb-note"><div class="small">Röster i byn</div>
+  ${ids.map((id,i)=>`<details${i===0?' open':''}>
+   <summary style="cursor:pointer;color:${red};padding:6px 0">${names[id]} · ${trades[id]}</summary>
+   <p style="font-style:italic;line-height:1.35;padding:0 0 5px 13px">”${clues[id]}”</p>
+  </details>`).join('')}</div>`
+}
+
+const recollections={
+ child:'Jag kände igen fjädern i hatten först. Pieter böjde sig så nära att skägget nästan nuddade träet.',
+ supper:'Brödet låg mellan skålarna. Hennes man hette Jan.',
+ hunt:'Pieter torkade av stövlarna. Bakom dörren drog någon ut en stol.',
+ pair:'Klockan slog. De stod kvar tills skuggorna vuxit ihop.',
+ toy:'Lise stoppade hästen i fickan. Då hade hon en hand fri för sin pappa.'
+};
+function memories(w){
+ if(!w.memories.length)return '';
+ return `<div class="jb-note"><div class="small">Det Pieter och jag minns</div>
+  ${w.memories.map(id=>`<details${id===w.end?' open':''}><summary style="cursor:pointer;color:${red};padding:6px 0">${chapters[id]}</summary>
+   <p style="font-style:italic;line-height:1.35">${recollections[id]}</p></details>`).join('')}</div>`
+}
+
+function observations(w){
+ const seen=w.seen||{},notes=[];
+ if(w.skating)notes.push('Jag följer skären efter den röda kappan. '+(Number(w.track)||0)+' av 8 finns i min skiss.');
+ else if(w.track===8)notes.push('Två gånger korsade jag mitt eget spår. Jag känner igen den röda kappan nu.');
+ if(w.coal)notes.push('Kolstrecken leder till mannen på höjden.');
+ else if(w.charcoal)notes.push('En liten kolbit. Den smular sig i handen.');
+ else if(seen.child)notes.push(w.figureEight?'Pojken gnider en svart nagel mot träet.':'Pojken ritar två slingor i luften och pekar mot isen.');
+ if(w.mill){
+   const arrival=breadTime(w);
+   if(w.minute>=arrival-120)notes.push(clock(arrival-120)+' · Katelijne tog emot mjölet vid elden.');
+   else if(w.minute>=arrival-150)notes.push(clock(arrival-150)+' · Maarten gav sig av med mjölet.');
+   else notes.push('Hjulet går sedan '+clock(w.groundAt)+'. Mjölnaren går med säcken en halvtimme efter släden.');
+ }
+ else if(w.cracks===7)notes.push('Hjulet är fritt. Luckan vid stenbron håller ännu kvar vattnet.');
+ else if(seen.wheel||seen.sluice)notes.push(w.tries?'Isen föll tillbaka. Vilket fäste tynger hjulet mest?':'Isen griper om kvarnhjulet. Vattnet hörs fortfarande under bron.');
+ if(seen.mill&&!w.mill)notes.push('Tre streck i räcket. Sedan två. Sist ett ensamt streck.');
+ if(w.flag||seen.hunters)notes.push(w.flag?'Den röda vanten syns ända upp till ugnen.':'Stolpen vid jägarstigen står bar.');
+ if(w.bread&&!w.end)notes.push('Brödet ligger mellan skålarna. Vem ska sitta på den tomma pallen?');
+ else if(w.loaf==='supper'&&!w.bread)notes.push(w.minute>=breadTime(w)?'En limpa ligger på bordet i väster.':'Bagerskan går västerut med korgen.');
+ else if(w.loaf==='hunt')notes.push(w.hunt?'Joos bär hem ett varmt bröd i jaktväskan.':'Bagerskan har vikt av mot jägarstigen.');
+ else if(seen.supper&&!w.bread)notes.push('Två skålar, två skedar. Bara ett par händer.');
+ if(w.toy)notes.push('Lise har fått en liten trähäst av sin far vid den gula vimpeln.');
+ else if(w.minute>=toyTime(w)-60)notes.push(clock(toyTime(w)-60)+' · Willem tog med sig en liten häst ner till isen.');
+ if(w.pair)notes.push('Anneke och fiskaren möttes vid den blå vimpeln.');
+ if(!notes.length)notes.push(w.day>1?'Snön låg orörd över mina spår. Jag mindes vart de ledde.':'En fläck av rött rör sig över den närmaste isen. För ett ögonblick tappar jag bort den bland alla de andra.');
+ return notes.reverse().map(n=>'<p class="jb-note">'+n+'</p>').join('')
+}
+
 export function winterNotes(state){
- const w=state.winter||{},seen=w.seen||{},notes=[];
- let lead='På så långt håll är en människa bara ett penseldrag.';
- if(w.met)lead='Pieter ser båda dammarna härifrån. Kan han se vem som är på väg hem?';
+ const old=state.winter||{},w={...old,...dayState(old)};
+ // The newest observation is unfolded first. Restrict the names to the
+ // village register even when loading an older, incomplete book.
+ w.heard.sort((a,b)=>old.heard.indexOf(b)-old.heard.indexOf(a));
+ let lead=w.met?'Pieter ser båda dammarna härifrån. Kan han se vem som är på väg hem?':'På så långt håll är en människa bara ett penseldrag.';
  if(w.end==='child')lead='Medan Pieter målade byn stod någon där nere och ritade av honom.';
  if(w.end==='supper')lead='I dag fick jag se Pieter från en annan sida av bordet.';
- if(w.day>1)notes.push('Än en gång låg snön orörd över mina spår. Jag mindes vart de ledde.');
- if(seen.hunters)notes.push('Hundarna nosar i snön. En av jägarna går ett stycke bakom de andra.');
- if(seen.horse)notes.push('Jag kunde se hästens andedräkt över släden innan jag såg hästen.');
- if(seen.stock)notes.push('På den bortre isen står de tätt tillsammans. Alla följer samma lilla trästycke med blicken.');
- if(w.track===8)notes.push('Två gånger korsade jag mitt eget spår. Nu känner jag igen den röda kappan var som helst på isen.');
- else if(w.skating)notes.push('Jag följer skären efter den röda kappan. '+(Number(w.track)||0)+' av 8 finns i min skiss.');
- if(w.coal)notes.push('En mörk linje på ljust trä. Jag känner igen kyrkspiran och husen där nere.');
- else if(w.charcoal)notes.push('En liten kolbit. Den smular sig i handen.');
- else if(seen.child)notes.push('Pojken håller handen över brädan. Fingrarna rör sig som om han redan hade något att rita med.');
- if(w.mill)notes.push('Vattnet drar runt hjulet igen. Jag kände det genom skosulorna.');
- else if(seen.wheel)notes.push('Isen griper om kvarnhjulet. Vattnet hörs fortfarande under bron.');
- if(w.bread)notes.push(w.end==='supper'?'Brödet låg mellan skålarna. Jag tyckte att hon log.':'Brödet ligger mellan skålarna. Den ena pallen är tom. Vem ska sitta där?');
- else if(seen.supper)notes.push('Två skålar, två skedar. Bara ett par händer.');
- if(w.end==='child')notes.push('Jag kände igen fjädern i hatten först. Pieter böjde sig så nära att skägget nästan nuddade träet.');
- if(w.end==='supper')notes.push('Han lade undan teckningen. Ljuset mellan dem fladdrade när han satte sig.');
- if(!notes.length)notes.push('En fläck av rött rör sig över den närmaste isen. För ett ögonblick tappar jag bort den bland alla de andra.');
- return `<div class="spread"><div class="paper">
-   <div class="small">Pieter Bruegel · Dag ${Math.max(1,Math.floor(Number(w.day)||1))}</div>
+ if(w.end==='toy')lead='Willem tyckte att öronen blev för långa. Lise visste varför de behövdes.';
+ if(w.end==='pair')lead='Hon ville lämna tillbaka halsduken. Den var till henne.';
+ if(w.end==='hunt')lead='Joos väntade in Pieter innan han tog i dörren.';
+ const offers=w.met&&!w.end?Object.keys(chapters).filter(key=>ready(w,key)):[];
+ return `<div class="spread"><div class="paper" style="gap:12px">
+   <div class="small">Pieter Bruegel · Vinterbyn</div>
    <h2>Jägarna i snön</h2>${vignette(w)}
    <p class="jb-hand">${lead}</p>
-   <div class="jb-rule"></div><p id="jb-hint"></p>
+   <div class="jb-rule"></div>
+   ${offers.length?`<div><div class="small">Att visa Pieter</div><p>${offers.map(id=>chapters[id]).join(' · ')}</p></div>`:''}
+   <p id="jb-hint">${winterHint({...state,winter:w})}</p>
    <div class="row"><button class="thin" data-tab="1">Visa kartan</button><button class="thin" data-tab="2">Rita</button></div>
-  </div><div class="paper"><div class="small">Det jag minns</div>
-   ${notes.reverse().map(n=>'<p class="jb-note">'+n+'</p>').join('')}
-   ${notes.length<3&&w.end!=='child'&&w.seen?.supper&&!w.bread?drawing(table):''}
+  </div><div class="paper" style="gap:12px">
+   ${watch(w)}
+   <p class="jb-caption">Stäng boken och tryck på klockan (T) för att följa en bybo${w.end||w.minute>=night?' eller börja om från morgonen':' eller vänta på nästa slag'}.</p>
+   ${w.end?memories(w):''}${ledger(w)}${voices(w)}${!w.end?memories(w):''}
+   <div class="small">Spår i snön</div>${observations(w)}
+   ${!w.end&&w.seen?.supper&&!w.bread?drawing(table):''}
   </div></div>`
 }
