@@ -1,3 +1,6 @@
+import {paintShore} from './foreshore.js';
+import {paintEnamel} from './enamel.js';
+import {makePost} from './post.js';
 import {makeSitting} from './sitting.js';
 import {makeSupper} from './supper.js';
 import {makeLacuna} from './lacuna.js';
@@ -139,10 +142,13 @@ export function makeDream(scene,art,portrait,headland,mirage) {
   const daylight=new T.DirectionalLight(0xffdfaa,2.52);daylight.position.set(-7,4.2,-4.32);scene.add(daylight);
   const bounce=new T.DirectionalLight(0x97e2fa,.53);bounce.position.set(6,3,7);scene.add(bounce);
   const coast=(x,z)=>min(z+18+.86*sin(x*.53)-1.5*cos(x*.21),22-abs(x)+2*cos(z*.31));
+  const [bx,bz]=coastSites.boat;
   function height(x,z){
     const d=hypot(x,z);
     const floor=ease((d-4.01)/11)*(.14*cos(x*.41-z*.27)+.14*sin(z*.49+.16*x)+.094*cos(x*.51+z*.43));
-    return mix(-1.44,floor,ease((coast(x,z)+3.36)/3.96));
+    // A flat shelf within the dunes keeps the tidal pool level.
+    const shelf=ease((hypot((x-bx)*.72,z-bz)-2.46)/1.44);
+    return mix(-1.44,mix(.032,floor,shelf),ease((coast(x,z)+3.36)/3.96));
   }
   const gates=arches.map(({x,z,w,h,a})=>[x,z,w,h,a]);
   // A continuous sea with streaks of reflected sky. The animated UV offset
@@ -295,7 +301,7 @@ export function makeDream(scene,art,portrait,headland,mirage) {
       g.lineWidth=.035;g.strokeStyle='#29152125';g.beginPath();g.moveTo(x,z+.04);
       g.quadraticCurveTo(x+d*.64,z+.17,x+d,z-.031);g.stroke()
     }
-    seed=startSeed;
+    seed=startSeed;paintShore(g);
     for(let a=0;a<18;a++){
       const x=1.1*sin(a*.33),z=10-a*.407;
       g.save();g.translate(x+(a%2?.14:-.14),z);g.rotate(-.27*cos(a*.33));
@@ -588,31 +594,7 @@ export function makeDream(scene,art,portrait,headland,mirage) {
 
     contact(x+1.12*r,height(x,z)+.089,z+.75,6.6*r,3.8*r);
     colliders.push({x:x-sin(turn)*r,z:z-cos(turn)*r,w:2.85*r,d:2.21*r});
-    const enamel=mapped(512,512,(g,w,h)=>{
-      const paper=g.createRadialGradient(170,170,11,245,268,237);
-      paper.addColorStop(0,'#bcddc4');paper.addColorStop(.58,['#418c93','#7fa59e','#9ba89d'][j]);
-      paper.addColorStop(.95,'#304249');paper.addColorStop(1,'#0e2031');g.fillStyle=paper;g.fillRect(0,0,w,h);
-      for(let i=0;i<3300;i++){
-        g.fillStyle=i%2?'#ffed9422':'#30232123';g.fillRect(R(0,w),R(0,h),R(1,2),R(.25,1.57))
-      }
-      glow(g,331,173,116,48,'#d7f0d7b6');
-      g.translate(256,256);
-      for(const [rr,tint,l] of [[251,'#532c15',10],[244,'#ffe493',9],[233,'#a96420',12],[226,'#ffec93',4],[220,'#2a2530',3],[142,'#39616a',2]]){
-        g.strokeStyle=tint;g.lineWidth=l;g.beginPath();g.arc(0,0,rr,0,TAU);g.stroke()
-      }
-      for(let i=0;i<60;i++){
-        g.fillStyle='#13222d';g.fillRect(-2,-218,i%5?2:5,i%5?9:17);
-        if(i%5===0){
-          g.font='bold 34px Georgia, serif';g.textAlign='center';g.textBaseline='middle';
-          g.fillText(['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'][i/5],0,-170)
-        }
-        g.rotate(TAU/60)
-      }
-      for(const [a,d] of [[2.34+j,184],[-1.19-j,126]]){
-        g.save();g.rotate(a);g.fillStyle='#1f2130';g.beginPath();g.moveTo(-6,29);g.lineTo(-8,-d*.58);g.lineTo(0,-d);g.lineTo(8,-d*.58);g.lineTo(6,29);g.fill();g.restore()
-      }
-      g.fillStyle='#d38d2c';g.beginPath();g.arc(0,0,11,0,TAU);g.fill();
-    });
+    const enamel=mapped(768,768,(g,w,h)=>paintEnamel(g,w,h,j));
     const pos=[],uv=[],idx=[],taps=[],varnish=[];
     for(let k=0;k<=26;k++)for(let n=0;n<=76;n++){
       const radius=k/26,a=n*TAU/76,X=radius*cos(a),Y=radius*sin(a),base=pos.length/3;
@@ -742,7 +724,7 @@ export function makeDream(scene,art,portrait,headland,mirage) {
     const shadow=mesh(scene,new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:shadeTex,transparent:true,opacity:.83,depthWrite:false}),x,y,z);
     shadow.rotation.x=-PI*.5;return shadow
   }
-  for(const [x,z,r,h] of [[-5.73,2.77,.19,.68],[12.56,-.88,.28,1.53],[-10.87,-10.51,.28,1.43],[12.68,6.51,.27,1.61],[8.93,8.68,.22,.85]]){
+  for(const [x,z,r,h] of [[-5.73,2.77,.19,.68],[12.56,-.88,.28,1.53],[-14.91,-8.65,.24,1.53],[12.68,6.51,.27,1.61],[8.93,8.68,.22,.85]]){
     const orb=group(scene,x,h,z);
     mesh(orb,new T.SphereGeometry(r,20,12),mirrorRed);
     mesh(orb,new T.CylinderGeometry(r*.11,r*.22,.09,9),metal,0,-r,0);
@@ -759,7 +741,7 @@ export function makeDream(scene,art,portrait,headland,mirage) {
   // Sunlit pebbles, tiny half-buried shells and the contrast of their shadows.
   for(let i=0;i<97;i++){
     const x=R(-18,18),z=R(-19,17),y=height(x,z);
-    if(y<-.26||hypot(x,z)<3.54)continue;
+    if(y<-.26||hypot(x,z)<3.54||hypot((x-bx)*.52,z-bz)<1.36)continue;
     const l=R(.021,.11)*(1+.12*abs(x)),h=l*R(.31,.74);
     const p=[x-l,y,z];
     const q=[x+.21*l,y,z-l*.64],u=[x+l,y,z+l*.33],v=[x-l*.09,y,z+l*.52],b=[x+.11*l,y+h,z-.1*l];
@@ -811,7 +793,8 @@ export function makeDream(scene,art,portrait,headland,mirage) {
   const sitting=makeSitting(scene,portrait||art,height,colliders,{mesh,group,batch,strip,mapped,contact,gold,metal});
   const supper=makeSupper(scene,height,colliders);
   const lacuna=makeLacuna(scene);
-  const targets=[['moment',sitting.root],['tea',supper.root],['watch',copper],['dial',dial],
+  const post=makePost(scene,height,colliders,{mapped,mesh,group});
+  const targets=[['boat',post.boat],['boat',post.water],['moment',sitting.root],['tea',supper.root],['watch',copper],['dial',dial],
     ...gates3D.map(({root},j)=>[arches[j].id,root])].filter(([,obj])=>obj);
   function pickSite(ray){
     let dist=Infinity,id=null;
@@ -836,6 +819,7 @@ export function makeDream(scene,art,portrait,headland,mirage) {
     if(!state.frozen&&!state.still)time+=dt*[.6,1,1.65][epoch];
     sitting.unravel(phase,dt,state.still);
     supper.tick(time,state);
+    post.tick(dt,state);
     ants(time);
     lacuna(time,state);
     wake=state.still?+released:clamp(wake+dt*(released?.65:-1.5));

@@ -1,4 +1,4 @@
-import {borrowShadow,approachDoor,arches,coastNames,coastGoal,coastHint,coastSites,coastLabel,conversation,crossHour,readHour} from './hours.js';
+import {findLetter,sendLetter,galaLetter,borrowShadow,approachDoor,arches,coastNames,coastGoal,coastHint,coastSites,coastLabel,conversation,crossHour,readHour} from './hours.js';
 import {makePatina} from './patina.js';
 
 // The ordinary game clock keeps running for input, even during a frozen second.
@@ -14,6 +14,40 @@ export function makeCoast({s,show,lines,back,teleport,save,sound,note,near,reduc
       ()=>note(coastHint(s),5100),'Vänd tillbaka')
    }
  });
+ let reading=false;
+ const keep=$('keepLetter');
+ function closeLetter(){
+   reading=false;keep.hidden=true
+ }
+ function keepLetter(){
+   if(!reading)return;
+   closeLetter();sound.rustle();back();note('Gala har fått en sida i skissboken. Du kan återvända till båten.',4200)
+ }
+ keep.onclick=keepLetter;
+ function letter(q){
+   const discovery=findLetter(q);save();
+   if(discovery==='sealed'){
+     lines([['','Under båten ligger ett brev. Varje gång klockan tickar viker det ihop sig igen.',''],
+      ['','En myra klättrar upp i luften. Jag hör ett fickur ticka vid olivträdet.','']],
+      ()=>note('Ett kopparur ligger vid olivträdet. Det finns nu på kartan.',5100),'Leta efter uret');
+     return
+   }
+   if(discovery==='sent'){
+     lines([['','Båten seglar ännu. När en fågel vänder ser jag hennes handstil under vingen.','']]);
+     return
+   }
+   sound.rustle();reading=true;
+   lines(galaLetter.map(pair=>['Gala',...pair]),()=>{
+     closeLetter();
+     if(!sendLetter(q))return;
+     sound.rustle();save();
+     lines([['','I en vindstilla vik tar det röda seglet vind. Vågorna följer efter.','']],
+       ()=>note('Brevet finns kvar i skissboken.',3400),'Till stranden')
+   },'Låt brevet segla')
+ }
+ function page(last){
+   keep.hidden=!(reading&&last)
+ }
  let fold=null,lastGuide='',lastTick=0,parity=0;
  function restart(){
    panel('Börja om vid havet?','<p>Du återvänder till den första minuten. Dina andra målningar och skisser finns kvar.</p>',
@@ -23,6 +57,7 @@ export function makeCoast({s,show,lines,back,teleport,save,sound,note,near,reduc
  }
  function interact(id){
    const q=s.hour;
+   if(id==='boat')return letter(q);
    if(id==='moment'){
      const first=q.phase===0,last=q.phase===4;
      lines(conversation(q),()=>{
@@ -39,7 +74,7 @@ export function makeCoast({s,show,lines,back,teleport,save,sound,note,near,reduc
    if(id==='watch'){
      q.watch=true;q.frozen=!q.frozen;
      sound.minute('dial');save();
-     note(q.frozen?'En sekund i fickan. Bara du kan röra dig.':'Du släpper ut sekunden. Havet andas igen.');return
+     note(q.frozen&&q.letter<2?'Havet stannar. Fågelspår i sanden leder mot ett rött segel.':q.frozen?'En sekund i fickan.':'Du släpper ut sekunden. Havet andas igen.',5000);return
    }
    if(id==='dial'){
      if(q.phase===1){
@@ -144,7 +179,16 @@ export function makeCoast({s,show,lines,back,teleport,save,sound,note,near,reduc
    const id=near(s),[x,z]=coastSites[id]||[];
    if(!id)return;
    const y=height(x,z),portrait=cam.aspect<.87;
-   if(id==='moment'){
+   if(id==='boat'){
+     const side=innerHeight<=510&&cam.aspect>1;
+     const released=s.hour.letter===3;
+     const r=reading?Math.max(3.84,.71+2.34/cam.aspect):released?7.1:Math.max(5.5,2.8/cam.aspect);
+     const shift=side?.44*r*cam.aspect*Math.tan(cam.fov*Math.PI/360):0;
+     const X=x+shift+(released?1.49:0);
+     const aim=reading?(side?1.4:.75):released?(side?3.5:2.22):side?1.12:.64;
+     cam.position.set(X,y+(reading?1.62:released?1.55:2.74),z+r);
+     cam.lookAt(X,y+aim,z)
+   }else if(id==='moment'){
      // The camera is perpendicular to the painted self-portrait.
      const wide=innerHeight<=510&&cam.aspect>1;
      const r=wide?4.58:portrait?Math.max(4.99,2.24/cam.aspect):6.08;
@@ -164,5 +208,5 @@ export function makeCoast({s,show,lines,back,teleport,save,sound,note,near,reduc
    }else return false;
    cam.updateMatrixWorld();return true
  }
- return {interact,crossing,restart,threshold,closeup,guide,contact,leaveKnife:()=>document.querySelector('#patina .exit')?.click()}
+ return {interact,page,keepLetter,get reading(){return reading},crossing,restart,threshold,closeup,guide,contact,leaveKnife:()=>document.querySelector('#patina .exit')?.click()}
 }

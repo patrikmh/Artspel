@@ -94,6 +94,8 @@ function lines(pages,done=null,endText='Fortsätt'){
 function renderLine(){
  const [name,english,translation]=dialog[dpos];
  $('speaker').innerText=name;$('quote').innerText=english;$('translation').innerText=translation;
+ $('lines').scrollTop=0;
+ coast.page(dpos===dialog.length-1);
  $('next').innerText=dpos===dialog.length-1?$('next').dataset.last:'Nästa';
 }
 function next(){
@@ -311,7 +313,11 @@ function doAction(){
  if(s.world===5&&id!=='gate'){
    if(!id){note(hint(s));return}
    const [x,z]=here(s)[id];yaw=facing=atan2(x-s.x,s.z-z);pitch=0;
-   coast.interact(id);return
+   coast.interact(id);
+   if(id==='watch'&&s.hour.frozen&&s.hour.letter<2){
+     yaw=facing=atan2(-8.31-s.x,s.z-5.25);pitch=.24
+   }
+   return
  }
  if(s.world===4&&id!=='gate'){
    const i=stationList.findIndex(a=>a.id===id);
@@ -343,6 +349,8 @@ function keyboard(e){
  if(e.altKey||e.ctrlKey||e.metaKey)return;
  const k=e.code;if(e.target.nodeName==='TEXTAREA'||e.target.nodeName==='INPUT')return;
  if(mode==='fold')return;
+ if(coast.reading&&k==='Escape'){e.preventDefault();dialogueDone=null;coast.keepLetter();return}
+ if(coast.reading&&e.target.nodeName==='BUTTON'&&(k==='Enter'||k==='Space'))return;
  if(mode==='knife'){
    if(k==='Escape'&&!e.repeat)coast.leaveKnife();
    return
@@ -673,7 +681,7 @@ function frame(now){
   const t=s.world===4?sound.boogieTime(sceneTime):sceneTime;
   const state=s.world===4?music.tick(t,speed,walkTo?.id,hot,mode==='play'&&!eye):{awake:!!s.discoveries[s.world]};
   if(s.world===5){
-    Object.assign(state,s.hour,{still:reduced.matches});
+    Object.assign(state,s.hour,{still:reduced.matches,reading:coast.reading});
     coast.guide(walkTo?.id,t,mode==='play'&&!eye)
   }
   stage.tick(t,{...state,x:s.x,z:s.z,speed,eyes:closed},cam)

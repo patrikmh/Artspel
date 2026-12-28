@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {borrowShadow,approachDoor,arches,coastSites,coastLabel,conversation,crossHour,readHour} from '../src/hours.js';
-import {coastMap} from '../src/coastJournal.js';
+import {findLetter,sendLetter,borrowShadow,approachDoor,arches,coastSites,coastLabel,conversation,crossHour,readHour} from '../src/hours.js';
+import {coastNotes,coastMap} from '../src/coastJournal.js';
 import {near,here,goal,hint} from '../src/story.js';
 import {worldBounds,makeRoute} from '../src/path.js';
 import {makeDream} from '../src/dream.js';
@@ -25,6 +25,31 @@ function blocked(x,z){
  return stage.colliders.some(b=>Math.abs(b.x-x)<b.w/2+.32&&Math.abs(b.z-z)<b.d/2+.32)
 }
 
+// The boat is optional at every stage, including the epilogue. Inspecting
+// a sealed envelope reveals the watch but never changes the day or the goal.
+for(const letter of [null,undefined,'1',NaN,4,-1])assert.equal(readHour({letter}).letter,0);
+for(let phase=0;phase<=5;phase++){
+ const q=readHour({phase}),s={...start,hour:q},target=goal(s);
+ assert.equal(sendLetter(q),false);
+ assert.equal(findLetter(q),'sealed');
+ assert.ok(coastMap(s).includes('data-id="watch"'));
+ assert.equal(sendLetter(q),false);
+ q.watch=q.frozen=true;
+ assert.equal(findLetter(q),'read');
+ assert.ok(coastNotes(s).includes('jb-letter'));
+ q.frozen=false;
+ assert.equal(findLetter(q),'read','A kept letter can be reopened after restarting time');
+ assert.deepEqual(readHour(JSON.parse(JSON.stringify(q))),q);
+ const kept=conversation(q);
+ q.frozen=true;
+ assert.equal(sendLetter(q),true);
+ assert.equal(q.frozen,false);
+ assert.equal(sendLetter(q),false);
+ assert.equal(findLetter(q),'sent');
+ if(phase===4)assert.notDeepEqual(kept,conversation(q));
+ assert.equal(goal(s),target);
+ assert.deepEqual(readHour(JSON.parse(JSON.stringify(q))),q)
+}
 const normal=readHour();
 assert.equal(normal.released,false);
 for(const phase of [-1,6,'2',3.5,NaN,null])assert.equal(readHour({phase}).phase,0);
@@ -128,6 +153,7 @@ for(const [from,source] of Object.entries(sources)){
 
 // Direct rays at the portrait and doors, with downward rays for low objects.
 // Test both arrangements of the arches and the artist's signature.
+let picked=0;
 for(const phase of [0,5]){
  stage.tick(5,{phase,still:true},camera);scene.updateMatrixWorld();
  assert.equal(scene.getObjectByName('Signaturen').visible,phase!==5);
@@ -137,7 +163,7 @@ for(const phase of [0,5]){
    const face=id==='moment'||cycle.includes(id);
    const ray=face?new T.Raycaster(new T.Vector3(x,y+2.4,z+5),new T.Vector3(0,0,-1)):
      new T.Raycaster(new T.Vector3(x,y+8,z),new T.Vector3(0,-1,0));
-   assert.equal(stage.pickSite(ray),id,'Picking '+id+' at phase '+phase)
+   picked++;assert.equal(stage.pickSite(ray),id,'Picking '+id+' at phase '+phase)
  }
 }
 for(const sky of [0,1,2]){
@@ -154,5 +180,24 @@ assert.ok(scene.getObjectByName('Den sista minuten').visible);
 stage.tick(8.2,{phase:5,still:true},camera);
 assert.ok(scene.getObjectByName('En enda minut').visible);
 assert.ok(!scene.getObjectByName('Den sista minuten').visible);
+const [bx,bz]=coastSites.boat;
+const post=scene.getObjectByName('Brevet från Gala');
+const rest=post.position.y;
+stage.tick(9,{phase:1,letter:1,frozen:true,still:true},camera);
+assert.ok(post.position.y>rest+.77);
+assert.ok(scene.getObjectByName('Steg före fågeln').visible);
+stage.tick(9.2,{phase:1,letter:2,reading:true,still:true},camera);
+assert.ok(scene.getObjectByName('Galas brevpapper').visible);
+assert.ok(!scene.getObjectByName('Steg före fågeln').visible);
+stage.tick(10,{phase:1,letter:3,still:true},camera);
+assert.ok(!scene.getObjectByName('Galas brevpapper').visible);
+assert.ok(scene.getObjectByName('Galas brevduvor').visible);
+assert.ok(post.position.y>rest+4.5);
+assert.ok(!blocked(bx,bz));
+assert.ok(makeRoute(5,stage.colliders,start,coastSites.boat).length);
+stage.tick(10.3,readHour(),camera);
+assert.ok(blocked(bx,bz),'The beached hull is solid again on a replay');
+assert.equal(post.position.y,rest);
+assert.ok(!scene.getObjectByName('Galas brevduvor').visible);
 delete globalThis.document;
-console.log('Dalí verified: legacy save, six phases, 18 door choices, 14 picks and '+routes+' shore routes.');
+console.log('Dalí verified: legacy save, six phases, 18 door choices, Gala’s letter, '+picked+' picks and '+routes+' shore routes.');
