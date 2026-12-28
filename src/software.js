@@ -104,13 +104,14 @@ export async function makeRaster({maxPixels=490000,printPixels=maxPixels,pixelRa
    const opaque=[],fx=[],dust=[],mirror=[];
    const pondVisible=world===2&&scene.userData.pond?.visible!==false;
    let water=null;
-   if(world===2||world===5)frustum.setFromProjectionMatrix(matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+   const cull=world===1||world===2||world===5;
+   if(cull)frustum.setFromProjectionMatrix(matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
    scene.traverseVisible(m=>{
     const reflected=world===2&&m.layers.mask===16;
     if(reflected&&!pondVisible)return;
     if(m.isPoints||m.isSprite)dust.push(m);
     else if(m.isMesh){
-      if((world===2||world===5)&&m.frustumCulled&&!frustum.intersectsObject(m))return;
+      if(cull&&m.frustumCulled&&!frustum.intersectsObject(m))return;
       if(m.material.userData.water){if(pondVisible)water=m;return}
       if(reflected||world===2&&(!m.material.transparent||m.material.alphaTest>.25)){
         // Draw cutouts in front of other leaves before sampling the sky.

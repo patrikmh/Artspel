@@ -246,7 +246,7 @@ function draw(g,paths,night,frame){
  g.restore()
 }
 export const puzzle={
- place:'Stenbron · I spegelbilden',prompt:'Måla ett valv åt båten',ink:5,colors:[5],
+ place:'Bäcken · Två stränder',prompt:'Bygg en bro som båten ryms under',ink:5,colors:[5],
  how:'Dra en båge mellan de gula fästena. Måla långsamt för tjockare färg.',
- ok:'Bron bär och båten ryms',give:'låta båten passera',example,check,draw
+ ok:'Bron bär och båten ryms',give:'bygga bron',example,check,draw
 };

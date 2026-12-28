@@ -42,16 +42,28 @@ vec3 wetOil(vec3 under,float z){
  vec3 c=under+.82*(ink-body);
  // Low-frequency direction on quiet fields gives strokes to the unlit
  // plaster. Use local relief where the object already carries heavy paint.
- vec2 q=p+vec2(0.,3.8*sin(p.x*.069+sin(p.y*.022)*3.)+5.23*sin(.019*p.x+.03*p.y));
- float bristle=studyWash(q/vec2(9.3,1.3));
- float stroke=studyWash(q/vec2(18.,4.7));
- float ridge=(bristle-.5)*.51+(stroke-.5)*.36;
- float rim=clamp(2.15*luma(at(v+unit*vec2(-1.6,1.87))-at(v-unit*vec2(-1.6,1.87))),-.64,.87);
- vec3 light=mix(vec3(.39,.55,.88),vec3(.99,.74,.23),smoothstep(-.04,.18,c.r-c.b));
- c*=1.+ridge*(.34+.67*quietArea)*(.54+.46*depth);
- c+=light*(.081*max(0.,rim)+.13*max(0.,ridge))*shade;
- c*=1.-.41*smoothstep(.019,.17,luma(ink-body));
- c=mix(c,vec3(luma(c)),.046);
+ // Interleave upright and horizontal runs. Rotating the entire canvas
+ // by a per-pixel angle would tear it at each change of direction.
+ vec2 q=p+vec2(2.84*sin(.058*p.y+.028*p.x)+.75*cos(.091*p.y),
+   3.8*sin(p.x*.069+sin(p.y*.022)*3.)+5.23*sin(.019*p.x+.03*p.y));
+ float sideways=studyWash(q/vec2(10.3,1.58));
+ float upright=studyWash(q.yx/vec2(11.9,1.49));
+ float bristle=mix(sideways,upright,t.y*t.y);
+ float stroke=studyWash(q/vec2(13.7,6.8));
+ float ridge=(bristle-.5)*.49+(stroke-.5)*.34;
+ // The raised lip lies across the stroke, not always in the same diagonal.
+ // Keep the eye and mouth legible in a portrait, and let short lengths of
+ // waxen colour remain distinct in the bright, far-off stars.
+ float rake=dot(n,vec2(-.65,.76));
+ float rim=clamp(2.24*rake*luma(at(v+b*1.94)-at(v-b*1.94)),-.64,.87);
+ float close=1.-smoothstep(1.7,4.7,z);
+ vec3 light=mix(vec3(.37,.58,.96),vec3(1.,.79,.32),smoothstep(-.05,.17,c.r-c.b));
+ float relief=(.56+.53*depth)*(1.-.44*close);
+ c*=1.+ridge*(.28+.58*quietArea)*relief;
+ c+=light*(.117*max(0.,rim)+.13*max(0.,ridge))*shade*relief;
+ c*=1.+min(0.,rim)*.27*relief;
+ c*=1.-.34*smoothstep(.019,.17,luma(ink-body));
+ c=mix(c,vec3(luma(c)),.019);
  return max(c,vec3(.00075,.002,.006));
 }
 `;

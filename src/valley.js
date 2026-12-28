@@ -25,7 +25,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
   const bank=(x,z)=>abs(x-riverX(z))-riverW(z);
   // Four clearings anchor the walk: wheat, high sky, harbour and orchard.
   // Local tangents flatten out at each destination so doors and paths meet.
-  const places=[[-79,-16,2.8],[-28,-79,15.4],[78,-41,.44],[62,49,4.2]];
+  const places=[[-79,-16,2.8],[-28,-79,15.4],[78,-41,.44],[62,49,4.2],[49,-106,13],[-68,91,7.2]];
   const abroad=(x,z)=>max(abs(x)-43,-z-43,z-25);
   const shore=z=>84+ease((abs(z+41)-7)/19)*(3.1+1.93*sin(max(-88,z)*.305)+1.2*cos(max(-88,z)*.16));
   const lake=(x,z)=>max(shore(z)-x,x-126,-z-88,z+6);
@@ -35,8 +35,8 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
   const sample=a=>a[Math.floor(wild(0,a.length))];
   function soil(x,z){
     const incline=10.4*ease((z+.55)/21.7)*(1-ease((x-8)/14.7));
-    // A natural terrace keeps all three feet of the easel on the earth.
-    const hill=mix(8.42,incline,ease((hypot(x+3,z-15)-1.75)/3.45));
+    // A small level outcrop keeps Vincent visible from the entrance.
+    const hill=mix(10.27,incline,ease((hypot(x+3,z-15)-1.52)/5.01));
     const wheat=ease((-x-23)/12);
     const plain=hill+.32+.044*sin(x*.42+z*.09)*cos(z*.6)
       +.15*ease((z-3)/10)*cos(.6*x+z*.3)
@@ -58,7 +58,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     elevated=mix(elevated,15.4,terrace);
     for(const [tx,tz,level] of places){
       const d=(tx-x)**2+(tz-z)**2;
-      const inner=tx===-28?11:7.35;
+      const inner=tx===-28||tx===49?11:7.35;
       if(d<625)elevated=mix(level,elevated,ease((Math.sqrt(d)-inner)/(25-inner)));
     }
     // A flat shelf runs along the far bank for the waterfront buildings.
@@ -83,10 +83,11 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     const edge=z===-42?89.5:min(shore(z),shore(z+1),shore(z+2))-.094;
     colliders.push({x:(edge+116)*.5,z:z+1,w:116-edge,d:2,low:true});
   }
+  let built=false;
   function bridge(x){return .505+.80*(1-cos((x-20)*PI/6))*.5}
   function height(x,z){
     if(x>=81.7&&x<=89.5&&abs(z+41)<=1)return .52;
-    return (abs(z+13)<2.06 && x>=20 && x<=32)?bridge(x):soil(x,z);
+    return (built&&abs(z+13)<2.06 && x>=20 && x<=32)?bridge(x):soil(x,z);
   }
   function canvas(n) {
     const c=document.createElement('canvas'); c.width=c.height=n;return c.getContext('2d',{alpha:false});
@@ -184,6 +185,15 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     }
     tri(a,b,c,colour,top=colour){
       let o=this.v.length/3;this.pt(a,colour,0,0);this.pt(b,colour,1,0);this.pt(c,top,.5,1);this.ids.push(o,o+1,o+2);
+    }
+    tail(){
+      const start=this.v.length/3,first=this.ids.length;
+      return name=>{
+        const out=new Batch(this.map,this.opt);
+        out.v=this.v.splice(3*start);out.rgb=this.rgb.splice(3*start);
+        out.uv=this.uv.splice(2*start);out.ids=this.ids.splice(first).map(i=>i-start);
+        return out.finish(name)
+      }
     }
     finish(name){
       const g=new T.BufferGeometry();
@@ -354,6 +364,10 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
   lane([[0,37],[-15,45],[-34,41],[-47,48],[-68,44],[-89,31],[-96,19],[-100,7],[-101,-11]],2.25);
   lane([[-36,-4],[-32,11],[-26,22],[-28,35],[-34,41]],2.19);
   lane([[62,49],[75,55],[89,50],[95,36],[103,22],[94,11],[81,8],[72,4]],1.78);
+  lane([[45,-61],[51,-73],[44,-81],[39,-95],[49,-106],[61,-104],[70,-91],[74,-55]],2.33);
+  lane([[-8,-95],[6,-100],[29,-94],[39,-95]],1.78);
+  lane([[-68,44],[-82,62],[-79,76],[-68,91],[-49,87],[-34,63],[-34,41]],2.4);
+  lane([[-49,87],[-16,88],[4,81],[29,57]],1.69);
   const pathcells=new Set();
   for(let [a,w] of path){
     C.beginPath();for(let [x,z] of a){C.lineTo(x,z);pathcells.add(Math.floor(x*.5)+','+Math.floor(z*.5))}
@@ -1206,10 +1220,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
       }
     }
     for(let k of [-1,1]){rect(x+k*.865,y+.76,z,.15,1.78,.17,wood);rect(x+k*.865,y+.71,z,.28,.16,.28,0x22223b)}
-    rect(x,y+1.69,z,2.28,.154,.154,wood);
-    rect(x,y+1.61,z,.7,.33,.31,0x886141);
-    rect(x,y+.38,z,.032,1.32,.031,0xbd964a);rect(x+1.16,y+1.34,z,.1,.54,.11,dark);
-    // Planks cut across the stone. The winding drum wears a loose helix of rope.
+    // Moving drum, cord, crank and bucket are fitted in nocturne.js.
     for(const k of [-1,1])for(let i=0;i<4;i++){
       const a=i*PI/2,F=wall(x+k*.865+.077*sin(a),y,z+.077*cos(a),i);
       for(let j=0;j<5;j++){
@@ -1217,19 +1228,6 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
         loaded(F,(j-2)*.027,v,jitter(-.034,.024),2.42-v,.047,.004+j*.001,
           [0x1d1723,0x805133,0xaa7937,0x583123,0x2d2639][j],.45*sin(k*2+j),6)
       }
-    }
-    const cord=(a,d,r)=>[x+d,y+1.777+r*cos(a),z+r*sin(a)];
-    for(let i=0;i<244;i++){
-      const a=i*TAU/16,u=i*.00244-.29+.005*sin(i*.27);
-      const col=[0x744436,0xb9773e,0x9e7235,0xd39844][(Math.floor(i/16)+i)%4];
-      const r=.23+.005*sin(i*1.6);
-      oilQuad(6,cord(a,u,r),cord(a,u+.037,r),cord(a+.423,u+.039,r),cord(a+.423,u+.002,r),
-        col,scale(col,.7+.47*sin(a)),.3,.14,.42,.49);
-      stick(cord(a,u+.005,r+.003),cord(a+.423,u+.007,r+.003),.003,0xe3aa54,[0,cos(a),sin(a)],.002);
-    }
-    for(let i=0;i<41;i++){
-      const v=i*.031;
-      stick([x-.018,y+.404+v,z+.017],[x+.017,y+.43+v,z+.017],.012,i%2?0xffdd85:0xa4632b)
     }
     for(let i=0;i<24;i++){
       const a=i*TAU/24,r=.27+.17*sin(a*5),P=t=>[x+cos(t)*r,y+.369,z+sin(t)*r];
@@ -1319,6 +1317,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
   }
   tile(mirrors.finish('Månens reflexer'),48,101);
   ripples.finish('Sjön');
+  const deck=paint.tail(),archRidges=ink.tail();
   for(let i=0;i<24;i++){
     const x=20+.5*i,a=bridge(x)-.02,b=bridge(x+.5)-.02;
     const colour=scale(pick(rock),.71);
@@ -1351,7 +1350,13 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
       ink.quad([x,a+.007,z],[x,a+.007,z-side*R(.25,.8)],[x+.17,mix(a,b,.34)+.009,z-side*.3],[x+.17,mix(a,b,.34)+.009,z],0x495574);
     }
   }
-  for(let z of [-14.93,-11.07])hit(26,z,12,.31);
+  const masonryArch=deck('Det målade valvet'),strokes=archRidges('Färg på stenbron');
+  // Abutments from the painting are visible even when the span is gone.
+  for(const x of [22.65,29.35])for(const z of [-14.62,-11.38]){
+    rect(x,-.34,z,.77,.81,.77,0x354977);
+    rect(x,.47,z,.86,.12,.87,0xcea453);
+    rect(x,.59,z,.44,.07,.45,0xffe98e)
+  }
   // A timber water wheel standing over the eastern millpond.
   const wheelG=new Batch(pigment);
   for(let j=0;j<18;j++){
@@ -1526,7 +1531,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
   function inClearance(x,z){
     if(x>53&&z< -21&&z> -70)return true;
     if(lake(x,z)<4.2)return true;
-    return places.some(([a,b],i)=>hypot(a-x,b-z)<[22,13,16,19][i]);
+    return places.some(([a,b],i)=>hypot(a-x,b-z)<[22,13,16,19,14,10][i]);
   }
   const memory=seed;
   for(let i=0;i<205;i++){
@@ -1626,11 +1631,11 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     [38.32,-26,1.1],[35.96,-26,.97],[36.87,-26,.88],
     [-31.21,-25.15,.85],[8.32,-21.6,1.04],[11.68,-21.68,1.46],[13.62,-21.39,1.29]
   ])olive(x,z,r);
-  // Distant orchards sit outside the walkable perimeter.
+  // Leave a break in the distant orchard behind the mill sails.
   for(let i=-16;i<=16;i++){
-    const u=i*3.85;
-    olive(u,-110+sin(i*.28)*2,smear(2.42,4.41),true);
-    if(u>17||u< -12)olive(u+1.11,-115+sin(i*.31)*2,smear(2.9,5.1),true);
+    const u=i*3.85,behindMill=abs(u-49)<9?9:0;
+    olive(u,-110-behindMill+sin(i*.28)*2,smear(2.42,4.41),true);
+    if(u>17||u< -12)olive(u+1.11,-115-behindMill+sin(i*.31)*2,smear(2.9,5.1),true);
   }
   for(let i=0;i<35;i++){
     // The banks of silver olive trees cut into the distant mountains, like
@@ -1830,7 +1835,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
       const vx=cos(t),vz=sin(t),dir=i%2?1:-1;
       const d=(width*.54+wild(.02,.31))*dir;
       const X=x+d*vz,Z=z-d*vx;
-      if(places.some(([u,v],k)=>hypot(u-X,v-Z)<[19,7,6,9][k])||abroad(X,Z)<2)continue;
+      if(places.some(([u,v],k)=>hypot(u-X,v-Z)<[19,7,6,9,10,6][k])||abroad(X,Z)<2)continue;
       if((i-1)%57===0&&!colliders.some(m=>abs(m.x-X)<m.w*.5+1.53&&abs(m.z-Z)<m.d*.5+1.53)){
         const y=soil(X,Z);
         shade(X,Z,.61,.68);light(X,Z,2.13,2.21);
@@ -1862,7 +1867,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
   for(let i=0;i<9500;i++){
     const x=wild(-119,119),z=wild(-109,91);
     if(abroad(x,z)<7||lake(x,z)<1.9||onLane(x,z))continue;
-    if(places.some(([a,b],j)=>hypot(a-x,b-z)<[19,7,9,13][j]))continue;
+    if(places.some(([a,b],j)=>hypot(a-x,b-z)<[19,7,9,13,10,6][j]))continue;
     const y=paintLevel(x,z)-.06,colour=grain(x,z)?wheat:z< -60?[0x224194,0x758cb6,0x293f78,0x4f6173,0x58683f]:greens;
     const h=wild(.27,.96),dir=sin(z*.39+x*.12)*.39-.16;
     const old=margin.v.length;
@@ -2052,6 +2057,24 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
   tile(crests.finish('Upphöjda kanter'),14,software?17:31);
   tile(paint.finish('Saint-Rémy'),32,126);tile(ink.finish('Penseldrag'),26,93);
   water.finish('Bäck och kvarndamm');
+  // Water used to be walkable even with no visible path. The pass through
+  // these bank colliders is also the pass used by the route planner.
+  for(let z=-49.5;z<33;z++){
+    if(Math.abs(z+13)<2)continue;
+    const w=2*riverW(z);
+    colliders.push({x:riverX(z),z,w,d:1,low:true})
+  }
+  const banks=[{x:26,z:-13,w:5.7,d:4,low:true}];
+  const parapets=[-14.93,-11.07].map(z=>({x:26,z,w:12,d:.31,low:true}));
+  // Never truncate the tail: NPC and orchard colliders are registered later.
+  let previous=[];
+  function crossing(open){
+    if(open===built&&previous.length)return;
+    for(const b of previous)colliders.splice(colliders.indexOf(b),1);
+    previous=open?parapets:banks;colliders.push(...previous);
+    built=open;masonryArch.visible=strokes.visible=open
+  }
+  crossing(false);
   const catchLight=makeNightLight(scene,golden,height);
   motes(golden,0xffab35,4.7,.41);
   // Light feathered along the line of the shutters. The neighbouring
@@ -2086,7 +2109,9 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
   const pane=new T.Mesh(paneG,new T.MeshBasicMaterial({map:glowTex,color:0xffbd54,
     transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:0}));
   pane.name='Ljus under fönstret';scene.add(pane);
-  function tick(t,state,camera){
+  let wheelTime=0,lastTick;
+  function tick(t,state,camera,reduced=false){
+    if(state)crossing(!!state.art?.some(a=>a.tag==='bridge'));
     if(camera){
       followGround?.(camera.position.x,camera.position.z);
       clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
@@ -2113,7 +2138,10 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     oilLight.value=state?.light?1:0;
     pane.visible=!!state?.light;pane.material.opacity=.55+.018*cos(4.5*t);
     lamp.visible=!!state?.light;lamp.material.opacity=.84+.053*cos(t*5);
-    wheel.rotation.x=t*.35;
+    const delta=max(0,min(.1,t-(lastTick??t)));lastTick=t;
+    if(state?.mill&&!reduced)wheelTime+=delta*.35;
+    if(!state?.mill)wheelTime=0;
+    wheel.rotation.x=wheelTime;
     current.offset.set(-t*.042,-t*.095);
     for(let i=0;i<loops;i++){
       const p=smokepipes[Math.floor(i/7)],age=(t*.129+i*.1429+cos(i*.1)+2)%1;
@@ -2125,5 +2153,5 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     }
     lights.needsUpdate=true;
   }
-  tick(0);return {height,colliders,tick,pigment,masonry,riverX};
+  tick(0);return {height,colliders,tick,pigment,masonry,riverX,crossing};
 }

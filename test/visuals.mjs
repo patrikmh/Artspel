@@ -286,3 +286,66 @@ console.log('All five paintings settle, retain distinct palettes and resume on i
   assert.ok(clearView([sill],.45,0,3,0,.1,1)<.1);
   assert.equal(clearView([sill],.45,0,-3,0,.1,1),1);
 }
+
+// The sky is rebuilt from the night flags and the visitor's saved lines.
+// Undo removes dawn but leaves the earlier drawing in the book. A restored
+// game and reduced motion both get the final shot immediately.
+{
+ const skyScene=new T.Scene(),eye=new T.PerspectiveCamera();
+ const sun=new T.DirectionalLight(0xffedc4,1.3);
+ skyScene.add(sun);skyScene.fog=new T.FogExp2(0x38528a,.0071);
+ const night=skyScene.fog.color.clone(),moon=sun.color.clone();
+ const reduced={matches:false};
+ const query=globalThis.matchMedia;
+ try{
+  globalThis.matchMedia=()=>reduced;
+  const picture=new T.Texture({width:480,height:380});
+  const sky=starrySky(skyScene,picture);
+  const mark={tag:'star',knots:[[[.5,.3,14,'#ffcb41',0],[1,.7,12,'#ffcb41',0]]]};
+  const s={star:true,art:[mark]};
+  const shot=time=>sky(eye,time,true,false,s);
+  shot(0);
+  assert.equal(skyScene.getObjectByName('Pojkens stjärna'),undefined);
+  const crowns=skyScene.getObjectByName('Stjärnornas kronor');
+  const tones=crowns.geometry.attributes.color.array.slice();
+  s.well=true;shot(1);
+  assert.ok(crowns.geometry.attributes.color.array.some((v,i)=>v>tones[i]+.23));
+  assert.ok(crowns.geometry.attributes.uv.array.every(v=>v>=0&&v<=1));
+
+  s.dawn=true;shot(2);
+  assert.ok(skyScene.userData.firstLight>0&&skyScene.userData.firstLight<1);
+  const child=skyScene.getObjectByName('Pojkens stjärna');
+  const map=child.material.map;
+  for(let i=1;i<=16;i++)shot(2+i*.2);
+  assert.equal(skyScene.userData.firstLight,1);
+  assert.ok(child.material.opacity>.9&&child.visible);
+  assert.equal(child.material.map,map);
+  assert.notDeepEqual(skyScene.fog.color,night);
+  const band=skyScene.getObjectByName('Första ljuset');
+  const gold=band.material.color.clone();
+  s.art.push({tag:'dawn',vision:'water'});shot(6);
+  assert.ok(band.material.color.b>gold.b);
+
+  s.dawn=false;s.art.pop();shot(6.1);
+  assert.ok(!child.visible);
+  for(let i=1;i<=16;i++)shot(6.1+i*.2);
+  assert.equal(skyScene.userData.firstLight,0);
+  assert.ok(!band.visible);
+  assert.deepEqual(skyScene.fog.color,night);
+  assert.deepEqual(sun.color,moon);assert.equal(sun.intensity,1.3);
+  reduced.matches=true;s.dawn=true;shot(10);
+  const wash=crowns.geometry.attributes.uv.array.slice();
+  assert.ok(child.material.opacity>.9&&band.visible);
+  eye.position.set(6,7,8);shot(14);
+  assert.ok(crowns.position.equals(eye.position));
+  assert.deepEqual(crowns.geometry.attributes.uv.array,wash);
+  reduced.matches=false;
+  const loaded=new T.Scene();
+  starrySky(loaded,picture)(eye,0,true,true,{...s,dawn:false,finished:true});
+  assert.equal(loaded.userData.firstLight,1);
+  assert.ok(loaded.getObjectByName('Pojkens stjärna').material.opacity>.9)
+ }finally{
+  if(query)globalThis.matchMedia=query;else delete globalThis.matchMedia
+ }
+}
+console.log('Star halos, two dawn colours, undo, stillness and completed saves verified.');

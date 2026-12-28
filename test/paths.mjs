@@ -3,7 +3,7 @@ import * as T from 'three';
 import { strict as assert } from 'node:assert';
 import { makeValley } from '../src/valley.js';
 import { makeLandmarks } from '../src/landmarks.js';
-import { makeRoute } from '../src/path.js';
+import { makeRoute, waypointRadius } from '../src/path.js';
 import { near, places } from '../src/story.js';
 
 // The only DOM dependency of the geometry builders is procedural canvas paint.
@@ -88,8 +88,8 @@ const blocked = (x,z) => obstacles.some(o => Math.abs(o.x-x) < o.w*.5+.32 && Mat
 const start = {x: 0, z: 22, world: 1};
 const ids = Object.keys(places);
 
-// main.js move() checks X and Z independently, accepts a .44 m radius at
-// each waypoint and splits slow frames into substeps of at most .05 s.
+// main.js move() checks X and Z independently, accepts .10 m at turns and .44 m at
+// the destination. It splits slow frames into substeps of at most .05 s.
 // Arrivals here are fed back as starts instead of teleporting through props.
 let walked=0;
 function walk(source, from, id, dt) {
@@ -103,7 +103,7 @@ function walk(source, from, id, dt) {
   for(let f=0;f<5000;f++){
     const dx=route[i].x-pos.x, dz=route[i].z-pos.z;
     const dist=Math.hypot(dx,dz);
-    if(dist<.44){
+    if(dist<waypointRadius(1,i+1<route.length)){
       if(++i<route.length) continue;
       if(near(pos)!==id) return fault('Outside trigger');
       walked++;
@@ -132,3 +132,33 @@ for(const dt of [1/120,1/60,1/40,1/30,1/24,.05]){
 }
 console.log(`${walked} walks passed across ${ids.length} destinations and ${obstacles.length} obstacles.`);
 
+
+// The same water crossing, before, after and after undo. Remove only bank
+// constraints, keeping the colliders added by later scene builders.
+const deck=scene.getObjectByName('Det målade valvet');
+const ashore=()=>makeRoute(1,obstacles,{x:21,z:-13},[32,-13,'',1.8]);
+assert.equal(deck.visible,false);assert.ok(blocked(26,-13));assert.ok(valley.height(26,-13)<0);
+assert.ok(ashore().some(p=>Math.abs(p.z+13)>20));
+for(const x of [21,31])assert.ok(!blocked(x,-13)&&!blocked(x,-14.93));
+valley.crossing(true);
+for(const x of [21,31])assert.ok(!blocked(x,-13)&&blocked(x,-14.93));
+assert.equal(deck.visible,true);assert.ok(!blocked(26,-13));assert.ok(valley.height(26,-13)>1);
+assert.ok(ashore().length&&ashore().every(p=>Math.abs(p.z+13)<1));
+assert.ok(blocked(26,-11.07));
+for(const a of ids)walk(start,'with bridge',a,1/30);
+// The final path into the village depends on the exact position at which
+// the player put the telescope down. Vary that position, not just delta time.
+const beforeDescent=walked;
+for(const dt of [.05,.049,.043,.039,.033,.016]){
+ for(let k=0;k<69;k++){
+  const t=k*2.4,r=2.85*Math.sqrt(k/69);
+  const x=-28+r*Math.cos(t),z=-79+r*Math.sin(t);
+  if(!blocked(x,z))walk({world:1,x,z},'orbit','boy',dt)
+ }
+}
+assert.ok(walked-beforeDescent>400);
+console.log(walked-beforeDescent+' descents from the observatory to the window passed.');
+valley.crossing(false);
+for(const x of [21,31])assert.ok(!blocked(x,-13)&&!blocked(x,-14.93));
+assert.ok(!deck.visible&&blocked(26,-13)&&blocked(49,-110)&&blocked(-68,88.4));
+console.log('Crossing changes the route, height, render and collision, including undo.');

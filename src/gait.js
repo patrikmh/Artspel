@@ -9,21 +9,23 @@ const legLength=.846,sole=.118;
 // the body may change speed and turn independently of a weighted boot.
 export function makeGait(root,body,legs){
   const marks=legs.map(()=>({x:0,z:0,locked:false,rot:new T.Quaternion(),normal:new T.Vector3(0,1,0)}));
-  const q=new T.Euler(),foot=new T.Quaternion();
+  const q=new T.Euler(),foot=new T.Quaternion(),centre=new T.Vector3();
   const state={feet:legs.map(()=>new T.Vector3()),plant:0,planted:0,
-    water:0,deck:0,gust:0,watch:0,reach:0,grade:0,drive:0,calm:1};
+    water:0,deck:0,gust:0,watch:0,reach:0,grade:0,drive:0,calm:1,stance:.6,stride:0};
   let vel=0,quiet=0;
   function reset(){
     for(const a of marks){a.locked=false;a.normal.set(0,1,0)}
     state.water=state.deck=state.gust=state.watch=state.reach=state.grade=state.drive=0;
-    state.calm=1;vel=quiet=0;
+    state.calm=1;state.stance=.6;state.stride=vel=quiet=0;
   }
-  // Slope is measured in the walker's coordinate system. Never stretch a
-  // leg down to the pond when turning beside a bridge railing.
+  // Solve in the skeleton's coordinates. The walker is shorter in the snow
+  // and changes proportions continuously in the dream. Ignore discontinuities
+  // such as the drop from the bridge to the garden pond.
   function sample(env,x,z){
-    const c=cos(root.rotation.y),s=sin(root.rotation.y),p=root.position;
     if(!env?.ground)return 0;
-    const h=env.ground(p.x+c*x+s*z,p.z+c*z-s*x)-p.y;
+    const c=cos(root.rotation.y),s=sin(root.rotation.y),p=root.position;
+    x*=body.scale.x;z*=body.scale.z;
+    const h=(env.ground(p.x+c*x+s*z,p.z+c*z-s*x)-p.y)/body.scale.y;
     return abs(h)<.46?h:0;
   }
   function prepare(env,s,dt){
@@ -38,81 +40,96 @@ export function makeGait(root,body,legs){
     state.grade=follow(state.grade,clamp((sample(env,0,-.28)-sample(env,0,.28))/.56,-.44,.44),12);
     vel=follow(vel,s,6);
     state.drive=follow(state.drive,clamp((s-vel)*.56,-1,1),10);
-    // Frequency counts a full left-right cycle. Short wading steps need
-    // longer support and a little more clearance when leaving the water.
-    const f=min(2.28,.62+.34*min(3,s)+.146*max(s-3,0)+.235*state.water+.095*state.deck);
-    const reach=clamp(.238+.026*s-.014*state.water-(.017+.093*abs(state.grade))*state.deck,.2,.365);
-    const stance=clamp(2*f*reach/max(.02,s),.16,.60);
-    state.stance=stance;
-    state.stride=min(.372,.5*s*stance/f);
-    return f*sat(s/.82);
+    // One cycle = two steps. The time in support shortens with speed, leaving
+    // room for a flight phase. Start and stop with a short gathering step.
+    const pace=s/body.scale.z;
+    const f=min(2.18,.735+.265*min(2.2,pace)+.134*max(pace-2.2,0)+.32*state.water+.11*state.deck);
+    const rate=f*sat((.75*s+.25*vel)/.83);
+    const reach=clamp(.321+.009*min(5,pace)-.064*state.water-.033*state.deck-.19*abs(state.grade),.219,.367);
+    const stance=clamp(2*f*reach/max(.02,pace),.145,.61);
+    const stride=min(reach,.5*pace*stance/max(.34,rate));
+    state.stance=follow(state.stance,stance,pace>.65?24:8);
+    state.stride=follow(state.stride,stride,stride>state.stride?21:13);
+    return rate;
   }
   function contact(phase,next,s){
-    // Crossing half-integer cycle boundaries is frame-rate independent.
     if(s>.18&&Math.floor(2*phase)!==Math.floor(2*next)){
       state.plant++;
       state.planted=Math.floor(2*next)%2;
+      return true;
     }
   }
-  function pose(env,phase,motion,run,settle,gait){
+  function pose(env,phase,motion,run,gait){
     const {stance,stride,water,reach,watch}=state;
     const c=cos(root.rotation.y),s=sin(root.rotation.y),p=root.position;
+    const scale=body.scale,hipY=.95-.029*motion-.014*run;
     let limit=Infinity;
     body.position.y-=.088*reach+.027*watch+.014*water*motion;
     for(let i=0;i<2;i++){
       const a=marks[i],side=i*2-1,ph=(phase+.5*i)%1;
       const down=ph<stance,u=down?ph/stance:(ph-stance)/(1-stance);
       const arc=down?0:sin(PI*u);
-      const tilt=(.124+.075*run)*(1-.59*water);
-      const push=.226+.21*run-.085*water;
-      const toe=motion*(down?tilt*(1-step(u*3.4))-push*step((u-.61)/.39):
-        blend(-push,tilt,step((u-.21)/.71))-.216*arc);
-      const lift=motion*arc*(.096+.148*run+.082*water)*(.87+.26*cos(u*PI));
-      const width=.111-.028*run+.016*water+.014*reach;
+      const tilt=(.174+.014*run)*(1-.59*water);
+      const push=.356+.284*run-.138*water;
+      // Let the heel rise before releasing the toes. The boot folds under
+      // the thigh early in the swing and opens out before the next contact.
+      const toe=motion*(down?tilt*(1-step(u*3.4))-push*step((u-.56)/.44):
+        blend(-push,tilt,step((u-.18)/.59))-.204*arc);
+      const lift=motion*arc*(.088+.171*run+.082*water)*(.86+.43*cos(u*PI));
+      const width=.106-.037*run+.019*water+.021*arc*motion;
       let x=side*width;
-      let z=(down?2*u-1:cos(PI*u))*stride+.044*settle*side+.058*reach*side;
+      // The short continuation at both ends matches the forward speed of
+      // the moving body at take-off and just before heel strike.
+      const follow=down?0:2*(1-stance)/stance*(u*(1-u)**10-(1-u)*u**10);
+      // Running brings the landing closer under the hip. The same
+      // adjustment on a descent avoids two abrupt dips at heel strike.
+      const offset=clamp(.089*run-.31*state.grade,-.055,.128)*motion;
+      let z=(down?2*u-1:cos(PI*u)+follow)*stride+offset+.037*(1-motion)*side;
       if(down&&motion>.48&&stride>.105){
         if(!a.locked){
-          a.x=p.x+c*x+s*z;a.z=p.z+c*z-s*x;a.locked=true;
+          a.x=p.x+c*x*scale.x+s*z*scale.z;a.z=p.z+c*z*scale.z-s*x*scale.x;a.locked=true;
         }
         const dx=a.x-p.x,dz=a.z-p.z,weight=(1-step((u-.72)/.28))*step((motion-.48)/.25);
         // Release gracefully on a sudden reversal rather than crossing legs.
-        x+=clamp(c*dx-s*dz-x,-.076,.076)*weight;
-        z+=clamp(c*dz+s*dx-z,-.114,.114)*weight;
+        x+=clamp((c*dx-s*dz)/scale.x-x,-.052,.052)*weight;
+        z+=clamp((c*dz+s*dx)/scale.z-z,-.114,.114)*weight;
       }else a.locked=false;
-      z=clamp(z,-.391,.391);
+      z=clamp(z,-.398,.517);
       const h=sample(env,x,z),hz=sample(env,x,z-.113)-sample(env,x,z+.113);
       const hx=sample(env,x+.063,z)-sample(env,x-.063,z);
       const pitch=clamp(Math.atan(hz/.226),-.43,.43),roll=clamp(Math.atan(hx/.126),-.43,.43);
       // The heel receives the load, then the boot rolls over the ball.
       // Keep that pivot on the tangent plane throughout the rotation.
-      const pivot=toe>0?.079:-.199;
+      const pivot=toe>0?.075:-.193;
       const liftY=sole*cos(toe)+pivot*sin(toe);
       const rollZ=sole*sin(toe)+pivot*(1-cos(toe));
-      a.zLocal=z+rollZ*cos(pitch)+liftY*sin(pitch);
-      a.xLocal=x-body.position.x-legs[i].hip.position.x-liftY*sin(roll);
+      const hip=legs[i].hip;
+      hip.position.z=-.022*motion*cos(2*PI*ph);
+      hip.position.y=hipY+.012*motion*cos(2*PI*(ph-.5*stance));
+      a.zLocal=z+rollZ*cos(pitch)+liftY*sin(pitch)-hip.position.z;
+      a.xLocal=x-body.position.x-hip.position.x-liftY*sin(roll);
       a.yLocal=h+lift+liftY*cos(pitch)*cos(roll)-rollZ*sin(pitch);
       // Align to the full contact plane before boot turnout and toe lift.
       a.rot.setFromEuler(q.set(pitch,0,roll,'ZXY'));
-      a.normal.set(0,1,0).applyQuaternion(a.rot).applyQuaternion(root.quaternion);
+      a.normal.set(0,1,0).applyQuaternion(a.rot).divide(scale).normalize().applyQuaternion(root.quaternion);
       a.rot.multiply(foot.setFromEuler(q.set(toe,-.069*side,0,'YXZ')));
       // Relax the pelvis as a unit where a leg would otherwise overextend.
-      limit=min(limit,a.yLocal+Math.sqrt(max(0,(legLength-.003)**2-a.zLocal**2-a.xLocal**2)));
+      limit=min(limit,a.yLocal+Math.sqrt(max(0,(legLength-.003)**2-a.zLocal**2-a.xLocal**2))-hip.position.y);
     }
-    const hipY=.95-.038*motion;
-    body.position.y=min(body.position.y,limit-hipY);
+    body.position.y=min(body.position.y,limit);
     for(let i=0;i<2;i++){
       const a=marks[i],{hip,knee,ankle}=legs[i];
-      hip.position.y=hipY;
-      const y=hipY+body.position.y-a.yLocal,v=hypot(a.xLocal,y);
+      const y=hip.position.y+body.position.y-a.yLocal,v=hypot(a.xLocal,y);
       const bend=Math.acos(sat(hypot(v,a.zLocal)/legLength));
       hip.rotation.set(atan2(-a.zLocal,v)+bend,0,atan2(a.xLocal,y),'ZXY');
       knee.rotation.x=-2*bend;
       foot.copy(hip.quaternion).multiply(knee.quaternion).invert();
       ankle.quaternion.copy(foot).multiply(a.rot);
-      gait[i].kz=-.423*sin(hip.rotation.x);
-      gait[i].ky=hipY-.423*cos(hip.rotation.x)*cos(hip.rotation.z);
+      gait[i].kz=hip.position.z-.423*sin(hip.rotation.x);
+      gait[i].ky=hip.position.y-.423*cos(hip.rotation.x)*cos(hip.rotation.z);
     }
+    // A group's own scale affects its children, never its translation.
+    body.position.multiply(scale);
   }
   function report(){
     for(let i=0;i<2;i++){
@@ -127,5 +144,12 @@ export function makeGait(root,body,legs){
       state.feet[i].set(-.06*dx*k,-sole,-.059-.134*dz*k).applyMatrix4(ankle.matrixWorld);
     }
   }
-  return {state,prepare,pose,reset,contact,report};
+  function impression(time){
+    const side=state.planted;
+    // The heel receives the load first, but the imprint is centred on
+    // the whole tread. Capture it before the next simulation substep.
+    centre.set(0,-sole,-.059).applyMatrix4(legs[side].ankle.matrixWorld);
+    return {time,side,x:centre.x,z:centre.z,angle:root.rotation.y};
+  }
+  return {state,prepare,pose,reset,contact,report,impression};
 }

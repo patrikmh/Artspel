@@ -6,7 +6,7 @@ const night=0x182446, ochre=0xffcb54, skin=0xffb665, linen=0xffecb0;
 
 // One study in flesh and another in wool. The portrait covers the entire
 // head, with its seam at the nape, the folds are combed up each garment.
-function studies(){
+export function studies(){
  const sheet=document.createElement('canvas');
  sheet.width=sheet.height=1024;
  const g=sheet.getContext('2d');
@@ -41,7 +41,7 @@ function studies(){
 
 // Swept sections carry their own lit and shadow edges, even in software.
 // Each group of brush marks stays in the same indexed batch as its sitter.
-function brush(material,far){
+export function brush(material,far,swatch=1){
  const v=[],colors=[],uv=[],ids=[];
  function sweep(n,m,color,point,face=false){
   if(far)n=Math.max(3,Math.floor(n/3));
@@ -52,10 +52,18 @@ function brush(material,far){
     const [x,y,z,shade=1,tone=color,U=u,V=t,soft=false]=point(a,t,i,j);
     const q=.69+.28*cos(a-.78)+.14*cos(9*a+3*t)+.06*sin(15*a-8*t);
     v.push(x,y,z);
-    ink.setHex(tone).multiplyScalar(shade*(face?.81+.23*cos(a-.56):soft?.75+.3*cos(a-.78):q));
+    const light=face?.81+.23*cos(a-.56):soft||swatch<.08?.75+.3*cos(a-.78):q;
+    ink.setHex(tone).multiplyScalar(shade*light);
     colors.push(ink.r,ink.g,ink.b);
     if(face)uv.push(U,V);
-    else uv.push(.012+U*.97,.031+V*.419);
+    else if(swatch===1)uv.push(.012+U*.97,.031+V*.419);
+    else{
+      // Finer dabs need only a small patch of linen. Vary the patch and
+      // the bias of its threads, or each knuckle looks like the same cut.
+      const offset=.5+.46*sin(first*1.383);
+      const sampleU=swatch*(U+.096*sin(4*V+offset*9));
+      uv.push(.053+.88*(offset*(1-swatch)+sampleU),.045+.37*(V*swatch+(1-swatch)*(1-offset)))
+    }
     if(i&&j){
      const k=first+i*(n+1)+j;
      ids.push(k-n-2,k-n-1,k,k-n-2,k,k-1)
@@ -97,7 +105,7 @@ function brush(material,far){
   g.setIndex(ids);
   return new T.Mesh(g,material)
  }
- return {sweep,profile,dab,rope,finish}
+ return {sweep,profile,dab,rope,finish,count:()=>v.length/3}
 }
 
 function face(material,kind,far){
@@ -213,7 +221,7 @@ function face(material,kind,far){
 // Three neighbours. A traveller with a load of fruit pauses to offer
 // an orange to a girl. At the well, the potter looks up from her jug.
 function dress(material,kind,far){
- const {profile,dab,rope,sweep,finish}=brush(material,far);
+ const {profile,dab,rope,sweep,finish,count}=brush(material,far);
  const man=kind===1,young=kind===2;
  const coat=young?0x86afa9:man?0x274477:0x385984;
  const stitch=young?0xad3f37:man?0x458357:0xbb4529;
@@ -369,6 +377,7 @@ function dress(material,kind,far){
   dab(x,y,z,.021,.029,.017,ochre);
   dab(x,y,z+.012,.014,.017,.013,0x427e7d)
  }
+ const vesselStart=count();
  if(!kind){
   const z=.365;
   profile(0xf27a24,[[.772,.086,.084,z,night],[.78,.09,.088,z,ochre],[.806,.104,.104,z],[.876,.156,.154,z],[.927,.163,.161,z,0x8c4127],[.938,.168,.168,z,linen],[.95,.166,.167,z,0x244178],[.974,.165,.167,z,0x457a8c],[.986,.164,.165,z,linen],[1.004,.16,.16,z],[1.067,.109,.11,z],[1.119,.092,.093,z],[1.139,.103,.105,z,ochre],[1.154,.113,.113,z,ochre],[1.156,.09,.09,z,0x882c1e],[1.116,.081,.082,z,night],[1.11,0,0,z,night]],.019);
@@ -407,10 +416,11 @@ function dress(material,kind,far){
    dab(-.468+r*sin(a)*.67,1.61+r*cos(a),.552+r*sin(a)*.77,.009,.012,.008,i%3?0xbe7229:0xe9a434,0,5)
   }
  }
- return finish()
+ const model=finish();
+ if(!kind)model.userData.vesselStart=vesselStart;
+ return model
 }
-export function neighbours(at,land,shadow){
- const oil=studies();
+export function neighbours(at,land,shadow,oil=studies()){
  function neighbour(kind,name,x,z,orientation,scale){
   const root=at(x,z,orientation);root.name=name;
   const body=dress(oil,kind,false),head=face(oil,kind,false);
@@ -461,7 +471,9 @@ export function neighbours(at,land,shadow){
      const x=p.getX(i),z=p.getZ(i);
      // Animate the gift and the forearm as one, with a soft pivot in
      // each elbow. The flower in her other hand stays still.
-     const reach=Math.min(1,(z-.23)*2.7)*(kind?1:Math.max(0,Math.min(1,(p.getY(i)-.67)*8)));
+     // All clay and water move together, only the elbow is flexible.
+     const reach=kind?Math.min(1,(z-.23)*2.7):
+      i>=body.userData.vesselStart?1:Math.min(1,(z-.219)*8)*Math.max(0,Math.min(1,(p.getY(i)-.79)*8));
      if(reach>0&&(!kind||(kind===1?x<.042:x>0)))rest.push(3*i,p.getY(i),z,reach);
     }
     if(rest.length){
@@ -469,11 +481,24 @@ export function neighbours(at,land,shadow){
       // Include the end of the reach in the culling sphere even if the
       // bound was first computed with the arm drawn back.
       gestureGeometry.computeBoundingSphere();
-      gestureGeometry.boundingSphere.radius+=.06;
+      gestureGeometry.boundingSphere.radius+=kind?.06:.18;
     }
   }
+  // The moon the potter speaks of is in the water itself. Keep both
+  // reflections on the same weighted vertices as the rim of her jug.
+  let pool,moon,held=0,previous;
+  if(!kind){
+    pool=new T.Mesh(new T.CircleGeometry(.075,25),new T.MeshBasicMaterial({color:0x549ace}));
+    moon=new T.Mesh(new T.CircleGeometry(.031,19),new T.MeshBasicMaterial({color:0xffec94}));
+    pool.rotation.x=-PI/2;moon.position.set(.007,-.01,.003);pool.add(moon);body.add(pool)
+  }
   land.colliders.push({x,z,w:.55*scale,d:.57*scale,low:true});
-  return (t,s,cam)=>{
+  return (t,s,cam,conversation,reduced)=>{
+   const speaking=kind===0&&conversation?.site==='woman'&&cam;
+   const dt=Math.max(0,Math.min(.5,t-(previous??t)));
+   previous=t;
+   held+=(Number(!!s.well)-held)*(reduced?1:1-Math.exp(-2.01*dt));
+   if(reduced)t=0;
    const d=cam?cam.position.distanceToSquared(root.position):0;
    root.visible=d<64*64;
    if(!root.visible)return;
@@ -490,11 +515,16 @@ export function neighbours(at,land,shadow){
    // He follows a moment later. At the well the potter turns toward
    // nearby footsteps before letting her eyes return to the belfry.
    const glance=cos(.895*t+(kind===1?0:.74));
+   if(pool)pool.visible=d<9*9&&held>.35;
    if(d<9*9){
     const p=gesturePoints;
     const gesture=kind?cos(1.16*t+.33*kind):up;
-    const rise=kind===0?-.044*gesture:kind===1?gesture*.017:.037*gesture;
-    const forward=kind===0?.025*gesture:kind===1?-.039*gesture:.029*gesture;
+    const rise=kind===0?.122*held-.018*gesture:kind===1?gesture*.017:.037*gesture;
+    const forward=kind===0?.041*held+.009*gesture:kind===1?-.039*gesture:.029*gesture;
+    if(pool){
+      pool.position.set(-.022,1.15+rise,.372+forward);
+      moon.position.x=.015*sin(t*2.35)
+    }
     for(let j=0;j<rest.length;j+=4){
      const n=rest[j],k=rest[j+3];
      p.array[n+1]=rest[j+1]+rise*k;
@@ -502,18 +532,25 @@ export function neighbours(at,land,shadow){
     }
     p.needsUpdate=true
    }
-   const dx=s.x-x,dz=s.z-z;
-   const near=Math.max(0,Math.min(1,(3.89-Math.hypot(dx,dz))*.66));
+   const viewer=speaking?cam.position:s;
+   const dx=viewer.x-x,dz=viewer.z-z;
+   const near=speaking?1:Math.max(0,Math.min(1,(3.89-Math.hypot(dx,dz))*.66));
    const look=Math.atan2(dx*cos(orientation)-dz*sin(orientation),dx*sin(orientation)+dz*cos(orientation));
    const turn=near*Math.max(0,Math.min(1,2.38-abs(look)));
-   head.rotation.y=kind===0?(-.238+.114*sin(t*.71))*(1-turn)+turn*look*.64:
-     (kind===1?-.06:.04)+.081*glance;
-   head.rotation.x=(kind===1?.43+.131*glance:kind===2?-.213+.222*glance:.146-.28*up-.07*turn)+.011*breath;
-   head.rotation.z=(kind===0?-.082:0)+.036*cos(t*1.13+kind)
+   if(kind===0){
+     const nod=speaking&&!reduced?.047*sin(4.09*t):0;
+     body.rotation.y=turn*look*.31;
+     head.rotation.set(.201*held+.106*(1-turn)*sin(t*.72)+nod,
+       (-.238+.114*sin(t*.71))*(1-turn)+turn*look*.67,-.049+.031*cos(t*.93));
+     return
+   }
+   head.rotation.y=(kind===1?-.06:.04)+.081*glance;
+   head.rotation.x=(kind===1?.43+.131*glance:-.213+.222*glance)+.011*breath;
+   head.rotation.z=.036*cos(t*1.13+kind)
   }
  }
  const potter=neighbour(0,'Kvinnan vid brunnen',-4.2,-11,.38,.95);
  const farmer=neighbour(1,'Apelsinplockaren',-10.75,-15.58,.98,1);
  const girl=neighbour(2,'Solrosen',-9.57,-14.78,-2.16,.687);
- return (t,s,cam)=>{potter(t,s,cam);farmer(t,s,cam);girl(t,s,cam)}
+ return (...args)=>{potter(...args);farmer(...args);girl(...args)}
 }

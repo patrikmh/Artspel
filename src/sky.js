@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {makeStellation,laySky} from './stellation.js';
 const {sin,cos,abs,min,max,exp,PI}=Math;
 
 // The tree in the source painting is now in front of the player in real space.
@@ -56,6 +57,7 @@ function backdrop(art,night){
    }
  }
  g.putImageData(dst,0,0);
+ laySky(g,w,h);
  // Fade only the outside of the original into a separate dome of painted
  // eddies. All four edges stay in the texture, even when looking straight up.
  const panorama=document.createElement('canvas'),pw=panorama.width=4096,ph=panorama.height=1700;
@@ -92,41 +94,59 @@ function locate(lon,lat){
  const h=.368+1.112*theta;
  let y=h>1?1+.624*(h-1):h;
  y+=flank*(.339+.79*lat+.032*sin(10*lon+4*lat)+.037*cos(6*lon)-y);
+ // Counter the wide-angle stretch at the eastern edge. Let the moon
+ // keep its curved silhouette as the player turns towards the mill.
+ const mx=x-.904,my=y-.826,f=exp(-mx*mx/.027-my*my/.058);
+ x+=.178*mx*f;y-=.175*my*f;
  y=max(.207,min(1.569,y));
  return [x,y]
 }
 export function starrySky(scene,art,night){
  const map=backdrop(art,night),N=192,L=84,geo=new T.SphereGeometry(495,N,L);
- const a=geo.attributes.position,uv=geo.attributes.uv,colors=new Float32Array(a.count*3),values=[];
- const tau=PI*2;
+ const tau=PI*2,count=(N+1)*(L/2+6);
+ const a=geo.attributes.position,uv=geo.attributes.uv,colors=new Float32Array(a.count*3),values=new Float32Array(count*7);
  for(let i=0;i<a.count;i++){
   const lon=(i%(N+1)/N-.5)*tau,lat=(uv.getY(i)-.5)*PI;
   a.setXYZ(i,495*cos(lat)*sin(lon),495*sin(lat),-495*cos(lat)*cos(lon));
   const q=abs(lon),[x,y]=locate(lon,lat);
+  const shade=1.04-.255*flankShade(lon)-.5*ease((lat-.60)/.71)-.42*ease(-lat*5);
+  colors[3*i]=shade;colors[3*i+1]=shade;colors[3*i+2]=shade+.025;
+  if(i>=count){uv.setXY(i,.5+(x-.5)*1568/4096,clamp((1241*y-254)/1700));continue}
+  const phase=lat*11+lon*8;
   let vx=0,vy=0,ripple=0;
   for(const [u,q,r,s] of eddies){
    const dx=x-u,dy=(y-q)*.79,k=exp(-1.68*(dx*dx+dy*dy)/(r*r));
    vx-=s*dy*k;vy+=s*dx*k*1.25;ripple+=k
   }
-  const shade=1.04-.255*flankShade(lon)-.5*ease((lat-.60)/.71)-.42*ease(-lat*5);
-  colors[3*i]=shade;colors[3*i+1]=shade;colors[3*i+2]=shade+.025;
-  values.push([.5+(x-.5)*1568/4096,(1241*y-254)/1700,vx*1568/4096,vy*1241/1700,lat*11+lon*8,1-(q/PI)**8,ripple])
+  values.set([.5+(x-.5)*1568/4096,(1241*y-254)/1700,vx*1568/4096,vy*1241/1700,
+    phase,1-(q/PI)**8,phase*.23+3.1*ripple],7*i)
  }
  geo.setAttribute('color',new T.BufferAttribute(colors,3));
  const mat=new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide,depthWrite:false,fog:false});
  const sky=new T.Mesh(geo,mat);sky.frustumCulled=false;sky.renderOrder=-20;scene.add(sky);
- const ribbon=makeRibbon(scene);let gust=0,prev=0;
- return function(cam,t,wind,afterglow){
-   ribbon(cam,t,afterglow);
-   sky.position.copy(cam.position);const dt=clamp(t-prev);prev=t;gust+=((wind?1:0)-gust)*(1-exp(-2.2*dt));
-   const curl=.172+.32*gust;
-   for(let i=0;i<values.length;i++){
-    const [u,v,x,y,phase,d,k]=values[i];
-    const wave=sin(t*.60+phase*.23+3.1*k)*curl;
-    const drift=(.0018+.003*gust)*d;
-    uv.setXY(i,clamp(u+x*wave+.5*drift*cos(phase-t*.41)),clamp(v+y*wave+drift*sin(phase*1.2+t*.56)));
+ const ribbon=makeRibbon(scene),stars=makeStellation(scene,geo,N,L);
+ const reduce=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+ let gust=0,prev;
+ return function(cam,t,wind,afterglow,state){
+   const still=!!reduce?.matches;
+   if(still)t=0;
+   ribbon(cam,t,afterglow,still);
+   sky.position.copy(cam.position);
+   if(t!==prev){
+    const dt=clamp(t-(prev??0));prev=t;
+    gust+=((wind?1:0)-gust)*(1-exp(-2.2*dt));
+    const curl=.172+.32*gust;
+    // Keep the eddy field flat in memory. Vertices below the painted
+    // horizon sample the same strip and need no animation.
+    for(let i=0,k=0;i<count;i++,k+=7){
+     const phase=values[k+4],wave=sin(t*.60+values[k+6])*curl;
+     const drift=(.0018+.003*gust)*values[k+5];
+     uv.setXY(i,clamp(values[k]+values[k+2]*wave+.5*drift*cos(phase-t*.41)),
+       clamp(values[k+1]+values[k+3]*wave+drift*sin(phase*1.2+t*.56)));
+    }
+    uv.needsUpdate=true
    }
-   uv.needsUpdate=true
+   stars(cam,t,state,still)
  }
 }
 
@@ -143,7 +163,7 @@ function makeRibbon(scene){
     const len=.008+.064*rand(),w=.0007+.0031*rand(),off=(rand()-.5)*.021;
     const c=new T.Color(palette[j]).multiplyScalar(.65+.85*rand());
     for(let i=0;i<6;i++){
-     const f=i/5,lon=a+f*len,lat=.235+.036*sin(lon*4+.7)+.043*sin(7*lon)
+     const f=i/5,lon=a+f*len,lat=.175+.027*sin(lon*4+.7)+.034*sin(7*lon)-.079*max(0,cos(lon))**8
          +.012*sin(14*lon+j*1.6)+.006*(j-1.5)+off;
      const n=pos.length/3;
      for(let side of [-1,1]){
@@ -162,10 +182,10 @@ function makeRibbon(scene){
   const m=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false,fog:false}));
   m.renderOrder=-18;m.material.forceSinglePass=true;m.frustumCulled=false;scene.add(m);return m
  }
- return (cam,t,visible)=>{
+ return (cam,t,visible,still)=>{
   if(!visible){if(mesh)mesh.visible=false;return}
   if(!mesh){mesh=build();paint=t}
-  mesh.visible=true;mesh.position.copy(cam.position);mesh.rotation.set(.014*sin(t*.27),-.013*t,.022*cos(t*.21));
-  mesh.material.opacity=(.54+.075*sin(t*.94))*ease((t-paint)*.61);
+  mesh.visible=true;mesh.position.copy(cam.position);mesh.rotation.set(.011*sin(t*.27),-.12*sin(t*.105),.018*cos(t*.21));
+  mesh.material.opacity=(.38+.06*sin(t*.94))*(still?1:ease((t-paint)*.61));
  }
 }

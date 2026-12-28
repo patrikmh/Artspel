@@ -72,3 +72,18 @@ body[data-world="5"] #next{margin-top:12px}
  #sight footer div{gap:3px}
  #sight .tools button{padding:0 4px;font-size:12px}
 }
+
+/* The brush picks up a gilded rim where a stroke can change the world. */
+#paint.ready{border-color:#ffdc79;background:#523920de;color:#fff4b6;box-shadow:0 0 0 3px #ffc94a3b,0 0 24px #ffae4985}
+#paint.ready svg{transform:rotate(-9deg)}
+
+/* Move the text away from the hands in the three village conversations. */
+body[data-world="1"] #dialogue.conversation #lines{max-height:100%;overflow-y:auto;touch-action:pan-y}
+@media(min-aspect-ratio:3/2){
+ body[data-world="1"] #dialogue.conversation{align-items:center;justify-content:flex-end;text-align:left;background:linear-gradient(90deg,transparent 30%,#0610235e 45%,#061023de 61%,#060f20f5)}
+ #dialogue.conversation #lines{width:48%;padding:var(--t) max(6vw,var(--r)) var(--b) 2vw}
+ #dialogue.conversation #speaker{font-size:clamp(11px,1.7vh,15px)}
+ #dialogue.conversation #quote{font-size:clamp(19px,min(3.2vw,5.25vh),40px);margin:clamp(8px,2vh,20px) 0}
+ #dialogue.conversation #translation{font-size:clamp(14px,2.4vh,19px)}
+ #dialogue.conversation #next{margin-top:clamp(10px,4vh,28px)}
+}

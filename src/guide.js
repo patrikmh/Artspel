@@ -1,25 +1,19 @@
 import * as T from 'three';
-import {goal,places} from './story.js';
+import {goal,places,nightStep} from './story.js';
 import {makeRoute} from './path.js';
 
 const {max,min,sin,cos,hypot}=Math;
 export const excursions={
  crows:[-Math.PI/2,-.18],orbit:[0,-.39],quay:[Math.PI/2,-.145],almond:[2.45,-.215]
 };
-const labels={
- vincent:['Hämta penseln vid staffliet','Gå till Vincent'],
- light:['Tänd lyktan med en solgul ögla','Gå till lyktan'],
- woman:['Tala med kvinnan vid brunnen','Gå till brunnen'],
- wind:['Ge kyrkans vimplar vind','Gå till kyrkan'],
- boy:['Hjälp pojken att måla en stjärna','Gå till pojken'],
- book:['Förbind staffliet och solen','Öppna skisserna'],
- bridge:['Laga bron i spegelbilden','Gå till stenbron'],
- pond:['Skilj händerna åt i vattnet','Gå till dammen'],
- gate:['Fortsätt utforska dalen','Visa kartan']
+const actions={
+ vincent:'Gå till Vincent',light:'Gå till lyktan',woman:'Gå till brunnen',wind:'Gå till kyrkan',
+ boy:'Gå till fönstret',book:'Öppna skisserna',mill:'Gå till kvarnen',letter:'Gå till postbacken',
+ bridge:'Gå till bäcken',pond:'Gå till dammen',gate:'Visa kartan',
+ crows:'Gå till vetet',orbit:'Gå till berget',quay:'Gå till hamnen',almond:'Gå till lunden',grove:'Gå till cypresserna'
 };
 export function lesson(s,id=goal(s)){
- if(id==='vincent'&&s.star)return ['Visa Vincent teckningen','Gå till staffliet'];
- return labels[id];
+ return [nightStep(s).title,actions[id]]
 }
 // A ribbon composed of individual, interrupted brush marks. It bends around
 // real obstacles and has no depth override, so houses can hide the paint.

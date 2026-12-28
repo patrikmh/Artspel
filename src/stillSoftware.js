@@ -54,9 +54,11 @@ function oil(d,a,w,h,t){
      const blue=Math.max(0,Math.min(1,(B-R)*.014));
      const gold=Math.max(0,Math.min(1,(R-B)*.013));
      const plough=.18*(g-a[u+1])+.11*(g-a[f+1]);
-     const tooth=paper[key]*pressure;
+     // At a dark silhouette the sampled tangent can turn abruptly
+     // between tufts. Show the real outline through a thinner scumble.
+     const tooth=paper[key]*pressure*(.48+.38*pressure);
      const light=(plough*.39+tooth)*(.42+.004*Math.min(140,g))-.055*Math.max(0,125-g);
-     const cloud=.27;
+     const cloud=.14+.117*pressure;
      d[i]=R+t*(light+(a[i-off]+a[i+off]-2*R)*cloud+gold*10-blue*6);
      d[i+1]=g+t*(light+(a[i-off+1]+a[i+off+1]-2*g)*cloud+gold*11+blue*1.6);
      d[i+2]=B+t*(.81*light+(a[i-off+2]+a[i+off+2]-2*B)*cloud+blue*5-gold*9);

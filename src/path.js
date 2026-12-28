@@ -2,7 +2,7 @@ import {gardenBounds} from './giverny.js';
 import {winterBounds} from './december.js';
 import {cityBounds} from './score.js';
 // Cells are 50 cm wide. Share the expanded landscape with walking and the atlas.
-export const extent={x:113,top:-105,bottom:85};
+export const extent={x:116,top:-122,bottom:105};
 export function worldBounds(world){
  if(world===2)return gardenBounds;
  if(world===3)return winterBounds;
@@ -10,6 +10,14 @@ export function worldBounds(world){
  if(world===5)return {x:54,top:-16,bottom:55};
  if(world===1)return extent;
  return world?{x:16,top:-16,bottom:13}:{x:12.06,top:-10.44,bottom:14.94}
+}
+// The destination has a wide interaction area. At an intermediate turn
+// the same radius would cut into the cypresses on the observatory slope.
+export function waypointRadius(world,turning,outlook=false){
+ if(outlook||world===3)return .15;
+ if(turning&&world===1)return .10;
+ if(turning&&world===2)return .16;
+ return .44
 }
 const grids=new WeakMap();
 function bake(world,obstacles){
@@ -20,7 +28,8 @@ function bake(world,obstacles){
  // A walk to the southern hills must never accidentally enter the return frame.
  const boxes=world===1?[...obstacles,{x:0,z:27,w:2.66,d:.44}]:obstacles;
  for(const b of boxes){
-  const margin=world===3?.78:.52;
+  // Include half a grid cell and clearance for the next turn.
+  const margin=world===3?.78:world===1?.7:.52;
   const reachX=b.w*.5+margin,reachZ=b.d*.5+margin;
   for(let i=Math.max(0,Math.ceil(2*(b.x-reachX-x0)));i<=2*(b.x+reachX-x0)&&i<W;i++)
    for(let j=Math.max(0,Math.ceil(2*(b.z-reachZ-z0)));j<=2*(b.z+reachZ-z0)&&j<H;j++)blocked[i+j*W]=1

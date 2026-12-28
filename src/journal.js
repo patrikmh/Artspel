@@ -1,9 +1,10 @@
+import {margins} from './margins.js';
 import {stops} from './giverny.js';
 import {gardenPage,gardenStyle,studied,subjects} from './carnet.js';
 import {winterMap,winterNotes} from './decemberBook.js';
 import {coastMap,coastNotes} from "./coastJournal.js";
 import {miniature} from './paint.js';
-import {goal,places,hasStudy,trips} from './story.js';
+import {goal,places,hasStudy,trips,nightStep,night,complete} from './story.js';
 import {excursions} from './guide.js';
 import {works,slots,slotWorld,miniMap} from './works.js';
 import {stationList,instruments,currentPhase,cityBounds,response} from './score.js';
@@ -25,9 +26,11 @@ const marks={
  right:'M-17 14V-12H17V14ZM-12 9V-8H13V9ZM-12 4L-4-1 0 2 7-4 13 1M-8-3l1-2',
 };
 const ink='#4b3b32',wine='#822f27';
-const known={crows:'Vetefältet',orbit:'Observatoriet',quay:'Hamnen',almond:'Mandellunden',vincent:'Staffliet',gate:'Ramen',light:'Lyktan',woman:'Brunnen',wind:'Kyrkan',boy:'Gavelhuset',grove:'Cypresserna',bridge:'Bron',pond:'Dammen',mirror:'Spegeln',left:'Västra salen',right:'Östra salen'};
-const sites=['gate','vincent','light','woman','wind','boy','grove','bridge','pond',...Object.keys(excursions)].map(key=>[key,...places[key].slice(0,2)]);
+const known={crows:'Vetefältet',orbit:'Observatoriet',quay:'Hamnen',almond:'Mandellunden',vincent:'Vincent',mill:'Väderkvarnen',letter:'Postbacken',gate:'Ramen',light:'Lyktan',woman:'Brunnen',wind:'Kyrkan',boy:'Gavelhuset',grove:'Cypresserna',bridge:'Bron',pond:'Dammen',mirror:'Spegeln',left:'Västra salen',right:'Östra salen'};
+const sites=['gate','vincent','light','woman','wind','boy','grove','bridge','pond','mill','letter',...Object.keys(excursions)].map(key=>[key,...places[key].slice(0,2)]);
 const gallery=[['gate',0,-11],['left',-12,-1],['right',12,-1],['square',-12,5],['hour',12,5],['mirror',0,15.5]];
+marks.mill='M-11 20L-7-5 0-13 7-5 11 20ZM-16-19L16 13M16-19L-16 13M-4-7L-10-19 -16-19M4-7L17-13 16-19M4 1L12 13H16M-4 1L-16 8V13M-2 20V12H2V20';
+marks.letter='M-21-9L0-21 21-9V16H-21ZM-21-9L21 16M-21 16L21-9M-21-9H21';
 marks.crows='M-23-8Q-15-13-10-5Q-4-10 4-7M0-15Q7-18 10-10Q15-16 21-14M-12 21L-10 3M-10 12L-17 1M-10 8L-5 0M3 21V-3M3 10L-3 1M3 6L8-2M14 21V4L8-1M14 13L20 5';
 marks.orbit='M-16 3C-24-15-4-25 9-17S19 5 7 11Q-8 20-16 3M-14 3C-24 13-16 17 2 6S25-19 10-14M0 13L-8 22M0 14L9 23M0-5L2-1 6 0 2 1 0 5-2 1-6 0-2-1Z';
 marks.quay='M-21 7L-12 14H11L20 7ZM-3 5L-2-21 12 4ZM-6-13L-17 4H-7ZM-22 20Q-17 17-11 20T2 19T18 19';
@@ -101,7 +104,7 @@ const style=`
 function terrain(){
  const houses=[[-30,-28],[-10,-28],[-39,-34],[-45,-25],[-30,-42],[-19,-42],[-8,-43],[-43,-44],[-20,-5.9],[-7.6,-5.4],[9.2,-5],[18.6,-6.8],[13.7,-23.9],[13.2,-32],[4,-49],[16,-49],[40.7,-35],[44,-22],[37,-4]];
  return `<g stroke-width=".28">
- <path stroke="#705a43" stroke-width=".58" d="M-113-105H113V85H-113Z"/>
+ <path stroke="#705a43" stroke-width=".58" d="M-116-122H116V105H-116Z"/>
  <path stroke="#6b8491" fill="#709dae63" d="M113-88H86Q90-69 84-46L84-37 88-10 89-6H113"/>
  <g stroke="#6a6754" stroke-width=".49" opacity=".78">
  <path d="M-109-65L-92-91 -84-74 -73-87 -49-102 -40-92 -28-96M-99-81L-92-88 -90-84 -87-83 M-74-77L-59-94 -54-89M-72-75L-61-88 -52-76M-16-98L-8-89 2-103 15-91 34-102 44-89 70-100 88-90"/>
@@ -109,7 +112,7 @@ function terrain(){
  <path d="M-90 55Q-60 39-41 54T-1 62M-92 59Q-60 43-41 58T-1 66M-86 63Q-60 47-41 62T-1 70M48 74Q57 54 88 60T106 51M55 76Q61 59 88 64T107 56M64 76Q71 62 91 68T108 65"/>
  <path stroke="#47728c" d="M92-71l7-1 6 2M91-65l5-1 7 1M94-58l5-1 8 1M90-42h17M93-39h12M90-37h9M92-21l8 1 7-1"/>
  </g>
- <path stroke="#825225" stroke-opacity=".59" stroke-width="1.45" d="M-49-12Q-61-13-66-17L-79-16 -87-21 -99-16Q-111 31-68 44L-34 41 -15 45 0 37V28M-36-5Q-58 21-79-16L-69-45 -71-54 -50-73 -28-79 -8-95M-34 41Q-23 27-36-4M-25-35Q-18-51-20-63L-28-79Q-6-80 17-64L34-68 45-61 60-63 74-55 78-41 79-27 72-19Q79 7 64 29L62 49 39 52 29 57 4 47 0 37M39-29L51-30 57-37 78-41 85-41M51-15Q61-19 72-19M17-3L14 34 24 43 43 36 62 49Q86 68 103 22L94 11 72 4"/>
+ <path stroke="#825225" stroke-opacity=".59" stroke-width="1.45" d="M45-61L51-73 44-81 39-95 49-106 61-104 70-91 74-55M-8-95L6-100 29-94 39-95M-68 44L-82 62 -79 76 -68 91 -49 87 -34 63 -34 41M-49 87L-16 88 4 81 29 57M-49-12Q-61-13-66-17L-79-16 -87-21 -99-16Q-111 31-68 44L-34 41 -15 45 0 37V28M-36-5Q-58 21-79-16L-69-45 -71-54 -50-73 -28-79 -8-95M-34 41Q-23 27-36-4M-25-35Q-18-51-20-63L-28-79Q-6-80 17-64L34-68 45-61 60-63 74-55 78-41 79-27 72-19Q79 7 64 29L62 49 39 52 29 57 4 47 0 37M39-29L51-30 57-37 78-41 85-41M51-15Q61-19 72-19M17-3L14 34 24 43 43 36 62 49Q86 68 103 22L94 11 72 4"/>
  <path fill="#83969a70" stroke="#53696b" d="M25-55Q28-49 25-43Q22-36 25-27C27-23 23-19 24-13Q27-8 24-2Q21 5 26 15L26 30L29 30Q31 22 28 16T28 1Q34-5 29-11T30-25C33-28 39-30 38-35Q37-42 31-43Q30-44 29-55"/>
  <g stroke="#725132" stroke-width="1.25" opacity=".4">
  <path d="M0 30C0 18 1 7 0-2S3-12 5-20M-49-12L-33-12 -24-13 -6-10 8-14 32-13 39-12 50-16M-20-25Q-20-17-18-12M-20-21Q0-17 18-14M1 17C-10 10-25 5-36-5Q-39-36-33-38L-6-35 8-41Q21-43 19-14M-6-9L-3-35M15-14Q22 4 0 6M37-13L31-22 36-30M-13-12Q-11 3 0 2"/>
@@ -183,12 +186,13 @@ function mapPage(state,overview){
    spots.sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
  }
  const label=id=>garden?stops[id]:!valley&&slots.includes(id)?works[slotWorld(id,state)].by:!valley&&id==='gate'?'Vincent van Gogh':known[id];
- const wide=valley&&(overview??(Math.abs(state.x)>51||state.z< -55||state.z>31));
  const next=valley||garden?goal(state):'';
+ const outside=id=>!!excursions[id]||id==='mill'||id==='letter';
+ const wide=valley&&(overview??(outside(next)||Math.abs(state.x)>51||state.z< -55||state.z>31));
  const size=garden?.143:valley ? wide?.182:.149 : .068;
  const map=spots.map(([id,x,y],i)=>{
-    if(valley&&!wide&&excursions[id])return "";
-    const scale=excursions[id]?.358:size;
+    if(valley&&!wide&&outside(id))return "";
+    const scale=outside(id)?.358:size;
     const wash=garden&&studied(state,id)?'#b6c8a9':'#ebd9b6';
     const neg=['boy','woman','grove','left','moment','west','table'].includes(id);
     return `<g data-id="${id}" transform="translate(${x} ${y}) scale(${scale})" stroke="currentColor">
@@ -201,9 +205,9 @@ function mapPage(state,overview){
     </g>`;
  }).join('');
  const you=`<g transform="translate(${Number(state.x)||0} ${Number(state.z)||0}) scale(${size})" pointer-events="none"><circle r="10" stroke="#ffedd1" stroke-width="3" fill="#94251e"/><circle r="14" stroke="#92271d" stroke-width="1.8"/></g>`;
- const tripsHead=valley?'<div class="jb-trips">Målarutflykter · '+trips.filter(k=>hasStudy(state,k)).length+' / 4</div>':'';
- const ix=spots.map(([id],i)=>(valley&&id===trips[0]?tripsHead:'')+`<button data-id="${id}" class="jb-row ${id===next?'current':''}"><i>${i+1}</i>${label(id)}${garden&&studied(state,id)?'<small>✓</small>':''}${valley?'<small>'+(id===next?'Nästa':hasStudy(state,id==='boy'?'star':id)?'✓':(excursions[id]||id==='grove')?'✧':'')+'</small>':''}</button>`).join('');
- return `<div class="jb-map"><svg aria-label="Karta" viewBox="${garden?'-36 -78 72 103':valley?(wide?'-117 -109 234 198':'-52 -56 104 90'):'-16 -14 32 33'}">${garden?planGiverny():valley?terrain():galleryPlan()}${map}${you}</svg><div class="jb-index"><h3>${garden?'Giverny':valley?(wide?'Hela dalen':'Byn'):'Museet'}</h3>${valley?'<button class="jb-route" id="widen">'+(wide?'Visa byn':'Visa hela dalen')+'</button>':''}<div class="jb-legend">${ix}</div><p class="jb-caption"><b style="color:#932419">●</b> Du är här. Välj en plats för att gå dit. Styr själv för att avbryta.</p></div></div>`;
+ const tripsHead=valley?'<div class="jb-trips">Ute i dalen · '+trips.filter(k=>hasStudy(state,k)).length+' / 4</div>':'';
+ const ix=spots.map(([id],i)=>(valley&&id===trips[0]?tripsHead:'')+`<button data-id="${id}" class="jb-row ${id===next?'current':''}"><i>${i+1}</i>${label(id)}${garden&&studied(state,id)?'<small>✓</small>':''}${valley?'<small>'+(id===next?'Nästa':complete(state,id==='boy'?'dawn':id==='woman'?'well':id==='orbit'?'chart':id)?'✓':'')+'</small>':''}</button>`).join('');
+ return `<div class="jb-map"><svg aria-label="Karta" viewBox="${garden?'-36 -78 72 103':valley?(wide?'-121 -127 242 237':'-52 -56 104 90'):'-16 -14 32 33'}">${garden?planGiverny():valley?terrain():galleryPlan()}${map}${you}</svg><div class="jb-index"><h3>${garden?'Giverny':valley?(wide?'Hela dalen':'Byn'):'Museet'}</h3>${valley?'<button class="jb-route" id="widen">'+(wide?'Visa byn':'Visa hela dalen')+'</button>':''}<div class="jb-legend">${ix}</div><p class="jb-caption"><b style="color:#932419">●</b> Du är här. Välj en plats för att gå dit. Styr själv för att avbryta.</p></div></div>`;
 }
 
 const shapes=['M2 2h22v22H2Z','M8 1h10v24H8Z','M2 3h6v20H2ZM10 3h6v20h-6ZM18 3h6v20h-6Z','M1 8h10v10H1ZM15 8h10v10H15Z'];
@@ -281,7 +285,9 @@ function broadwayNotes(s){
   <div class="small">Piet Mondrian · ${phase} av 4</div><h2>${works[4].title}</h2>
   <p class="jb-hand">${lines[phase]}</p>
   ${key}
-  <div class="jb-rule"></div><p id="jb-hint"></p>
+  <div class="jb-rule"></div>
+ ${s.world===1?'<div class="small">'+night.filter(n=>complete(s,n.key)).length+' / '+night.length+' · '+nightStep(s).title+'</div>':''}
+ <p id="jb-hint"></p>
   <div class="row"><button class="thin" data-tab="1">Visa kartan</button><button class="thin" data-tab="${phase===4?3:2}">${phase===4?'Ateljé':'Rita'}</button></div>
  </div><div class="paper">
   <div class="small">${phase===4?'Vår duett':'Mina svar'}</div>
@@ -296,24 +302,31 @@ function notesPage(s){
  if(s.world===4)return broadwayNotes(s);
  const notes=[];
  if(s.mirror)notes.push('I spegeln höll jag boken i handen. Själv hade jag lagt undan den.');
- if(s.vincent)notes.push('På höjden står ett staffli. Vincent ser hela dalen härifrån.');
+ if(s.vincent)notes.push('Vincent räckte mig sin pensel. För en stund fick hans hand vila.');
  if(s.light)notes.push('En slinga av solgult räckte. Nu brinner lyktan.');
- if(s.woman)notes.push('Vid brunnen fick jag höra hur det känns att sova under den här himlen.');
+ if(s.woman)notes.push('Kvinnans rep har gått av. Kvarnen behöver både vind och segelduk.');
  if(s.wind)notes.push('Jag följde vinden med penseln över kyrkan. Hela natten rörde sig.');
- if(hasStudy(s,'bridge'))notes.push('I vattnet bär ett valv av oljefärg. En båt med en liten lykta kom förbi.');
+ if(hasStudy(s,'bridge'))notes.push('Jag gick över bäcken på ett valv av oljefärg. En båt med en liten lykta kom förbi.');
  if(hasStudy(s,'grove'))notes.push(s.art.find(a=>a.tag==='grove').vision==='cup'?'Jag kände igen skålen. Men vem var det som satt mitt emot mig?':'När jag såg bort blev deras ansikten en enda skål av ljus.');
  else if(s.grove)notes.push('Bara en cypress vänder sig mot staffliet. Doften av kåda väcker ett minne.');
- if(s.pond)notes.push('En näckros vid dammen. Bara i spegelbilden.');
+ if(s.mill)notes.push('Vinden fick fatt i duken. Kvarnen tvinnade ett nytt rep.');
+ if(s.well)notes.push('Vi lyfte hinken tillsammans. Jag fick en kruka åt mandelträdet.');
+ if(s.letter)notes.push('Ett brev till Theo dolde sigillet till observatoriet.');
  if(s.boy)notes.push('På bordet vid gavelhuset låg ett ark. Pojken hade börjat teckna en sol.');
  if(s.star)notes.push('Jag ritade en stjärna. Pojken försökte rita en sol.');
  if(s.returned)notes.push('Vincent minns solen från tiden innan han målade natten.');
  if(s.linked)notes.push('Två händer, samma rörelse. Hur ger jag pojken ett eget penseldrag?');
  if(s.crows)notes.push('I vetet ritade vingarna svarta streck mot guldet.');
+ if(s.chart)notes.push('I kikaren såg jag hur elva ljus blev ett segel, en vinge och en gren.');
  if(s.orbit)notes.push('Långt ovanför byn står en himmel av mässing och våt färg.');
  if(s.quay)notes.push('I hamnen tändes lyktorna i vattnet. En båt gav sig av.');
  if(s.almond)notes.push('Vinden bar med sig kronblad från mandelträden.');
  if(hasStudy(s,'pond'))notes.push('I vattnet gick en hand mot stjärnan och en mot blomman.');
- if(s.finished)notes.push('Jag undrar hur byn ser ut i gryningen.');
+ if(s.finished&&s.dawn)notes.push(s.art?.some(a=>a.tag==='dawn'&&a.vision==='flower')?'På fönsterbrädan växer en solros.':'Pojkens morgon stannar kvar i vattnet.');
+ const finds=Object.entries(margins).filter(([id])=>s.finds?.[id]);
+ const history=s.world===1?'<div class="small">Ur konsthistorien · '+finds.length+' / 4</div>'+
+   (finds.length?finds.map(([,m])=>'<p class="jb-note"><b>'+m.title+'</b><br><span class="jb-caption">'+m.date+'</span><br>'+m.fact+'</p>').join(''):
+    '<p class="jb-caption">Leta efter en ensam gnista på en liten piedestal längs stigarna.</p>'):'';
  if(!notes.length)notes.push('Jag minns färgen på halsduken. Varför minns jag inte ansiktet?');
  for(let n=2;n<=5;n++)if(s.discoveries?.[n])notes.push(works[n].done);
  const heading=s.world>1?works[s.world].title:s.world?'Stjärnenatt':s.finished?'Åter i salen':'Museet';
@@ -322,10 +335,13 @@ function notesPage(s){
  return `<div class="spread"><div class="paper">
    <div class="small">Efterbild</div><h2>${heading}</h2>${sketch(picture)}
    <p class="jb-hand" style="font-size:clamp(23px,3vw,30px);line-height:1.13">${lead}</p>
-   <div class="jb-rule"></div><p id="jb-hint"></p>
+   <div class="jb-rule"></div>
+ ${s.world===1?'<div class="small">'+night.filter(n=>complete(s,n.key)).length+' / '+night.length+' · '+nightStep(s).title+'</div>':''}
+ <p id="jb-hint"></p>
    <div class="row"><button class="thin" data-tab="1">Visa kartan</button><button class="thin" data-tab="2">Rita</button></div>
  </div><div class="paper"><div class="small">I marginalen</div>
  ${notes.reverse().map(n=>'<p class="jb-note">'+n+'</p>').join('')}
+ ${history}
  ${notes.length<3?sketch(s.world?'grove':'mirror'):''}
  </div></div>`;
 }
@@ -351,7 +367,7 @@ function atlasOfArt(host,s,undoArt,night,practice){
  const art=(s.art||[]).slice().reverse();
  const duet=duetPrint(s);
  const palette=Array.from(document.querySelectorAll('#paints .swatch'));
- const tags={grove:'Cypresserna',bridge:'Valvet i vattnet',crows:'Kråkans väg',orbit:'Stjärnans bana',quay:'Tre ljus',almond:'Mandelblom',pond:'Två händer',light:'Lyktans låga',wind:'Vind över kyrkan',star:'Pojkens stjärna',boy:'Pojkens stjärna'};
+ const tags={chart:'Elva ljus',well:'Vatten ur brunnen',mill:'Väderkvarnen',letter:'Brevet till Theo',dawn:'Morgon i fönstret',grove:'Cypresserna',bridge:'Stenbron',crows:'Kråkans väg',orbit:'Stjärnans bana',quay:'Tre ljus',almond:'Mandelblom',pond:'Två händer',light:'Lyktans låga',wind:'Vind över kyrkan',star:'Pojkens stjärna',boy:'Pojkens stjärna'};
  const kinds={sun:'Solen',wind:'Virvel',cypress:'Cypress',ink:'Fri studie'};
  host.innerHTML=`<div class="spread"><div class="paper">
  <div class="small">Mitt märke</div><h2>Ateljé</h2>
@@ -402,7 +418,11 @@ function pencilPage(host,state,save){
  let w,h,r,active=null,id=null,mask=0;
  const xy=k=>[(k>>12)/4095*w,(k&4095)/4095*h];
  function label(){
-   info.textContent=state.linked?(state.returned&&!state.finished?(hasStudy(state,'bridge')?'Samma rörelse i båda händerna. Hur ser de ut i kvarndammen?':'Något glimmar under stenbron. Följ spåret österut.'):'Samma rörelse i båda händerna.'):ready?'Dra en linje mellan staffliet och solen.':'Rita fritt på bladet. Strecken sparas i boken.';
+   if(hasStudy(state,'dawn'))info.textContent=state.finished?'Nu ritar pojken med sin egen hand.':nightStep(state).clue;
+   else if(state.linked&&hasStudy(state,'pond'))info.textContent='Den ena handen är fri. Ta med bladet till pojken.';
+   else if(state.linked&&state.returned&&!state.finished)info.textContent=hasStudy(state,'bridge')?'Samma rörelse i båda händerna. Hur ser de ut i kvarndammen?':'Något glimmar under stenbron. Följ spåret österut.';
+   else if(state.linked)info.textContent='Samma rörelse i båda händerna.';
+   else info.textContent=ready?'Dra en linje mellan staffliet och solen.':'Rita fritt på bladet. Strecken sparas i boken.';
    clear.disabled=back.disabled=!notes.length;
  }
  function motif(x,path){

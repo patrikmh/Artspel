@@ -1,6 +1,6 @@
 # Efterbild · Fem målningar
 
-En museisal med fem spelbara målningar. Stjärnenatt, Jägarna i snön, Broadway Boogie Woogie och Minnets envishet har egna kapitel. Näckrosor har fem pussel i en sammanhängande trädgård i Giverny. Dialogen och situationerna i spelet är fiktiva. I Stjärnenatt finns tio målarpussel och en skissbok där du kan upptäcka samband. Huvudpersonens symbol och de signerade penseldragen ingår i det lokala sparläget.
+En museisal med fem spelbara målningar. Stjärnenatt, Jägarna i snön, Broadway Boogie Woogie och Minnets envishet har egna kapitel. Näckrosor har fem pussel i en sammanhängande trädgård i Giverny. Dialogen och situationerna i spelet är fiktiva. I Stjärnenatt finns femton målarpussel och en skissbok där du kan upptäcka samband. Huvudpersonens symbol och de signerade penseldragen ingår i det lokala sparläget.
 
 [Det ursprungliga designdokumentet](docs/Efterbild-Speldesign.md) beskriver den första prototypen och visionen för hela spelet. Det innehåller också berättelsens slut.
 
@@ -62,26 +62,19 @@ Alla fem målningar har sin egen behandling av ytan. I Stjärnenatt följer fär
 
 ## Stjärnenatt
 
-Tryck på Z för att växla mellan vanlig vy och närbild. Du kan också zooma steglöst med mushjulet eller genom att dra isär och nypa ihop två fingrar på skärmen. Prova att stå vid det stängda fönstret medan du tänder lyktan. Ljuset fångar färgen på både väggen, vägen och rocken.
+Börja på höjden. Gå fram till Vincent och tala med honom. Först när du väljer **Ta emot penseln** får du låna den. Följ ljuset till lyktan. Kan du hålla en gnista vid liv med ett penseldrag? Signera med en egen symbol och välj **Ge liv**. Världen behåller dina drag.
 
-Välj Stjärnenatt. Följ spåret av färg eller tryck H för att gå till Vincent. Hämta penseln och lyssna på honom. Vid lyktan kan du sluta öglan med flera solgula drag i valfri riktning. De lysande ändarna visar glipan som är kvar. Välj Signera, rita en egen symbol och tryck på Ge liv. Stäng av vägledningen i pausmenyn om du hellre vill leta själv.
+Använd **H** eller tryck på målet för att gå till nästa plats. Styr själv för att lämna stigen. **M** öppnar kartan och **B** skissboken. Vid ett motiv lyser penselknappen. Tryck på den eller på **P** för att måla. Längre bort kan du måla fritt. Stäng av vägledningen i pausmenyn om du vill leta på egen hand. **Z**, mushjulet eller en nypgest skiftar avståndet till motivet.
 
-### Tio målarpussel
+### Femton målarpussel och en skissbok
 
-Välj **Prova pusslen** på startskärmen för att måla direkt. De tio miniatyrerna visar dina färdiga övningar tills du stänger spelet. De påverkar inte äventyret eller skissboken.
+Kvinnan vid brunnen behöver hjälp. Du kan ge dig ut på två uppdrag i valfri ordning. Välj mellan att hitta segelduk i öster och att följa vinden västerut. Väderkvarnen behöver båda delarna. När vattnet är uppe fortsätter berättelsen i mandellunden och vid cypresserna. De går också att besöka i valfri ordning.
 
-Fem målningar för berättelsen framåt. Vid lyktan räcker en gul ögla. En glipa går att fylla med ett nytt drag. Vid kyrkan spelar riktningen roll, och i pojkens teckning är det avgörande var ljusstrålarna möts. När du har förbundit skisserna i boken väntar en båt vid stenbron. Måla ett valv i spegelbilden som både bär och ger plats åt lyktan. Vid kvarndammen följer en andra hand din pensel tills speglingen bryts.
+På postbacken ligger ett brev till Theo. Ta det vidare till observatoriet och titta i kikaren en andra gång. När du känner igen tre små bilder på himlen är det dags att besöka pojken i fönstret. Ta hans teckning till Vincent och öppna skissboken. Dammen visar vad som återstår innan ni kan måla tillsammans.
 
-Välj **Karta** och sedan en av fyra målarutflykter. När du har fått Vincents pensel kan du ta dem i vilken ordning du vill. Du kan avbryta promenaden genom att styra själv.
+Fyra små minnen ligger gömda utanför de utmärkta målen. När du hittar ett av dem sparas det i skissboken. Berättelsen går att avsluta utan dem. [Kapitlets speltest och historiska källor](docs/Stjarnenatt.md) innehåller lösningar och båda sluten.
 
-| Plats | Uppgift |
-| --- | --- |
-| Vetefältet | Hjälp en ensam kråka att hitta en väg genom ovädret. |
-| Observatoriet | Sätt stjärnan i rörelse genom att måla en spiral. |
-| Hamnen | Läs av ljuset i tre lyktor och måla deras speglingar. |
-| Mandellunden | Låt tre knoppar dela sav med trädet genom att måla grenar. |
-
-Vid **Cypresserna**, väster om byn, väntar också ett minne. Samma öppning kan bli två olika bilder. Efter att du har hämtat penseln kan du gå direkt dit med kartan. Pröva den andra lösningen i ateljén när du har signerat den första.
+Välj **Prova pusslen** på startskärmen för att öva på något av de femton motiven. Miniatyrerna visar dina färdiga övningar tills du stänger spelet. De påverkar varken äventyret eller skissboken.
 
 Tryck på verktygets namn för att byta mellan pensel, palettkniv och finger. Ett långsamt penseldrag ger tjockare färg. Med en tryckkänslig penna påverkar trycket också bredden. Palettkniven bygger upp färg i ett brett lager, fingret ger en tunn lasyr. Färgerna finns på paletten och på tangenterna 1–6.
 
@@ -171,6 +164,8 @@ Himlen finns färdig i `dist/assets/firmament.jpg`. För en separat omritning, k
 - `src/landmarks.js` skapar utflyktsmålen. `src/guide.js` visar vägen i terrängen.
 - `src/paint.js` tolkar formen på penseldragen och hanterar signaturer. `src/journal.js` står för kartan, teckningarna och ateljén.
 - `src/story.js` innehåller dialog, villkor och ledtrådar. `src/path.js` planerar gångvägar.
+- `src/nocturne.js` och `src/sitters.js` ger personerna i natten ansikten, gester och föremål. `src/gait.js` samordnar stegen med underlaget.
+- `src/nightStudies.js` och `src/nightPaper.js` tolkar och målar kvarnen, brunnen, brevet och gryningen. `src/chart.js` och `src/stellation.js` delar elva stjärnpositioner i `src/starMap.js`.
 - `src/audio.js` blandar omgivningsljud med syntetiserade steg, hjärtslag och kontaktljud. Nattmiljön är skapad för spelet.
 - `test/paths.mjs` provar gångvägar med olika tidssteg, `test/chapter.mjs` testar villkoren för målning och kapitlets olika steg.
 

@@ -3,8 +3,8 @@ import * as T from 'three';
 const {min,max,sin,cos,hypot,PI}=Math;
 const sat=v=>min(1,max(0,v));
 
-// A metre of walking is read differently by each painter. The regular spacing
-// comes from distance travelled, never how many frames the device can draw.
+// Pigment trails and skate marks follow distance travelled. In the snow
+// each boot leaves an impression at the corresponding heel strike.
 export function makeTraces(scene,world,stage){
   if(![1,2,3].includes(world))return null;
   const snow=world===3,water=world===2;
@@ -53,21 +53,24 @@ export function makeTraces(scene,world,stage){
     return {mesh,age:99};
   });
   let x0,z0,rest=0,index=0;
-  function place(t,x,z,dx,dz){
+  function place(t,x,z,dx,dz,side){
     if(water&&stage.wet&&!stage.wet(x,z))return;
-    const hand=(index%2)*2-1;
+    const hand=(side??index%2)*2-1,offset=side===undefined?.11*hand:0;
     const slot=items[index++%count];
-    slot.x=x-dz*.11*hand;slot.z=z+dx*.11*hand;
+    slot.x=x-dz*offset;slot.z=z+dx*offset;
     slot.axis=Math.atan2(dz,dx);slot.hand=hand;slot.age=0;slot.born=t;
     slot.ice=snow&&onIce(slot.x,slot.z);
     slot.mesh.visible=true;
     if(snow)slot.mesh.material.color.setHex(slot.ice?0xccf7ff:0xffffff);
   }
-  function tick(t,x,z){
+  function tick(t,x,z,footprints){
     if(x0===undefined){x0=x;z0=z}
     const X=x-x0,Z=z-z0,ds=hypot(X,Z);
     if(ds>4){rest=0}
-    else if(ds>.0001){
+    else if(snow&&footprints&&!onIce(x,z)){
+      rest=0;
+      for(const foot of footprints)place(t,foot.x,foot.z,-sin(foot.angle),-cos(foot.angle),foot.side);
+    }else if(ds>.0001){
       const dx=X/ds,dz=Z/ds;
       for(let f=spacing-rest;f<=ds;f+=spacing)place(t,x0+dx*f,z0+dz*f,dx,dz);
       rest=(rest+ds)%spacing;

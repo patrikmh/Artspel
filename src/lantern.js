@@ -1,7 +1,19 @@
 // Inputs are the unmodified yellow strokes, in normalized drawing coordinates.
 // Cache the signed area and length of each stroke for both travel directions.
 // Searching joins can then work on endpoints without resampling the brush.
-export function traceLantern(lines,w,h){
+export function traceLantern(lines,w,h,target){
+ // Only the area enclosing the visible spark can light a lamp. Keep looking
+ // after a valid loop elsewhere so an early attempt cannot block a later one.
+ function encloses(path){
+  if(!target)return true;
+  const [x,y]=target;
+  let inside=false;
+  for(let i=0,j=path.length-1;i<path.length;j=i++){
+   const [u,v]=path[j],[a,b]=path[i];
+   if((v>y)!==(b>y)&&x<u+(a-u)*(y-v)/(b-v))inside=!inside
+  }
+  return inside
+ }
  const ends=[],joins=[];
  const distance=(a,b)=>Math.hypot((b[0]-a[0])*w,(b[1]-a[1])*h);
  const cross=(a,b)=>a[0]*b[1]-a[1]*b[0];
@@ -64,7 +76,7 @@ export function traceLantern(lines,w,h){
     missing+=Math.abs((previous[0]-cx)*(p[1]-cy)-(previous[1]-cy)*(p[0]-cx));
     previous=ends[step^1]
    }
-   if(missing*w*h<surface*.42)return true
+   if(missing*w*h<surface*.42&&(!target||encloses(samples(route))))return true
   }
   for(const {entry:next,gap:d} of joins[exit]){
    if(!remaining)break;

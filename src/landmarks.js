@@ -1,3 +1,5 @@
+import {margins} from './margins.js';
+import {places} from './story.js';
 import * as T from 'three';
 const {sin,cos,hypot,sqrt,min,max,abs,PI}=Math,turn=2*PI;
 const mix=(x,y,k)=>x+(y-x)*k;
@@ -672,15 +674,164 @@ function grove(parent,{height,pigment}){
   }
 }
 
+// The same loaded-brush geometry as the wheat field, kept in separate
+// batches for the tower, shaft and the three lengths of missing canvas.
+function windmill(parent,{pigment}){
+ const R=random(8312),pick=R.pick;
+ const tower=new Oil(pigment),rotor=new T.Group(),spars=new Oil(pigment),linen=new Oil(pigment);
+ const umber=0x6a4530,ink=0x1b2445,ochre=0xc18147;
+ const shades=[0x213765,0x354a87,0x566a94,0x96a7bf,0xbbab89,0xe9c889];
+ const point=(a,y,w=3.12-.089*y)=>[w*sin(a),y,-4.4+w*cos(a)];
+ for(let j=0;j<52;j++){
+   const a=j*turn/52,b=(j+1)*turn/52;
+   const shade=max(0,cos(a-.91)),c=shades[Math.floor(shade*5.99)];
+   tower.face(point(a,-.52),point(b,-.52),point(b,9),point(a,9),tint(c,.6),c,1.3,4);
+   tower.tri(point(a,8.82,2.88),point(b,8.82,2.88),[.08,12.18,-4.46],pick([ink,0x48273d,0x673539,0x984533]),0xb87743);
+   for(let i=0;i<5;i++){
+    const y=8.54+i*.08;
+    tower.bar(point(a,y,2.51+i*.086),point(b,y,2.51+i*.086),.085,i%2?umber:ink)
+   }
+   for(let i=0;i<19;i++){
+    const u=R(a,b),y=R(.02,8.22),w=3.18-.089*y;
+    tower.pull(point(u,y,w),point(u+.012,y+.25,w),point(u+R(-.07,.08),y+R(.27,.75),w-.041),R(.014,.081),
+      tint(c,R(.51,1.65)),2,.55,.09)
+   }
+ }
+ // Recessed door and lintel; the yellow underpainting peeks through panel gaps.
+ for(let i=-6;i<=6;i++){
+   const x=i*.154,h=2.15+.56*cos(i*.21);
+   tower.bar([x,-.15,-1.23],[x,h,-1.41],.124,pick([ink,0x4f302a,0x623936,0x293152]));
+   tower.bar([x-.043,0,-1.124],[x-.046,h,-1.305],.019,ochre);
+   tower.bar([x,h,-1.32],[x,h+.29,-1.34],.16,pick([0x6570a0,0x827974,0xb7a180]))
+ }
+ for(const y of [.37,1.83])tower.bar([-1,y,-1.13],[1,y,-1.13],.073,ink);
+ for(let i=0;i<5;i++){
+   const a=i*turn/5+.32;
+   for(let j=-3;j<=3;j++)tower.bar(point(a+j*.034,4.35,2.8),point(a+j*.034,5.55,2.74),.079,
+    j===0||Math.abs(j)===3?ink:pick([0xffea87,0xffcf4a,0xdf8335]));
+   for(const y of [4.38,4.99,5.54])tower.bar(point(a-.15,y,2.89),point(a+.15,y,2.89),.064,ink)
+ }
+ tower.bar([0,8.1,-4],[0,8.1,-.38],.32,umber);
+ tower.bar([0,11.92,-4.42],[0,13.07,-4.42],.062,ochre);
+ tower.tri([0,13,-4.42],[2,12.33,-4.32],[0,12.24,-4.42],0xc94031,0xec942c);
+ tower.mesh(parent,'Väderkvarnen på åsen');
+ rotor.position.set(0,8.1,-.38);parent.add(rotor);
+ for(let j=0;j<4;j++){
+   const a=.98-j*PI/2,c=cos(a),s=sin(a);
+   const p=(u,v,h=0)=>[u*c+v*s,u*s-v*c,h];
+   const edge=u=>u*.265+.31*sin(u*.53);
+   spars.bar(p(0,0),p(6.39,0),.146,umber);
+   spars.bar(p(.5,-.05,.14),p(6.36,-.05,.14),.036,0xe8a854);
+   spars.bar(p(.83,.19),p(6.35,edge(6.35)),.053,ochre);
+   for(let k=0;k<15;k++){
+     const u=1.1+k*.37;
+     spars.bar(p(u,-.14),p(u,edge(u)+.14),.045,0x754532)
+   }
+   const cloth=j?linen:spars;
+   for(let k=0;k<56;k++){
+     const u=1.08+k*.092,v=u+.107,w=edge(u),W=edge(v),d=.041+.039*sin(k*1.35);
+     const col=pick([0xb99163,0xe4c985,0xffe6a3,0xfff0b5,0xd4c38f]);
+     cloth.face(p(u,.09,d),p(v,.09,d),p(v,W,d),p(u,w,d),tint(col,.65),col);
+     if(k%2===0)cloth.pull(p(u,.07,d+.012),p(u+.05,w*.57,d+.127),p(u+.019,w,d+.03),.029,col,3,.78)
+   }
+   for(const [u,v] of [[6.2,edge(6.2)],[1,.23]]){
+     const q=p(u,v,.16);fire(spars,q,.105,9)
+   }
+ }
+ fire(spars,[0,0,.29],.37,21);
+ spars.mesh(rotor,'Kvarnens axel');const canvas=linen.mesh(rotor,'Tre segel av linne');
+ let angle=0;
+ return (t,k,cam,d,dt,reduced)=>{
+  canvas.visible=k>.005;
+  if(!k)angle=0;
+  if(!reduced)angle+=dt*k*(.54+.088*sin(t*.71));
+  rotor.rotation.z=-angle
+ }
+}
+function postbox(parent,{pigment}){
+ const body=new Oil(pigment),paper=new Oil(),dark=0x142141,azure=0x3566a4,amber=0xf5af3e;
+ for(const x of [-.54,.54])body.bar([x,-.18,-2.62],[x,1.94,-2.62],.114,0x8c512a);
+ for(const d of [1,-1]){
+   const z=-2.56+d*.46;
+   body.face([-.72,.84,z],[.72,.84,z],[.72,1.87,z],[-.72,1.87,z],dark,azure);
+   const x=.72*d;
+   body.face([x,.84,-3.02],[x,.84,-2.1],[x,1.87,-2.1],[x,1.87,-3.02],dark,0x5086b4);
+   body.face([0,2.28,-3.23],[0,2.28,-1.92],[d*.94,1.85,-1.92],[d*.94,1.85,-3.23],amber,0x924428);
+   body.bar([0,2.28,-1.91],[d*.94,1.85,-1.91],.075,amber)
+ }
+ for(let i=-6;i<=6;i++){
+   const x=i*.108;
+   body.bar([x,.93,-2.08],[x,1.94-.02*Math.abs(i),-2.08],.059,i%3?azure:0x507db6);
+   body.bar([x,1.48,-2.02],[x,1.61,-2.02],.086,dark)
+ }
+ for(const h of [.9,1.64])body.bar([-.69,h,-2],[.69,h,-2],.045,amber);
+ const a=[-.48,1.55,-1.95],b=[.48,1.55,-1.95],c=[.48,1.07,-1.65],d=[-.48,1.07,-1.65];
+ paper.face(a,b,c,d,0xffedb2,0xeeb26e);paper.tri(a,b,[0,1.23,-1.68],0xffffc4,0xba7441);
+ fire(paper,[0,1.26,-1.63],.083,12);
+ body.mesh(parent,'Postskåpet');const letter=paper.mesh(parent,'Brevet till Theo');
+ return (t,k,cam,d,dt,reduced)=>{letter.rotation.x=reduced?0:sin(t*2)*.012;letter.position.y=-.12*k}
+}
+function keepsake(scene,stage,id,m){
+ const group=new T.Group(),body=new Oil(stage.pigment),b=new Oil();
+ group.position.set(m.x,stage.height(m.x,m.z),m.z);scene.add(group);
+ body.bar([0,-.17,0],[0,.81,0],.21,0x69402c);
+ for(let i=0;i<14;i++){
+   const a=turn*i/14,u=turn*(i+1)/14;
+   body.tri([0,.825,0],[.54*cos(a),.83,.54*sin(a)],[.54*cos(u),.83,.54*sin(u)],0x896142,0xdcae61)
+ }
+ body.mesh(group,'Olivträ');
+ const line=(x,y,u,v,r,c)=>b.bar([x,y,.03],[u,v,.03],r,c);
+ const light=0xffdb73,blue=0x5dadde;
+ if(id==='ear'){
+   // Cobalt glaze with a pale rim, a curl of cartilage and linen ribbon.
+   const pts=[[-.12,.84],[-.24,1.2],[-.3,1.42],[-.21,1.67],[.13,1.79],[.34,1.56],[.19,1.27],[.05,.89],[-.14,.86]];
+   for(let j=1;j<pts.length;j++){
+    const a=pts[j-1],q=pts[j];
+    b.tri([0,1.34,0],[...a,0],[...q,0],0x143771,blue);
+    line(...a,...q,.046,0xacdcef)
+   }
+   b.pull([-.14,1.35,.04],[.15,1.91,.06],[.12,1.29,.04],.058,blue,8);
+   b.pull([.1,1.33,.056],[-.13,1.65,.13],[-.075,1.03,.12],.049,0x91bcdd,7);
+   line(-.22,1.06,.08,.91,.055,0xfff2c2)
+ }else if(id==='window'){
+   for(let i=-2;i<=2;i++)line(i*.19,.82,i*.19,1.76,abs(i)===2?.061:.013,abs(i)===2?light:0x865235);
+   for(const h of [.85,1.77])line(-.43,h,.43,h,.049,light)
+ }else if(id==='birth'){
+   for(let i=0;i<14;i++){
+    const x=(i-7)*.043;
+    b.pull([x,1.24,.24],[x,.46,0],[x,1.24,-.24],.042,i%2?0xa16438:light,8);
+    b.pull([x,1.22,.21],[x,1.48,0],[x,1.24,-.21],.046,i%4?0xffead1:blue,5)
+   }
+ }else{
+   fire(b,[0,1.32,.08],.24,36);
+   for(let i=0;i<44;i++){
+    const a=turn*i/44,v=a+.137;
+    line(.44*sin(a),1.32+.44*cos(a),.44*sin(v),1.32+.44*cos(v),.024,light)
+   }
+ }
+ const relic=b.mesh(group,m.title),glow=new Oil();
+ fire(glow,[0,1.99,0],.075,12);const glint=glow.mesh(group,'Glimt');
+ return (t,s,cam,reduced)=>{
+   group.visible=hypot(s.x-m.x,s.z-m.z)<34;
+   if(!group.visible)return;
+   glint.visible=!s.finds?.[id];glint.position.y=reduced?0:.06*sin(t*2.7);
+   glint.rotation.y=relic.rotation.y=cam?Math.atan2(cam.position.x-m.x,cam.position.z-m.z):0
+ }
+}
+
 export function makeLandmarks(scene,stage){
+  const [mx,mz]=places.mill,[px,pz]=places.letter;
+  const finds=Object.entries(margins).map(([id,m])=>keepsake(scene,stage,id,m));
   // Register every solid before any path can be planned, even while the
   // meshes themselves are still too distant to justify building.
   if(stage.colliders){
+    stage.colliders.push({x:mx,z:mz-4.4,w:6.16,d:6.16},{x:px,z:pz-2.56,w:1.55,d:1.06});
+    for(const {x,z} of Object.values(margins))stage.colliders.push({x,z,w:.68,d:.68});
     for(const [x,z] of orchard)stage.colliders.push({x:62+x,z:49+z,w:.9,d:.9,canopyRadius:.94});
     stage.colliders.push({x:-28,z:-85.08,w:5.74,d:2.41});
     stage.colliders.push({x:81.56,z:-42.62,w:.19,d:.19});
   }
-  const sites=[['crows',-79,-16,field],['orbit',-28,-79,observatory],['quay',78,-41,harbour],['almond',62,49,grove]];
+  const sites=[['mill',mx,mz,windmill],['letter',px,pz,postbox],['crows',-79,-16,field],['orbit',-28,-79,observatory],['quay',78,-41,harbour],['almond',62,49,grove]];
   const marks=sites.map(([key,x,z,make])=>{
     const group=new T.Group();
     group.position.set(x,stage.height(x,z),z);
@@ -688,18 +839,19 @@ export function makeLandmarks(scene,stage){
     return {group,x,z,key,make,amount:0,run:null}
   });
   let before;
-  return (t,state,cam)=>{
+  return (t,state,cam,reduced=false)=>{
+    for(const f of finds)f(t,state,cam,reduced);
     const dt=before===undefined?0:max(0,min(.1,t-before));before=t;
     for(const o of marks){
       const d=hypot(state.x-o.x,state.z-o.z);
-      o.group.visible=d<64;
+      o.group.visible=d<(o.key==='mill'?144:64);
       if(!o.group.visible)continue;
       if(!o.run){
         o.run=o.make(o.group,stage);
         o.amount=+!!state[o.key]
       }
       o.amount+=((+!!state[o.key])-o.amount)*(1-Math.exp(-dt*1.55));
-      o.run(t,smooth(o.amount),cam,d)
+      o.run(t,smooth(o.amount),cam,d,dt,reduced)
     }
   }
 }

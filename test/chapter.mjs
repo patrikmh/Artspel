@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {story,goal,hang,unhang,hasStudy,signed} from '../src/story.js';
+import {story,goal,hang,unhang,hasStudy,signed,nightStep,hint} from '../src/story.js';
 
 globalThis.document={createElement(){
  const ctx={createRadialGradient(){return {addColorStop(){}}},fillRect(){}};
@@ -28,33 +28,57 @@ for (const [w,h] of [[390,844],[844,390],[1363,936]]){
  assert.ok(identify([wave,gold,pearl.map(p=>[p[0],p[1],9,'#ffcb41'])],'pond').error);
  assert.equal(identify([wave,pearl.toReversed(),gold],'pond').kind,'ink');
 }
-for (const visitEarly of [false,true]){
- const s={world:0,art:[]}, played=[];
- let page=-1,ended=false,cmd;
- const act=story({s,lines(lines,then){assert.ok(lines.length);then?.()},paint(tag){cmd=tag;played.push(tag)},enter(){s.world=1-s.world},book(n){page=n},ending(){ended=true},save(){},change(){}});
- const paint=(id,t)=>{cmd=null;act(id);assert.equal(cmd,t);hang(s,{tag:t})};
- assert.equal(goal(s),'gate');act('gate');act('light');assert(!cmd);
+// Test both branch orders, early visits, reloads at every step and the
+// interruption window between signing the last work and closing dialogue.
+for(const westFirst of [true,false]){
+ const s={world:0,art:[]},played=[];
+ let page=-1,ended=false,cmd,after;
+ const act=story({s,lines(lines,then){
+  assert.ok(lines.length&&lines.every(l=>l[1]));
+  after=then
+ },paint(tag){cmd=tag;played.push(tag)},enter(){s.world=1-s.world},book(n){page=n},ending(){ended=true},save(){},change(){}});
+ const visit=id=>{after=cmd=null;act(id);after?.()};
+ const paint=(id,t=id)=>{
+  visit(id);assert.equal(cmd,t);
+  hang(s,{tag:t,vision:westFirst?'flower':'water'});
+  assert.equal(goal(s),goal(JSON.parse(JSON.stringify(s))));
+  assert.ok(!ended)
+ };
+ assert.equal(goal(s),'gate');visit('gate');visit('light');assert(!cmd);
  assert.equal(goal(s),'vincent');act('vincent');
- if(visitEarly){act('boy');act('pond');assert(!ended);assert(!cmd);paint('wind','wind')}
- paint('light','light');act('woman');if(!s.wind)paint('wind','wind');
- assert.equal(goal(s),'boy');paint('boy','star');assert.equal(goal(s),'vincent');
- act('vincent');assert.equal(page,2);act('pond');assert(!ended);assert.equal(goal(s),'book');
- if(visitEarly)paint('bridge','bridge');
- s.linked=true;
- if(!visitEarly){
-  assert.equal(goal(s),'bridge');cmd=null;act('pond');assert.ok(!ended&&!cmd);
-  paint('bridge','bridge')
+ assert.ok(!s.vincent&&after);after();assert.equal(goal(s),'light');
+ for(const id of ['boy','pond','woman','well','bridge','quay','mill','crows','letter','orbit','grove','almond']){
+  visit(id);assert.ok(!ended&&!cmd,id)
  }
- assert.equal(goal(s),'pond');
- act('pond');assert.equal(cmd,'pond');assert.ok(!ended&&!s.finished);
- hang(s,{tag:'pond'});act('pond');assert.ok(ended&&s.finished);
- unhang(s);assert.ok(s.linked&&s.returned&&!s.finished);
- assert.equal(goal(s),'pond');
- act('gate');assert.equal(s.world,0);assert.equal(played.length,5);
+ assert.ok(!s.woman);
+ paint('light');visit('woman');
+ const east=['bridge','quay'],west=['wind','crows'];
+ for(const key of westFirst?west:east)paint(key);
+ visit('mill');assert.ok(!cmd);
+ for(const key of westFirst?east:west)paint(key);
+ assert.equal(goal(s),'mill');paint('mill');paint('woman','well');
+ for(const key of westFirst?['grove','almond']:['almond','grove'])paint(key);
+ visit('boy');assert.ok(!cmd);paint('letter');paint('orbit');
+ visit('boy');assert.ok(!cmd);assert.equal(goal(s),'orbit');paint('orbit','chart');
+ assert.equal(goal(s),'boy');paint('boy','star');assert.equal(goal(s),'vincent');
+ visit('vincent');assert.equal(page,2);visit('pond');assert.ok(!ended&&!cmd);assert.equal(goal(s),'book');
+ s.linked=true;
+ assert.equal(goal(s),'pond');paint('pond');
+ assert.equal(goal(s),'boy');paint('boy','dawn');
+ assert.equal(goal(s),'boy');assert.ok(!s.finished);
+ visit('boy');assert.ok(ended&&s.finished);
+ for(const id of ['ear','window','birth','venus'])visit(id);
+ assert.equal(Object.keys(s.finds).length,4);
+ assert.equal(goal(s),'gate');unhang(s);
+ assert.ok(s.linked&&s.returned&&!s.finished&&!s.dawn);
+ assert.equal(goal(s),'boy');unhang(s);
+ assert.equal(goal(s),'pond');unhang(s);
+ assert.equal(goal(s),'boy');assert.ok(!s.linked&&!s.returned);
+ visit('gate');assert.equal(s.world,0);assert.equal(played.length,15)
 }
-console.log('Paint rules passed at three viewport sizes. Both story orders reached the ending.');
+console.log('Both routes, four keepsakes, handover, 15 signed works and both endings passed.');
 
-// A walk around the outer valley is optional and cannot skip a painting lesson.
+// Finished legacy saves can still paint missing works without reopening the ending.
 for(const order of [['crows','orbit','quay','almond'],['almond','quay','orbit','crows']]){
  const s={world:1,art:[]};let pages,cmd;
  const act=story({s,lines:lines=>pages=lines,save(){},paint:t=>cmd=t});
@@ -65,7 +89,9 @@ for(const order of [['crows','orbit','quay','almond'],['almond','quay','orbit','
    hang(s,{tag:key});
    assert.equal(!!s.afterglow,i===3);
    assert.equal(signed(key,s).length,i===3?2:1);
-   cmd=null;act(key);assert.equal(pages.length,1);assert.ok(!cmd);
+   cmd=null;act(key);
+   if(key==='orbit')assert.equal(cmd,'chart');
+   else{assert.equal(pages.length,1);assert.ok(!cmd)}
    assert.ok(s.finished&&s.linked&&s.returned);
  });
  const restored=JSON.parse(JSON.stringify(s));
@@ -73,7 +99,7 @@ for(const order of [['crows','orbit','quay','almond'],['almond','quay','orbit','
  assert.ok(restored.finished&&restored.linked&&restored.returned);
  assert.ok(order.slice(0,3).every(k=>hasStudy(restored,k)));
 }
-const legacy={world:1,art:[],crows:true,vincent:true};
+const legacy={world:1,art:[],crows:true,vincent:true,wind:true};
 let opened;
 story({s:legacy,paint:t=>opened=t})('crows');
 assert.equal(opened,'crows');hang(legacy,{tag:'crows'});unhang(legacy);
@@ -83,7 +109,8 @@ console.log('Optional studies, prior discoveries, ending, save recovery and undo
 // In older saves a walk to the bridge alone set bridge=true. Both pages
 // must follow the signed work, including when it is removed again.
 const {initBook}=await import('../src/journal.js');
-const state={world:1,art:[],bridge:true,vincent:true,boy:true,wind:true,
+const state={world:1,art:['quay','crows','mill','well','grove','almond','letter','orbit','chart'].map(tag=>({tag})),
+ bridge:true,vincent:true,boy:true,wind:true,
  light:true,woman:true,star:true,linked:true,returned:true};
 const label={},canvas={getContext:()=>({}),getBoundingClientRect:()=>({width:0,height:0})};
 const host={parentElement:{classList:{toggle(){}}},querySelectorAll:()=>[],
@@ -101,3 +128,30 @@ function checkBridge(painted){
 checkBridge(false);
 hang(state,{tag:'bridge'});checkBridge(true);
 unhang(state);checkBridge(false);
+
+// A victory in an earlier edition must allow the new shared painting,
+// even if the player leaves immediately after signing it.
+const former={world:1,finished:true,vincent:true,boy:true,wind:true,woman:true,light:true,linked:true,star:true,returned:true,
+ art:['bridge','quay','crows','mill','well','grove','almond','letter','orbit','pond'].map(tag=>({tag}))};
+let offered,finish=0;
+function talk(save,where){
+ story({s:save,save(){},paint:key=>offered=key,lines:(_,then)=>then?.(),ending:()=>finish++})(where)
+}
+assert.equal(goal(former),'orbit');talk(former,'boy');assert.equal(offered,undefined);
+talk(former,'orbit');assert.equal(offered,'chart');hang(former,{tag:'chart'});
+assert.equal(goal(former),'boy');talk(former,'boy');assert.equal(offered,'dawn');
+hang(former,{tag:'dawn',vision:'water'});assert.equal(former.finished,false);
+const reloaded=JSON.parse(JSON.stringify(former));
+assert.equal(nightStep(reloaded).key,'farewell');
+assert.match(hint(reloaded),/signerad/);
+showAfterReload(reloaded,/signerad/);
+talk(reloaded,'boy');talk(reloaded,'boy');assert.equal(finish,1);
+showAfterReload(reloaded,/egen hand/);
+assert.ok(reloaded.finished);assert.equal(goal(reloaded),'gate');
+unhang(reloaded);assert.ok(reloaded.finished);assert.equal(goal(reloaded),'boy');
+assert.equal(nightStep(reloaded).key,'dawn');
+function showAfterReload(state,expected){
+ const open=initBook({state,step:()=>hint(state)});
+ open(2);
+ assert.match(label.textContent,expected);
+}

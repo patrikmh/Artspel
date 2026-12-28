@@ -4,7 +4,7 @@ import {coastHint,coastSites} from './hours.js';
 import {cityHint,cityMap} from './score.js';
 export const works=[
  {title:'Västra salen',by:'Museet'},
- {title:'Stjärnenatt',by:'Vincent van Gogh',year:'1889',src:'night',note:'Ge vinden riktning med färg.'},
+ {title:'Stjärnenatt',by:'Vincent van Gogh',year:'1889',src:'night',note:'Låna Vincents pensel och ge en pojke hans morgon.'},
  {title:'Näckrosor',by:'Claude Monet',year:'1916',src:'nymph',note:'Måla på vattnet. Följ din spegelbild.',
   target:[-2.7,3,'Måla på vattnet',3.65],mark:'Trollsländan',lead:'Vingarna orkar snart inte mer.',
   hint:'En trollslända kretsar över ett blad till vänster, hitom bron.',done:'Hennes vingar bär igen.',undo:'Prova en annan lösning'},
