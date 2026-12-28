@@ -1,3 +1,5 @@
+import {stops} from './giverny.js';
+import {gardenPage,gardenStyle,studied,subjects} from './carnet.js';
 import {winterMap,winterNotes} from './decemberBook.js';
 import {coastMap,coastNotes} from "./coastJournal.js";
 import {miniature} from './paint.js';
@@ -33,6 +35,8 @@ marks.almond='M-22 19Q-10 9-7 1L-14-12M-7 1Q1-6 5-14M0-6L12 0 19-9M5-14Q-2-19 4-
 marks.square='M-14-14H14V14H-14ZM-14 3H14M-5-14V14M4-14V14M-14-5H14';
 marks.hour='M0-15a15 15 0 1 1-1 0ZM0-11V0L9 5';
 marks.moment='M0-17L4-4 17 0 4 4 0 17-4 4-17 0-4-4Z';
+marks.heron='M-21-14L-9-17Q-1-20 1-13C3-7-8-4-4 0Q5-7 16 6Q-8 9-9 0C-10-7 3-13-7-14ZM-7-17Q-4-19 6-14M-4 0Q0 4 13 5M0 7L-2 17H-6M5 7L7 12 5 17H2M-15 19H13';
+marks.dragonfly='M-11 0L18 1M-9-2C-27-12-17-19-6-4C8-22 22-12-5-1M-9 2C-25 15-15 19-6 4C8 23 22 12-5 1M-12 0a2.1 2.1 0 1 1-4 0a2.1 2.1 0 1 1 4 0';
 const icon=id=>'<path d="'+marks[id]+'"/><path opacity=".34" stroke-width=".66" transform="translate(.76 -.42) scale(.977 1.01)" d="'+marks[id]+'"/>';
 const sketch=id=>'<svg aria-hidden="true" class="sketch" viewBox="-35 -31 70 60" style="width:160px;stroke-width:1.04;flex:none">'+icon(id)+'</svg>';
 const style=`
@@ -148,33 +152,58 @@ function broadwayMap(s){
  </div>`;
 }
 
+marks.pont=marks.bridge;marks.table=marks.vincent;marks.salon=marks.boy;
+marks.roses='M-14 17V-4Q-14-19 0-19T14-4V17M-9 17V-4Q-9-13 0-13T9-4V17M-18 17H18M-13 5L-18-2M11 6L17-1';
+marks.east='M-1 6Q-25-3-15-13Q-5-17 0 0Q12-24 18-11Q20-2 5 4Q16 14 8 15L1 7Q-12 21-12 9ZM-1-3L2 15';
+marks.west='M0 19L-2-2Q-22-9-12-16L-2-9Q1-24 7-11L14-15Q18-6-2-2M0 18L-12 5Q-4 5 0 11M-1 17L11 1Q3 3-1 10';
+function planGiverny(){
+ const beds=[];
+ for(let z of [-38,-50,-62])for(let x of [-30,-23,-16,-9,4,10,18,24]){
+   beds.push(`<rect x="${x}" y="${z+1}" width="5" height="9.4" rx=".7" fill="${(x+z)%3?'#68925e4b':'#b4385942'}"/>`);
+ }
+ return `<g stroke="#715338" stroke-width=".28" fill="none">
+ <path d="M-32-66H32V-30H-32ZM-17-66V-76H17V-66M-17-71H17M-13-65H13M-4-65V-30M4-65V-30M0-67L0-21" stroke-width=".6"/>
+ ${beds.join('')}
+ <path d="M-3-32H3M-3-39H3M-3-45H3M-3-52H3M-3-59H3" stroke-width="1" stroke="#54805e"/>
+ <path d="M-2-30L-2-23C-34-21-26 20 0 20S27-22 2-23V-30M-3-28H3M-3-26H3"/>
+ <path d="M-3-20C-24-14-21 18 2 16S19-22-3-20Z" stroke="#3f6977" fill="#709eac7a"/>
+ <path d="M-17-6H17" stroke-width="2.6" stroke="#4c7771"/>
+ <path d="M-17-6H17M-13-1h5m-4 2h3M3-12h6m-4 2h7M4 5h9M6 7h3" stroke="#e9ddc9" stroke-width=".7"/>
+ ${Array.from({length:28},(_,i)=>`<path transform="translate(${i<14?-25:25} ${18-(i%14)*3.54}) scale(.13)" d="${marks.grove}" stroke-width="1.7" fill="#7093654a"/>`).join('')}
+ </g>`
+}
 function mapPage(state,overview){
  if(state.world===3)return winterMap(state);
  if(state.world===5)return coastMap(state);
  if(state.world===4)return broadwayMap(state);
- const mini=state.world>1,valley=state.world===1,spots=mini?Object.entries(miniMap(state)).map(([key,[x,z]])=>[key,x,z]):valley?sites:gallery;
- const label=id=>mini?(id==='moment'?works[state.world].mark:'Museet'):!valley&&slots.includes(id)?works[slotWorld(id,state)].by:!valley&&id==='gate'?'Vincent van Gogh':known[id];
- const vignette=mini?'<rect x="-16" y="-16" width="32" height="29" stroke="#764221" fill="none" stroke-width=".15"/><path stroke-width=".17" stroke-dasharray=".46 .39" d="M'+state.x+' '+state.z+'L'+spots[0][1]+' '+spots[0][2]+'" stroke="#82361f"/>':'';
+ const garden=state.world===2;
+ const valley=state.world===1,spots=garden?Object.entries(miniMap(state)).map(([key,[x,z]])=>[key,x,z]):valley?sites:gallery;
+ if(garden){
+   const order=[...subjects,'heron','salon','west','east','gate'];
+   spots.sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
+ }
+ const label=id=>garden?stops[id]:!valley&&slots.includes(id)?works[slotWorld(id,state)].by:!valley&&id==='gate'?'Vincent van Gogh':known[id];
  const wide=valley&&(overview??(Math.abs(state.x)>51||state.z< -55||state.z>31));
- const next=valley?goal(state):'';
- const size=valley ? wide?.182:.149 : .068;
+ const next=valley||garden?goal(state):'';
+ const size=garden?.143:valley ? wide?.182:.149 : .068;
  const map=spots.map(([id,x,y],i)=>{
     if(valley&&!wide&&excursions[id])return "";
     const scale=excursions[id]?.358:size;
-    const neg=['boy','woman','grove','left'].includes(id);
+    const wash=garden&&studied(state,id)?'#b6c8a9':'#ebd9b6';
+    const neg=['boy','woman','grove','left','moment','west','table'].includes(id);
     return `<g data-id="${id}" transform="translate(${x} ${y}) scale(${scale})" stroke="currentColor">
       ${next===id?'<circle r="30" fill="#cb8f3859" stroke="#ab461f" stroke-width="3"/>':''}
       <title>${label(id)}</title>
-      <circle r="26" fill="#ebd9b6" opacity=".95" stroke="none"/>
-      <g stroke-width="1.7">${icon(id)}</g>
+      <circle r="26" fill="${wash}" opacity=".95" stroke="none"/>
+      <g stroke-width="1.7">${icon(garden&&id==='moment'?'dragonfly':id)}</g>
       <circle cx="${neg?-29:29}" cy="0" r="12" stroke-width="1" fill="#f2e3bf"/>
       <text x="${neg?-29:29}" y="7" text-anchor="middle" fill="#563025" stroke="none" style="font: bold 21px Georgia,serif">${i+1}</text>
     </g>`;
  }).join('');
  const you=`<g transform="translate(${Number(state.x)||0} ${Number(state.z)||0}) scale(${size})" pointer-events="none"><circle r="10" stroke="#ffedd1" stroke-width="3" fill="#94251e"/><circle r="14" stroke="#92271d" stroke-width="1.8"/></g>`;
  const tripsHead=valley?'<div class="jb-trips">Målarutflykter · '+trips.filter(k=>hasStudy(state,k)).length+' / 4</div>':'';
- const ix=spots.map(([id],i)=>(valley&&id===trips[0]?tripsHead:'')+`<button data-id="${id}" class="jb-row ${id===next?'current':''}"><i>${i+1}</i>${label(id)}${valley?'<small>'+(id===next?'Nästa':hasStudy(state,id==='boy'?'star':id)?'✓':(excursions[id]||id==='grove')?'✧':'')+'</small>':''}</button>`).join('');
- return `<div class="jb-map"><svg aria-label="Karta" viewBox="${mini?'-19 -19 38 36':valley?(wide?'-117 -109 234 198':'-52 -56 104 90'):'-16 -14 32 33'}">${mini?vignette:valley?terrain():galleryPlan()}${map}${you}</svg><div class="jb-index"><h3>${mini?works[state.world].title:valley?(wide?'Hela dalen':'Byn'):'Museet'}</h3>${valley?'<button class="jb-route" id="widen">'+(wide?'Visa byn':'Visa hela dalen')+'</button>':''}<div class="jb-legend">${ix}</div><p class="jb-caption"><b style="color:#932419">●</b> Du är här. Välj en plats för att gå dit. Styr själv för att avbryta.</p></div></div>`;
+ const ix=spots.map(([id],i)=>(valley&&id===trips[0]?tripsHead:'')+`<button data-id="${id}" class="jb-row ${id===next?'current':''}"><i>${i+1}</i>${label(id)}${garden&&studied(state,id)?'<small>✓</small>':''}${valley?'<small>'+(id===next?'Nästa':hasStudy(state,id==='boy'?'star':id)?'✓':(excursions[id]||id==='grove')?'✧':'')+'</small>':''}</button>`).join('');
+ return `<div class="jb-map"><svg aria-label="Karta" viewBox="${garden?'-36 -78 72 103':valley?(wide?'-117 -109 234 198':'-52 -56 104 90'):'-16 -14 32 33'}">${garden?planGiverny():valley?terrain():galleryPlan()}${map}${you}</svg><div class="jb-index"><h3>${garden?'Giverny':valley?(wide?'Hela dalen':'Byn'):'Museet'}</h3>${valley?'<button class="jb-route" id="widen">'+(wide?'Visa byn':'Visa hela dalen')+'</button>':''}<div class="jb-legend">${ix}</div><p class="jb-caption"><b style="color:#932419">●</b> Du är här. Välj en plats för att gå dit. Styr själv för att avbryta.</p></div></div>`;
 }
 
 const shapes=['M2 2h22v22H2Z','M8 1h10v24H8Z','M2 3h6v20H2ZM10 3h6v20h-6ZM18 3h6v20h-6Z','M1 8h10v10H1ZM15 8h10v10H15Z'];
@@ -489,7 +518,7 @@ function duetControls(host,startDuet){
 export function initBook({state,save,close,target,step,undoArt,startDuet,night,practice}){
  const host=document.getElementById('folio');
  const tabs=[...document.querySelectorAll('#journal .tab')];
- const css=document.createElement('style');css.textContent=style;document.head.append(css);
+ const css=document.createElement('style');css.textContent=style+gardenStyle;document.head.append(css);
  let detach,stopDuet;
  function show(tab=0,overview){
    show.stopDuet();
@@ -504,6 +533,7 @@ export function initBook({state,save,close,target,step,undoArt,startDuet,night,p
 
    }else if(i===2)detach=pencilPage(host,state,save);
    else if(i===3)atlasOfArt(host,state,undoArt,night,practice);
+   else if(state.world===2)gardenPage(host,state,target,show);
    else{
      host.innerHTML=notesPage(state);
      host.querySelector('#jb-hint').textContent=step();

@@ -1,3 +1,4 @@
+import {sleighPose} from './sleighRide.js';
 import {Paint,glaze} from './monet.js';
 import {slot,breadTime,breadRun,runs} from './winterDay.js';
 
@@ -16,9 +17,11 @@ export function villageSigns(scene,height,tempera){
      const q=(u,v)=>[x+d*(1.12+u*.64),h+1.33-v*(1-u*.86)-.08*u,z+.096*Math.sin(5*u)];
      cloth.quad(q(a,0),q(b,0),q(b,.32),q(a,.32),ink,i%2?ink:0xe1ce98);
    }
+   const addY=([x,y,z])=>[x,y+.006,z];
    for(let i=0;i<38;i++){
-     const q=k=>[x+.62*Math.cos(k*.165),h+.019,z+.62*Math.sin(k*.165)];
-     p.dash(q(i),q(i+1),.027,ink,.018,0xf2e5ae,[0,1,0]);
+     const q=k=>[x+.62*Math.cos(k*.165),h+.03,z+.62*Math.sin(k*.165)];
+     p.dash(q(i),q(i+1),.049,0x342b1d,.042,cord,[0,1,0]);
+     p.dash(addY(q(i)),addY(q(i+1)),.037,which==='gold'?0xffbe38:0x5ca7dc,.026,ink,[0,1,0]);
    }
    const flag=cloth.mesh(scene,which==='gold'?'Gul vimpel':'Blå vimpel');
    const marker=new Paint();
@@ -41,8 +44,21 @@ export function villageSigns(scene,height,tempera){
      pack.pole(a,b,i?.073:.109,i?0x9f542a:0xdfbe89,.078,7);
      if(!i)pack.pole([22.62,1.60,-22.85],[23.09,2,-22.72],.041,0xccae77,.016);
    }
-   return pack.mesh(scene,type==='lime'?'Lindgrenen':'Kluven ved');
+   // Ties distinguish the reserved load from the ordinary logs.
+   for(const a of [21.91,22.43]){
+     const h=1.51+(a-21.62)*.14;
+     const c=i?0xab3721:0x264967;
+     pack.pole([a,h+.185,-22.95],[a,h+.185,-22.48],.027,c);
+     for(const z of [-22.95,-22.48])pack.pole([a,h+.18,z],[a,h-.087,z],.025,c);
+   }
+   const mesh=pack.mesh(scene,type==='lime'?'Lindgrenen':'Kluven ved');
+   mesh.geometry.translate(-21.94,-.39,22.6);
+   return mesh;
  });
+ const sled=scene.getObjectByName('Släden vid bäcken');
+ const shipment=bundles[1].clone();
+ shipment.name='Ved på väg';
+ sled.add(shipment);
  const oven=new Paint();
  for(let i=0;i<5;i++){
    const h=height(-5.41,10.43)+.079+Math.floor(i/3)*.153,v=10.38+i%3*.141;
@@ -58,8 +74,15 @@ export function villageSigns(scene,height,tempera){
    const i=slot(w),b=breadRun(w);
    for(const update of visible)update(w,t);
    glove.visible=w.flag;
-   bundles[0].visible=w.loads[i]==='lime';bundles[1].visible=w.loads[i]==='wood';
-   fuel.visible=runs.some((m,k)=>w.loads[k]==='wood'&&w.minute>=m&&w.minute<m+120);
+   const {away,age,run}=sleighPose(w.minute);
+   shipment.visible=away&&age<45&&w.loads[run]==='wood';
+   for(const [j,mesh] of bundles.entries()){
+     mesh.visible=w.loads[i]===(j?'wood':'lime');
+     // While the team is away the next order rests on the hitching rails.
+     if(away)mesh.position.set(19.03,.333,-23.63);
+     else mesh.position.set(21.94,.39,-22.6);
+   }
+   fuel.visible=runs.some((m,k)=>w.loads[k]==='wood'&&w.minute>=m+45&&w.minute<m+120);
    flour.visible=b>=0&&w.minute>=breadTime(w)-120&&w.minute<breadTime(w)-60;
  };
 }

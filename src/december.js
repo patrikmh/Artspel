@@ -45,9 +45,10 @@ export const winterSites={
  church:[12,-30,'Lyssna vid kyrkan',2.39],
  hunters:[-2.65,5.69,'Stanna hos jägarna',2.21],
  mill:[6.9,21,'Se ut från kvarnen',3.25],
+ ford:[-14.28,-25.86,'Undersök nätet',2.62],
  gate:[0,12.75,'Tillbaka till museet',1.72]
 };
-export const winterTitles={moment:'Övre dammen',pieter:'Pieter på höjden',hearth:'Elden vid värdshuset',child:'Pojkens ritbräda',supper:'Den tomma platsen',wheel:'Vattenhjulet',sluice:'Kvarnluckan',stock:'Nedre dammen',horse:'Vedsläden',church:'Kyrkan',hunters:'Jägarna',mill:'Väderkvarnen',gate:'Museet'};
+export const winterTitles={moment:'Övre dammen',pieter:'Pieter på höjden',hearth:'Elden vid värdshuset',child:'Pojkens ritbräda',supper:'Den tomma platsen',wheel:'Vattenhjulet',sluice:'Kvarnluckan',stock:'Nedre dammen',horse:'Vedsläden',church:'Kyrkan',hunters:'Jägarna',mill:'Väderkvarnen',ford:'Spången',gate:'Museet'};
 export function winterGoal(s){
  const w=s.winter;
  if(!w)return s.discoveries?.[3]?'gate':'moment';
@@ -55,6 +56,7 @@ export function winterGoal(s){
  if(!w.met)return 'pieter';
  if(w.skating)return 'moment';
  if(Object.keys(chapters).some(id=>ready(w,id)))return 'pieter';
+ if(w.branch==='hunt')return w.repairedAt==null?'ford':'church';
  if(w.minute>=night&&w.branch==='supper'&&!w.loaf)return 'church';
  if(w.branch==='toy'&&!w.loads.includes('lime'))return slot(w)>=0?'horse':'church';
  if(w.branch==='toy'||w.branch==='pair'){
@@ -98,7 +100,8 @@ export function winterHint(s){
  const w=s.winter||{};
  if(w.skating)return 'Åk genom de ljusa skären. Två slingor delar samma mittpunkt.';
  return ({
-  church:(w.branch==='pair'||w.branch==='toy')&&w.minute<990?'Följ en bybo med klockan. Vem kommer till stranden en halvtimme efter sista kastet?':w.minute>=night?'Vid kyrkan kan samma morgon börja om.':'Kyrkans slag flyttar människor genom dalen. Tryck på klockan för att se vem som är var.',
+  ford:'Vid spången väster om nedre dammen sitter ett nät fast i tre vindor.',
+  church:w.branch==='hunt'?(w.minute<915||w.catchAt?'Följ Pieterkin med klockan. Vem får hans fångst?':'Fiskaren har lämnat spången för i dag. Kyrkan kan väcka morgonen igen.'):(w.branch==='pair'||w.branch==='toy')&&w.minute<990?'Följ en bybo med klockan. Vem kommer till stranden en halvtimme efter sista kastet?':w.minute>=night?'Vid kyrkan kan samma morgon börja om.':'Kyrkans slag flyttar människor genom dalen. Tryck på klockan för att se vem som är var.',
   horse:'Kusken stannar vid släden före tio och två. På flaket finns både kluven ved och hela grenar.',
   stock:'Vilken strand samlar spelarna? Se vem som följer dem och vem som står kvar.',
   hunters:'Kvinnan med korgen kände igen den röda vanten vid jägarstigen.',
@@ -119,6 +122,7 @@ export function winterLabel(w,id){
  if(id==='pieter'&&w.end)return 'Läs det lösa bladet';
  if(id==='child'&&w.charcoal&&w.figureEight&&!w.coal)return 'Räck fram kolbiten';
  if(id==='supper'&&w.loaf==='supper'&&w.minute>=breadTime(w)&&!w.bread)return 'Dela brödet';
+ if(id==='ford'&&w.repairedAt!=null)return 'Se efter flötena';
  if(id==='horse'&&slot(w)>=0)return 'Se på vedlasset';
  if(id==='stock')return w.minute<960?'Spela isstock':'Följ spåren';
  if(id==='hunters')return 'Se på den röda vanten';

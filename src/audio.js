@@ -32,6 +32,64 @@ export function makeSound(){
    const s=ctx.createOscillator(),a=ctx.createGain(),t=ctx.currentTime+delay;s.frequency.setValueAtTime(f,t);s.frequency.exponentialRampToValueAtTime(f*.47,t+duration);
    s.connect(a);a.connect(master);a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(vol,t+.025);a.gain.exponentialRampToValueAtTime(.0001,t+duration);s.start(t);s.stop(t+duration)
  }
+ // Giverny steps come from actual heel contacts. All the layers of a step
+ // share its position and force, including the little sounds after the heel.
+ function footfall(surface,intensity=1,pan=0,delay=0){
+   if(!enabled||!ctx||!master||!noise||ctx.state==='suspended'||!(intensity>0))return;
+   if(surface!=='water'&&surface!=='bridge'&&surface!=='gravel')return;
+   const between=(a,b)=>a+(b-a)*Math.random();
+   const force=clamp(intensity,0,1),pitch=between(.91,1.08),now=ctx.currentTime+.004+delay;
+   const bus=ctx.createGain();bus.gain.value=Math.sqrt(force)*between(.88,1.02);
+   if(pan&&ctx.createStereoPanner){
+     const stereo=ctx.createStereoPanner();
+     stereo.pan.value=clamp(pan,-1,1);bus.connect(stereo);stereo.connect(master);
+   }else bus.connect(master);
+   // A narrow resonant sweep gives a bubble or a plank its body. A wider
+   // band of the shared noise buffer makes the swishes and granular contacts.
+   function layer(from,to,peak,length,delay,attack,width){
+     const t=now+delay,end=t+length;
+     const src=width?ctx.createBufferSource():ctx.createOscillator();
+     const tone=width?ctx.createBiquadFilter():src,env=ctx.createGain();
+     if(width){
+       src.buffer=noise;tone.type='bandpass';tone.Q.value=width;src.connect(tone);
+     }
+     tone.frequency.setValueAtTime(from*pitch,t);
+     tone.frequency.exponentialRampToValueAtTime(to*pitch,t+length*(width?.82:.48));
+     tone.connect(env);env.connect(bus);
+     env.gain.setValueAtTime(0,t);
+     env.gain.linearRampToValueAtTime(peak,t+attack);
+     env.gain.exponentialRampToValueAtTime(.00001,end-.002);
+     env.gain.linearRampToValueAtTime(0,end);
+     if(width)src.start(t,between(0,2.4));else src.start(t);
+     src.stop(end+.004);
+   }
+   if(surface==='water'){
+     // Palm-soft entry, water drawing back, then rising air bubbles.
+     layer(410,168,.131,.23,0,.014,.76);
+     layer(760,2070,.083,.24,.004,.033,.85);
+     layer(2170,540,.058,.33,.041,.046,1.24);
+     for(let i=0;i<2+Math.floor(force*2);i++){
+       const t=between(.023,.055)+i*between(.023,.049),f=between(355,890);
+       layer(f*3,f*1.6,.035,.044,t,.003,1.3);
+       layer(f,f*between(1.38,1.81),between(.011,.026),between(.039,.08),t+.004,.003);
+     }
+   }else if(surface==='bridge'){
+     // Low heel strike and the short, uneven resonances of a wooden deck.
+     layer(134,94,.086,.2,0,.009);
+     layer(238,213,.034,.127,.002,.006);
+     layer(427,408,.017,.089,.001,.004);
+     layer(1150,348,.096,.119,0,.005,1.12);
+     layer(620,311,.054,.15,between(.04,.067),.013,.84);
+   }else{
+     // Stones settling under the heel, with individual grains at toe-off.
+     layer(243,143,.108,.166,0,.012,.7);
+     layer(1150,580,.083,.187,.013,.019,.78);
+     for(let i=0;i<5+Math.floor(force*5);i++){
+       const f=between(1060,4130);
+       layer(f,f*between(.54,1.14),between(.031,.084),between(.018,.054),between(0,.134),.0025,between(.88,2.8));
+     }
+   }
+ }
  // Clockwork travels across the stereo field as the traveller crosses the beach.
  function minute(what,x=0){
    if(!ctx||!enabled)return;
@@ -118,7 +176,7 @@ export function makeSound(){
      windLevel=windAt;
      wind.gain.setTargetAtTime(windLevel,t,.11)
    }
-   steps+=world===4?0:speed*dt;
+   steps+=world===4||world===2?0:speed*dt;
    if(steps>1.16){steps=0;thud(103,.09);noisePulse([850,1400,2400,3300,0,610][world],world===3?.154:.087,world===2?.43:.225);
     if(!world){noisePulse(510,.045,.58,.06);thud(135,.035,.28,.13)}}
    if(eyes>.2&&t>beat){beat=t+.98-eyes*.25;thud(87,.17,.22);thud(75,.12,.19,.18)}
@@ -126,7 +184,13 @@ export function makeSound(){
  }
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
  const {boogieTime,boogiePause,playBlock,tempo,resetBoogie,cancelBlocks,boogieFocus,previewBlock,stopPreview}=blocks;
- return {clock:boogieTime,boogieTime,boogiePause,playBlock,tempo,resetBoogie,cancelBlocks,boogieFocus,previewBlock,stopPreview,
+ function drop(step=0){
+   if(!ctx||!enabled||!noise)return;
+   const f=step>80?step:480*2**(step/12);
+   thud(f,.088,.26);thud(1.96*f,.025,.123,.021);
+   noisePulse(1950,.055,.26,0,1.3);
+ }
+ return {footfall,drop,clock:boogieTime,boogieTime,boogiePause,playBlock,tempo,resetBoogie,cancelBlocks,boogieFocus,previewBlock,stopPreview,
   start,update,crack,toll,bristle,rustle,minute,portal:()=>{noisePulse(810,.21,1.74);noisePulse(287,.42,2,.56);noisePulse(2200,.10,1.8,.86)},
   toggle(){enabled=!enabled;blocks.mute(!enabled);if(master)master.gain.setTargetAtTime(enabled?.65:0,ctx.currentTime,.009);if(enabled)start();else{insects.pause()}return enabled},
   get enabled(){return enabled},

@@ -1,14 +1,46 @@
 # Efterbild · Fem målningar
 
-En museisal med fem spelbara målningar. Stjärnenatt, Jägarna i snön, Broadway Boogie Woogie och Minnets envishet har egna kapitel. Näckrosor är en kortare studie. Dialogen och situationerna i spelet är fiktiva. I Stjärnenatt finns tio målarpussel och en skissbok där du kan upptäcka samband. Huvudpersonens symbol och de signerade penseldragen ingår i det lokala sparläget.
+En museisal med fem spelbara målningar. Stjärnenatt, Jägarna i snön, Broadway Boogie Woogie och Minnets envishet har egna kapitel. Näckrosor har fem pussel i en sammanhängande trädgård i Giverny. Dialogen och situationerna i spelet är fiktiva. I Stjärnenatt finns tio målarpussel och en skissbok där du kan upptäcka samband. Huvudpersonens symbol och de signerade penseldragen ingår i det lokala sparläget.
+
+## Näckrosor · Giverny
+
+Alla fem pusslen utspelar sig i samma trädgård. Gå med styrspaken, WASD eller piltangenterna. Med **M** kan du välja en plats på kartan. Vandraren tar sig dit till fots och kameran visar motivet. Om du går själv får du samma utsikt med mellanslag eller handlingsknappen nära motivet. Då kan du också peka dit du vill gå. Välj **Fortsätt vandra** eller tryck Esc för att lämna utsikten. Det går bra att fortsätta experimentera medan du går fritt.
+
+Växla mellan fyra ljus med färgerna, L eller 1–4. En del förändringar syns först när du stannar. Frågetecknet eller H i en utsikt ger en ledtråd i taget. Vill du upptäcka allt själv kan du dölja vägledningen i pausmenyn.
+
+* **Vingarna** vid dammen. Följ ljuset över näckrosbladet. Vilka vingar kastar en skugga? Det finns två sätt att hjälpa trollsländan.
+* **Den som går först** på japanska bron. Håll ögonen på halsduken i vattnet när du byter riktning eller ljus. Du kan stanna hur länge du vill.
+* **Fjärilens minne** i Grande Allée. Rör vid rosorna i de båda rabatterna. Lägg märke till vilken färg fjärilen tar med sig först och var den syns i daggen.
+* **Den andra stranden** vid huset. Gå i sidled längs pölen framför ateljébordet. När bilden är hel kan du gå fram till staffliet. Rita direkt på duken eller välj ett märke med 5 eller 6. Backsteg tar bort ett drag. Välj **Signera** eller tryck mellanslag. Återvänd gärna till bron.
+* **Hägern** öster om trollsländan. Du kan besöka fågeln när som helst. Titta på vad som följer med dig genom vattnet.
+
+Skisser och framsteg sparas automatiskt i webbläsaren. I pausmenyn vid motivet kan du göra om det. I en utsikt börjar R om den aktuella studien. Vid staffliet rensar R först ett påbörjat märke. Ett färdigt verk finns kvar tills du fullbordar ett nytt. För att spela om hägern väljer du **Följ hägern igen** i pausmenyn.
+
+När du har löst en studie kan du starta en andra vandring från pausmenyn i Giverny. De två sparas separat. Välj **Byt till den andra vandringen** för att gå mellan dem. Din position i trädgården är densamma.
+
+Zooma in med Z, två fingrar eller mushjulet. V eller förstoringsglaset öppnar en närvy. Nära bron, rosorna, huset och ateljébordet riktas den först mot motivet. Fortsätt gå och dra för att se dig omkring. Tryck igen för att återvända till vandraren. Stanna vid ett näckrosblad och följ hur vågen från det sista steget får bladet att luta. På bron och i gruset ändrar vandraren steglängd, balans och fotljud. Inställningen för minskad rörelse stänger av den automatiska kameraåkningen vid trollsländan och lugnar vinden och vattnet.
+
+Stanna på den välvda delen av bron och välj sedan Ateljébordet på kartan. Titta på den lilla målningen med förstoringsglaset. Den minns var du stod senast och vad du har gjort i trädgården.
+
+Solknappen och L växlar ljus från första steget i trädgården. Stanna i ungefär två sekunder för att låta penseldragen lägga sig. Bilden stannar även med förstoringsglaset eller zoomen. Välj 1 för gryningsdis, 2 för förmiddag, 3 för middagsljus och 4 för kvällsglöd. På pekskärm kan du då trycka nära höger eller vänster kant för att bläddra framåt eller bakåt i tiden. Kameran, vandraren och rörelserna i vattnet står kvar. Tryck i mitten för att återgå till kontrollerna.
+
+Vid huset kan du måla kvällsljuset. Leta gärna efter fjärilarna i öster och de violetta skuggorna i väster. Kartan visar nio platser inklusive ramen till museet. Du kan utforska områdena i valfri ordning och spelet sparar dina upptäckter lokalt.
+
+Trädgårdarna är en fri tolkning. Huset är en exteriör och förbindelsen mellan dammen och blomsterträdgården är förkortad. Spelgränserna är 61 × 89 meter, med träd, planteringar och andra hinder innanför. Längre bort fortsätter landskapet som en målad fond.
+
+Gestaltningen utgår från Fondation Monets beskrivningar av [vattenträdgården](https://fondation-monet.com/en/decouvrir/water-lily-pond/) och [Clos Normand](https://fondation-monet.com/en/decouvrir/clos-normand/) samt [The Japanese Footbridge](https://www.nga.gov/artworks/74796-japanese-footbridge) hos National Gallery of Art.
 
 ## Jägarna i snön
 
-Välj Bruegels målning med **G**. Pieter står på höjden bakom värdshuset. **H** följer nästa ledtråd. Med **M** kan du själv välja mellan tretton platser på kartan. Skissboken (**B**) minns vilka människor du mött.
+Välj Bruegels målning med **G**. Pieter står på höjden bakom värdshuset. **H** följer nästa ledtråd. Med **M** kan du själv välja mellan fjorton platser på kartan. Skissboken (**B**) minns vilka människor du mött.
 
-Tryck på klockan eller **T** för att följa en av sju bybor. **F** växlar tempo, **mellanslag** väntar till nästa klockslag, **B** byter person och **Esc** tar dig tillbaka. Du kan också peka på någon i närheten. Dagen börjar 07.30. Tiden stannar vid samtal, när du löser ett pussel och när bilden blir en stilla målning.
+Tryck på klockan eller **T** för att följa en av åtta bybor. **F** växlar tempo, **mellanslag** väntar till personens nästa syssla, **B** byter person och **Esc** tar dig tillbaka. Du kan också peka på någon i närheten. Dagen börjar 07.30. Tiden stannar vid samtal, när du löser ett pussel och när bilden blir en stilla målning.
 
-Följ den röda kappans åtta på övre dammen. Vid vattenkvarnen kan du röra vid isen eller använda siffertangenterna 1–3. Spela isstock på nedre dammen genom att dra över isen och släppa eller sikta med pilarna och kasta med mellanslag. Följ spåren från vedsläden och se vem som får användning för lasset. Fem möten är möjliga. Du väljer ett av dem med Pieter. Vid kyrkan börjar samma morgon om och du behåller minnena av de tidigare dagarna.
+Följ den röda kappans åtta på övre dammen. Vid vattenkvarnen kan du röra vid isen eller använda siffertangenterna 1–3. Spela isstock på nedre dammen genom att dra över isen och släppa eller sikta med pilarna och kasta med mellanslag. Sikta förbi träsargen för att valla stocken runt snön.
+
+På kartan kan du välja Spången. Vrid vindorna vid spången med ett tryck eller med **1–3**. **U** ångrar, **R** börjar om och **H** ger gradvis tydligare ledtrådar. Fiskaren kommer två gånger. Klockan visar vem som är på väg och skissboken minns vad som hände.
+
+Följ spåren från vedsläden och se vem som får användning för lasset. Fem möten är möjliga. Du väljer ett av dem med Pieter. Vid kyrkan börjar samma morgon om och du behåller minnena av de tidigare dagarna.
 
 ## Spela
 

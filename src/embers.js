@@ -392,7 +392,7 @@ export function embers({scene,height,g,smudge,hit,cottage,elm,tempera}){
    }
    listener.body.visible=portrait.visible=portraitShadow.visible=atInn;
    study.visible=stick.visible=atInn||!!w.coal;
-   guest.body.visible=atTable;bread.visible=atTable||!!w.bread||w.loaf==='supper'&&w.minute>=breadTime(w);
+   host.body.visible=guest.body.visible=atTable;bread.visible=atTable||!!w.bread||w.loaf==='supper'&&w.minute>=breadTime(w);
    painter.head.rotation.y=.27*sin(t*.71);
    painter.head.rotation.x=.066+.069*sin(.53*t);
    listener.head.rotation.x=.576+.047*cos(t);

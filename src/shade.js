@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {castVector,portions} from './heures.js';
 // A soft silhouette projected along the side light, draped over the terrain.
 // Unlike a single round decal, the shadow swings with the visitor's stride.
 export function makeGrounding(){
@@ -42,8 +43,8 @@ export function makeGrounding(){
    body.visible=visible;
    if(!visible)return;
    walk+=dt*velocity*2.88;
-   const dream=world===5;
-   surface.map=world===1?oilShadow:map;
+   const dream=world===5,bridge=world===2&&stage.onPont?.(x,z);
+   surface.map=world===1||world===2?oilShadow:map;
    // In the slow half of the coast the shadow retains the previous instant.
    // The sundial releases it. Its feet catch up as local time converges.
    if(previous!==world||Math.hypot(sx-x,sz-z)>4){sx=x;sz=z;lag=0}
@@ -53,11 +54,23 @@ export function makeGrounding(){
    sx+=(x-sx)*catchup;sz+=(z-sz)*catchup;previous=world;
    // The borrowed shadow points east in all three hours, even at night.
    const borrowed=dream&&state.hour?.phase>=2&&state.hour.phase<5;
-   const cast=borrowed?(state.hour.phase===2?1:-.32):dream?1:world?-1:1,span=dream?4.03:world?1.86:3.74;
+   let cast=borrowed?(state.hour.phase===2?1:-.32):dream?1:world?-1:1;
+   const span=dream?4.03:world?1.86:3.74;
    const s=Math.sin(walk)*Math.min(.26,velocity*.063);
-   const length=span*(world?1:.94+.06*Math.cos(z*1.04));
+   let length=span*(world?1:.94+.06*Math.cos(z*1.04));
    surface.opacity=world?.50:.44+.15*Math.cos(z*1.05-.7);
-   const turn=borrowed?(state.hour.phase===2?-.23:-.93):dream?.52:world?.33:-.26;
+   let turn=borrowed?(state.hour.phase===2?-.23:-.93):dream?.52:world?.33:-.26;
+   if(world===2&&stage.light){
+     const weights=portions(stage.light);
+     cast=turn=surface.opacity=0;
+     for(let k=0;k<4;k++){
+       cast+=castVector[k][0]*weights[k];turn+=castVector[k][1]*weights[k];
+       surface.opacity+=[.46,.24,.63,.54][k]*weights[k];
+     }
+     const projection=Math.hypot(cast,turn);
+     length=projection*2.17;
+     if(projection>0){cast/=projection;turn/=projection}
+   }
    if(world===1)surface.opacity=.74;
    if(dream)surface.opacity=.81;
    for(let i=0;i<positions.count;i++){
@@ -65,7 +78,8 @@ export function makeGrounding(){
     const along=(v-.088)*length+stride,w=u*1.52;
     const memory=dream?lag*Math.min(1,Math.max(0,v-.08)*1.46):0;
     const px=x+cast*along-turn*w+(sx-x)*memory,pz=z+turn*along+cast*w+(sz-z)*memory;
-    positions.setXYZ(i,px,stage.height(px,pz)+(world?.047:.027),pz)
+    const edge=bridge?Math.max(-7.14,Math.min(-4.86,pz)):pz;
+    positions.setXYZ(i,px,stage.height(px,edge)+(world?.047:.027),edge)
    }
    positions.needsUpdate=true
  }

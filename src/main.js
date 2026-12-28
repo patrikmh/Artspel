@@ -1,3 +1,11 @@
+import {inPool,pondPose,pondWalk} from './flight.js';
+import {heronHint} from './plumePage.js';
+import {finishWalk,openSketches,readyToWalk,resetWalk} from './promenade.js';
+import {makePrint} from './press.js';
+import {leaveTrace} from './etude.js';
+import {studyView,flowerView,frameGarden} from './loupe.js';
+import {walkGarden} from './walk.js';
+import {studies,studyNames,stops,impressions,visit,lightNames,hours,nextLight,missingStudy,missingBloom,beds,approachBloom,pollen,bedViewpoint,beginVisit,swapVisits} from './giverny.js';
 import {throwCamera} from './iceStock.js';
 import {makeSight} from './sight.js';
 import {studyPlaces} from './mirages.js';
@@ -50,11 +58,21 @@ s.hour=readHour(s.hour,s.discoveries[5]);s.discoveries[5]=s.hour.phase===5;
 s.score=readScore(s.score);s.discoveries[4]=s.score.progress===4;
 s.winter=readWinter(s.winter,s.discoveries[3]);
 s.discoveries[3]=!!s.winter.end;
+s.giverny??={};
 if(!works[s.world])Object.assign(s,{world:0,x:0,z:6.4,yaw:0});
 const sound=makeSound(),cam=new T.PerspectiveCamera(54,1,.05,580),museumScene=new T.Scene(),villageScene=new T.Scene(),gallery=[];
 const detailView=closeup();
 const keys=new Set(),stick={x:0,y:0,id:null},drag={id:null},view=$('stage'),veil=$('veil'),fx=veil.getContext('2d');
-const canvasRest=attachContemplation($('hud'),view);
+let oilPrint,relight=false,hourTimer;
+function compare(e){
+  if(outlook)return false;
+  if(mode!=='play'||s.world!==2||cam.userData.still!==1)return false;
+  if(e.type==='keydown')return !e.altKey&&!e.ctrlKey&&!e.metaKey&&/^(KeyL|Digit[1-4])$/.test(e.code);
+  return e.type==='pointerdown'&&e.pointerType==='touch'&&view.contains(e.target)&&
+     (e.clientX<innerWidth*.26||e.clientX>innerWidth*.74)&&drag.id===null;
+}
+const canvasRest=attachContemplation($('hud'),view,compare);
+let reachStarted=-Infinity;
 const mod=(a,b)=>a+atan2(sin(b-a),cos(b-a)),mix=(a,b,t)=>a+(b-a)*t,distance=(x,z)=>hypot(s.x-x,s.z-z);
 let yaw=s.yaw||0,pitch=0,facing=yaw,speed=0,moveX=0,moveZ=0,eye=false,held=0,closed=0,travel=null,hot=null,walkTo=null,aim=null,prompt='',atStart=0,resolution=1,dialogueDone=null,dialog=[],dpos=0,elapsed=0,sceneTime=0,indicator=null,bookPage=0;
 let pauseReturn='cover',press=null,noteTimer,locTimer,confirmReset=false,startedTime,coverFirst=true;
@@ -70,6 +88,175 @@ for(let i=0;i<88;i++){
 const december=winterWalk({s,obstacles:()=>stage.cameraObstacles,people:()=>stage.peopleAt(s.winter),height:(x,z)=>stage.height(x,z),lines,panel,show,back,save,note,sound,teleport,near,cam,
  restore(){moveX=moveZ=0;walkTo=null;pitch=yaw=facing=0;detailView.reset();canvasRest.wake();stage.traces?.clear()}
 });
+const pondStep=pondWalk(),pondHours=$('pondHours');
+let outlook=null,plumePointer=null,hintDepth=0,flightAt=-Infinity,penDown=false,glide=null;
+const activeGarden=()=>openSketches(s.giverny);
+const atDesk=()=>outlook==='table'&&stage.walks.table.ready(activeGarden(),s.x,s.z);
+let deskWasClose=false;
+function paletteHours(){
+ for(const [i,el] of [...pondHours.children].entries())el.setAttribute('aria-pressed',String(hours[i]===(s.giverny.light??0)))
+}
+const lookIn=id=>id==='heron'?inPool(s.x,s.z):stage.walks[id]?.inside(s.x,s.z);
+// Ease the real camera across the same garden. The animation can be
+// interrupted by walking, opening a sketch or changing viewpoints.
+function driftToward(){
+ if(reduced.matches||mode!=='play'||s.world!==2){glide=null;return}
+ glide={eye:cam.position.clone(),q:cam.quaternion.clone(),zoom:cam.zoom,time:0};
+ canvasRest.wake(.67)
+}
+function finishDrift(dt){
+ if(!glide)return;
+ glide.time+=dt;
+ const u=Math.min(1,glide.time/.63);
+ if(u===1){glide=null;return}
+ const f=(1-u)*(1-u)*(1+2*u);
+ cam.position.lerp(glide.eye,f);cam.quaternion.slerp(glide.q,f);
+ cam.zoom+=f*(glide.zoom-cam.zoom);
+ cam.updateProjectionMatrix();cam.updateMatrixWorld()
+}
+function gardenFocus(id){
+ driftToward();
+ const from=outlook;deskWasClose=false;
+ outlook=id||null;plumePointer=null;penDown=false;walkTo=null;hintDepth=0;flightAt=-Infinity;
+ document.body.classList.toggle('wading',!!id);
+ $('pondStrip').hidden=!id;$('daylight').hidden=!!id||s.world!==2;$('loupe').hidden=!!id||s.world!==2;
+ $('pondHint').setAttribute('aria-label',id==='heron'?'Ledtråd om hägern':'Ledtråd');
+ $('gardenTools').hidden=true;$('openTrail').hidden=true;
+ canvasRest.wake();
+ if(id){
+   clearInput();setLoupe(false);detailView.reset();
+   yaw=pitch=0;facing=id==='heron'?atan2(6.3-s.x,s.z-1.8):0;
+   paletteHours();pathButton.hidden=true;
+   if(!s.noGuide){
+     const intro={moment:'Ett par vingar strax ovanför ytan. Ett till därunder.',pont:'Vem av oss tog det första steget?',roses:'Daggdropparna speglar rabatterna.',table:'Efter regnet låg dammen framför huset.',heron:'Peka i vattnet för att gå. Pröva ljuset.'};
+     const a=activeGarden();
+     if(!a.studies?.[id]&&!(id==='heron'&&a.flight?.liberated))note(atDesk()?'Måla ditt märke på duken.':intro[id],3400)
+   }
+ }else{
+   setLoupe(false);note('');
+   if(from==='pont')pitch=.07
+ }
+}
+function beginWalk(id){
+ if(!id||!stage.walks[id])return;
+ if(!readyToWalk(s,id)){
+   const next=id==='roses'?missingBloom(s.giverny):missingStudy(s);
+   note(id==='roses'?'Fjärilen söker färg i rabatterna öster och väster om allén.':
+     ({moment:'I regnvattnet saknas ett par vingar.',pont:'Ingen syns ännu på den speglade bron.',roses:'En fjäril utan färg. Jag såg den i allén.'})[next],4000);
+   return
+ }
+ gardenFocus(id)
+}
+function helpWalk(){
+ if(mode!=='play'||!outlook)return;
+ hintDepth=hintDepth%3+1;
+ const hintFor=outlook==='heron'?heronHint:stage.walks[outlook].hint;
+ note(hintFor(activeGarden(),hintDepth),hintDepth===3?7800:5100)
+}
+$('pondHint').onclick=helpWalk;
+$('openTrail').onclick=()=>{gardenFocus(null);point(goal(s))};
+[...pondHours.children].forEach((el,i)=>el.onclick=()=>daylight(hours[i]));
+function drawOnEasel(what){
+ if(!atDesk())return;
+ const a=activeGarden(),table=stage.walks.table;
+ if(what==='undo')a.openAir.table.ink.pop();
+ else if(what==='clear')a.openAir.table.ink=[];
+ else table.stamp(a,what==='water');
+ sound.rustle();canvasRest.wake(1.65);save()
+}
+$('undoGarden').onclick=()=>drawOnEasel('undo');
+$('inkWater').onclick=()=>drawOnEasel('water');
+$('inkBridge').onclick=()=>drawOnEasel('bridge');
+$('leaveDesk').onclick=()=>gardenFocus(null);
+function penUp(){
+ if(!penDown)return;
+ penDown=false;
+ const list=s.giverny.openAir?.table?.ink;
+ if(list?.at(-1)?.length<2)list.pop();
+ canvasRest.wake(1.4);save()
+}
+function wadeAt(e,start=false){
+ const r=new T.Raycaster(),rect=view.getBoundingClientRect();
+ r.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},cam);
+ if(outlook!=='heron'){
+   const walk=stage.walks[outlook],a=activeGarden();
+   if(atDesk()){
+     if(glide)return;
+     if(!start&&!penDown)return;
+     walkTo=null;
+     if(walk.pen(a,r.ray,start)){
+       penDown=true;sound.bristle(.43,0);canvasRest.wake(1.3)
+     }
+     return
+   }
+   const point=walk.point(r.ray,a);
+   if(point)walkTo=point;
+   return
+ }
+ const {origin,direction}=r.ray;
+ if(direction.y>-.005)return;
+ const p=r.ray.at(-origin.y/direction.y,new T.Vector3());
+ if(hypot(p.x-6.3,p.z-3.08)<.95&&!s.giverny.flight?.liberated){p.x=6.3;p.z=2.7}
+ walkTo={x:clamp(p.x,1.35,11.25),z:clamp(p.z,0,8.35)}
+}
+function waterStep(dt){
+ const leaving=outlook&&!lookIn(outlook);
+ if(leaving)gardenFocus(null);
+ const event=pondStep(s.giverny,s.x,s.z,speed,dt,!walkTo?.id);
+ if(!event)return;
+ if(event!=='pale')hintDepth=0;
+ if(event==='flight'){
+    if(!outlook)gardenFocus('heron');
+    note('');flightAt=reduced.matches?-Infinity:sceneTime;
+    canvasRest.wake(reduced.matches?1.5:9.75);
+    stage.ripples.strike(6.3,1.8,.87);sound.rustle();
+ }else if(event!=='washed'){
+   const tips={blue:'Blått följer mig.',coral:'Ett stråk av korallrött.',pale:'Färgen dröjer här, men den fäster inte.',fixed:'Det första spåret ligger kvar.',wings:'Båda färgerna ligger kvar. Spegeln darrar.'};
+   if(!s.noGuide)note(tips[event],event==='wings'?3450:2450);
+   if(event!=='pale'){stage.ripples.strike(s.x,s.z,.51);sound.drop(({blue:4,coral:7,fixed:9,wings:11})[event])}
+ }else if(leaving&&!s.noGuide)note('Det våta spåret löstes upp.',2100);
+ save()
+}
+function walkEvent(id,event){
+ if(!event)return;
+ if(event.result){
+   if(!finishWalk(s,id,event.result))return;
+   sound.drop(10);canvasRest.wake(reduced.matches?1.8:4.2);
+   if(id==='moment'){reachStarted=sceneTime;stage.ripples.strike(-2.7,3,.68)}
+   if(id==='table'){sound.rustle();penDown=false}
+ }else sound.drop(id==='pont'?5:id==='table'?6:7);
+ hintDepth=0;
+ if(event.note&&!s.noGuide)note(event.note,event.result?3950:2880);
+ save()
+}
+function gardenStep(dt){
+ waterStep(dt);
+ // Pathfinding is a guide. Passing a motif on the way somewhere else
+ // must never solve it. Walking and pointing both use these world steps.
+ if(walkTo?.id||eye||penDown)return;
+ const a=activeGarden();
+ for(const id of studies){
+   const walk=stage.walks[id];
+   const event=walk.step(a,{x:s.x,z:s.z,speed,dt,active:outlook===id});
+   if(event)walkEvent(id,event)
+ }
+}
+function signHere(){
+ const a=activeGarden(),result=stage.walks.table.sign(a);
+ if(!result){note('Rita direkt på duken eller välj ett märke för bron eller vattnet.');return}
+ walkEvent('table',{result,note:result.water?'Mitt märke rör sig i vattnet.':'Mitt märke stannade kvar på bron.'})
+}
+function walkControls(){
+ const desk=atDesk(),a=activeGarden(),done=outlook&&outlook!=='heron'&&a.studies?.[outlook];
+ $('gardenTools').hidden=!desk;
+ if(desk)$('undoGarden').disabled=!a.openAir.table.ink.length;
+ const next=$('openTrail'),id=goal(s);
+ next.hidden=!done||s.noGuide||id==='gate';
+ if(!next.hidden&&next.dataset.place!==id){
+   next.dataset.place=id;
+   next.textContent='Gå till '+(id==='roses'?'Grande Allée':stops[id].toLowerCase())
+ }
+}
 function save(){
  if(!started||travel)return;
  s.yaw=yaw;
@@ -84,16 +271,19 @@ function heading(t){
  $('location').innerText=t;$('location').style.opacity=1;clearTimeout(locTimer);locTimer=setTimeout(()=>$('location').style.opacity=0,3700)
 }
 function clearInput(){
- keys.clear();detailView.clear();walkTo=null;aim=null;drag.id=null;stick.id=null;stick.x=stick.y=0;$('joystick').firstElementChild.style.transform='';eye=false;held=0;speed=moveX=moveZ=0
+ penUp();plumePointer=null;keys.clear();detailView.clear();walkTo=null;aim=null;drag.id=null;stick.id=null;stick.x=stick.y=0;$('joystick').firstElementChild.style.transform='';eye=false;held=0;speed=moveX=moveZ=0
 }
 function show(m){
  if(mode==='journal'&&m!==mode)showBook?.stopDuet?.();
+ if(outlook&&m!=='play'){penUp();gardenFocus(null)}
+ if(m!=='play')glide=null;
  canvasRest.wake();
  mode=m;artStill=false;
- if(m==='transit'||m==='art'||m==='dialogue'||m==='stock'||m==='observe'||m==='frost'){detailView.reset();cam.userData.closeView=0}
+ if(m==='transit'||m==='art'||m==='dialogue'||m==='stock'||m==='observe'||m==='frost'){setLoupe(false);detailView.reset();cam.userData.closeView=0}
  document.body.classList.remove('remember');
  for(const n of ['cover','dialogue','art','panel','journal'])$(n).hidden=n!==m&&!(n==='cover'&&m==='panel'&&!started);
  $('cover').inert=m==='panel'&&!started;
+ $('loupe').hidden=$('daylight').hidden=s.world!==2;
  $('hud').hidden=m!=='play';$('paint').hidden=s.world!==1||!s.vincent;if(s.world===4)sound.boogiePause(m!=='play'&&m!=='transit');
  if(m!=='play'){clearInput();note('');if(m!=='transit'){closed=0;fx.clearRect(0,0,veil.width,veil.height)}}
  prompt='';$('act').hidden=true
@@ -126,13 +316,23 @@ function panel(title,body,buttons,go=back){
 }
 function instructions(){
  const go=started?pause:back;
- panel('Så spelar du','<p>'+hotkeys+'</p><p>Stå stilla en stund så blir vyn en målning. Rör musen eller tryck en gång för att få tillbaka kontrollerna.</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. På Broadway spelar du med Piet Mondrian. På Dalís strand talar du med ett självporträtt. Tryck på målet eller H för att gå dit. Vid de tre valven får du själv välja väg. Vid tebordet drar du palettkniven över guldet. Öppna kartan för att utforska fyra utsikter och Fjärilsskeppet. Vid varje utsikt provar du med knapparna eller 1–3. Z ångrar, H ger en ledtråd och Esc tar dig tillbaka. I Jägarna i snön hittar du Pieter bakom värdshuset. Tryck på klockan eller T för att vänta eller följa en av sju bybor. När du följer någon byter du tempo med F, hoppar till nästa klockslag med mellanslag och byter person med B. Esc tar dig tillbaka. Tryck på kartan för att vandra till en plats. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt instrument hos Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>På Broadway är du rektangeln i mitten. Rör dig för att spela. Tonhöjden ändras när du går uppåt eller nedåt. Byt instrument med färgknapparna eller 1–3. Tryck på tempot eller T för att byta hastighet. Följ pilen eller tryck på målet för att gå till Piet. Härma, flytta och spegla hans toner. Välj fyra egna till er duett.</p><p>I de fyra tredimensionella tavlorna kan du zooma med mushjulet eller två fingrar. Tryck Z för att växla mellan närbild och normal vy.</p><p>I Stjärnenatt leder färgspåret dig till Vincents staffli. Tryck på uppdraget eller H för att gå dit. Vid lyktan målar du en sluten gul ögla, väljer Signera, ritar ditt märke och väljer Ge liv. Vid kyrkan får vinden två riktningar. Vid bron kan du lägga flera tunna lager eller använda palettkniven. Välj Ledtråd om du fastnar. Visa drag låter dig se ett exempel. Tryck på Lyft och sedan på ett streck för att ta bort just det. Lämnar du duken ligger utkastet kvar tills du stänger spelet. Byt färg på paletten eller med 1–6. Tryck på verktygets namn för att byta mellan pensel, palettkniv och finger. Ångra med knappen eller Ctrl/⌘ Z. Skissbokens karta visar fyra målarutflykter. Bland cypresserna kan du måla fram ett minne på två olika sätt. Under Ateljé kan du öva igen eller ångra det senaste signerade verket.</p>',[['Tillbaka',go,'gold']],go)
+ panel('Så spelar du','<p>'+hotkeys+'</p><p>Stå stilla en stund så blir vyn en målning. Rör musen eller tryck en gång för att få tillbaka kontrollerna.</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. På Broadway spelar du med Piet Mondrian. På Dalís strand talar du med ett självporträtt. Tryck på målet eller H för att gå dit. Vid de tre valven får du själv välja väg. Vid tebordet drar du palettkniven över guldet. Öppna kartan för att utforska fyra utsikter och Fjärilsskeppet. Vid varje utsikt provar du med knapparna eller 1–3. Z ångrar, H ger en ledtråd och Esc tar dig tillbaka. I Jägarna i snön hittar du Pieter bakom värdshuset. Tryck på klockan eller T för att vänta eller följa en av åtta bybor. Prova att följa släden eller besök spången väster om nedre dammen. När du följer någon byter du tempo med F, hoppar till nästa syssla med mellanslag och byter person med B. Esc tar dig tillbaka. Tryck på kartan för att vandra till en plats. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt instrument hos Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>I Näckrosor finns fem pussel i trädgården. Välj ett motiv med M och följ stigen. Prova olika ljus med solknappen, L eller 1–4. V visar en närbild. H ger ledtrådar när du är vid ett motiv. Tryck Esc för att fortsätta vandra.</p><p>På Broadway är du rektangeln i mitten. Rör dig för att spela. Tonhöjden ändras när du går uppåt eller nedåt. Byt instrument med färgknapparna eller 1–3. Tryck på tempot eller T för att byta hastighet. Följ pilen eller tryck på målet för att gå till Piet. Härma, flytta och spegla hans toner. Välj fyra egna till er duett.</p><p>I de fyra tredimensionella tavlorna kan du zooma med mushjulet eller två fingrar. Tryck Z för att växla mellan närbild och normal vy.</p><p>I Stjärnenatt leder färgspåret dig till Vincents staffli. Tryck på uppdraget eller H för att gå dit. Vid lyktan målar du en sluten gul ögla, väljer Signera, ritar ditt märke och väljer Ge liv. Vid kyrkan får vinden två riktningar. Vid bron kan du lägga flera tunna lager eller använda palettkniven. Välj Ledtråd om du fastnar. Visa drag låter dig se ett exempel. Tryck på Lyft och sedan på ett streck för att ta bort just det. Lämnar du duken ligger utkastet kvar tills du stänger spelet. Byt färg på paletten eller med 1–6. Tryck på verktygets namn för att byta mellan pensel, palettkniv och finger. Ångra med knappen eller Ctrl/⌘ Z. Skissbokens karta visar fyra målarutflykter. Bland cypresserna kan du måla fram ett minne på två olika sätt. Under Ateljé kan du öva igen eller ångra det senaste signerade verket.</p>',[['Tillbaka',go,'gold']],go)
 }
 function pause(){
  save();
- panel('Paus','<p>'+hint(s)+'</p>',[['Fortsätt',back,'gold'],['Välj tavla',choose],['Karta',()=>book(1)],[s.keepMoving?'Slå på stillbilder':'Stäng av stillbilder',()=>{s.keepMoving=!s.keepMoving;back()}],...(s.world===1?[[s.noGuide?'Visa vägledning':'Dölj vägledning',()=>{s.noGuide=!s.noGuide;back()}]]:[]),...(s.world===5?[[s.hideHours?'Visa vägledning':'Dölj vägledning',()=>{s.hideHours=!s.hideHours;back()}],['Spela om minuten',coast.restart]]:[]),['Så spelar du',instructions],[sound.enabled?'Stäng av ljudet':'Slå på ljudet',()=>{toggleSound();pause()}],[s.world?'Tillbaka till museet':'Till salens mitt',()=>{if(s.world){back();enter()}else{teleport(0,6.4,0);back()}}],...(s.world===4?[['Spela om Broadway',restartCity]]:[]),['Om verket',credits],['Börja om',resetRequest,'text']])
+ const repeat=[];
+ if(s.world===2){
+   const id=outlook||studies.find(k=>stage.walks[k].inside(s.x,s.z))||near(s);
+   if(studies.includes(id)&&(s.giverny.studies?.[id]||s.giverny.openAir?.[id]||s.giverny.drafts?.[id])){
+     repeat.push(['Börja om · '+studyNames[id],()=>{resetWalk(s.giverny,id);point(id)}])
+   }
+ }
+ if(s.world===2&&s.giverny.flight?.liberated)repeat.push(['Följ hägern igen',()=>{delete s.giverny.flight;point('heron')}]);
+ if(s.world===2&&s.giverny.studies&&!s.firstGarden)repeat.push(['Ny vandring i Giverny',()=>{beginVisit(s);back();point('moment')}]);
+ if(s.world===2&&s.firstGarden)repeat.push(['Byt till den andra vandringen',()=>{swapVisits(s);back();note(hint(s),3800)}]);
+ panel('Paus','<p>'+hint(s)+'</p>',[['Fortsätt',back,'gold'],...repeat,['Välj tavla',choose],['Karta',()=>book(1)],[s.keepMoving?'Slå på stillbilder':'Stäng av stillbilder',()=>{s.keepMoving=!s.keepMoving;back()}],...(s.world===1?[[s.noGuide?'Visa vägledning':'Dölj vägledning',()=>{s.noGuide=!s.noGuide;back()}]]:[]),...(s.world===5?[[s.hideHours?'Visa vägledning':'Dölj vägledning',()=>{s.hideHours=!s.hideHours;back()}],['Spela om minuten',coast.restart]]:[]),['Så spelar du',instructions],[sound.enabled?'Stäng av ljudet':'Slå på ljudet',()=>{toggleSound();pause()}],[s.world?'Tillbaka till museet':'Till salens mitt',()=>{if(s.world){back();enter()}else{teleport(0,6.4,0);back()}}],...(s.world===4?[['Spela om Broadway',restartCity]]:[]),['Om verket',credits],['Börja om',resetRequest,'text']])
 }
-function credits(){panel('Om verket','<p>Fem tavlor. Fyra kapitel och en kortare studie. Mötena med Vincent, byborna, Pieter, Piet och Dalí är fiktiva. Alla repliker är skrivna för spelet.</p><p>Stjärnenatt och Självporträtt av Vincent van Gogh. Näckrosor av Claude Monet. Jägarna i snön av Pieter Bruegel den äldre. Broadway Boogie Woogie av Piet Mondrian. Minnets envishet av Salvador Dalí. Reproduktioner från Wikimedia Commons. Dalís motiv visas med en rendering från spelet. Världarna är fria tolkningar.</p><p>Typografi · Cormorant Garamond<br>3D · Three.js</p>',[['Tillbaka',pause,'gold']],pause)}
+function credits(){panel('Om verket','<p>Fem tavlor. Fem spelbara världar. Mötena med Vincent, byborna, Pieter, Piet och Dalí är fiktiva. Alla repliker är skrivna för spelet.</p><p>Stjärnenatt och Självporträtt av Vincent van Gogh. Näckrosor av Claude Monet. Jägarna i snön av Pieter Bruegel den äldre. Broadway Boogie Woogie av Piet Mondrian. Minnets envishet av Salvador Dalí. Reproduktioner från Wikimedia Commons. Dalís motiv visas med en rendering från spelet. Världarna är fria tolkningar.</p><p>Typografi · Cormorant Garamond<br>3D · Three.js</p>',[['Tillbaka',pause,'gold']],pause)}
 function restartCity(){
  panel('Spela om Broadway?','<p>Du börjar om vid Gula torget. Bara dina toner, steg och er duett i skissboken ersätts.</p>',
  [['Behåll min resa',pause,'gold'],['Spela om Broadway',()=>{
@@ -178,18 +378,24 @@ function point(id){
    else walkTo=route(id,id!=='gate');
    return
  }
+ if(s.world===2&&(id==='heron'||studies.includes(id))){
+   if(lookIn(id))return id==='heron'?gardenFocus(id):beginWalk(id);
+   walkTo=route(id,true);note(stops[id],1600);
+   return
+ }
  if(near(s)!==id)walkTo=route(id,false);
- if(s.world!==1&&s.world!==4)note(title,1600)
+ if(s.world!==1)note(s.world===2?stops[id]:title,1600)
 }
 const pathButton=$('pathButton');
 $('mapButton').onclick=()=>book(1);
 function follow(){
+ if(outlook)return helpWalk();
  if(s.world===3&&mode==='play'&&!travel&&!eye){
    if(s.winter.skating)return;
    if(walkTo?.id){walkTo=null;moveX=moveZ=0;return}
    point(goal(s));return
  }
- if(mode!=='play'||(s.world!==1&&s.world!==4&&s.world!==5)||travel||eye)return;
+ if(mode!=='play'||(s.world!==1&&s.world!==2&&s.world!==4&&s.world!==5)||travel||eye)return;
  if(walkTo?.id){walkTo=null;moveX=moveZ=0;return}
  const key=goal(s);
  if(s.world===5&&key==='doors')return book(1);
@@ -199,11 +405,76 @@ function follow(){
  }
  if(key==='book')return book(2);
  if(key==='gate')return book(1);
+ if(s.world===2&&beds[near(s)]&&!pollen(s.giverny).includes(beds[near(s)].ink))return doAction();
  if(near(s)===key)return doAction();
  point(key)
 }
 pathButton.onclick=follow;
 let lastTip='';
+function gardenWay(){
+   if(outlook){walkControls();pathButton.hidden=true;return}
+   const walk=walkTo?.id,id=walk||goal(s);
+   // Keep the focus on an unpicked bud when the hour changes.
+   const byRose=beds[hot]&&!pollen(s.giverny).includes(beds[hot].ink);
+   pathButton.hidden=mode!=='play'||s.noGuide||eye||cam.userData.loupe&&!walk||!walk&&(byRose||near(s)===id||id==='gate');
+   if(pathButton.hidden)return;
+   const text=stops[id],action=walk?'Stanna':'Gå dit';
+   if(lastTip!==text+action){
+     lastTip=text+action;
+     $('pathTitle').textContent=text;$('pathAction').textContent=action;
+     pathButton.classList.toggle('walking',!!walk);
+     pathButton.setAttribute('aria-label',walk?'Stanna':'Gå till '+text);
+   }
+   $('pathRange').textContent=Math.ceil(distance(...here(s)[id]))+' m';
+}
+function daylight(hour=nextLight(s.giverny.light)){
+ if(mode!=='play'||s.world!==2)return;
+ s.giverny.light=hour;
+ if(outlook){paletteHours();canvasRest.wake(1.05)}
+ relight=true;
+ if(cam.userData.still!==1)note(lightNames[hour],1350);
+ sound.rustle();save()
+}
+$('daylight').onclick=()=>daylight();
+function hourLabel(){
+ const label=$('hour');
+ clearTimeout(hourTimer);
+ label.textContent=lightNames[s.giverny.light];
+ label.classList.add('lit');
+ hourTimer=setTimeout(()=>label.classList.remove('lit'),1150);
+}
+function setLoupe(active){
+ const button=$('loupe');
+ cam.userData.loupe=active;
+ button.setAttribute('aria-pressed',String(active));
+ const name=active?'Tillbaka till vandraren':'Förstoringsglas';
+ button.setAttribute('aria-label',name);button.title=name+' (V)';
+ if(!active&&cam.zoom!==1){cam.zoom=1;cam.updateProjectionMatrix()}
+}
+function frameFlower(){
+ if(cam.userData.loupe){
+   const flower=flowerView(s.x,s.z);yaw=flower.yaw;pitch=flower.pitch;
+ }else{yaw-=.69;pitch=.12}
+}
+function aimAtDetail(id){
+ const pose=frameGarden(s.x,s.z,id);
+ if(!pose)return false;
+ yaw=pose.yaw;pitch=pose.pitch;
+ return true
+}
+function toggleLoupe(){
+ if(s.world!==2||mode!=='play'||travel||eye)return;
+ const active=!cam.userData.loupe;
+ setLoupe(active);
+ const flower=flowerView(s.x,s.z);
+ if(flower.d<3.72&&flower.d>.32&&cos(yaw-flower.yaw)>.51){
+   yaw=flower.yaw;frameFlower();
+ }else if(active){if(!aimAtDetail(near(s)))pitch=clamp(pitch,-.42,.58)}
+ else pitch=clamp(pitch,-.36,.71);
+ if(active){walkTo=null;note('Dra för att se dig omkring. Zooma in för att följa färgen.',2600)}
+ else note('');
+}
+$('loupe').onclick=toggleLoupe;
 function updateWay(t){
  if(s.world!==1||mode!=='play'||s.noGuide||eye){
    pathButton.hidden=true;guide.reset();return
@@ -316,7 +587,7 @@ function tintPlayer(){
  hero.style(s.world,parseInt(instruments[s.hue].hex.slice(1),16))
 }
 function switchScene(){
- detailView.reset();cam.userData.closeView=0;
+ setLoupe(false);detailView.reset();cam.userData.closeView=0;
  if(!studios[s.world]){
    const lab=new T.Scene();
    const build=[null,null,makeMonet,makeWinter,makeBoogie,makeDream][s.world];
@@ -325,10 +596,12 @@ function switchScene(){
    studios[s.world]=[lab,created];
  }
  [scene,stage]=studios[s.world];scene.userData.world=s.world;
- if(!stage.traces)stage.traces=makeTraces(scene,s.world,stage);
- stage.traces?.clear();guide?.reset();pathButton.hidden=true;$('mapButton').hidden=s.world!==3&&s.world!==1&&s.world!==4&&s.world!==5;music.enter();lastTip='';
+ if(lens&&gardenScale<1){elevated=false;renderer.setPixelRatio(pixelDensity()*motionScale())}
+ reachStarted=-Infinity;
+ if(!stage.traces&&!stage.ripples)stage.traces=makeTraces(scene,s.world,stage);
+ stage.traces?.clear();guide?.reset();pathButton.hidden=true;$('mapButton').hidden=!s.world;music.enter();lastTip='';
  scene.add(hero.root,contact,ground.body);tintPlayer();updateEcho();
- $('vignette').style.opacity=[1,.94,.33,.52,0,.54][s.world];
+ $('vignette').style.opacity=[1,.94,'',.52,0,.54][s.world];
  document.body.dataset.world=s.world;
  const eyesTitle=s.world===5?'Håll för att se spelmotivet':s.world?'Håll för att se originalet':'Håll för att blunda';
  $('eyes').setAttribute('aria-label',eyesTitle);$('eyes').title=eyesTitle+' (R)';
@@ -356,13 +629,16 @@ function tickTransition(dt){
    travel=null;fx.clearRect(0,0,veil.width,veil.height);back();heading(works[s.world].title);
    if(s.world===1&&!s.vincent&&s.noGuide)note(hint(s),5500);
    if(s.world===5)note(interactiveTouch?'Välj en utsikt eller fjärilsskeppet på kartan.':'M · Karta över viken och fjärilsskeppet',4500);
-   else if(s.world>1&&s.world!==4&&!s.discoveries[s.world])note(hint(s),5200)
+   else if(s.world===2&&!s.noGuide||s.world===3&&!s.discoveries[3])note(hint(s),5200)
  }
 }
 function doAction(){
  if(mode==='dialogue'){next();return}
  if(mode!=='play'||eye||closed>.3)return;walkTo=null;
  const id=near(s);
+ if(!outlook&&s.world===2&&stage.walks.table.ready(activeGarden(),s.x,s.z))return gardenFocus('table');
+ if(outlook)return atDesk()?signHere():gardenFocus(null);
+ if(s.world===2&&id==='heron')return inPool(s.x,s.z)?gardenFocus('heron'):point('heron');
  if(s.world===3&&id!=='gate'){
    if(id&&!s.winter.skating){
      const [x,z]=here(s)[id];yaw=facing=atan2(x-s.x,s.z-z);pitch=0;
@@ -387,11 +663,39 @@ function doAction(){
    if(i<0||i>s.score.progress){follow();return}
    note('');music.open(i);return
  }
- if(s.world>1&&id==='moment'){
-   const [tx,tz]=works[s.world].target;yaw=facing=atan2(tx-s.x,s.z-tz);pitch=s.world===2?.18:s.world===5?.26:0;
-   const awake=s.discoveries[s.world]=!s.discoveries[s.world];
-   sound.portal();save();note(awake?works[s.world].done:works[s.world].lead,3300);
-   return
+ if(s.world===2&&id&&id!=='gate'){
+   const book=activeGarden().studies;
+   if(beds[id]){
+     const a=s.giverny,outcome=approachBloom(a,id);
+     if(outcome==='bloom'){
+       facing=yaw=atan2(beds[id].x-s.x,s.z+49.04);pitch=-.11;
+       sound.drop(id==='east'?7:10);reachStarted=sceneTime;
+       if(cam.userData.loupe)setLoupe(false);
+       note(pollen(a).length===2?'Två färger följer mig nu.':'Ett stänk av färg följde med mig.',2500);
+       save()
+     }else{
+       sound.rustle();
+       const pose=frameGarden(s.x,s.z,id);
+       if(pose){setLoupe(true);yaw=pose.yaw;pitch=pose.pitch}
+       note(outcome==='known'?impressions[id]:id==='east'?'På knoppens östsida ligger en strimma av korall.':'En blå kant. Ljuset viker undan.',3100)
+     }
+     return
+   }
+   if(studies.includes(id)&&!(id==='pont'&&book?.pont))return lookIn(id)?beginWalk(id):point(id);
+   if(id==='salon'&&s.giverny.salon){daylight();return}
+   if(id==='pont'){
+     const down=stage.onPont(s.x,s.z);
+     teleport(0,down?-10.21:-6,0);if(!down)leaveTrace(s.giverny,0);
+     if(cam.userData.loupe)aimAtDetail(id);
+     save();sound.portal();
+     note(down?'Rosenbågarna visar vägen till huset.':book.table?.water?'Följ din spegelbild. Vem av er vänder först?':'Din spegelbild blev kvar. Du kan spela om mötet i pausmenyn.',3900);return
+   }
+   visit(s,id);
+   if(id==='salon'){facing=yaw=0;pitch=-.26}
+   if(id==='east'||id==='west'){facing=yaw=id==='east'?-.82:.82;pitch=.12}
+   if(cam.userData.loupe)aimAtDetail(id);
+   save();sound.portal();
+   note(id==='salon'?'Kvällsglöd. Se hur färgerna speglas i fönstren.':impressions[id],4200);return
  }
  if(s.world===1&&excursions[id]){
    [yaw,pitch]=excursions[id];facing=yaw;act(id);return
@@ -427,12 +731,14 @@ function keyboard(e){
  // Let the browser activate the focused button, including the studio on the cover.
  if(e.target.nodeName==='BUTTON'&&(k==='Space'||k==='Enter')&&
     (mode==='cover'||mode==='art'||mode==='journal'||mode==='panel'||
-     s.world===5&&mode==='play'&&e.target.matches(':focus-visible')))return;
+     (s.world===2||s.world===5)&&mode==='play'&&e.target.matches(':focus-visible')))return;
  if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();
  if(e.repeat)return;
  if(s.world===4&&mode==='play'&&!eye&&music.key(k)){e.preventDefault();return}
  if(k==='Escape'){
+  if(outlook)return gardenFocus(null);
   if(mode==='panel')$('leave').click();
+  else if(mode==='play'&&cam.userData.loupe)toggleLoupe();
   else if(mode==='play')pause();
   else if(mode==='journal')back();
   else if(mode==='art'){if(!$('signature').hidden)$('back').click();else $('cancel').click()}
@@ -446,7 +752,20 @@ function keyboard(e){
  if(mode!=='play')return;
  if(k==='KeyG'){choose();return}
  if(k==='KeyH'){follow();return}
+ if(outlook&&(k==='KeyZ'||k==='KeyV'))return;
+ if(outlook&&e.key==='?')return helpWalk();
+ if(atDesk()){
+   if(k==='Backspace'||k==='Delete'){e.preventDefault();return drawOnEasel('undo')}
+   if(k==='Digit5'||k==='Digit6')return drawOnEasel(k==='Digit5'?'bridge':'water')
+ }
+ if(outlook&&outlook!=='heron'&&k==='KeyR'){
+   if(atDesk()&&s.giverny.openAir.table.ink.length)return drawOnEasel('clear');
+   resetWalk(s.giverny,outlook);hintDepth=0;note('Ett nytt försök.');save();return
+ }
  if(k==='KeyZ'&&hasPortrait(s.world)){detailView.toggle();return}
+ if(k==='KeyV'){toggleLoupe();return}
+ if(k==='KeyL'){daylight();return}
+ if(s.world===2&&/^Digit[1-4]$/.test(k)){daylight(hours[Number(k[5])-1]);return}
  if(k==='KeyP'){penAction();return}
  if(k==='Space'||k==='KeyF'||k==='Enter'){e.preventDefault();doAction();return}
  if(k==='KeyR'){beginEye();return}
@@ -466,7 +785,7 @@ function joystick(e){
 joy.onpointerdown=e=>{stick.id=e.pointerId;walkTo=null;joy.setPointerCapture(e.pointerId);joystick(e)};
 joy.onpointermove=joystick;joy.onlostpointercapture=()=>{stick.id=null;stick.x=stick.y=0;joy.firstElementChild.style.transform=''};
 view.addEventListener('wheel',e=>{
- if(mode!=='play'||!hasPortrait(s.world)||e.ctrlKey||e.metaKey)return;
+ if(outlook||mode!=='play'||!hasPortrait(s.world)||e.ctrlKey||e.metaKey)return;
  e.preventDefault();detailView.wheel(e)
 },{passive:false});
 function studyPick(e){
@@ -480,28 +799,44 @@ view.onpointerdown=e=>{
    return
  }
  if(mode!=='play'||music.active())return;
+ if(outlook){
+   // A thumb waking the hidden palette must not send the walker off
+   // the feather. A tap on the pond still works on the very first touch.
+   if(cam.userData.still===1&&e.clientY<$('pondStrip').getBoundingClientRect().bottom+10)return;
+   if(plumePointer!==null)return;
+   plumePointer=e.pointerId;view.setPointerCapture(plumePointer);wadeAt(e,true);return
+ }
  if(!(s.world===3&&s.winter.skating)&&hasPortrait(s.world)&&detailView.down(e)){
   view.setPointerCapture(e.pointerId);drag.id=null;walkTo=null;return
  }
  if(drag.id!==null)return;
- drag.id=e.pointerId;drag.x=e.clientX;drag.y=e.clientY;drag.d=0;view.setPointerCapture(e.pointerId);walkTo=null
+ drag.compare=compare(e);drag.id=e.pointerId;drag.x=e.clientX;drag.y=e.clientY;drag.d=0;view.setPointerCapture(e.pointerId);walkTo=null
 };
 view.onpointermove=e=>{
  if(mode==='study'){sight.drag(e);return}
+ if(outlook&&e.pointerId===plumePointer)return wadeAt(e);
  if(detailView.move(e))return;
  if(e.pointerId!==drag.id||mode!=='play')return;
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.d+=abs(dx)+abs(dy);drag.x=e.clientX;drag.y=e.clientY;
+ if(drag.compare){
+   if(drag.d<=8)return;
+   drag.compare=false;canvasRest.wake();
+ }
  if(s.world===4||s.world===3&&s.winter.skating)return;
- yaw+=dx*3.1/min(innerWidth*1.35,920);pitch=clamp(pitch+dy*1.7/innerHeight,-.36,.71)
+ yaw+=dx*3.1/min(innerWidth*1.35,920);pitch=clamp(pitch+dy*1.7/innerHeight,cam.userData.loupe?-1.12:-.36,cam.userData.loupe?1:.71)
 };
 view.onpointerup=e=>{
  const restoring=canvasRest.consume(e);
  if(mode==='study'){
    sight.end(e,restoring);return
  }
+ if(outlook){if(e.pointerId===plumePointer){if(penDown)wadeAt(e);penUp();plumePointer=null}return}
  if(detailView.up(e))return;
  if(e.pointerId!==drag.id)return;
  drag.id=null;
+ if(drag.compare&&drag.d<=8&&cam.userData.still===1){
+   daylight(nextLight(s.giverny.light,e.clientX>innerWidth*.5?1:-1));return
+ }
  if(restoring||drag.d>8||mode!=='play')return;
  if(s.world===4){
    const dest=streetLayout(s,cam,innerWidth,innerHeight).target(e.clientX,e.clientY);
@@ -521,6 +856,13 @@ view.onpointerup=e=>{
  if(s.world===3&&december.pick(nx,ny))return;
  let nearest=s.world===5?stage.pickSite(r):null,nd=nearest?0:.126;
  for(let [k,[x,z]] of Object.entries(here(s))){
+   if(s.world===2&&beds[k]){
+     const bloom=new T.Vector3(beds[k].x,1.79,-49.04).project(cam);
+     const reach=Math.max(.148,Math.min(.46,.79/Math.max(1,distance(x,z))));
+     if(bloom.z<1&&bloom.z>-1&&hypot((bloom.x-nx)*cam.aspect,bloom.y-ny)<reach){
+       nearest=k;nd=0;break
+     }
+   }
    const p=new T.Vector3(x,stage.height(x,z)+(k==='gate'||(!s.world&&slots.includes(k))?2.4:k==='light'?2:1.2),z).project(cam);
    const d=hypot((p.x-nx)*cam.aspect,p.y-ny);
    if(p.z<1&&d<nd){nearest=k;nd=d}
@@ -533,11 +875,16 @@ view.onpointerup=e=>{
  for(let d=.55;d<=85;d+=.22){const pt=r.ray.at(d,new T.Vector3());if(pt.y<=stage.height(pt.x,pt.z)+.05){walkTo={x:pt.x,z:pt.z};break}}
 };
 view.onlostpointercapture=view.onpointercancel=e=>{
+ if(e.pointerId===plumePointer){penUp();plumePointer=null}
  sight.cancel(e);
  detailView.up(e);if(drag.id===e.pointerId)drag.id=null
 };
 function route(id,activate=true){
- const p=here(s)[id],tail=makeRoute(s.world,stage.colliders,s,p);
+ const p=here(s)[id];
+ // Stop facing the open side of the bush, clear of the arch and foliage.
+ const arrival=s.world===2?(stage.walks[id]?.arrival||bedViewpoint(id)||p):p;
+ let tail=makeRoute(s.world,stage.colliders,s,arrival);
+ if(!tail.length&&arrival!==p)tail=makeRoute(s.world,stage.colliders,s,p);
  if(!tail.length)return null;
  return {...tail.shift(),tail,id,activate}
 }
@@ -549,27 +896,45 @@ function move(dt){
  if(music.active())return;
  const down=(...ks)=>+ks.some(k=>keys.has(k));
  let sx=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+stick.x,sy=down('KeyW','ArrowUp')-down('KeyS','ArrowDown')+stick.y;
- if(s.world===4||s.world===3&&s.winter.skating)yaw=pitch=0;
+ if(outlook||s.world===4||s.world===3&&s.winter.skating)yaw=pitch=0;
  else if(!eye){yaw+=(down('KeyE')-down('KeyQ'))*dt*1.77}
  let dx=sx*cos(yaw)+sy*sin(yaw),dz=sx*sin(yaw)-sy*cos(yaw);
  if(walkTo){
   dx=walkTo.x-s.x;dz=walkTo.z-s.z;
-  if(hypot(dx,dz)<(s.world===3?.15:.44)){
+  if(hypot(dx,dz)<(outlook||s.world===3?.15:s.world===2&&walkTo.tail?.length?.16:.44)){
     if(walkTo.tail?.length){
      Object.assign(walkTo,walkTo.tail.shift());dx=walkTo.x-s.x;dz=walkTo.z-s.z;
     }else{
      const {id,activate}=walkTo;walkTo=null;dx=dz=0;moveX=moveZ=0;
      if(id){
        const [tx,tz]=here(s)[id];yaw=atan2(tx-s.x,s.z-tz);facing=yaw;
+       if(s.world===2&&activate&&lookIn(id)){
+         if(id==='heron')gardenFocus(id);else beginWalk(id);
+         return
+       }
+       if(s.world===2&&beds[id]){
+         const pose=frameGarden(s.x,s.z,id);
+         if(cam.userData.loupe&&pose){yaw=pose.yaw;pitch=pose.pitch}
+         else {yaw=facing=atan2(beds[id].x-s.x,s.z+49.04);pitch=-.11}
+       }else if(s.world===2&&id==='moment')frameFlower();
+       else if(s.world===2&&cam.userData.loupe)aimAtDetail(id);
        if(activate&&near(s)===id){doAction();return}
      }
     }
   }
-  if(walkTo?.id&&s.world!==4){yaw=mix(yaw,mod(yaw,atan2(dx,-dz)),1-exp(-5*dt));pitch=0}
+  if(walkTo?.id&&s.world!==4){
+    let look=atan2(dx,-dz);pitch=0;
+    if(s.world===2&&!cam.userData.loupe&&walkTo.id==='moment'&&!walkTo.tail?.length&&!reduced.matches){
+      const [tx,tz]=works[2].target,k=clamp((3.22-hypot(dx,dz))/2.54);
+      look=mix(look,mod(look,atan2(tx-s.x,s.z-tz)-.69),k);pitch=.12*k;
+    }
+    yaw=mix(yaw,mod(yaw,look),1-exp(-5*dt));
+  }
 
  }
- const farWalk=walkTo?.id&&s.world===1&&distance(...places[walkTo.id])>26;
- const maxSpeed=(s.world===4?(walkTo?8.7:5.7):farWalk?7.3:s.world===5?(walkTo?.id&&distance(...here(s)[walkTo.id])>13?9.35:s.x< -3?(walkTo?4.3:2.1):s.x>3?6.6:4.15):s.world?4.7:3.85)*(down('ShiftLeft','ShiftRight')?1.44:1);
+ const farWalk=walkTo?.id&&(s.world===1||s.world===2)&&distance(...here(s)[walkTo.id])>26;
+ const pace=s.world===2?(stage.wet(s.x,s.z)?(farWalk?3.6:2.48):stage.onPont(s.x,s.z)?3.45:0):0;
+ const maxSpeed=(pace||(s.world===4?(walkTo?8.7:5.7):farWalk?7.3:s.world===5?(walkTo?.id&&distance(...here(s)[walkTo.id])>13?9.35:s.x< -3?(walkTo?4.3:2.1):s.x>3?6.6:4.15):s.world?4.7:3.85))*(down('ShiftLeft','ShiftRight')?1.44:1);
  const factor=eye?0:maxSpeed/max(walkTo?.44:1,hypot(dx,dz)),ease=walkTo?1:1-exp(-13*dt);
  const grip=s.world===3&&!walkTo&&onIce(s.x,s.z)?1-exp(-(sx||sy?6.7:4.7)*dt):ease;
  moveX=mix(moveX,dx*factor,grip);moveZ=mix(moveZ,dz*factor,grip);
@@ -578,6 +943,8 @@ function move(dt){
  if(!blocked(x,s.z))s.x=x;
  if(!blocked(s.x,z))s.z=z;
  speed=hypot(s.x-x0,s.z-z0)/Math.max(.0001,dt);
+ if(s.world===2)gardenStep(dt);
+ if(s.world===2&&speed<.1&&stage.onPont(s.x,s.z))leaveTrace(s.giverny,s.x);
  if(walkTo&&speed<.025){walkTo=null;note('Vägen är skymd. Prova att gå runt.',2100)}
  if(speed>.14)facing=atan2(moveX,-moveZ);
  if(s.world===3)december.move();
@@ -589,9 +956,7 @@ function move(dt){
    if(index>=0)label=index<s.score.progress?'Hör duetten':index>s.score.progress?'Spela först vid '+stationList[s.score.progress].title:'Spela med Piet';
    if(close===goal(s))label='';
  }else if(s.world===5&&close)label=coastLabel(s,close);
- else if(s.world>1&&s.world!==3&&close==='moment'&&s.discoveries[s.world])label=works[s.world].undo;
  if(!s.world&&abs(s.x)<3.16&&s.z<=-10.23){enter();return}
- if(s.world===2&&abs(s.x)<1&&z0<12.75&&s.z>=12.75){enter(0);return}
  if(s.world===1&&(!walkTo?.id||walkTo.id==='gate')&&abs(s.x)<1.17&&abs(s.z-27)<.37&&s.z>z0){enter();return}
  if(s.world===1&&close==='vincent')label=s.vincent?'Tala med Vincent':'Hämta penseln';
  if(s.world===1&&excursions[close]){
@@ -606,6 +971,9 @@ function move(dt){
  if(s.world&&close==='boy'&&s.boy&&!s.star&&s.light&&s.wind&&s.woman)label='Rita en stjärna';
  if(!close&&goal(s)==='book')label='Förbind skisserna';
  if(s.world===3)label=winterLabel(s.winter,close);
+ if(outlook)label=atDesk()?'Signera':'Fortsätt vandra';
+ else if(s.world===2&&stage.walks.table.ready(activeGarden(),s.x,s.z))label='Ta upp penseln';
+ else if(s.world===2&&studies.includes(close)&&close!=='pont')label=({moment:'Följ trollsländan',table:'Betrakta staffliet',roses:'Följ fjärilen'})[close];
  if(walkTo?.id)label='';
  if(label!==prompt){
   prompt=label;$('act').hidden=!label;
@@ -626,6 +994,19 @@ function moveCam(dt,bob,nearGate){
  const room=s.world===5&&mode==='play'&&!reduced.matches?coastRoom(s,cam,yaw,pitch):0;
  const fov=(cam.aspect<.9?68:cam.aspect>2?57:55)+7*room;
  if(fov!==cam.fov){cam.fov=fov;cam.updateProjectionMatrix()}
+ if(outlook){
+   hero.root.visible=true;
+   if(outlook==='heron'){
+     pondPose(cam,sceneTime-flightAt);
+     cam.userData.focus=hypot(cam.position.x-s.x,cam.position.y-.75,cam.position.z-s.z)
+   }else{
+     const close=atDesk();
+     if(close!==deskWasClose){driftToward();deskWasClose=close}
+     cam.userData.focus=outlook==='moment'?7.3:8.1;
+     stage.walks[outlook].camera(cam,{...s,giverny:activeGarden()})
+   }
+   return
+ }
  if(s.world===3){
    const skating=s.winter?.skating&&mode==='play';
    if((skating||mode==='dialogue'||mode==='frost')&&winterCamera(cam,skating?'skate':december.focus,stage.height)){
@@ -633,6 +1014,9 @@ function moveCam(dt,bob,nearGate){
    }
  }
  const y=hero.root.position.y;
+ if(s.world===2&&cam.userData.loupe&&mode==='play'){
+   return studyView(cam,hero.root,s.x,y,s.z,yaw,pitch,bob);
+ }
  if(s.world===4){
     yaw=pitch=0;cam.up.set(0,0,-1);
     cam.position.set(s.x,cam.aspect<.85?14.7:17.2,s.z);
@@ -646,12 +1030,21 @@ function moveCam(dt,bob,nearGate){
  const ridge=s.world===1&&(mode==='play'||travel)?clamp((s.z-12.5)/8.5)*clamp((34-s.z)/8.5)*clamp((10-abs(s.x))/6)*clamp((cos(yaw)-.12)/.74):0;
  const close=hasPortrait(s.world)&&mode==='play'?(cam.userData.closeView||0):0;
  const vista=ridge*ridge*(3-2*ridge)*(1-close);
- const arm=1.38*room+mix((s.world===3?7.46:s.world===2?6.4:long?5.52:s.world?5.12:4.23)*(mode==='art'?.83:1)+vista*.95,s.world===3?(long?2.58:2.89):s.world===5?2.52:long?2.16:2.33,close);
- const angle=pitch+[-.031,.152,.342,.209+.078*close,.152,.103][s.world]-vista*.077;
- const aimY=y+(s.world?1.47:1.54)+bob+(s.world===5?.21*close:0)-.26*close;
- let sinY=sin(yaw),cosY=cos(yaw);
+ const gestureTime=sceneTime-reachStarted;
+ const closeUp=s.world===2&&!reduced.matches?sin(Math.PI*clamp(gestureTime/3.15))**2:0;
+ const arm=1.38*room+mix((s.world===3?7.46:s.world===2?6.4-1.54*closeUp:long?5.52:s.world?5.12:4.23)*(mode==='art'?.83:1)+vista*.95,s.world===2?(long?2.63:2.43):s.world===3?(long?2.58:2.89):s.world===5?2.52:long?2.16:2.33,close);
+ const inClos=s.world===2?clamp((-s.z-13)/16):0;
+ const angle=pitch+[-.031,.152,.342,.209+.078*close,.152,.103][s.world]-vista*.077-inClos*.176;
+ const aimY=y+(s.world?1.47:1.54)+bob+(s.world===5?.21*close:0)-.26*(close+closeUp*(1-close));
+ // Frame the blossom to the right of the reaching hand. Let free look
+ // take over as soon as the sight line moves away from the little cove.
+ const lily=s.world===2?works[2].target:null;
+ const cove=lily?clamp((4.7-hypot(lily[0]-s.x,lily[1]-s.z))/1.28)*
+   clamp((cos(atan2(lily[0]-s.x,s.z-lily[1])-yaw-.69)-.66)/.33):0;
+ const orbit=yaw-.23*closeUp+(long?cove*(.175+.137*closeUp+.088*close):0);
+ let sinY=sin(orbit),cosY=cos(orbit);
  let back=arm*cos(angle),ox=-back*sinY,oz=back*cosY,oy=arm*sin(angle);
- let lim=1;const shoulder=(mode==='art'?-1.15:s.world?-.53-.76*vista+.108*close:(long?-.84:-.96))*(long&&s.world?.46:1);
+ let lim=1;const shoulder=(mode==='art'?-1.15:s.world?-.53-.76*vista+.108*close+1.12*cove+.19*closeUp:(long?-.84:-.96))*(long&&s.world?.46+.31*cove:1);
  let shift=shoulder,convergence=0;
  if(s.world&&mode==='play'){
    ({extent:lim,shift,convergence=0}=compose(s,cam,stage,sinY,cosY,arm,angle,shoulder,close,vista));
@@ -669,11 +1062,12 @@ function moveCam(dt,bob,nearGate){
  // Raise the horizon on the snowy shoulder, keeping the near figures
  // low in the frame. Fade back to the walking lens on the ponds.
  const overlook=s.world===3?clamp((y-1.6)/3.7)*clamp((cosY-.4)*2.1)*lim*(1-close):0;
- let cy=max(stage.height(cx,cz)+.59,aimY+oy*lim+1.2*overlook);
+ const groundAt=s.world===2?stage.cameraFloor:stage.height;
+ let cy=max(groundAt(cx,cz)+.59,aimY+oy*lim+1.2*overlook);
  if(s.world){
    for(let i=2;i<=16;i++){
      const t=i/16,tx=mix(s.x,cx,t),tz=mix(s.z,cz,t);
-     const required=stage.height(tx,tz)+.12+t*.66;
+     const required=groundAt(tx,tz)+.12+t*.66;
      cy=max(cy,y+.15+(required-y-.15)/t);
    }
  }
@@ -686,6 +1080,11 @@ function moveCam(dt,bob,nearGate){
  cam.lookAt(s.x+sinY*reach+cosY*focusShift,aimY+liftView-Math.tan(angle)*(1.51-.88*close)+vista*1.01+(s.world?0:.124)-adjust,s.z-cosY*reach+sinY*focusShift);
  // When the camera backs into a wall, look past the collar instead of clipping the head.
  hero.root.visible=lim*arm>(s.world===0?1.02:1.64);
+ if(mode==='dialogue'&&s.world===2){
+   hero.root.visible=false;
+   cam.position.set(-14.84,3.05,long?-63.5:-66.3);
+   cam.lookAt(-14.42,long?2.36:2.73,-68.93);
+ }
  // The last conversation is framed around two versions of the player's own drawing.
  if(mode==='dialogue'&&s.world===1){
    const site=near(s);
@@ -760,23 +1159,36 @@ function effects(t){
  }
  fx.globalAlpha=1;fx.globalCompositeOperation='source-over'
 }
+let elevated=false,gardenScale=1;
+function motionScale(){return s.world===2?min(gardenScale,resolution):resolution}
+function pixelDensity(){
+ return Math.min(1.7,devicePixelRatio,Math.sqrt(2350000/(innerWidth*innerHeight)));
+}
 function resize(){
  if(!renderer)return;artStill=false;canvasRest.wake();
  cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.9?68:cam.aspect>2?57:55;cam.updateProjectionMatrix();
- renderer.setPixelRatio(Math.min(1.7,devicePixelRatio,Math.sqrt(2350000/(innerWidth*innerHeight)))*resolution);
+ elevated=false;renderer.setPixelRatio(pixelDensity()*motionScale());
  renderer.setSize(innerWidth,innerHeight);
- veil.width=innerWidth;veil.height=innerHeight
+ veil.width=innerWidth;veil.height=innerHeight;
 }
 window.addEventListener('resize',resize);
-let last=0,frames=0,avg=0,artStill=false;
+let last=0,frames=0,avg=0,artStill=false,gardenLag=0;
 function frame(now){
  requestAnimationFrame(frame);
  let raw=min(.65,(now-last)/1000);last=now;
  if(document.hidden||!ready||!started||['panel','journal','cover','knife'].includes(mode))return;
  if(mode==='art'&&artStill&&(renderer.software||$('art').classList.contains('board')))return;
- let dt=clamp(raw,.001,renderer.software?.55:.085);
+ // Do not wait for sixty garden frames to identify a very slow GPU.
+ // Keep the full resolution exposure for every finished painting.
+ const gardenMotion=s.world===2&&mode==='play'&&cam.userData.still!==1;
+ gardenLag=gardenMotion&&raw>.11?gardenLag+1:0;
+ if(lens&&gardenLag===6&&motionScale()>.64){
+   gardenScale=.64;resize();frames=avg=0
+ }
+ const sluggish=gardenMotion&&gardenLag>=3;
+ let dt=clamp(raw,.001,renderer.software?.55:sluggish?.24:.085);
  if(mode==='play'){
-   frames++;avg+=raw;
+   if(cam.userData.still!==1){frames++;avg+=raw}
    if(!renderer.software&&frames>=60){if(avg>2.42&&resolution>.64){resolution*=.85;resize()}frames=avg=0}
    if(eye)held+=dt;
    closed=mix(closed,eye?1:0,1-exp(-5*dt));const reps=Math.ceil(dt/.05);for(let n=0;n<reps&&mode==='play';n++)move(dt/reps)
@@ -786,17 +1198,22 @@ function frame(now){
  // The playing field and the lens settle together. Keep the metronome
  // independent so a held note can ring out after the last visible step.
  const zoom=detailView.tick(dt,reduced.matches);
- const busy=s.keepMoving||mode!=='play'&&mode!=='study'||!!travel||eye||closed>.008||speed>.008||!!walkTo||stick.id!==null||
-   drag.id!==null||sight.dragging||detailView.active||keys.size>0||abs(zoom-(cam.userData.closeView||0))>.0001||music.active();
+ const flying=outlook==='heron'&&sceneTime-flightAt<9.78;
+ $('hud').classList.toggle('takingFlight',flying);
+ const busy=flying||s.keepMoving||mode!=='play'&&mode!=='study'||!!travel||eye||closed>.008||speed>.008||!!walkTo||stick.id!==null||
+   (drag.id!==null&&!drag.compare)||sight.dragging||detailView.active||keys.size>0||abs(zoom-(cam.userData.closeView||0))>.0001||music.active();
  const still=canvasRest.tick(raw,s.world,busy,reduced.matches);
  const frozen=still===1 && cam.userData.still===1;
  cam.userData.still=still;
  cam.userData.closeView=zoom;
  if(mode==='study')sight.fade(still);
- if(frozen){
+ if(frozen&&!relight){
    if(s.world===4)music.tick(sound.boogieTime(sceneTime),0,null,hot,true);
    return
  }
+ if(!frozen)oilPrint.clear();
+ if(frozen&&relight)hourLabel();
+ relight=false;
  elapsed+=dt*(1-still);sceneTime+=dt*(1-still);
  if(s.world===3&&!travel){
    if(mode==='stock')december.stock.tick(dt);
@@ -804,12 +1221,25 @@ function frame(now){
  }
  const nearGate=s.world?0:clamp((8-distance(0,-11))/7);
  const touching=!s.world&&slots.includes(hot)&&distance(...here(s)[hot])<2;
- const y=stage.height(s.x,s.z);hero.root.position.set(s.x,y,s.z);contact.position.set(s.x,y+.044,s.z);
- const gradient=.3;contact.rotation.order='YXZ';contact.rotation.x=-PI/2-Math.atan((stage.height(s.x,s.z+gradient)-stage.height(s.x,s.z-gradient))/(gradient*2));
- hero.root.rotation.y=mix(hero.root.rotation.y,mod(hero.root.rotation.y,-facing),1-exp(-13*dt));
+ const y=stage.height(s.x,s.z);contact.position.set(s.x,y+.044,s.z);
+ const gradient=.3;contact.rotation.order=s.world===2?'ZXY':'YXZ';contact.rotation.x=-PI/2-Math.atan((stage.height(s.x,s.z+gradient)-stage.height(s.x,s.z-gradient))/(gradient*2));
+ // The deck arches across X. Keep the contact shade flat against its planks.
+ contact.rotation.z=s.world===2&&stage.onPont(s.x,s.z)?Math.atan((stage.height(s.x+gradient,s.z)-stage.height(s.x-gradient,s.z))/(gradient*2)):0;
  const phase=travel?mix(+!!travel.from,+!!travel.to,clamp((travel.t-.15)/1.52)):+!!s.world;
- hero.tick(elapsed,dt,speed,phase,eye?'eyes':mode==='art'?'paint':travel||nearGate>.74||touching?'touch':mode==='dialogue'?'listen':speed>.22?'walk':hot?'look':'idle');
- moveCam(dt,.013*sin(elapsed*1.6)*(1-still),nearGate);
+ const gesture=eye?'eyes':mode==='art'?'paint':travel||nearGate>.74||touching?'touch':mode==='dialogue'?'listen':speed>.22?'walk':hot?'look':'idle';
+ let landings;
+ if(s.world===2){
+   if(!frozen)landings=walkGarden(hero,stage,{x:s.x,z:s.z,facing,speed,phase,gesture,t:sceneTime,elapsed,dt,reachStarted,reduced:reduced.matches});
+ }else{
+   hero.root.position.set(s.x,y,s.z);
+   hero.root.rotation.y=mix(hero.root.rotation.y,mod(hero.root.rotation.y,-facing),1-exp(-13*dt));
+   hero.tick(elapsed,dt,speed,phase,gesture);
+ }
+ if(!frozen){
+   // A previous transitional zoom must not feed back into the destination.
+   if(glide&&!outlook&&cam.zoom!==1){cam.zoom=1;cam.updateProjectionMatrix()}
+   moveCam(dt,.013*sin(elapsed*1.6)*(1-still),nearGate);finishDrift(dt)
+ }
  if(s.world>1){
   if(s.world===3)december.guide(walkTo?.id,pathButton,mode==='play'&&!eye);
   stage.threshold(cam);
@@ -819,7 +1249,9 @@ function frame(now){
     Object.assign(state,s.hour,{still:reduced.matches,reading:coast.reading,study:sight.id,...sight.effects});
     coast.guide(walkTo?.id,t,mode==='play'&&!eye)
   }
+  if(s.world===2)Object.assign(state,{garden:activeGarden(),promenade:outlook,hero,landings,footfall:sound.footfall,awake:!!activeGarden().studies?.moment});
   stage.tick(t,{...state,x:s.x,z:s.z,speed,eyes:closed,shot:december.stock.shot,winter:s.winter,reduced:reduced.matches},cam)
+  if(s.world===2)gardenWay()
  }else if(s.world===1){
   sky(cam,elapsed,s.wind,s.afterglow);valley.tick(elapsed,s,cam);landmarks(elapsed,s,cam);updateWay(sceneTime);guide.trail.material.opacity=.93*(1-still);objTick(elapsed,s,mode==='dialogue'&&near(s)==='pond'?dpos:-1,cam);
   for(let i=0;i<gallery.length;i++){const m=gallery[i];m.position.y=m.userData.base+.045*sin(i+elapsed*1.3);if(m.userData.kind==='wind')m.rotation.z=.07*sin(elapsed*1.08+i)}
@@ -828,12 +1260,20 @@ function frame(now){
   if(echo.root.visible){echo.tick(elapsed*.8,dt,0,.4,'paint');echo.root.position.x=sin(elapsed*.55)*.34}
   if(surface){surface.uniforms.clock.value=elapsed;surface.uniforms.gate.value=nearGate;surface.uniforms.shift.value=s.x/14}
  }
- sound.update(dt,s.world,nearGate,speed,closed,s.world===2?.7:s.world===1?clamp((10-distance(26,-13))/10):0,s.world===3?{x:s.x,z:s.z,winter:s.winter,time:sceneTime}:null);
- contact.visible=hero.root.visible&&s.world!==4;
+ sound.update(dt,s.world,nearGate,speed,closed,s.world===2?.7*clamp((8-stage.bank(s.x,s.z))/8):s.world===1?clamp((10-distance(26,-13))/10):0,s.world===3?{x:s.x,z:s.z,winter:s.winter,time:sceneTime}:null);
+ contact.visible=hero.root.visible&&s.world!==4&&!(s.world===2&&stage.wet(s.x,s.z));
  ground.update(s,stage,speed,dt,contact.visible);
  stage.traces?.(sceneTime,s.x,s.z);
+ // The adaptive walk resolution should never determine the detail of
+ // a finished print. Keep the larger buffer through all four exposures.
+ const highDetail=lens&&motionScale()<1&&s.world===2&&still===1;
+ if(lens&&highDetail!==elevated){
+   elevated=highDetail;
+   renderer.setPixelRatio(pixelDensity()*(highDetail?1:motionScale()));
+ }
  if(lens)lens(scene,cam,s.world,mode==='dialogue');
  else renderer.render(scene,cam);
+ if(s.world===2&&still===1)oilPrint.finish(renderer.domElement,scene.userData.hour);
  if(mode==='art')artStill=true;
  if(mode==='fold'){coast.crossing(dt,fx);return}
  if(s.world===4&&!travel&&closed<=.008){
@@ -874,9 +1314,9 @@ async function init(){
  }));
  portraitArt=salvador;capeArt=creus;mirageArt=mirage;
  const el=document.createElement('canvas'),context=el.getContext('webgl2',{antialias:false,powerPreference:'high-performance',alpha:false});
- renderer=context?new T.WebGLRenderer({canvas:el,context,antialias:false,alpha:false}):await makeRaster();
+ renderer=context?new T.WebGLRenderer({canvas:el,context,antialias:false,alpha:false}):await makeRaster({printPixels:1350000,pixelRatio:Math.min(2,devicePixelRatio)});
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NoToneMapping;renderer.setClearColor(0x1b2b48);
- view.appendChild(renderer.domElement);resize();
+ view.appendChild(renderer.domElement);oilPrint=makePrint(view);cam.userData.deferOil=true;resize();
  if(!renderer.software)lens=makeLens(renderer);ground=makeGrounding();
  images.push(null,art,monet,hunt,boogie,dream);
  // A linen mount keeps the full artwork at its native aspect when frames

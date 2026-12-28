@@ -1,3 +1,4 @@
+import {gardenGoal} from './giverny.js';
 import {winterGoal} from './december.js';
 import {coastGoal} from './hours.js';
 import {cityGoal} from './score.js';
@@ -44,6 +45,7 @@ export function near(s){
  return key
 }
 export function goal(s){
+ if(s.world===2)return gardenGoal(s);
  if(s.world===3)return winterGoal(s);
  if(s.world===5)return coastGoal(s);
  if(s.world===4)return cityGoal(s);

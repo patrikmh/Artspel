@@ -176,6 +176,17 @@ console.log('Traces, spacing, re-entry and the time-delayed shadow verified.');
     assert.ok(frame.data.every((v,i)=>i%4!==3||v===255));
     studies.push(frame.data);
   }
+  for(const [w,h] of [[121,83],[71,191]]){
+    const raster=Uint8ClampedArray.from({length:w*h*4},(_,i)=>i%4===3?255:(i*17)%233);
+    const outputs=[1,0,2,3,1].map(hour=>{
+      const frame={data:raster.slice(),width:w,height:h};
+      stillSoftware(frame,2,1,hour);
+      assert.ok(frame.data.every((v,i)=>i%4!==3||v===255));
+      return frame.data;
+    });
+    assert.deepEqual(outputs[0],outputs.at(-1));
+    for(let i=1;i<4;i++)assert.notDeepEqual(outputs[0],outputs[i]);
+  }
   assert.equal(c.tick(10,0,false),0);
   c.wake(3);
   assert.equal(c.tick(2,1,false),0);
@@ -198,6 +209,15 @@ console.log('Traces, spacing, re-entry and the time-delayed shadow verified.');
   idle.tick(3,3,false);
   events.keydown();
   assert.equal(hud.style.opacity,'');
+  const cycle=attachContemplation(hud,{contains:()=>true},e=>e.code==='KeyL'||e.pointerId===4);
+  cycle.tick(3,2,false);
+  events.keydown({code:'KeyL'});
+  assert.equal(cycle.tick(.05,2,false),1);
+  events.pointerdown(tap);
+  assert.ok(cycle.consume(tap));
+  assert.equal(cycle.tick(.05,2,false),1);
+  events.keydown({code:'KeyW'});
+  assert.equal(cycle.tick(.05,2,false),0);
   delete globalThis.window;
 }
 console.log('All five paintings settle, retain distinct palettes and resume on input.');
