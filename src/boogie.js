@@ -251,6 +251,36 @@ export function makeBoogie(scene,art){
   }
   avenues.forEach((lane,i)=>street(lane,i,false));streets.forEach((lane,i)=>street(lane,i,true));
 
+  // Continue the score beyond the limits of the walk. The crossings at
+  // the edge now carry all the way through a wide or vertical composition.
+  // Leave the central precincts, their notes and their timing unchanged.
+  for(const [across,lines,lo,hi] of [[false,avenues,-49,46],[true,streets,-51,51]]){
+    const extension=across?35:13;
+    for(const [p,start,end,w] of lines){
+      if(start===lo)street([p,lo-extension,lo,w],0,across);
+      if(end===hi)street([p,hi,hi+extension,w],1,across);
+    }
+  }
+  for(const side of [-1,1]){
+    for(const [i,x] of [53.3,58.4,59.7,64,70.6,72.1,76,82].entries()){
+      street([x*side,i===2?-46.5:-62,i===4?30.5:59,i%3?.48:.58],i,false);
+    }
+    for(const [j,z] of [2.4,6.6,8.2,12.2].entries()){
+      street([side<0?-49-z:46+z,-86,j===2?59.7:86,j===1?.59:.48],j,true);
+    }
+    const edgeX=[51,53.3,58.4,59.7,64,70.6,72.1,76,82];
+    const edgeZ=[-55.6,-49,-46.5,-41.8,-39.2,-35.1,-31.2,-26.5,-24,-20.7,-17,-14.2,-8.05,-5,-.74,3.98,7.62,10.47,12.5,17,21.8,26,30.5,32.6,39,43.5,46,52.6];
+    for(let j=0;j<edgeZ.length-1;j++){
+      const i=pick([0,1,1,2,3,4,4,5,6]);
+      const w=edgeX[i+1]-edgeX[i],d=edgeZ[j+1]-edgeZ[j];
+      block(side<0?-edgeX[i+1]:edgeX[i],edgeZ[j],w,d,pick([red,ash,yellow,blue]),w*d>9?pick([white,ash,yellow]):0);
+    }
+    for(const [x,w,k,c,d] of [[-48.5,6.4,1,blue,ash],[-38.9,4,0,red],[-34.9,1.4,2,yellow],[-26.3,5.3,1,ash,red],[-17,5.55,0,blue,white],[-7.01,2.4,2,yellow],[.9,5.78,1,red,ash],[9.37,4.33,0,yellow,blue],[16.3,3.7,2,blue],[23.5,1.4,0,red],[29,5.4,1,yellow,white],[39,3,0,ash,blue],[45.4,3.1,2,red]]){
+      const offset=[0,2.4,6.6,12.2];
+      block(x,side<0?-49-offset[k+1]:46+offset[k],w,offset[k+1]-offset[k],c,d);
+    }
+  }
+
   // Precompute two spatial harmonics. Every layer uses the same displacement
   // at a given point, so the intersections travel with the avenues.
   for(const chunk of chunks.values()){

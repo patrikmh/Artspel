@@ -1840,6 +1840,69 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     }
     flora.anchor(margin,grasses,old,y);
   }
+  // Short scalloped banks of sage, broom and star thistles. Put the dark
+  // underside and the long echo of each stroke into the atlas, so the
+  // direction still reads after the raised bristles drop out of view.
+  {
+    let windSeed=196806;
+    const wind=()=>((windSeed=Math.imul(windSeed,1664525)+1013904223>>>0)/4294967296);
+    const between=(a,b)=>a+(b-a)*wind();
+    const cool=['#213967','#2c5365','#617673','#254d6a','#829289','#95a899'];
+    const warm=['#263848','#535839','#81813a','#747947','#9c863f','#bca25b'];
+    const iris=['#252b62','#36336e','#39538e','#565499','#7292b9','#a8acc8'];
+    C.save();C.lineCap='round';
+    for(let i=0;i<1960;i++){
+      const northern=i<1340;
+      const x=between(-123,122),z=northern?between(-118,-62):between(41,95);
+      if(inClearance(x,z)||onLane(x,z)||lake(x,z)<4||grain(x,z))continue;
+      const y=paintLevel(x,z);
+      const dx=paintLevel(x+.64,z)-y,dz=paintLevel(x,z+.64)-y;
+      const a=Math.atan2(dx,-dz)+.22*sin(z*.21+x*.45),vx=cos(a),vz=sin(a);
+      const load=cos(.29*x+.13*z)+.92*sin(z*.21-.17*x)+.38*sin(y*.91);
+      const paint=load>1.02?warm:load<-.61?iris:cool;
+      const breadth=between(.61,1.46),flick=sin(z*.43+.21*x);
+      const lean=-.38+.48*flick;
+      // Split the loaded brush into a fan of unequal, hooked strokes.
+      for(let j=0;j<6;j++){
+        const d=(j-2.5)*.24*breadth;
+        const L=between(2.17,4.87)*breadth,offset=between(-.36,.36)*L;
+        const X=x-d*vz+offset*vx,Z=z+d*vx+offset*vz;
+        const curl=(.38*flick+.086*j)*breadth;
+        const col=paint[j===0?0:Math.floor(between(1,5.95))];
+        dragBrush(C,X-.48*L*vx,Z-.48*L*vz,X+.52*L*vx,Z+.52*L*vz,
+          X-curl*vz,Z+curl*vx,breadth*between(.13,.35),col,northern?.67:.52)
+      }
+      // Ochre and pearl scrape across the underside in short chips,
+      // with a dry indigo shadow separating them from the rock.
+      const chip=paint===warm?'#f4cb70':paint===iris?'#9c9ae6':'#b2c8a9';
+      for(let j=0;j<3;j++){
+        const d=(j-1)*.84*breadth,v=.15*j*flick;
+        const X=x+d*vx-v*vz,Z=z+d*vz+v*vx;
+        const l=breadth*(.67+.12*sin(z+j)),dip=.19*flick;
+        dragBrush(C,X-.48*l*vx,Z-.48*l*vz,X+.52*l*vx,Z+.52*l*vz,
+          X-dip*vz,Z+dip*vx,.11*breadth,chip,.73)
+      }
+      const root=paint===warm?0x80813c:paint===iris?0x354778:0x336758;
+      const top=paint===warm?0xf4ca45:paint===iris?0xb7baff:0xc2cb88;
+      for(let j=0;j<4;j++){
+        const u=(j-1.6)*breadth*.46,v=between(-.4,.4);
+        const X=x+vx*u-vz*v,Z=z+vz*u+vx*v,Y=paintLevel(X,Z)-.048;
+        const h=between(.31,.67)*breadth*(j===1?1.51:.85);
+        const old=margin.v.length;
+        const flowering=j===1&&load>-.26&&i%3!==1;
+        for(let l=-1;l<=1;l++){
+          const colour=tint(root,0x293670,between(.04,.62));
+          const tip=tint(colour,l>0?0xc2d1f6:top,between(.42,.91));
+          const point=flora.blade(margin,X,Y,Z,h*between(.68,1.12),(l===0?.054:.063)*breadth,
+            a+l*2.07+.37*j,lean+l*.52,.31*lean-.37*l+.17*flick,colour,tip,software?1:l===0?3:2,false);
+          if(flowering&&l===0)flora.flower(margin,point,a,.153*breadth,i%4===0?2:paint===warm?1:3,false);
+          else if(j===0&&l===0&&i%2===0)flora.ear(margin,point,a,lean,colour,false);
+        }
+        flora.anchor(margin,grasses,old,Y)
+      }
+    }
+    C.restore();
+  }
   tile(sway(margin.finish('Gräs utanför byn'),grasses),29,39);
   const grass=sway(meadow.finish('Vind över åkern'),tips);
   // Build terrain last, once the projected footprints and indirect lighting are painted in.
@@ -1851,15 +1914,26 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
   }
   // The field of view can now encompass several hills. Tiles keep their
   // shared border vertices, switching the interior to a coarser net at range.
-  const earth=new T.MeshBasicMaterial({map:tex}), patches=[],side=34;
+  // Let the moon pick out the inclined faces of the ridges. Reuse the
+  // same per-vertex values at both distances to avoid a band at the join.
+  const earth=new T.MeshBasicMaterial({map:tex,vertexColors:true}), patches=[],side=34;
   const oilLight=software===true?{value:0}:paintSoil(earth,path,X0,Z0,size);
   for(let v=0;v<n;v+=side)for(let u=0;u<n;u+=side){
-    const geometry=new T.BufferGeometry(),simp=[],raw=[],uv=[],points=[];
+    const geometry=new T.BufferGeometry(),simp=[],raw=[],uv=[],points=[],tints=[];
     for(let j=0;j<=side;j++)for(let i=0;i<=side;i++){
       const p=u+i+(v+j)*(n+1),k=i+j*(side+1);
       const tex=g.attributes.uv;
-      points.push(pts.getX(p),pts.getY(p),pts.getZ(p));
+      const x=pts.getX(p),z=pts.getZ(p);
+      points.push(x,pts.getY(p),z);
       uv.push(tex.getX(p),tex.getY(p));
+      const outer=ease(max(-z-58,z-38)/20);
+      let light=0;
+      if(outer>0&&u+i>0&&u+i<n&&v+j>0&&v+j<n){
+        const dx=elevation[p-1]-elevation[p+1],dz=elevation[p+n+1]-elevation[p-n-1];
+        const shade=(dx+dz*.75)/(2+.53*hypot(dx,dz));
+        light=outer*shade;
+      }
+      tints.push(1+.71*light,1+.63*light,1+.45*light);
       if(i<side&&j<side)raw.push(k,k+side+1,k+1,k+side+1,k+side+2,k+1);
       if(i%2||j%2||i===side||j===side)continue;
       const d=side+1,bounds=i===0||j===0||i===side-2||j===side-2;
@@ -1870,10 +1944,12 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     }
     geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));
     geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    geometry.setAttribute('color',new T.Float32BufferAttribute(tints,3));
     geometry.setIndex(raw);geometry.computeBoundingBox();
     const coarse=new T.BufferGeometry();
     coarse.setAttribute('position',geometry.attributes.position);
     coarse.setAttribute('uv',geometry.attributes.uv);
+    coarse.setAttribute('color',geometry.attributes.color);
     coarse.setIndex(simp);coarse.boundingBox=geometry.boundingBox;
     const land=new T.Mesh(geometry,earth);land.name='Äng och stenlagd byväg';
     land.frustumCulled=land.matrixAutoUpdate=false;

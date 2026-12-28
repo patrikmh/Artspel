@@ -143,8 +143,9 @@ void main(){
    vec2 brushTip=floor((p+vec2(.24*p.y,2.4*sin(p.x*.095)))/tick);
    vec2 diff=(vec2(noise(brushTip),noise(brushTip+13.))-.5)*tick;
    vec3 stroke=at(v+pixel*diff*vec2(.8,1.38));
-   c=mix(c,dab,.31);
-   c=mix(c,stroke,.27-.12*edge)+glow*vec3(.16,.155,.171);
+   float detail=1.-smoothstep(4.,13.,z);
+   c=mix(c,dab,.28-.18*detail);
+   c=mix(c,stroke,.26-.10*edge-.14*detail)+glow*vec3(.16,.155,.171);
    c+=vec3(.021,.014,.038)*(1.-luma(c));
    c+=vec3(.052,.031,.006)*smoothstep(.16,.76,luma(c));
    c*=1.+.046*rand;
@@ -171,7 +172,7 @@ void main(){
  }
  if(still>0. && painting>.5){
    vec3 painted=painting<1.5?wetOil(c,z):finishStudy(c,z);
-   c=mix(c,painted,still);
+   c=mix(c,silhouette(painted,z),still);
  }
  gl_FragColor=vec4(max(c,vec3(0.)),1.);
  #include <colorspace_fragment>

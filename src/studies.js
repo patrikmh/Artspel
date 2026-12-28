@@ -2,6 +2,26 @@
 // enamel squares and a transparent glaze on the shore. All take their
 // marks from the current view, including the traveller and moving objects.
 export const otherStudies = `
+// Pigment catches on the near side of a silhouette. Use depth rather
+// than brightness so that fabric folds, eyes and fine strokes stay intact.
+vec3 silhouette(vec3 paint,float z){
+ if(z>34.||(painting>3.5&&painting<4.5))return paint;
+ vec2 tip=pixel*clamp(1./(830.*pixel.y),.85,2.1);
+ vec2 across=tip*vec2(1.13,.73),up=tip*vec2(-.73,1.13);
+ float light=max(eyeDistance(v+up),eyeDistance(v-across));
+ float shade=max(eyeDistance(v-up),eyeDistance(v+across));
+ vec2 ink=smoothstep(.22,.62,vec2(light,shade)/max(z,.01)-1.);
+ ink*=1.-smoothstep(15.,34.,z);
+ if(painting<1.5){
+   paint=mix(paint,vec3(.008,.015,.066),ink.y*.38);
+   return paint+ink.x*vec3(.029,.039,.058);
+ }
+ if(painting<2.5){
+   return paint*(1.-.091*ink.y)+ink.x*vec3(.027,.024,.016);
+ }
+ if(painting<3.5)return mix(paint,vec3(.049,.021,.011),max(.31*ink.x,ink.y)*.33);
+ return paint*(1.-.21*ink.y)+ink.x*vec3(.048,.025,.008);
+}
 float studyWash(vec2 p){
  vec2 a=floor(p),f=fract(p);
  f=f*f*(3.-2.*f);
@@ -52,13 +72,15 @@ vec3 finishStudy(vec3 c,float z){
    // interrupt them with flatter strokes on the surface.
    float pad=smoothstep(.055,.34,luma(c)+.55*(c.r-c.b));
    vec3 paint=mix(reed,gleam,.21+.68*pad);
-   vec3 outColor=mix(c,paint,.73);
+   // Leave the near brushwork of the hat, face and petals legible.
+   float retain=1.-smoothstep(3.,10.,z);
+   vec3 outColor=mix(c,paint,.72-.36*retain);
    // Specks of a reflected colour cross a few strokes downwind.
    vec2 fleck=floor((paper+drift*vec2(0.,2.))/vec2(6.7,2.1));
    float spark=noise(fleck);
    vec2 slip=vec2(16.*(spark-.5),4.*(noise(fleck+3.)-.5));
    vec3 touch=at(v+unit*slip);
-   outColor=mix(outColor,touch, .38*smoothstep(.62,.95,spark));
+   outColor=mix(outColor,touch,(.38-.25*retain)*smoothstep(.62,.95,spark));
    outColor+=vec3(.058,.034,.056)*smoothstep(.95,.995,spark);
    // The light from the chosen hour falls across the whole dab.
    vec3 base=at(v);

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {compose,clearView,hasPortrait} from '../src/framing.js';
 import * as T from 'three';
 import {contemplation,attachContemplation} from '../src/contemplation.js';
 import {stillSoftware} from '../src/stillSoftware.js';
@@ -200,3 +201,34 @@ console.log('Traces, spacing, re-entry and the time-delayed shadow verified.');
   delete globalThis.window;
 }
 console.log('All five paintings settle, retain distinct palettes and resume on input.');
+
+// Both the subject and the obstacle can be off-axis. Exercise the exact
+// sweep, including the rotations where one ray component is zero.
+{
+  assert.deepEqual([0,1,2,3,4,5].filter(hasPortrait),[1,2,3,5]);
+  const post={x:0,z:2.33,w:.06,d:.06};
+  const wall={x:0,z:3,w:5,d:.5};
+  const tree={x:0,z:1,w:.33,d:.33,canopyRadius:1.55};
+  const sight=(b,x=0,z=6,dy=.8)=>clearView([b],0,0,x,z,dy,5);
+  assert.ok(Math.abs(sight(wall)-(3-.25-.14-.1)/6)<1e-8);
+  assert.equal(sight(wall,4,0),1);
+  assert.ok(sight({...wall,x:3,z:0,yaw:Math.PI/2},6,0)<.5);
+  assert.equal(sight({...wall,x:2,z:3,yaw:Math.PI/2}),1);
+  assert.equal(sight({...wall,low:true}),1);
+  assert.equal(sight({...wall,cameraHeight:1.45}),1);
+  assert.ok(sight({...wall,cameraHeight:1.45},0,6,-.6)<.5);
+  assert.ok(sight(post)<.4);
+  assert.equal(sight(tree,0,-6),1);
+  assert.ok(sight(tree)<.05);
+  const stage={colliders:[post,wall,tree]};
+  for(const world of [1,2,3,5])for(const aspect of [.52,1,1.8,3.2]){
+    for(const close of [0,.5,1])for(let a=0;a<360;a+=5){
+      const yaw=a*Math.PI/180,arm=6-3.5*close;
+      const frame=compose({world,x:0,z:0},{aspect},stage,Math.sin(yaw),Math.cos(yaw),arm,.12,-.53,close,0);
+      assert.ok(frame.extent>0&&frame.extent<=1);
+      assert.ok(Math.abs(frame.shift)<=2.14*frame.extent);
+    }
+  }
+  const ridge=compose({world:1,x:0,z:22},{aspect:1.6},{colliders:[]},0,1,6,.1,-1.29,0,1);
+  assert.deepEqual(ridge,{extent:1,shift:-1.29});
+}

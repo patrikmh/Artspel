@@ -1,5 +1,6 @@
 import {makeCoast} from './coast.js';
 import {readHour,coastLabel} from './hours.js';
+import {hasPortrait,compose} from './framing.js';
 import {streetLayout} from './streets.js';
 import {playPrint} from './playPrint.js';
 import {crossing,threshold} from './passage.js';
@@ -112,7 +113,7 @@ function panel(title,body,buttons,go=back){
 }
 function instructions(){
  const go=started?pause:back;
- panel('Så spelar du','<p>'+hotkeys+'</p><p>Stå stilla en stund så blir vyn en målning. Rör musen eller tryck en gång för att få tillbaka kontrollerna.</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. På Broadway spelar du med Piet Mondrian. På Dalís strand talar du med ett självporträtt. Tryck på målet eller H för att gå dit. Vid de tre valven får du själv välja väg. Vid tebordet drar du palettkniven över guldet. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt instrument hos Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>På Broadway är du rektangeln i mitten. Rör dig för att spela. Tonhöjden ändras när du går uppåt eller nedåt. Byt instrument med färgknapparna eller 1–3. Tryck på tempot eller T för att byta hastighet. Följ pilen eller tryck på målet för att gå till Piet. Härma, flytta och spegla hans toner. Välj fyra egna till er duett.</p><p>I Stjärnenatt och Minnets envishet kan du zooma med mushjulet eller två fingrar. Tryck Z för att växla mellan närbild och normal vy.</p><p>I Stjärnenatt leder färgspåret dig till Vincents staffli. Tryck på uppdraget eller H för att gå dit. Vid lyktan målar du en sluten gul ögla, väljer Signera, ritar ditt märke och väljer Ge liv. Du kan ångra ett verk i skissboken.</p>',[['Tillbaka',go,'gold']],go)
+ panel('Så spelar du','<p>'+hotkeys+'</p><p>Stå stilla en stund så blir vyn en målning. Rör musen eller tryck en gång för att få tillbaka kontrollerna.</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. På Broadway spelar du med Piet Mondrian. På Dalís strand talar du med ett självporträtt. Tryck på målet eller H för att gå dit. Vid de tre valven får du själv välja väg. Vid tebordet drar du palettkniven över guldet. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt instrument hos Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>På Broadway är du rektangeln i mitten. Rör dig för att spela. Tonhöjden ändras när du går uppåt eller nedåt. Byt instrument med färgknapparna eller 1–3. Tryck på tempot eller T för att byta hastighet. Följ pilen eller tryck på målet för att gå till Piet. Härma, flytta och spegla hans toner. Välj fyra egna till er duett.</p><p>I de fyra tredimensionella tavlorna kan du zooma med mushjulet eller två fingrar. Tryck Z för att växla mellan närbild och normal vy.</p><p>I Stjärnenatt leder färgspåret dig till Vincents staffli. Tryck på uppdraget eller H för att gå dit. Vid lyktan målar du en sluten gul ögla, väljer Signera, ritar ditt märke och väljer Ge liv. Du kan ångra ett verk i skissboken.</p>',[['Tillbaka',go,'gold']],go)
 }
 function pause(){
  save();
@@ -375,7 +376,7 @@ function keyboard(e){
  if(mode!=='play')return;
  if(k==='KeyG'){choose();return}
  if(k==='KeyH'){follow();return}
- if(k==='KeyZ'&&(s.world===1||s.world===5)){detailView.toggle();return}
+ if(k==='KeyZ'&&hasPortrait(s.world)){detailView.toggle();return}
  if(k==='KeyP'){penAction();return}
  if(k==='Space'||k==='KeyF'||k==='Enter'){e.preventDefault();doAction();return}
  if(k==='KeyR'){beginEye();return}
@@ -395,12 +396,12 @@ function joystick(e){
 joy.onpointerdown=e=>{stick.id=e.pointerId;walkTo=null;joy.setPointerCapture(e.pointerId);joystick(e)};
 joy.onpointermove=joystick;joy.onlostpointercapture=()=>{stick.id=null;stick.x=stick.y=0;joy.firstElementChild.style.transform=''};
 view.addEventListener('wheel',e=>{
- if(mode!=='play'||(s.world!==1&&s.world!==5)||e.ctrlKey||e.metaKey)return;
+ if(mode!=='play'||!hasPortrait(s.world)||e.ctrlKey||e.metaKey)return;
  e.preventDefault();detailView.wheel(e)
 },{passive:false});
 view.onpointerdown=e=>{
  if(mode!=='play'||music.active())return;
- if((s.world===1||s.world===5)&&detailView.down(e)){
+ if(hasPortrait(s.world)&&detailView.down(e)){
   view.setPointerCapture(e.pointerId);drag.id=null;walkTo=null;return
  }
  if(drag.id!==null)return;
@@ -525,23 +526,25 @@ function moveCam(dt,bob,nearGate){
  const long=cam.aspect<.87;
  // The angle on the ridge is composed around the moon, church and cypress.
  const ridge=s.world===1&&(mode==='play'||travel)?clamp((s.z-12.5)/8.5)*clamp((34-s.z)/8.5)*clamp((10-abs(s.x))/6)*clamp((cos(yaw)-.12)/.74):0;
- const close=(s.world===1||s.world===5)&&mode==='play'?(cam.userData.closeView||0):0;
+ const close=hasPortrait(s.world)&&mode==='play'?(cam.userData.closeView||0):0;
  const vista=ridge*ridge*(3-2*ridge)*(1-close);
- const arm=mix((s.world===3?7.46:s.world===2?6.4:long?5.52:s.world?5.12:4.23)*(mode==='art'?.83:1)+vista*.95,long?2.16:2.33,close);
+ const arm=mix((s.world===3?7.46:s.world===2?6.4:long?5.52:s.world?5.12:4.23)*(mode==='art'?.83:1)+vista*.95,s.world===3?(long?2.58:2.89):s.world===5?2.52:long?2.16:2.33,close);
  const angle=pitch+[-.031,.152,.342,.336,.152,.103][s.world]-vista*.077;
- const aimY=y+(s.world?1.47:1.54)+bob-.26*close;
+ const aimY=y+(s.world?1.47:1.54)+bob+(s.world===5?.21*close:0)-.26*close;
  let sinY=sin(yaw),cosY=cos(yaw);
  let back=arm*cos(angle),ox=-back*sinY,oz=back*cosY,oy=arm*sin(angle);
  let lim=1;const shoulder=(mode==='art'?-1.15:s.world?-.53-.76*vista+.108*close:(long?-.84:-.96))*(long&&s.world?.46:1);
- for(let i=2;i<=18;i++){
-  const u=i/18,cx=s.x+u*(ox+cosY*shoulder),cz=s.z+u*(oz+sinY*shoulder);
-  if(!s.world&&(abs(cx)>12.24||cz>15.31||cz< -10.76)){lim=max(.15,u-.071);break}
-  const wall=stage.colliders.find(b=>b.low?false:b.canopyRadius?
-     ((cx-b.x)**2+(cz-b.z)**2 < b.canopyRadius*b.canopyRadius && (cx-b.x)**2+(cz-b.z)**2 < (s.x-b.x)**2+(s.z-b.z)**2):
-     (abs(cx-b.x)<b.w*.5+.15&&abs(cz-b.z)<b.d*.5+.15&&b.w+b.d>2.2));
-  if(wall){lim=max(.20,u-.08);break}
+ let shift=shoulder;
+ if(s.world&&mode==='play'){
+   ({extent:lim,shift}=compose(s,cam,stage,sinY,cosY,arm,angle,shoulder,close,vista));
+ }else{
+   for(let i=2;i<=18;i++){
+     const u=i/18,cx=s.x+u*(ox+cosY*shoulder),cz=s.z+u*(oz+sinY*shoulder);
+     if(!s.world&&(abs(cx)>12.24||cz>15.31||cz< -10.76)){lim=max(.15,u-.071);break}
+     if(stage.colliders.some(b=>!b.low&&abs(cx-b.x)<b.w*.5+.15&&abs(cz-b.z)<b.d*.5+.15&&b.w+b.d>2.2)){lim=max(.20,u-.08);break}
+   }
+   shift*=lim;
  }
- const shift=shoulder*lim;
  const cx=s.x+ox*lim+cosY*shift,cz=s.z+oz*lim+sinY*shift;
  // Sample all the way from the boots to the camera. The ridge behind the
  // easel can be higher than either endpoint of this sight line.
@@ -559,7 +562,8 @@ function moveCam(dt,bob,nearGate){
  cam.userData.focus=hypot(cx-s.x,cy-y-1.22,cz-s.z);
  const reach=2.7-close*1.84;
  cam.lookAt(s.x+sinY*reach+cosY*shift,aimY-Math.tan(angle)*(1.51-.88*close)+vista*1.01+(s.world?0:.124)-adjust,s.z-cosY*reach+sinY*shift);
- hero.root.visible=lim>=.23&&(!close||lim*arm>.62);
+ // When the camera backs into a wall, look past the collar instead of clipping the head.
+ hero.root.visible=lim*arm>(s.world===0?1.02:1.64);
  // The last conversation is framed around two versions of the player's own drawing.
  if(mode==='dialogue'&&s.world===1){
    const site=near(s);

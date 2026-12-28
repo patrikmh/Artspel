@@ -1,3 +1,4 @@
+import {portrait,comb} from './visage.js';
 import * as T from 'three';
 import {makeTailor} from './tailor.js';
 const {sin,cos,min,max,abs,sqrt,PI,exp}=Math, TAU=2*PI;
@@ -224,8 +225,10 @@ function oil(value=0){
                      +sunEdge*vec3(.031,.017,.007);
       }else if(uArtist==5.){
         float sheen=pow(max(0.,dot(normal,normalize(eye+vec3(-.67,.66,.15)))),39.);
-        outgoingLight=outgoingLight*.82+paint*.34+edge*vec3(.11,.18,.23)
-                    +vec3(.96,.72,.39)*(.79*sheen+.16*gloss+.07*sunEdge);
+        float ivory=smoothstep(.86,.95,underpaint);
+        outgoingLight=mix(outgoingLight*.82+paint*.34,paint*(.75+.27*sunEdge),ivory)
+                    +edge*vec3(.11,.18,.23)*(1.-ivory*.67)
+                    +vec3(.96,.72,.39)*(.79*sheen+.16*gloss+.07*sunEdge)*(1.-ivory*.87);
       }
       #include <opaque_fragment>`);
   };
@@ -291,9 +294,25 @@ function pigmentVariant(g){
   out.setIndex(g.index);return out
 }
 
+// The high collar in the dream catches the very ends of the swept locks.
+// Ease them upward without flattening their individual tapers.
+function settleTips(positions){
+  for(let i=1;i<positions.length;i+=3){
+    const y=positions[i];
+    if(y<.02)positions[i]=.02+.038*(exp((y-.02)/.038)-1)
+  }
+}
 // Map the same articulated surface to the painting's palette. Each variant keeps
 // the joint, UV and position buffers of the original rig while owning its colours.
 function variant(g,mode){
+  if(g.userData.sitter){
+    const painted=portrait(g,mode,Surface,rgb);
+    if(mode===5&&g.userData.pigment==='face'){
+      settleTips(painted.attributes.position.array);
+      painted.computeVertexNormals()
+    }
+    return painted
+  }
   if(mode===1)return pigmentVariant(g);
   const out=new T.BufferGeometry(),a=g.attributes.color.clone(),uv=g.attributes.uv;
   for(let i=0;i<a.count;i++){
@@ -399,7 +418,7 @@ class Surface{
       return [x,y,z,rows[j][2]??c,u*.045,p*.6]
     });
   }
-  mesh(parent,mat){
+  geometry(){
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));
     g.setAttribute('color',new T.Float32BufferAttribute(this.c,3));
@@ -412,7 +431,10 @@ class Surface{
       const r=1/max(.0001,Math.hypot(x,y,z));
       n.setXYZ(a,x*r,y*r,z*r);n.setXYZ(b,x*r,y*r,z*r)
     }
-    const m=new T.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m
+    return g;
+  }
+  mesh(parent,mat){
+    const m=new T.Mesh(this.geometry(),mat);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m
   }
 }
 function head(parent,mat,villager=false){
@@ -583,29 +605,41 @@ function head(parent,mat,villager=false){
       wisps.uv[i]=.74*offset+3.1*wisps.uv[i]+.014*sin(46*d);
       wisps.uv[i+1]=d*1.95+offset*2.1;
     }
+    for(let i=0;i<wisps.p.length;i+=3)comb(wisps.p,i,wisps.p[i],wisps.p[i+1],wisps.p[i+2],1);
     const glints=wisps.mesh(node,mat);
     glints.geometry.setAttribute('glazeWeight',new T.BufferAttribute(new Uint8Array(wisps.p.length/3),1,true));
     glints.visible=false;glints.userData.impasto=true;glints.userData.artist=1;
   }
   const crown=s.mesh(node,mat),gaze=eyes.mesh(node,mat);gaze.position.y=.136;
   crown.geometry.userData.brow=brow;crown.geometry.userData.pigment='face';gaze.geometry.userData.pigment='eyes';
-  if(!villager)crown.userData.natural=gaze.userData.natural=satin;
+  if(!villager){
+    crown.userData.natural=gaze.userData.natural=satin;
+    crown.geometry.userData.sitter=gaze.geometry.userData.sitter=true;
+  }
   // Loose fibres lag behind the animated head, their anchored roots
   // stay attached to the scalp without skinning the entire hair volume.
   let breeze;
   if(!villager){
     const curls=stray.mesh(node,mat),p=curls.geometry.attributes.position,rest=p.array.slice();
     curls.geometry.userData.pigment='hair';curls.userData.natural=satin;
-    const weights=new Float32Array(p.count);
+    const weights=new Float32Array(p.count),painted=rest.slice();
+    let brushed=-1;
     for(let i=0;i<p.count;i++){
       const y=p.getY(i);
       weights[i]=.018*(sat((.205-y)*5.5)+sat((y-.308)*21));
     }
     breeze=(t,motion,turn)=>{
+      if(brushed!==mat.userData.mode){
+        brushed=mat.userData.mode;
+        if(!brushed)painted.set(rest);
+        else for(let j=0;j<rest.length;j+=3)comb(painted,j,rest[j],rest[j+1],rest[j+2],brushed);
+        if(brushed===5)settleTips(painted);
+        p.array.set(painted);
+      }
       const sway=-.41-.25*motion+.82*turn+.27*sin(t*3.2);
       for(let i=0;i<p.count;i++){
         const w=weights[i];if(!w)continue;
-        const x=rest[i*3],y=rest[i*3+1],z=rest[i*3+2],a=4.4*t+y*21+x*17;
+        const x=painted[i*3],y=painted[i*3+1],z=painted[i*3+2],a=4.4*t+y*21+x*17;
         p.setXYZ(i,x+w*(sway+.36*sin(a)),y+w*.38*sin(a+1.2),z+w*(.26*cos(a)+motion*.37))
       }
       p.needsUpdate=true
@@ -998,6 +1032,12 @@ function tails(parent,mat,yarn){
         dx=lag(tangents,8*j,rawX,freq,dt);
         dy=lag(tangents,8*j+2,rawY,freq,dt);
         dz=lag(tangents,8*j+4,rawZ,freq,dt);
+        if(mat.userData.mode){
+          // A broad climbing arc carries the eye away from the head.
+          // In the snow, wool hangs with more weight against the back.
+          const lift=mat.userData.mode===3?-.18:mat.userData.mode===5?.54:.38;
+          dy+=lift*sin(f*PI*1.76)*(short?.53:1)*(1-.8*motion);
+        }
         const norm=1/sqrt(dx*dx+dy*dy+dz*dz);
         dx*=norm;dy*=norm;dz*=norm;
         if(j>0){x+=dx*L/h;y+=dy*L/h;z+=dz*L/h}
@@ -1210,13 +1250,20 @@ function wardrobes(root,body,upper,head,satchel,arms){
     if(sand.visible)tailored??=makeTailor(sand,satchel,Surface);
     if(tailored)tailored.watch.visible=sand.visible;
     body.scale.set(1,1,1);
+    head.position.y=world===3?1.54:world?1.551:1.52;
     head.scale.set(1.21,1.145,1.2);
     if(world===0){
       body.scale.set(1.07,.962,1.065);
       head.scale.set(1.365,1.31,1.325);
     }
-    if(world===3)body.scale.set(.91,.815,.9);
-    if(world===5)body.scale.set(.91,1.12,.91);
+    if(world===3){
+      body.scale.set(.91,.815,.9);
+      head.scale.set(1.16,1.10,1.16);
+    }
+    if(world===5){
+      head.scale.set(1.12,1.18,1.17);
+      body.scale.set(.91,1.12,.91);
+    }
   }
   function move(t,world){
     if(world===4)flat.rotation.y=-root.rotation.y;
@@ -1302,6 +1349,19 @@ export function makeFigure(){
     gaze.position.x=.0017*sin(2.1*t+.9*sin(t))*(1-.8*motion);
     breeze(t,motion,turn);
     const swing=TAU*phase;
+    // A resting pose breaks the mirrored silhouette of the idle frame.
+    // Balance the turn of the chin against the leading shoulder.
+    const still=world?(1-motion)*(1-writing)*(1-reaching)*(1-listen)*(1-looking):0;
+    if(still>.001){
+      const lead=still*(world===1?.26:world===2?-.21:world===3?.19:-.24);
+      upper.rotation.y-=.59*lead;
+      upper.rotation.z+=.147*lead;
+      upper.position.copy(waist).applyEuler(upper.rotation).negate().add(waist);
+      upper.position.y+=.004*breath;
+      node.rotation.x+=still*(world===1?.035:world===3?-.081:-.044);
+      node.rotation.y+=1.55*lead;
+      node.rotation.z+=still*(world===2?.067:world===3?-.054:.039);
+    }
     satchel.rotation.set(lag(bagLag,0,-.077-.145*strut*sin(swing)-.058*writing-.19*turn,17,dt),
       .46+lag(bagLag,2,.132*strut*sin(swing-.94)+.133*turn,14,dt),
       -.109+lag(bagLag,4,.083*strut*sin(swing-1.16)+.154*turn,15,dt));
@@ -1319,9 +1379,12 @@ export function makeFigure(){
     for(let i=0;i<2;i++){
       const side=i*2-1, ph=(phase+i*.5)%1, a=ph*TAU, reach=i?max(reaching,writing):0;
       const {arm,elbow,wrist,brush}=arms[i];
-      arm.rotation.set(mix(-.156-.457*strut*cos(a-.18)-.19*run-.032*listen+.027*sin(2.03*t+side),1.16+.135*writing*sin(3.2*t),reach),
-        -.072*side+.13*reach,side*(.097+.049*motion+.144*reach+.013*breath));
-      elbow.rotation.set(mix(.31+.69*run+.154*motion*cos(a-.69),.40+.23*writing*cos(2*t),reach),0,-side*.072);
+      // The winter pose draws both hands closer to the coat. Elsewhere
+      // let the arm opposite the bag reach slightly towards the light.
+      const bendArm=still*(i?(world===3?.36:0):(world===3?.44:world===5?.57:.28));
+      arm.rotation.set(mix(-.156-.57*bendArm-.457*strut*cos(a-.18)-.19*run-.032*listen+.027*sin(2.03*t+side),1.16+.135*writing*sin(3.2*t),reach),
+        -.072*side+.13*reach,side*(.097+.049*motion+.144*reach+.013*breath+.063*still));
+      elbow.rotation.set(mix(.31+1.57*bendArm+.69*run+.154*motion*cos(a-.69),.40+.23*writing*cos(2*t),reach),0,-side*(.072+.54*bendArm));
       wrist.rotation.set(.07*motion*sin(a)-.37*reach+.12*writing*sin(4*t),.072*side-.17*writing,side*.057);
       if(brush)brush.visible=writing>.3;
       // Two bone inverse kinematics. Slide the foot backwards relative to

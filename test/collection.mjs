@@ -50,6 +50,19 @@ for(const world of [2,3,4,5]){
  const s={x:0,z:world===4?0:10,world,discoveries:{}};
  const scene=new T.Scene(),build=[null,null,makeMonet,makeWinter,makeBoogie,makeDream][world];
  const stage=build(scene,textures[world]);
+ if(world===4){
+   // Static blocks and painted streets reach past all four playable edges.
+   const corners=new Set();
+   for(const mesh of scene.children){
+     if(mesh.name!=='Kvarter')continue;
+     const a=mesh.geometry.attributes.position;
+     for(let i=0;i<a.count;i++){
+       const x=a.getX(i),z=a.getZ(i);
+       if(Math.abs(x)>62&&Math.abs(z)>55)corners.add(Math.sign(x)+','+Math.sign(z));
+     }
+   }
+   assert.equal(corners.size,4)
+ }
  const update=threshold(scene,stage,world);
  scene.add(hero.root);hero.style(world,0x952434);
  assert.equal(goal(s),'moment');
