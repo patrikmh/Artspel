@@ -1,3 +1,4 @@
+import {assetURL} from './assets.js';
 // The existing trio take has 64 quarter notes at 108 BPM. Trim the encoder
 // tail at that exact boundary so that paint and sound share a single clock.
 export const BOOGIE_BPM = 108;
@@ -65,7 +66,7 @@ export function makeBoogieAudio() {
     ctx = context;
     output = master;
     // A missing file should not take away the playable instruments.
-    fetch('assets/boogie.mp3')
+    fetch(assetURL('boogie.mp3'))
       .then(response => response.arrayBuffer())
       .then(bytes => ctx.decodeAudioData(bytes))
       .then(buffer => {

@@ -1,3 +1,4 @@
+import {printWorkerURL} from './assets.js';
 import {impression} from './toile.js';
 
 // Pick up the completed frame before WebGL releases the back buffer.
@@ -30,7 +31,7 @@ export function makePrint(view){
  function paint(job){
    if(!worker&&!disabled){
      try{
-       worker=new Worker(new URL('./toile.js',import.meta.url));
+       worker=new Worker(printWorkerURL());
        worker.onmessage=({data})=>{
          busy=false;reveal(data);
          if(pending){const job=pending;pending=null;paint(job)}

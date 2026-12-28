@@ -1,3 +1,4 @@
+import {assetURL} from './assets.js';
 import {inPool,pondPose,pondWalk} from './flight.js';
 import {heronHint} from './plumePage.js';
 import {finishWalk,openSketches,readyToWalk,resetWalk} from './promenade.js';
@@ -574,7 +575,7 @@ function choose(){
    const k=works[i],b=document.createElement('button');
    b.className='folioWork';b.setAttribute('aria-label',k.by+' · '+k.title);
    const done=i===1?s.finished:s.discoveries[i];
-   b.innerHTML='<img alt="" src="assets/'+k.src+'.jpg"><span><small>'+k.by+'</small><strong>'+k.title+'</strong><em>'+ (done?'✓ ':'' )+(i===1?'Huvudkapitel':k.note)+'</em></span>';
+   b.innerHTML='<img alt="" src="'+assetURL(k.src+'.jpg')+'"><span><small>'+k.by+'</small><strong>'+k.title+'</strong><em>'+ (done?'✓ ':'' )+(i===1?'Huvudkapitel':k.note)+'</em></span>';
    b.onclick=()=>{if(!started)awaken();back();enter(i)};
    $('catalog').appendChild(b)
  }
@@ -1310,7 +1311,7 @@ function awaken(){
 async function init(){
  const loader=new T.TextureLoader();
  const [art,monet,hunt,portrait,boogie,dream,night,masonry,salvador,creus,mountains,mirage]=await Promise.all(['night','nymph','hunters','portrait','boogie','dream','firmament','maison','salvador','creus','alpilles','mirage'].map(async name=>{
-   const tex=await loader.loadAsync('assets/'+name+'.jpg');tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex
+   const tex=await loader.loadAsync(assetURL(name+'.jpg'));tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex
  }));
  portraitArt=salvador;capeArt=creus;mirageArt=mirage;
  const el=document.createElement('canvas'),context=el.getContext('webgl2',{antialias:false,powerPreference:'high-performance',alpha:false});

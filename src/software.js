@@ -1,9 +1,10 @@
+import {assetURL} from './assets.js';
 import {stillSoftware} from './stillSoftware.js';
 import * as T from 'three';
 // Software rendering path for WebGL-free browsers. Same positions, meshes, art,
 // skinned character hierarchy, journal, interactions and collision simulation.
 export async function makeRaster({maxPixels=490000,printPixels=maxPixels,pixelRatio=1}={}){
- const {instance}=await WebAssembly.instantiate(await (await fetch('assets/soft.wasm')).arrayBuffer());
+ const {instance}=await WebAssembly.instantiate(await (await fetch(assetURL('soft.wasm'))).arrayBuffer());
  const engine=instance.exports,heap=engine.memory;
  heap.grow(1536);
  const canvas=document.createElement('canvas'),out=canvas.getContext('2d',{alpha:false}),objects=new WeakMap(),images=new WeakMap();

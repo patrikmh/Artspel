@@ -1,3 +1,4 @@
+import {assetURL} from './assets.js';
 import {onIce} from './december.js';
 import {makeBoogieAudio} from './boogieAudio.js';
 // Walk sounds are procedural. The piano trio plays only inside the abstract work.
@@ -5,7 +6,7 @@ export function makeSound(){
  let enabled=true, ctx,master,noise,stream,wind,steps=0,brush=0,beat=0,grind=0;
  let insectLevel=0,windLevel=.05;
  const blocks=makeBoogieAudio();
- const insects=new Audio('assets/night.mp3');insects.loop=true;insects.volume=0;
+ const insects=new Audio(assetURL('night.mp3'));insects.loop=true;insects.volume=0;
  const start=()=>{
    if(!ctx)try{
      ctx=new (window.AudioContext||window.webkitAudioContext)();
