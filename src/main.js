@@ -129,7 +129,11 @@ function restartCity(){
 }
 function resetRequest(){
  const go=started?pause:back;
- panel('Börja om?','<p>Dina skisser, målningar och framsteg i den här webbläsaren raderas.</p>',[['Behåll mitt spel',go,'gold'],['Radera och börja om',()=>{try{localStorage.removeItem(key)}catch{} location.reload()}]],go)
+ panel('Börja om?','<p>Dina skisser, målningar och framsteg i den här webbläsaren raderas.</p>',[['Behåll mitt spel',go,'gold'],['Radera och börja om',()=>{
+   started=false; // Prevent pagehide and visibilitychange from saving the old journey again.
+   try{localStorage.removeItem(key)}catch{}
+   location.reload()
+ }]],go)
 }
 function ending(){
  panel('Två händer','<p>Du har nått slutet på det första kapitlet. Pojken ritade något eget, om så bara för ett ögonblick.</p><p>På baksidan av hans blad finns två spår. En näckros och skuggan av ett ur.</p><p>De fyra andra ramarna är öppna. På Broadway väntar Piet Mondrian. Du kan stanna i dalen och fortsätta måla.</p>',[['Stanna i dalen',back,'gold'],['Återvänd till museet',()=>{back();enter()}]])
@@ -271,7 +275,7 @@ function switchScene(){
  if(!studios[s.world]){
    const lab=new T.Scene();
    const build=[null,null,makeMonet,makeWinter,makeBoogie,makeDream][s.world];
-   const created=s.world===5?build(lab,images[5],portraitArt,capeArt,mirageArt):build(lab,images[s.world]);
+   const created=s.world===5?build(lab,images[5],portraitArt,capeArt,mirageArt,s.hour):build(lab,images[s.world]);
    created.threshold=threshold(lab,created,s.world);
    studios[s.world]=[lab,created];
  }

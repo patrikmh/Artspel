@@ -9,7 +9,7 @@ import {coastSites,archBounds,arches} from './hours.js';
 import * as T from 'three';
 
 // Three times of day arranged along a single line of coast.
-export function makeDream(scene,art,portrait,headland,mirage) {
+export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
   const {PI,sin,cos,abs,min,max,sqrt,hypot,exp}=Math,TAU=PI*2;
   let seed=903719;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -545,6 +545,7 @@ export function makeDream(scene,art,portrait,headland,mirage) {
   const satellites=group(dial,0,2.321,-.36);
   const jewel=mesh(satellites,new T.SphereGeometry(.192,22,18),gold);
   const glint=mesh(satellites,new T.PlaneGeometry(2.11,2.11),aura);
+  glint.raycast=()=>{}; // The transparent halo is not part of the dial's hit area.
   const orbit=mesh(satellites,new T.TorusGeometry(.61,.018,6,54),gold);
   const orbitB=mesh(satellites,new T.TorusGeometry(.75,.011,6,54),silver);
   for(let j=0;j<12;j++){
@@ -993,6 +994,7 @@ export function makeDream(scene,art,portrait,headland,mirage) {
     }
     A.needsUpdate=true;linen.computeVertexNormals();
   }
-  tick(0,{});
+  // Restore moving obstacles before the saved position is checked.
+  tick(0,{...initialHour,still:true});
   return {height:(x,z)=>height(x,z)+.108*ease((3.36-hypot(x,z))/.36),colliders,cameraObstacles:[...portals,...colliders.slice(gates.length)],tick,pickSite}
 }

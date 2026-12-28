@@ -153,7 +153,16 @@ for(const [from,source] of Object.entries(sources)){
 
 // Direct rays at the portrait and doors, with downward rays for low objects.
 // Test both arrangements of the arches and the artist's signature.
-let picked=0;
+const approach=new T.PerspectiveCamera(54,1.6,.05,580);
+approach.position.set(3.134,2.069,15.09);
+approach.lookAt(3.134,1.3,7.3);
+approach.updateMatrixWorld();
+stage.tick(0,{phase:0,x:4.7,z:10,still:true},approach);
+scene.updateMatrixWorld();
+const portrait=scene.getObjectByName('Salvador Dalí').getWorldPosition(new T.Vector3());
+const sight=new T.Raycaster(approach.position,portrait.sub(approach.position).normalize());
+assert.equal(stage.pickSite(sight),'moment','The glow around the sundial must not intercept taps on the portrait');
+let picked=1;
 for(const phase of [0,5]){
  stage.tick(5,{phase,still:true},camera);scene.updateMatrixWorld();
  assert.equal(scene.getObjectByName('Signaturen').visible,phase!==5);
@@ -199,5 +208,11 @@ stage.tick(10.3,readHour(),camera);
 assert.ok(blocked(bx,bz),'The beached hull is solid again on a replay');
 assert.equal(post.position.y,rest);
 assert.ok(!scene.getObjectByName('Galas brevduvor').visible);
+// The load-time position check runs before the first animation frame.
+const reloadedScene=new T.Scene();
+const saved=readHour({phase:4,letter:3,sky:0,watch:true,released:true});
+const reloaded=makeDream(reloadedScene,texture(),texture(),texture(),undefined,saved);
+assert.ok(!reloaded.colliders.some(b=>b.x===bx&&b.z===bz),'A save under the departed boat must not send the player back to the entrance');
+assert.ok(reloadedScene.getObjectByName('Brevet från Gala').position.y>rest+4.5,'The boat is already airborne when resuming');
 delete globalThis.document;
 console.log('Dalí verified: legacy save, six phases, 18 door choices, Gala’s letter, '+picked+' picks and '+routes+' shore routes.');
