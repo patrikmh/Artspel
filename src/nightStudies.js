@@ -56,13 +56,13 @@ const readMill=study(paths=>{
  const n=cloth.filter(Boolean).length;
  if(n===4)return {kind:'ink',cloth};
  const error=straight?'Följ kanten på duken, en bit vid sidan om träet.':
-  n>1?n+' av 4 segel tar vind. Samma sida om varje vinge.':'Fäst pärlemor mellan mässingsknapparna. Se hur det hela seglet buktar.';
+  n>1?n+' av 4 segel tar vind. Samma sida om varje vinge.':'Fäst pärlemor mellan mässingsknapparna. På vilken sida av träet sitter det hela seglet?';
  return {cloth,error,partial:n>1,ink:1}
 });
 export const mill={
  place:'Väderkvarnen · Segelduken',prompt:'Få alla fyra vingar att bära',
  ink:1,colors:[1],give:'sätta kvarnen i rörelse',ok:'Vinden tar i seglen',
- how:'Måla tre ljusa segelkanter. Dra från navet till varje fri knapp och bukta ut som på det hela seglet.',
+ how:'Måla med pärlemor mellan de två knapparna på varje bar vinge. Du kan dra rakt eller låta kanten bukta som på det hela seglet.',
  example:()=>[1,2,3].map(i=>sample(t=>sail(i,t),1)),
  check:paths=>report(readMill(paths)),
  draw:(g,paths,night,frame)=>millScene(g,readMill(paths),frame,sailPoint)

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {story,goal,hang,unhang,hasStudy,signed} from '../src/story.js';
+import {story,goal,hang,unhang,hasStudy,signed,nightStep,hint} from '../src/story.js';
 
 globalThis.document={createElement(){
  const ctx={createRadialGradient(){return {addColorStop(){}}},fillRect(){}};
@@ -142,6 +142,16 @@ talk(former,'orbit');assert.equal(offered,'chart');hang(former,{tag:'chart'});
 assert.equal(goal(former),'boy');talk(former,'boy');assert.equal(offered,'dawn');
 hang(former,{tag:'dawn',vision:'water'});assert.equal(former.finished,false);
 const reloaded=JSON.parse(JSON.stringify(former));
+assert.equal(nightStep(reloaded).key,'farewell');
+assert.match(hint(reloaded),/signerad/);
+showAfterReload(reloaded,/signerad/);
 talk(reloaded,'boy');talk(reloaded,'boy');assert.equal(finish,1);
+showAfterReload(reloaded,/egen hand/);
 assert.ok(reloaded.finished);assert.equal(goal(reloaded),'gate');
 unhang(reloaded);assert.ok(reloaded.finished);assert.equal(goal(reloaded),'boy');
+assert.equal(nightStep(reloaded).key,'dawn');
+function showAfterReload(state,expected){
+ const open=initBook({state,step:()=>hint(state)});
+ open(2);
+ assert.match(label.textContent,expected);
+}

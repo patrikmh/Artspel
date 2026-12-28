@@ -418,7 +418,11 @@ function pencilPage(host,state,save){
  let w,h,r,active=null,id=null,mask=0;
  const xy=k=>[(k>>12)/4095*w,(k&4095)/4095*h];
  function label(){
-   info.textContent=state.linked&&hasStudy(state,'pond')?'Den ena handen är fri. Ta med bladet till pojken.':state.linked?(state.returned&&!state.finished?(hasStudy(state,'bridge')?'Samma rörelse i båda händerna. Hur ser de ut i kvarndammen?':'Något glimmar under stenbron. Följ spåret österut.'):'Samma rörelse i båda händerna.'):ready?'Dra en linje mellan staffliet och solen.':'Rita fritt på bladet. Strecken sparas i boken.';
+   if(hasStudy(state,'dawn'))info.textContent=state.finished?'Nu ritar pojken med sin egen hand.':nightStep(state).clue;
+   else if(state.linked&&hasStudy(state,'pond'))info.textContent='Den ena handen är fri. Ta med bladet till pojken.';
+   else if(state.linked&&state.returned&&!state.finished)info.textContent=hasStudy(state,'bridge')?'Samma rörelse i båda händerna. Hur ser de ut i kvarndammen?':'Något glimmar under stenbron. Följ spåret österut.';
+   else if(state.linked)info.textContent='Samma rörelse i båda händerna.';
+   else info.textContent=ready?'Dra en linje mellan staffliet och solen.':'Rita fritt på bladet. Strecken sparas i boken.';
    clear.disabled=back.disabled=!notes.length;
  }
  function motif(x,path){

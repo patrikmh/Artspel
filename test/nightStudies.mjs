@@ -26,6 +26,7 @@ for(const [i,l] of segments.entries()){
 }
 fail(chart,segments.with(3,[segments[3][0],[.07,.75,0],segments[3][1]]));
 const sails=mill.example();
+pass(mill,sails.map(l=>[l[0],l.at(-1)]));
 pass(mill,sails.toReversed().map(l=>l.toReversed()));
 pass(mill,sails.flatMap(halves));
 fail(mill,[sails[1],sails[2],sails[1]]);

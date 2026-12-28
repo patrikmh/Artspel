@@ -83,12 +83,14 @@ export const night=[
  ['dawn','boy','Måla med unge Vincent','Ta med skissen till fönstret igen. Hur ser en stjärna ut i dagsljus?']
 ].map(([key,site,title,clue])=>({key,site,title,clue}));
 const home={key:'gate',site:'gate',title:'Gryning i dalen',clue:'Ramen på höjden leder till museet. I dalen finns också fyra små minnen att hitta.'};
+const farewell={key:'farewell',site:'boy',title:'Tala med unge Vincent',clue:'Bilden är signerad. Pojken vid fönstret vill fråga dig en sista sak.'};
 const flags=['vincent','woman','light','wind','star','returned','linked'];
 export function complete(s,key){
  return flags.includes(key)?!!s[key]:hasStudy(s,key)
 }
 export function nightStep(s){
- return s.finished&&hasStudy(s,'dawn')?home:night.find(({key})=>!complete(s,key))??night.at(-1)
+ if(s.finished&&hasStudy(s,'dawn'))return home;
+ return night.find(({key})=>!complete(s,key))??farewell
 }
 const requires={
  light:[],bridge:['woman'],quay:['bridge'],wind:['woman'],crows:['wind'],
