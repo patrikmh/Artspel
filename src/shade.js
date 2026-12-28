@@ -51,11 +51,13 @@ export function makeGrounding(){
    lag+=((stretched?1:0)-lag)*(1-Math.exp(-dt*3));
    const catchup=1-Math.exp(-dt*(x< -3?1.17:x>3?5:2.3));
    sx+=(x-sx)*catchup;sz+=(z-sz)*catchup;previous=world;
-   const cast=dream?1:world?-1:1,span=dream?4.03:world?1.86:3.74;
+   // The borrowed shadow points east in all three hours, even at night.
+   const borrowed=dream&&state.hour?.phase>=2&&state.hour.phase<5;
+   const cast=borrowed?(state.hour.phase===2?1:-.32):dream?1:world?-1:1,span=dream?4.03:world?1.86:3.74;
    const s=Math.sin(walk)*Math.min(.26,velocity*.063);
    const length=span*(world?1:.94+.06*Math.cos(z*1.04));
    surface.opacity=world?.50:.44+.15*Math.cos(z*1.05-.7);
-   const turn=dream?.52:world?.33:-.26;
+   const turn=borrowed?(state.hour.phase===2?-.23:-.93):dream?.52:world?.33:-.26;
    if(world===1)surface.opacity=.74;
    if(dream)surface.opacity=.81;
    for(let i=0;i<positions.count;i++){
