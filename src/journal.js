@@ -28,6 +28,8 @@ const marks={
 const ink='#4b3b32',wine='#822f27';
 const known={crows:'Vetefältet',orbit:'Observatoriet',quay:'Hamnen',almond:'Mandellunden',vincent:'Vincent',mill:'Väderkvarnen',letter:'Postbacken',gate:'Ramen',light:'Lyktan',woman:'Brunnen',wind:'Kyrkan',boy:'Gavelhuset',grove:'Cypresserna',bridge:'Bron',pond:'Dammen',mirror:'Spegeln',left:'Västra salen',right:'Östra salen'};
 const sites=['gate','vincent','light','woman','wind','boy','grove','bridge','pond','mill','letter',...Object.keys(excursions)].map(key=>[key,...places[key].slice(0,2)]);
+// The long hall is folded on the plan: beyond the lamps the scale is smaller.
+const plan=s=>{const z=Number(s.z)||0;return s.world===0&&z>7?7+(z-7)*8.5/32.5:z};
 const gallery=[['gate',0,-11],['left',-12,-1],['right',12,-1],['square',-12,5],['hour',12,5],['mirror',0,15.5]];
 marks.mill='M-11 20L-7-5 0-13 7-5 11 20ZM-16-19L16 13M16-19L-16 13M-4-7L-10-19 -16-19M4-7L17-13 16-19M4 1L12 13H16M-4 1L-16 8V13M-2 20V12H2V20';
 marks.letter='M-21-9L0-21 21-9V16H-21ZM-21-9L21 16M-21 16L21-9M-21-9H21';
@@ -204,7 +206,7 @@ function mapPage(state,overview){
       <text x="${neg?-29:29}" y="7" text-anchor="middle" fill="#563025" stroke="none" style="font: bold 21px Georgia,serif">${i+1}</text>
     </g>`;
  }).join('');
- const you=`<g transform="translate(${Number(state.x)||0} ${Number(state.z)||0}) scale(${size})" pointer-events="none"><circle r="10" stroke="#ffedd1" stroke-width="3" fill="#94251e"/><circle r="14" stroke="#92271d" stroke-width="1.8"/></g>`;
+ const you=`<g transform="translate(${Number(state.x)||0} ${plan(state)}) scale(${size})" pointer-events="none"><circle r="10" stroke="#ffedd1" stroke-width="3" fill="#94251e"/><circle r="14" stroke="#92271d" stroke-width="1.8"/></g>`;
  const tripsHead=valley?'<div class="jb-trips">Ute i dalen · '+trips.filter(k=>hasStudy(state,k)).length+' / 4</div>':'';
  const ix=spots.map(([id],i)=>(valley&&id===trips[0]?tripsHead:'')+`<button data-id="${id}" class="jb-row ${id===next?'current':''}"><i>${i+1}</i>${label(id)}${garden&&studied(state,id)?'<small>✓</small>':''}${valley?'<small>'+(id===next?'Nästa':complete(state,id==='boy'?'dawn':id==='woman'?'well':id==='orbit'?'chart':id)?'✓':'')+'</small>':''}</button>`).join('');
  return `<div class="jb-map"><svg aria-label="Karta" viewBox="${garden?'-36 -78 72 103':valley?(wide?'-121 -127 242 237':'-52 -56 104 90'):'-16 -14 32 33'}">${garden?planGiverny():valley?terrain():galleryPlan()}${map}${you}</svg><div class="jb-index"><h3>${garden?'Giverny':valley?(wide?'Hela dalen':'Byn'):'Museet'}</h3>${valley?'<button class="jb-route" id="widen">'+(wide?'Visa byn':'Visa hela dalen')+'</button>':''}<div class="jb-legend">${ix}</div><p class="jb-caption"><b style="color:#932419">●</b> Du är här. Välj en plats för att gå dit. Styr själv för att avbryta.</p></div></div>`;

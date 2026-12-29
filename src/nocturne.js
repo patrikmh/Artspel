@@ -269,7 +269,7 @@ function windlass({at,oil,shine}){
 }
 
 export function makeNocturne(parts){
- const hands={},sitters=makeSitters(parts,hands),window=windowBay(parts,hands),well=windlass(parts);
+ const hands={mouth:parts.mouth},sitters=makeSitters(parts,hands),window=windowBay(parts,hands),well=windlass(parts);
  return (t,s,cam,conversation,reduced)=>{
    hands.picture=s.art?.find(a=>a.tag==='dawn'&&a.knots?.length);
    sitters(t,s,cam,conversation,reduced);

@@ -1,3 +1,4 @@
+import {hallEnd} from './enfilade.js';
 import {margins,marginSites} from './margins.js';
 import {gardenGoal} from './giverny.js';
 import {winterGoal} from './december.js';
@@ -6,7 +7,7 @@ import {cityGoal} from './score.js';
 import {works,slots,slotWorld,miniMap,miniHint} from './works.js';
 export const museumPlaces={
  gate:[0,-11,'Stjärnenatt',4.9],
- mirror:[0,15.5,'Betrakta spegeln',4.2],
+ mirror:[0,hallEnd,'Betrakta spegeln',4.2],
  left:[-12,-1,'Näckrosor',3.95],right:[12,-1,'Jägarna i snön',3.95],
  square:[-12,5,'Broadway Boogie Woogie',3.95],hour:[12,5,'Minnets envishet',3.95]
 }

@@ -8,7 +8,7 @@ const patch=(x,y)=>exp(-x*x-y*y);
 // The underpainting follows the sockets, bridge and chin. Sharing this
 // surface between the planes of colour and the line drawing keeps even
 // the far eyelid on the head in a three-quarter view.
-const rows=[
+export const rows=[
  [.021,.012,.077],[.026,.028,.088],[.034,.041,.096],[.046,.054,.099],
  [.053,.061,.099],[.060,.065,.102],[.066,.068,.103],[.071,.071,.102],
  [.078,.074,.101],[.085,.076,.102],[.09,.078,.103],[.095,.079,.103],
@@ -30,7 +30,8 @@ function front(x,y){
    +.004*patch(x/.019,(y-.056)/.006)
    -.0038*patch(x/.021,(y-.043)/.012);
 }
-function surface(x,y){
+export function surface(x,y,relief=false){
+ if(relief)return front(x,y);
  const i=rows.findIndex(r=>r[0]>=y);
  const [lo,w,d]=rows[i-1],[hi,r,s]=rows[i],u=(y-lo)/(hi-lo);
  return front(x,y)-lerp(d,s,u)*sqrt(max(0,1-(x/lerp(w,r,u))**2));
@@ -237,6 +238,11 @@ export function portrait(base,mode,Surface,rgb){
  amount.fill(eyes?255:oil?194:244,0,strokes);
  amount.fill(oil?83:190,strokes);
  geometry.setAttribute('glazeWeight',new T.BufferAttribute(amount,1,true));
+ if(!eyes){
+  const sway=new Float32Array(amount.length);
+  for(let i=strokes;i<sway.length;i++)sway[i]=.85*sat((.21-s.p[3*i+1])*5.5)*sat((s.p[3*i+2]+.075)*16);
+  geometry.setAttribute('sway',new T.BufferAttribute(sway,1));
+ }
  return geometry
 }
 

@@ -386,6 +386,8 @@ export function makeSitters({at,oil,portraitMap,paper,land,shadow,shine},hands){
    const tool=fit(right.hand,far=>implement(oil,child,far));
    tool.position.set(0,0,.031);
    const glow=child?null:shine(tool,.004,.26,0,.28);
+   const mood={now:new Float32Array(12),vel:new Float32Array(12),goal:new Float32Array(12)},carry=[0,0];
+   let act='paint',actAt=0,acts=0;
    let far=false,then,offer=0,look=0,previous=-1,onset=0,focus=0,raise,empty;
    return (t,s,cam,conversation,reduced)=>{
      const dist=cam?cam.position.distanceToSquared(root.position):0;
@@ -427,12 +429,36 @@ export function makeSitters({at,oil,portraitMap,paper,land,shadow,shine},hands){
      const sweep=child?(1-lift)*(1-focus)*(1-raise)*motion:0;
      const scratch=sweep*(.61*sin(t*5.2)+.39*sin(t*8.9));
      const blink=motion*max(0,1-abs(((t+.19*sin(.87*t)+(child?1.91:.21))%4.071)-3.4)*11);
-     const accent=talking&&conversation.voice?motion*ease((2.73-age)/.78)*abs(sin(age*10.4)*cos(age*3.1)):0;
+     const spoken=hands.mouth?.[child?'Pojken':'Vincent'];
+     const accent=spoken!==undefined&&(talking||spoken>0)?2.4*spoken:talking&&conversation.voice?motion*ease((2.73-age)/.78)*abs(sin(age*10.4)*cos(age*3.1)):0;
      if(!far&&dist<9*9)speak(blink,accent);
      body.position.y=.86+.004*breath;
      body.rotation.set((child?.061:.014)-.019*breath+.053*offer,.19*look+.022*sin(t*.61)*motion,.017*breath-.01);
      head.rotation.set(.019*breath+.063*nod+.012*accent+.29*thinking+.2*sweep-.09*lift-(child?.105:.022)*focus,
       .78*look+glance-.27*thinking-.18*sweep,.03*sin(t*1.15)*motion-.012+.018*nod,'YXZ');
+     if(!child){
+       // Alone he works: long arcs at the sky, a measured pause at arm's
+       // length, a step back, the back of a hand across the forehead.
+       const G=mood.goal;G.fill(0);
+       if(t>actAt){const list=s.vincent?['ponder','air','wipe','watch','roll']:['paint','measure','paint','ponder','wipe','paint','watch'];act=list[acts++%list.length];actAt=t+4.5+3.5*sin(acts*2.3)**2}
+       const alone=(1-focus)*(1-offer)*motion,beat=talking?motion*(1-offer):0;
+       const q=sin(t*2.6),e=sin(t*1.7+.6*sin(t*.9));
+       // right shoulder x z, elbow x z | left shoulder x z, elbow x | body x y z, head x y
+       if(act==='paint'){G[0]=-1.15-.32*q;G[1]=-.12-.3*e;G[2]=.95+.2*e;G[3]=-.2+.18*q;G[7]=-.05+.03*q;G[8]=.12*e;G[9]=.03*e;G[10]=-.22-.05*q;G[11]=.16*e}
+       if(act==='measure'){G[0]=-1.45;G[1]=-.02;G[2]=1.75;G[3]=-.42;G[7]=-.1;G[8]=-.14;G[10]=-.2;G[11]=.1+.05*sin(t*.8)}
+       if(act==='ponder'){G[0]=-.42;G[1]=.2;G[2]=-.35;G[3]=.35;G[7]=.05;G[9]=.05;G[10]=-.12+.08*sin(t*.6);G[11]=-.2*sin(t*.4)}
+       if(act==='wipe'){const k=ease(sin(t*.9)*3);G[0]=-1.0*k;G[1]=.18*k;G[2]=-.55*k;G[3]=.55*k;G[7]=.08*k;G[10]=.12*k}
+       if(act==='watch'){G[7]=-.09;G[8]=.25*sin(t*.45);G[9]=-.05;G[10]=-.34;G[11]=.45*sin(t*.45+.3)}
+       if(act==='air'){G[0]=-1.35-.25*q;G[1]=-.15-.35*e;G[2]=1.0+.3*e;G[3]=-.3;G[7]=-.07;G[8]=.16*e;G[10]=-.25;G[11]=.2*e}
+       if(act==='roll'){G[1]=-.12*q;G[5]=.12*q;G[8]=.08*q;G[9]=.06*e;G[11]=-.1*q}
+       for(let i=0;i<12;i++)G[i]*=alone;
+       if(beat){const k=accent*.4+.35;G[0]-=(.42+.24*sin(t*3.3))*k;G[1]-=(.16+.1*sin(t*2.2))*k;G[2]+=.18*sin(t*4.1)*k;G[4]-=.12*k*sin(t*2.7);G[7]+=.05*sin(t*2.4)*k;G[8]+=.09*sin(t*1.6)*k;G[9]+=.04*sin(t*1.1);G[10]+=.07*sin(t*5.1)*k;G[11]+=.08*sin(t*1.9)*k}
+       const m=reduced||!dt?0:Math.min(dt,.1);
+       for(let i=0;i<12;i++)for(let j=0;j<4;j++){mood.vel[i]+=m/4*(52*(G[i]-mood.now[i])-11.2*mood.vel[i]);mood.now[i]+=m/4*mood.vel[i]}
+       // He rocks from one foot to the other as he steps back to look.
+       rig.rotation.z=.016*sin(t*.83)*motion+.25*mood.now[9];rig.position.x=.02*sin(t*.83)*motion;
+       body.rotation.x+=mood.now[7];body.rotation.y+=mood.now[8];body.rotation.z+=mood.now[9];head.rotation.x+=mood.now[10];head.rotation.y+=mood.now[11];
+     }
      // Keep the brush and pencil in the same fingers through the gesture.
      // The empty hand settles at the artist's side once the gift is taken.
      const released=Number(!child&&!!s.vincent);
@@ -444,9 +470,11 @@ export function makeSitters({at,oil,portraitMap,paper,land,shadow,shine},hands){
      right.elbow.rotation.set(wristX-elbowX+.025*breath,0,.47-.2*offer-.41*empty+.087*scratch-.37*raise);
      right.hand.rotation.set(-wristX+.026*nod,-.14+.069*breath,.064*scratch-.035*(1-empty));
      tool.rotation.set(child?-.24:.07+.32*offer+.029*breath,0,child?-.38+.032*scratch:.48-.74*offer+.029*breath);
+     if(!child){const M=mood.now;right.shoulder.rotation.x+=M[0];right.shoulder.rotation.z+=M[1];right.elbow.rotation.x+=M[2]*.6-M[0]*.25;right.elbow.rotation.z+=M[3];right.hand.rotation.x-=.05*mood.vel[0]}
      left.shoulder.rotation.set(child?-.21-.105*raise:-.16+.025*breath,0,.147);
      left.elbow.rotation.set(child?-1.57-.407*raise:-1.59+.097*thinking,0,-.176);
-     left.hand.rotation.set(child?1.78+.51*raise:2.07+.085*breath,.19, .021*sin(t*.74)*motion)
+     left.hand.rotation.set(child?1.78+.51*raise:2.07+.085*breath,.19, .021*sin(t*.74)*motion);
+     if(!child){left.shoulder.rotation.x+=mood.now[4];left.shoulder.rotation.z+=mood.now[5]}
    }
  }
  const artist=sitter(false),boy=sitter(true);
