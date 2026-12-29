@@ -1308,7 +1308,7 @@ function frame(now){
    steer(hero.root,mod(hero.root.rotation.y,-facing)-hero.root.rotation.y,dt,speed>.5?15:8);
    hero.tick(elapsed,dt,speed,phase,gesture,{
      ground:stage.height,heading:-facing,stuck:s.world===1&&wet?wet.state:null,reduced:reduced.matches,brush:s.world===1&&!!s.vincent&&!hasStudy(s,'dawn'),
-     target:hot?here(s)[hot]:null,notice:reduced.matches?null:surroundings(),hail:s.world===1?town?.hello:0,
+     target:hot?here(s)[hot]:null,notice:reduced.matches?null:surroundings(),hail:s.world===1?town?.hello:undefined,
      pet:petting()
    });
  }

@@ -34,4 +34,10 @@ for(const [k,v] of Object.entries(peak))assert.ok(v<(k==='hand'?26:k==='shoulder
 const look=makeNotice(),times={};
 for(let t=0;t<60;t+=.1){const n=look(t,{x:0,z:0,facing:0},[{id:'a',x:1,z:-3,y:1,pull:.9,reach:6,live:true},{id:'b',x:-1,z:-3,y:1,pull:.9,reach:6},{id:'behind',x:0,z:4,y:1,pull:1,reach:9}]);const k=n?n[0]+','+n[1]:'none';times[k]=(times[k]||0)+.1}
 assert.ok(!times['0,4']&&times['1,-3']>4&&times['-1,-3']>2&&times.none>8,JSON.stringify(times));
+// She answers a greeting, but does not wave at nobody on her way out.
+globalThis.document={createElement(){const c=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)})},{get:(o,k)=>o[k]??(()=>{})});return {getContext:()=>c}}};
+const {makeFigure}=await import('../src/figure.js'),hero=makeFigure();hero.style(0);let clock=0;
+const upperArm=hero.root.children[0].children[0].children.filter(o=>o.isGroup&&Math.abs(Math.abs(o.position.x)-.2)<.02&&o.position.y>1.3)[0];
+const lifted=hail=>{let most=0;for(let i=0;i<150;i++){clock+=1/60;hero.tick(clock,1/60,0,0,'idle',{ground:()=>0,hail,notice:[0,-3,1.5,1]});most=Math.max(most,-upperArm.rotation.z)}return most};
+lifted(undefined);lifted(3);assert.ok(lifted(4)>1.05,'no wave back');assert.ok(lifted(undefined)<1.05,'waves at nobody');
 console.log('Vincent: palette, sky, eleven habits, planted shoes and no snap in ten minutes.');
