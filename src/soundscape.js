@@ -55,10 +55,29 @@ export function makeSoundscape(){
     let q=buffers.get(name);
     if(!q){
       q={ready:null,used:0};
-      q.wait=fetch(assetURL(name+'.mp3')).then(r=>{if(!r.ok&&r.status)throw new Error(name);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).then(b=>q.ready=b);
-      q.wait.catch(()=>{q.failed=true});buffers.set(name,q);
+      q.wait=packed(name).then(b=>ctx.decodeAudioData(b.slice(0))).then(b=>q.ready=b);
+      // A failed file is forgotten, and asked for again a while later.
+      q.wait.catch(()=>setTimeout(()=>{if(buffers.get(name)===q)buffers.delete(name)},5000));buffers.set(name,q);
+      if(name.startsWith('v-'))q.wait.then(trim,()=>{});
     }
     q.used=ctx.currentTime;return q.wait;
+  }
+  // Voices are fetched together but unpacked only when somebody speaks: eighteen
+  // open reels would weigh far more than a phone should carry.
+  const files=new Map();
+  function packed(name){
+    let f=files.get(name);
+    if(!f){
+      f=fetch(assetURL(name+'.mp3')).then(r=>{if(!r.ok&&r.status)throw new Error(name);return r.arrayBuffer()});
+      const forget=()=>{if(files.get(name)===f)files.delete(name)};
+      if(name.startsWith('v-'))f.catch(forget);else f.then(forget,forget);
+      files.set(name,f);
+    }
+    return f;
+  }
+  function trim(){
+    const idle=[...buffers].filter(([k,q])=>k.startsWith('v-')&&q.ready&&!speaking.has(k.slice(2))).sort((a,b)=>b[1].used-a[1].used).slice(5);
+    for(const [k] of idle)buffers.delete(k);
   }
   const have=name=>{const q=buffers.get(name);if(q)q.used=ctx.currentTime;return q?.ready};
   function chain(target,pan,volume,tone){
@@ -104,7 +123,7 @@ export function makeSoundscape(){
       q.src=ctx.createBufferSource();q.src.buffer=b;q.gain=chain(talk,pan,volume,volume<.4?5200:0);q.src.connect(q.gain);
       q.until=ctx.currentTime+clip.length;q.src.start(0,clip.at,clip.length);q.src.onended=()=>{if(speaking.get(clip.id)===q)speaking.delete(clip.id)};
     };
-    if(have('v-'+clip.id))start();else{const asked=performance.now();load('v-'+clip.id).then(()=>{if(performance.now()-asked<1400)start();else speaking.delete(clip.id)}).catch(()=>speaking.delete(clip.id))}
+    if(have('v-'+clip.id))start();else{const asked=performance.now();load('v-'+clip.id).then(()=>{if(performance.now()-asked<(volume>=.95?5000:1400))start();else speaking.delete(clip.id)}).catch(()=>speaking.delete(clip.id))}
     return clip.length;
   }
   // The score. Two decks and a long crossfade, lower whenever anyone speaks.
@@ -133,7 +152,7 @@ export function makeSoundscape(){
   let cawAt=8,bellAt=24,creakAt=11,winded=0,stepCount=0,shut=false;
   function tick(dt,q){
     if(!ctx)return;const {s,mode,yaw=0,eyes=0,speed=0,effort=0,fiddle=0,flock=false}=q,t=ctx.currentTime;
-    if(s.world!==world){world=s.world;for(const [k] of layers)bed(k,0);if(world===1)for(const id of reels.keys())load('v-'+id).catch(()=>{})}
+    if(s.world!==world){world=s.world;for(const [k,l] of layers){bed(k,0);l.src?.stop(ctx.currentTime+2.5);layers.delete(k)}if(world===1)for(const id of reels.keys())packed('v-'+id).catch(()=>{})}
     const inside=q.started?1-.72*eyes:0;
     if(q.started&&!world){
       const [c,cp]=near(s,0,q.clockZ??-11,15,yaw);
