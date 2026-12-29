@@ -29,3 +29,8 @@ export function script(id,talk=[]){
  const p=phrases[id]||{};
  return [...(roles[id]||[]),...talk.flat().map(l=>l[0]),...['hum','greet','stained','chat','stuck','later'].flatMap(k=>(p[k]||[]).map(l=>l[0]))];
 }
+
+// A remark may arrive as a pair or as its Swedish half: give back both.
+const other=new Map();
+for(const p of Object.values(phrases))for(const list of Object.values(p))for(const [en,sv] of list)other.set(sv,en);
+export const bilingual=line=>Array.isArray(line)?line:other.has(line)?[other.get(line),line]:[line,''];

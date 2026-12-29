@@ -45,8 +45,8 @@ export function details(scene,land,portrait){
  const oil=c=>new T.MeshBasicMaterial({map:field,color:c});
  const cool=oil(0x637dc5),edging=oil(0x182446),copper=oil(0xeda64d),grain=oil(0xc28852);
  const paintStudy=studies();
- const villagers=neighbours(at,land,shadow,paintStudy);
  const mouth={};
+ const villagers=neighbours(at,land,shadow,paintStudy,mouth);
  const sitters=makeNocturne({mouth,at,land,oil:paintStudy,portraitMap:portrait,paper:texture(canvas(512,600,sketch)),
    shadow,shine,plank,grain,copper,edging,cool});
  const post=at(2,-4);

@@ -1,0 +1,256 @@
+import * as T from 'three';
+import {drift} from './performance.js';
+// Vincent at work. Every gesture is a place for the hand and a direction for
+// the brush. The arms are solved to reach it, the trunk and the feet answer.
+const {PI,sin,cos,abs,min,max,exp,acos,atan2,hypot,floor,sqrt}=Math;
+const sat=x=>min(1,max(0,x)),mix=(a,b,t)=>a+(b-a)*t,smooth=x=>sat(x)**2*(3-2*sat(x));
+const quint=x=>(x=sat(x),x*x*x*(x*(6*x-15)+10));
+const hash=n=>{const x=sin(n*91.7+17.3)*43758.5453;return x-floor(x)};
+const upper=.319,lower=.301;
+
+// Reach a point with the wrist. The elbow hangs down and slightly outward.
+const S=new T.Vector3(),E=new T.Vector3(),W=new T.Vector3(),n=new T.Vector3(),pole=new T.Vector3(),x=new T.Vector3(),y=new T.Vector3(),z=new T.Vector3(),f=new T.Vector3();
+const m=new T.Matrix4(),q=new T.Quaternion(),h=new T.Quaternion(),bent=new T.Quaternion(),X=new T.Vector3(1,0,0);
+export function reach(arm,target,side,elbowOut=0){
+  S.copy(arm.shoulder.position);W.fromArray(target).sub(S);
+  const far=upper+lower-.006,d=min(far,max(.17,W.length()));W.setLength(d);
+  n.copy(W).divideScalar(d);
+  pole.set(side*(.5+elbowOut),-1,-.42).addScaledVector(n,-pole.dot(n)).normalize();
+  const a=(d*d+upper*upper-lower*lower)/(2*d);
+  E.copy(n).multiplyScalar(a).addScaledVector(pole,sqrt(max(0,upper*upper-a*a)));
+  y.copy(E).normalize().negate();f.copy(W).sub(E).normalize();
+  z.copy(f).addScaledVector(y,-f.dot(y));if(z.lengthSq()<1e-6)z.set(0,0,1);z.normalize();x.crossVectors(y,z);
+  arm.shoulder.quaternion.setFromRotationMatrix(m.makeBasis(x,y,z));
+  const bend=acos(min(1,max(-1,-f.dot(y))));
+  arm.elbow.rotation.set(-bend,0,0);
+  return f;
+}
+// The handle lies across the fingers, so the wrist only bends, never screws.
+// It cannot point straight along the forearm either: near that line the wrist
+// keeps the side it is on, and it has a little inertia of its own.
+function aim(arm,direction,lean,dt){
+  const a=arm.memory??={up:new T.Vector3(0,1,0),turn:new T.Quaternion(),known:false};
+  y.fromArray(direction).normalize();
+  const c=y.dot(f);x.copy(y).addScaledVector(f,-c);
+  const side=x.length();if(side>.25)x.divideScalar(side);else x.addScaledVector(a.up,.4).addScaledVector(f,-x.dot(f)).normalize();
+  a.up.copy(x);
+  if(abs(c)>.8)y.copy(x).multiplyScalar(.6).addScaledVector(f,.8*Math.sign(c));
+  z.copy(f).addScaledVector(y,-f.dot(y)).normalize();x.crossVectors(y,z);
+  h.setFromRotationMatrix(m.makeBasis(x,y,z)).multiply(q.setFromAxisAngle(z.set(0,0,1),-lean));
+  if(a.known&&dt){
+    const want=min(12.5,a.turn.angleTo(h)*21);a.speed+=(want-a.speed)*(1-exp(-dt*(want>a.speed?26:60)));a.turn.rotateTowards(h,a.speed*dt);
+  }else{a.turn.copy(h);a.speed=0}
+  a.known=true;h.copy(a.turn);
+  bent.setFromAxisAngle(X,arm.elbow.rotation.x).premultiply(arm.shoulder.quaternion).invert();
+  arm.hand.quaternion.copy(bent).multiply(h);
+}
+const turned=new T.Euler();
+function hold(arm,angles){
+  h.setFromEuler(turned.set(angles[0],angles[1],angles[2]));
+  bent.setFromAxisAngle(X,arm.elbow.rotation.x).premultiply(arm.shoulder.quaternion).invert();
+  arm.hand.quaternion.copy(bent).multiply(h);
+}
+
+// Channels: hand 0-2, brush 3-5, palette hand 6-8 and its tilt 9-11, trunk
+// 12-14, head yaw pitch roll 15-17, hips 18-20, shoulders 21-22, brow 23.
+const N=24,rate=[13,13,13,17,17,17,8.5,8.5,8.5,9,9,9,6.2,5.4,5.6,9.5,9.5,6.5,4.4,5,4.4,8,8,11];
+const damp=[.8,.8,.8,.62,.62,.62,.85,.85,.85,.7,.7,.7,.82,.78,.78,.84,.84,.75,.8,.85,.8,.6,.6,.8];
+const rest=[-.132,.324,.328,.2,.95,.2,.198,.186,.35,.28,.07,.24];
+
+export function makePainter({rig,body,head,right,left,tool,legs}){
+  const G=new Float64Array(N),P=new Float64Array(N),V=new Float64Array(N);
+  let act='paint',began=0,length=9,turn=0,clock=0,first=true,loud=0,quiet=2,armed=true,gesture=0,kick=0,wasTalking=false,winked=0,visible=1;
+  const feet=[-1,1].map(()=>({x:0,z:0,fx:0,fz:0,tx:0,tz:0,go:1,lift:0}));
+  const list={true:['paint','measure','paint','ponder','sweep','back','wipe','paint','brow','sweep','measure'],
+    false:['beard','trace','gaze','rub','brow','trace','ponder','back']};
+  const legRest=legs.geometry.attributes.position.array.slice(),legMesh=legs.geometry;
+  legMesh.attributes.position.setUsage?.(T.DynamicDrawUsage);
+
+  const put=(i,...v)=>{for(let k=0;k<v.length;k++)G[i+k]=v[k]};
+  // Look at a point in front of him, shared between the neck and the trunk.
+  function watch(px,py,pz,share=.72){
+    const dx=px,dy=py-.72,dz=pz-.06;
+    G[15]=max(-.95,min(.95,atan2(dx,dz)))*share;G[16]=max(-.62,min(.62,-atan2(dy,hypot(dx,dz))))*share;
+  }
+  function brushAt(px,py,pz,dx,dy,dz){
+    const l=hypot(dx,dy,dz);dx/=l;dy/=l;dz/=l;
+    put(0,px-.28*dx,py-.28*dy,pz-.28*dz-.02,dx,dy,dz);
+  }
+  function step(i,x,z){const a=feet[i];if(a.go<1||hypot(a.tx-x,a.tz-z)<.012)return;a.fx=a.x;a.fz=a.z;a.tx=x;a.tz=z;a.go=0}
+  // Dip, turn the bristles in the colour, wipe off what is too much.
+  function load(u){
+    const down=smooth(u/.5)*smooth((2.1-u)/.35),a=u*7.5,r=.03*smooth((u-.45)*3);
+    const pick=[[.03,.02],[-.05,-.03],[.06,-.05],[-.02,.05]][turn%4],drag=.07*smooth((u-1.5)*3);
+    brushAt(.285+pick[0]+r*cos(a)-drag,.24+.13*(1-down)+.008*sin(2*a),.43+pick[1]+r*sin(a),.5,-.72,.32);
+    put(6,.185,.2+.03*down,.335,.2-.1*down,.03,.2);
+    watch(.2,.2,.42,.62);put(12,.085*down,.13,-.02);G[17]=.06;G[23]=-.25;
+  }
+  // One touch: draw back, commit, lift off. The next begins where it is needed.
+  function touch(k,v){
+    const c=[-.13,.8,.69],r=.15-.012*(k%6),a0=k*1.13+turn*.7,span=(.8+.55*hash(k+turn))*(k%3===2?-1:1);
+    const at=a=>[c[0]+r*1.15*cos(a),c[1]+r*.8*sin(a)];
+    const go=quint((v-.24)/.44),off=smooth((v-.7)/.3),next=at((k+1)*1.13+turn*.7),here=at(a0+span*go-.16*smooth(v/.2)*(1-smooth((v-.2)/.1)));
+    const px=mix(here[0],next[0],off),py=mix(here[1],next[1],off)+.03*sin(PI*off);
+    const press=smooth((v-.12)/.12)*(1-off),pz=c[2]-.075*(1-press);
+    const along=span*sin(PI*sat((v-.2)/.5))*.42;
+    brushAt(px,py,pz,.1-along*sin(a0),.55+along*cos(a0),.8);
+    return [px,py,press];
+  }
+  function perform(u,brush){
+    const breathe=sin(clock*1.5);
+    put(0,...(brush?rest:[-.275,-.115,.12,-.05,.75,.7]));put(6,.198,.186+.004*breathe,.35,.28,.07,.24);
+    put(12,.014,0,0,0,0,0,0,0,0,0,0,0);
+    G[15]=.22*drift(clock*.21,3);G[16]=-.06+.1*drift(clock*.24,4);G[18]=.022*drift(clock*.17,7);
+    if(act==='paint'){
+      if(u<2.1){load(u);return 9.6}
+      let k=0,w=u-2.1-.35,d;
+      if(w<0){brushAt(-.02,.68,.62,.1,.8,.6);watch(-.1,.9,.8);return 9.6}
+      while(k<9&&w>(d=.62+.42*hash(k*3.1+turn))){w-=d;k++}
+      if(k<8){
+        const [px,py,press]=touch(k,w/d);
+        watch(px+.05,py+.06,.8,.66);G[12]=-.03-.045*press;G[13]=-.1+.55*px;G[14]=-.12*(px+.13);G[17]=-.05+.4*(px+.13);
+        G[18]=.035*(px+.13)*8;G[20]=.012+.02*press;G[21]=.02*press;G[23]=.35-.5*press;
+        put(6,.21,.17,.33,.32,.1,.27);
+        return 9.6;
+      }
+      // Weight on the back foot: is it right?
+      const p=smooth(w/.6);put(0,mix(-.2,-.24,p),mix(.55,.3,p),mix(.45,.33,p),.1,.8,.55);
+      watch(-.15,1.05,1,.75);G[12]=-.075*p;G[17]=.16*sin(clock*.8);G[20]=-.05*p;G[23]=.3;return 9.6;
+    }
+    if(act==='sweep'){
+      // A long arc for the great whirl. It begins in the feet.
+      const v=u<1?0:quint((u-1)/2.5)-quint((u-4.1)/2.1),a=mix(3.5,-.55,v),open=smooth(u/.9)*smooth((6.7-u)/.6);
+      const tx=-.13+.29*cos(a)*open,ty=.78+.17*sin(a)*open;
+      brushAt(tx,ty,.66,.12-.4*sin(a)*open,.6+.25*cos(a)*open,.72);
+      watch(tx,ty+.08,.78,.75);G[12]=-.06-.04*sin(a);G[13]=mix(-.42,.34,v)*open;G[14]=mix(.07,-.08,v)*open;G[18]=mix(-.05,.055,v)*open;G[19]=-.018*sin(PI*v)*open;
+      G[17]=mix(-.1,.12,v);G[21]=.03*open;G[23]=.45;put(6,.24-.05*v,.14+.05*v,.3,.3,.1,.34-.2*v);return 6.9;
+    }
+    if(act==='measure'){
+      const k=smooth(u/.8)*smooth((4.6-u)/.7),slide=.055*smooth(sin(u*2.1)*2.2+.4);
+      put(0,mix(-.132,-.09,k),mix(.33,.61+slide*.4,k),mix(.32,.6,k),.02,1,.05);
+      watch(-.06,.86,.8,.8);G[12]=-.045*k;G[13]=.12*k;G[17]=-.17*k;G[18]=-.03*k;G[20]=-.03*k;G[23]=-.55*k;winked=k;put(6,.2,.12,.31,.36,.05,.3);return 4.9;
+    }
+    if(act==='ponder'){
+      const k=smooth(u/.9)*smooth((6.2-u)/.8),tap=.012*max(0,sin(u*5.3))*smooth(sin(u*.9)*3);
+      put(0,mix(rest[0],-.075,k),mix(rest[1],.49+tap,k),mix(rest[2],.235,k),mix(.2,-.72,k),mix(.95,.62,k),.3);
+      G[15]=.3*sin(u*.7+.4)*k;G[16]=mix(-.05,-.26+.14*sin(u*.9),k);G[17]=.13*k;G[12]=-.03*k;G[14]=.05*k;G[18]=.05*k;G[20]=-.02*k;G[23]=.25*sin(u*1.1)*k;
+      put(6,.2,mix(.186,.1,k),.29,.36,.05,.36);return 6.4;
+    }
+    if(act==='wipe'){
+      const k=smooth(u/.6)*smooth((3.3-u)/.6),r=sin(u*10.5)*k*smooth((u-.4)*3);
+      put(0,mix(rest[0],-.14,k),mix(rest[1],.17+.035*r,k),mix(rest[2],.26,k),mix(.2,.62,k),mix(.95,-.62+.12*r,k),mix(.2,.12,k));
+      watch(.08,.1,.3,.5);G[12]=.075*k;G[13]=-.05*r;G[21]=.012*r;G[23]=-.2;return 3.6;
+    }
+    if(act==='brow'){
+      const k=smooth(u/.8)*smooth((3.2-u)/.8),w=quint((u-1)/1.05);
+      put(0,mix(rest[0],mix(.045,-.13,w),k),mix(rest[1],.765,k),mix(rest[2],.225,k),mix(.2,-.85,k),mix(.95,.4,k),.32);
+      G[16]=.12*k;G[15]=mix(.1,-.14,w)*k;G[12]=.05*k;G[21]=.03*k;G[17]=-.08*k;G[23]=-.4*k;
+      const sigh=smooth((u-2.3)/.5)*smooth((4.2-u)/1.1);G[12]+=.05*sigh;G[21]-=.022*sigh;G[22]-=.022*sigh;G[16]+=.1*sigh;return 4.4;
+    }
+    if(act==='back'){
+      // Two steps away from the picture, and back again.
+      const k=smooth((u-.3)/.9)*smooth((5.4-u)/.9);
+      if(u>.25&&u<4.4)step(0,-.015,-.17);if(u>.75&&u<4.4)step(1,.02,-.11);if(u>4.5)step(1,0,0);if(u>5)step(0,0,0);
+      G[20]=-.125*k;G[18]=-.03*k;put(0,-.23,mix(.32,.12,k),mix(.33,.27,k),-.1,mix(.95,.5,k),.6);
+      G[15]=.36*sin((u-1.2)*1.2)*k;G[16]=-.3*k;G[17]=.15*sin(u*1.4)*k;G[12]=-.07*k;G[23]=.5*k;put(6,.21,.11,.3,.4,.05,.34);return 6.3;
+    }
+    if(act==='beard'){
+      const k=smooth(u/.9)*smooth((5-u)/.8),s=sin(u*3.4)*.5+.5;
+      put(0,mix(-.27,-.045,k),mix(-.06,.555-.045*s,k),mix(.17,.215+.012*s,k),mix(-.12,-.55,k),mix(.55,.7,k),mix(.8,.35,k));
+      G[16]=-.08*k;G[15]=.25*sin(u*.6)*k;G[17]=.1*k;G[18]=.045*k;G[12]=.02*k;G[23]=.3*sin(u*.9);return 5.4;
+    }
+    if(act==='trace'){
+      // The hand remembers. It paints with a finger where the brush was.
+      const k=smooth(u/.9)*smooth((6.4-u)/.9),a=u*1.55+.5*sin(u*.8),r=.13*(1-.45*smooth((u-2)/3.5));
+      put(0,mix(-.27,-.18+r*cos(a),k),mix(-.06,.55+r*.7*sin(a),k),mix(.17,.46,k),.05-.3*sin(a),.75,.5);
+      watch(-.1+r*cos(a),.95+r*sin(a),.9,.75);G[13]=-.1*k+.35*r*cos(a)*k;G[18]=.18*r*cos(a)*k;G[12]=-.05*k;G[23]=.35;return 6.8;
+    }
+    if(act==='gaze'){
+      const k=smooth(u/1.2)*smooth((6-u)/1);
+      put(0,mix(-.27,-.235,k),mix(-.06,.005,k),mix(.17,.13,k),.5,.7,.4);G[15]=.45*sin(u*.62)*k;G[16]=-.36*k;G[12]=-.07*k;G[18]=-.05*k;G[23]=.6*k;return 6.5;
+    }
+    if(act==='rub'){
+      // Paint in the lines of the thumb.
+      const k=smooth(u/.8)*smooth((4.2-u)/.8),r=sin(u*7.6)*k;
+      put(0,mix(-.27,-.09,k),mix(-.06,.2+.012*r,k),mix(.17,.36,k),.35,.55+.1*r,.7);watch(-.05,.2,.4,.6);G[12]=.055*k;G[23]=-.2;return 4.6;
+    }
+    return 5;
+  }
+  // Speech. A stressed word starts the next gesture and nudges the head.
+  const open=[[-.23,.27,.41,-.6,.75,.2],[-.06,.36,.23,.15,.95,.1],[-.35,.27,.37,-.85,.5,.12],[-.28,.44,.45,-.2,.95,.15],[-.09,.5,.255,-.3,.9,.2],[-.24,.21,.42,-.9,.35,0]];
+  const signs=[[-.19,.4,.41,.12,.9,.42],[-.075,.33,.245,.62,.76,.15],[-.33,.31,.4,-.42,.66,.62],[-.27,.47,.45,-.25,.5,.83],[-.09,.5,.255,-.66,.7,.26],[-.22,.27,.43,.1,.42,.9]];
+  function converse(dt,level,brush,yaw,offer){
+    loud+=(level-loud)*(1-exp(-dt*(level>loud?20:7)));
+    quiet=level>.12?0:quiet+dt;
+    if(level<.2)armed=true;
+    if(armed&&level>.42){armed=false;if(clock-kick>.55){kick=clock;gesture++;V[16]+=1.05*(.6+level);V[12]+=.2;V[1]-=.35*level}}
+    const base=brush?rest:[-.215,.09,.27,-.35,.9,.1],s=(brush?signs:open)[floor(hash(gesture*1.7+turn)*6)%6];
+    const k=smooth(1.35-quiet*1.1)*(gesture?1:0)*(brush?.8:.95)*(1-offer),beat=exp(-(clock-kick)*3.4);
+    for(let i=0;i<6;i++)G[i]=mix(base[i],s[i],k);
+    G[1]+=.05*loud*k-.03*beat*k;G[2]+=.03*loud*k;
+    put(6,.198+.01*loud,.186+.02*beat*k,.35,.28,.07,.24);
+    put(12,.012+.025*loud,.17*yaw+.07*k*sin(gesture*2.3),-.02*sin(gesture*1.3)*k);
+    G[15]=.74*yaw+.07*k*sin(gesture*1.9);G[16]=-.015-.03*loud;G[17]=.055*sin(gesture*1.4+.6)*(.4+k);
+    put(18,.03*sin(gesture*.8+.5),0,.012*loud);G[21]=.012*k;G[22]=.008*k*sin(gesture);G[23]=.55*k*sin(gesture*1.7+.4)+.25*loud;
+    // Handing over: the brush lies across an open palm, held out and up.
+    const gift=[-.204,.505,.499,.32,.86,.4];for(let i=0;i<6;i++)G[i]=mix(G[i],gift[i],offer);
+    G[12]+=.06*offer;G[16]-=.03*offer;G[20]+=.03*offer;G[23]=mix(G[23],.5,offer);
+  }
+  return {
+    get wink(){return winked},get brow(){return P[23]},get act(){return act},
+    tick(t,dt,{talking,level=0,brush,attend=0,yaw=0,offer=0,reduced,near=1}){
+      clock=t;winked=0;
+      if(reduced){put(0,...(brush?rest:[-.275,-.115,.12,-.05,.75,.7]));put(6,...rest.slice(6),.014,0,0,yaw*.6,-.03,0,0,0,0,0,0,0);converse(0,0,brush,yaw,offer);P.set(G);V.fill(0)}
+      else{
+        if(talking){
+          if(!wasTalking){gesture=0;quiet=2;kick=t-1;for(const i of [0,1])step(i,0,0)}
+          converse(dt,level,brush,yaw,offer);began=t-99;
+        }else{
+          if(first||t-began>length){const l=list[!!brush];if(!first){turn++;if(wasTalking)turn+=2}act=l[turn%l.length];began=t;length=99}
+          length=perform(t-began,brush);
+          // Somebody comes close: the work slows down and he turns to see who.
+          if(attend>.01){
+            const calm=brush?rest:[-.255,-.02,.2,-.2,.8,.4];
+            for(let i=0;i<6;i++)G[i]=mix(G[i],calm[i],attend*.85);
+            put(12,mix(G[12],.01,attend),mix(G[13],.2*yaw,attend),mix(G[14],0,attend),mix(G[15],.78*yaw,attend),mix(G[16],-.02,attend),mix(G[17],.05,attend));
+            G[19]*=1-attend;G[23]=mix(G[23],.35,attend);winked*=1-attend;
+          }
+        }
+        wasTalking=talking;
+        // Hands travel in arcs, a little out from the body.
+        const away=hypot(G[0]-P[0],G[1]-P[1],G[2]-P[2]);if(!first)G[2]+=min(.07,.22*away);
+        G[12]+=.013*sin(t*1.5)+.008*drift(t*.4,1);G[14]+=.012*drift(t*.3,2);G[21]+=.004*sin(t*1.5-.3);G[22]+=.004*sin(t*1.5-.3);
+        G[0]+=.004*drift(t*1.3,11);G[1]+=.004*drift(t*1.1,12);G[17]+=.02*drift(t*.35,5);
+        if(first){P.set(G);V.fill(0)}
+        const k=max(1,Math.ceil(dt*90)),e=dt/k;
+        for(let j=0;j<k;j++)for(let i=0;i<N;i++){V[i]+=e*(rate[i]*rate[i]*(G[i]-P[i])-2*damp[i]*rate[i]*V[i]);P[i]+=e*V[i]}
+      }
+      first=false;
+      // Feet: planted, or in the air for a third of a second.
+      let sink=0;const hipX=P[18],hipZ=P[20];
+      for(const a of feet){
+        a.go=min(1,a.go+dt/.42);const u=quint(a.go);a.x=mix(a.fx,a.tx,u);a.z=mix(a.fz,a.tz,u);a.lift=a.go<1?.045*(16*(a.go*(1-a.go))**2):0;
+        const d2=(a.x-hipX)**2+(a.z-hipZ)**2;sink=max(sink,.775-sqrt(max(.2,.775*.775-d2)));
+      }
+      visible=near;
+      const hx=hipX*near,hz=hipZ*near,hy=(P[19]-sink)*near;
+      rig.rotation.z=0;rig.position.x=0;
+      body.position.set(hx,.86+hy+.003*sin(t*1.5)*(reduced?0:1),hz);
+      body.rotation.set(P[12],P[13],P[14]-hipX*.35);
+      head.rotation.set(P[16]-P[12]*.45,P[15]-P[13]*.35,P[17]-P[14]*.4,'YXZ');
+      right.shoulder.position.set(-.204,.443+P[21],0);left.shoulder.position.set(.204,.443+P[22],0);
+      const lean=.3;tool.rotation.set(.07,0,lean);
+      reach(right,[P[0],P[1],P[2]],-1,.5*smooth((P[1]-.4)*3));aim(right,[P[3],P[4],P[5]],lean,reduced?0:dt);
+      reach(left,[P[6],P[7],P[8]],1);hold(left,[P[9],P[10],P[11]]);
+      if(legs.geometry===legMesh&&near>.001){
+        const p=legMesh.attributes.position,b=p.array;
+        for(let i=0;i<b.length;i+=3){
+          const X=legRest[i],Y=legRest[i+1],Z=legRest[i+2],a=feet[X<0?0:1],k=smooth((Y-.11)/.72);
+          const short=max(0,-hy+a.lift*.8),knee=4*k*(1-k)*sqrt(short)*.42;
+          b[i]=X+mix(a.x*near,hx,k);b[i+1]=Y+mix(a.lift*near,hy,k);b[i+2]=Z+mix(a.z*near,hz,k)+knee;
+        }
+        p.needsUpdate=true;
+      }
+    }
+  };
+}

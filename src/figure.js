@@ -5,6 +5,7 @@ import * as T from 'three';
 import {filaments,givernyPalette,touches,bonnet} from './brushwork.js';
 import {makeGait} from './gait.js';
 import {makePerformance,spring,drift,poses} from './performance.js';
+const smoothstep=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 const {sin,cos,min,max,abs,sqrt,PI,exp}=Math, TAU=2*PI;
 const v = (x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const mix=(a,b,t)=>a+(b-a)*t, sat=x=>min(1,max(0,x));
@@ -1513,6 +1514,8 @@ export function makeFigure(){
   link.frustumCulled=false;
   const yank=spring(11,.33),pace=spring(17,1),stir=spring(10,1),veer=spring(11,1),plus=x=>.5*(x+sqrt(x*x+.045));
   let gazeDown=0,firstFoot=false,resting=true;
+  const heed=spring(7.4,.88),heedUp=spring(6.2,.95),kneel=spring(4.6,.86);
+  let hail,hailAt=-9,stoop=0,noticing=0;
   const ring=v(), shoulder=v(), waist=v(0,1.008,0), gait=[{},{}];
   const bagLag=new Float32Array(8);
   const sweepX=spring(10.5,.3),sweepY=spring(15,.36),sweepZ=spring(9,.36);
@@ -1581,7 +1584,9 @@ export function makeFigure(){
     writing=ease(writing,+(gesture==='paint'));reaching=ease(reaching,+(gesture==='touch'));eyes=ease(eyes,+(gesture==='eyes'));
     looking=ease(looking,+(gesture==='look'));listen=ease(listen,+(gesture==='listen'));
     holding=ease(holding,+!!env?.brush);
-    const free=quiet*(1-writing)*(1-reaching)*(1-listen)*(1-looking)*(1-eyes)*(1-water);
+    // Down on her heels for whoever is small enough to need it.
+    stoop=sat(kneel.to(env?.pet&&s<.1?1:0,dt));
+    const free=quiet*(1-writing)*(1-reaching)*(1-listen)*(1-looking)*(1-eyes)*(1-water)*(1-stoop);
     // The eyes and head choose the new heading before the feet get there.
     const ahead=env?.heading===undefined?0:env.heading-root.rotation.y;
     const lead0=T.MathUtils.clamp(Math.atan2(sin(ahead),cos(ahead)),-1,1)*sat(s*1.4);
@@ -1596,10 +1601,10 @@ export function makeFigure(){
     // compresses on landing and the highest point is in the flight phase.
     const weightShift=-cos(load)*motion,pulse=-cos(2*load);
     body.position.x=(.032-.013*run+.018*water)*weightShift+.033*offer
-      +.031*settle+.009*calm*drift(.55*t,20)*quiet-.034*act.bank;
+      +.046*settle+.009*calm*drift(.55*t,20)*quiet-.034*act.bank;
     body.position.y=motion*(.002+pulse*mix(-.019,.047,run))-.007*writing;
     body.position.y*=mix(.67,1,calm)*(1-.38*water-.17*deck);
-    body.position.y-=act.dip;
+    body.position.y-=act.dip+.335*stoop;body.position.z=.075*stoop;
     // Caught in wet paint: heave, lose balance, find it again.
     const tug=yank.to(env?.stuck?.pull||0,dt),held=env?.stuck?.stuck>0?1:0,heel=env?.stuck?.foot??1,lean=heel*2-1;
     movement.tug=max(0,tug);movement.tugFoot=heel;gazeDown=ease(gazeDown,held);
@@ -1619,6 +1624,17 @@ export function makeFigure(){
       desired=T.MathUtils.clamp(relative,-.83,.83)*sat((2.44-abs(relative))*1.6)*(looking+listen);
     }
     attention=mix(attention,desired,1-exp(-6.3*frame));
+    // Somebody passes, a lamp is lit, a picture hangs there: the eyes go first,
+    // the head comes after and the shoulders only if it was worth it.
+    let aim=0,raise=0;const n=env?.notice;
+    if(n&&looking+listen<.3&&writing<.1&&eyes<.1){
+      const dx=n[0]-root.position.x,dz=n[1]-root.position.z,a=Math.atan2(-dx,-dz)-yaw,b=Math.atan2(sin(a),cos(a));
+      if(abs(b)<2.2){aim=T.MathUtils.clamp(b,-1.02,1.02)*(1-.45*run)*n[3];raise=T.MathUtils.clamp(Math.atan2(n[2]-root.position.y-1.5,max(.6,Math.hypot(dx,dz))),-.62,.42)*n[3]}
+      noticing=mix(noticing,1,1-exp(-6*frame));
+    }else noticing=mix(noticing,0,1-exp(-4*frame));
+    const seenX=heed.to(aim,frame),seenY=heedUp.to(raise,frame);
+    if(env?.hail!==hail){if(hail!==undefined&&env?.hail!==undefined)hailAt=t;hail=env?.hail}
+    const since=t-hailAt,wave=since<2.2?smoothstep(since/.42)*smoothstep((2.05-since)/.6)*(1-writing)*(1-reaching)*(1-stoop):0;
     // Examine the new brush once. Loading a saved walk or crossing
     // through the museum must not play the handover again.
     const gift=hadBrush&&t<giftTime+1.82?
@@ -1626,12 +1642,13 @@ export function makeFigure(){
     const still=world?quiet*(1-writing)*(1-reaching)*(1-listen)*(1-looking):0;
     const lead=still*(world===1?.26:world===2?-.21:world===3?.19:-.24);
     const nod=listen*calm*(.058*sin(3.83*t)*sat(sin(1.37*t)+.18)+.017*breath);
-    const chest=(.153+.05*run)*strut*cos(swing+.09+.5*act.lag[0]);
-    const look=act.look*(1-gift);
-    upper.rotation.set(-.159*run-.042*motion-.05*(writing+reaching)-.043*listen+.016*motion*pulse
+    const chest=(.186+.07*run)*strut*cos(swing+.09+.5*act.lag[0]);
+    const look=act.look*(1-gift)*(1-.85*noticing);
+    upper.rotation.set(-.215*run-.052*motion-.05*(writing+reaching)-.043*listen+.016*motion*pulse
         -.33*offer-.124*watch+act.pitch-.03*act.effort*quiet-.16*motion*grade-.044*water*motion-.008*breath,
       chest+.094*writing-.091*turn+.21*offer+.053*watch*sin(.73*t)-.59*lead+.23*attention,
-      -.047*weightShift+.07*turn+.115*act.bank+.014*calm*drift(.47*t,21)*(.4+.6*quiet)-.034*settle+.039*offer+.013*wind+.147*lead);
+      -.047*weightShift+.07*turn+.115*act.bank+.014*calm*drift(.47*t,21)*(.4+.6*quiet)-.058*settle+.039*offer+.013*wind+.147*lead);
+    upper.rotation.y+=.24*seenX-.05*wave;upper.rotation.z+=.035*wave;upper.rotation.x-=.40*stoop+.02*wave;
     upper.rotation.x-=.30*tug;upper.rotation.z+=.13*lean*tug;upper.rotation.y+=.16*lean*tug;
     upper.position.copy(waist).applyEuler(upper.rotation).negate().add(waist);
     upper.position.y+=.005*breath;
@@ -1641,21 +1658,23 @@ export function makeFigure(){
     upper.rotation.y+=.17*glance+.17*look+.08*flip*ground+.1*hip*flip;
     upper.rotation.x+=.05*sky+.03*roll+.13*stretch-.05*hands-.06*ground+.014*calm*drift(.36*t,22)*quiet;
     upper.rotation.z+=.05*hip-.04*neck;
-    node.rotation.set(.03*calm*drift(.62*t,23)*(.45+.55*quiet)+.14*looking-.128*writing-.074*eyes+.156*run+.025*motion
+    node.rotation.set(.03*calm*drift(.62*t,23)*(.45+.55*quiet)+.14*looking-.128*writing-.074*eyes+.205*run+.034*motion
         -.053*listen-.018*motion*pulse-.167*offer-.29*watch-.066*water*motion+.092*grade
         -.18*looking*max(offer,watch)+still*(world===1?.035:world===3?-.081:-.044)+nod
         -.62*act.pitch+.24*sky-.13*tidy-.05*roll-.27*hands-.36*ground-.13*strap-.2*neck-.1*brow+.13*stretch-.05*abs(look)+.012*act.effort*breath,
       -.81*chest+.31*turn+.52*act.head-.17*writing+.44*glance-.27*sky*flip+.83*look+.2*flip*ground+.24*hip*flip+.12*brow+.17*drift(.41*t,24)*quiet*(1-listen)*calm
         -.23*offer-.09*watch*cos(.69*t)-.079*drive*turn+1.55*lead+.77*attention,
       -.074*listen+.035*calm*drift(.53*t,25)+.034*weightShift+.054*watch+.047*offer
-        +still*(world===2?.067:world===3?-.054:.039)-.054*turn-.07*act.bank+.022*settle+.09*tidy+.13*neck+.07*brow-.09*look);
+        +still*(world===2?.067:world===3?-.054:.039)-.054*turn-.07*act.bank+.045*settle+.09*tidy+.13*neck+.07*brow-.09*look);
+    // The chin follows a turn in a shallow arc and dips as it passes the middle.
+    node.rotation.y+=.76*seenX;node.rotation.x+=.86*seenY-.10*abs(aim-seenX)-.12*stoop;node.rotation.z+=-.10*seenX+.07*stoop*sin(1.1*t)-.06*wave;
     node.rotation.x-=.5*gazeDown-.2*tug;node.rotation.y-=.16*lean*gazeDown;
     node.rotation.y=mix(node.rotation.y,-.73,gift);
     node.rotation.x=mix(node.rotation.x,-.32,gift);
     const closed=max(eyes,act.closed);
     gaze.scale.y=max(.02,1-closed);
-    gaze.position.x=T.MathUtils.clamp(act.gazeX-.003*(desired-attention)-.0016*glance-.0022*T.MathUtils.clamp(3*(act.look?look-lastLook:0)/max(.01,frame),-1,1),-.0034,.0034);
-    gaze.position.y=.136+act.gazeY+.0011*sky-.0011*tidy;
+    gaze.position.x=T.MathUtils.clamp(act.gazeX*(1-.7*noticing)-.003*(desired-attention)-.0052*(aim-seenX)-.0016*glance-.0022*T.MathUtils.clamp(3*(act.look?look-lastLook:0)/max(.01,frame),-1,1),-.0034,.0034);
+    gaze.position.y=.136+.0022*T.MathUtils.clamp(raise-seenY,-.5,.5)+act.gazeY+.0011*sky-.0011*tidy;
     breeze(t,motion,act.whirl+.32*wind*cos(root.rotation.y));
     // Hair has its own time. It drags on a start, rises after a landing
     // and swings on through when the head has already stopped.
@@ -1692,10 +1711,10 @@ export function makeFigure(){
       const carry=i?holding*(1-reach):0;
       const back=cos(a-.19)*strut*act.arm[i];
       const elbowOut=(i?.167:.052)*plus(back);
-      arm.rotation.set(mix(-.157-.48*bendArm-.518*back-.081*run-.032*listen+.05*calm*drift(.51*t,30+i)*(.4+.6*quiet)
+      arm.rotation.set(mix(-.157-.48*bendArm-(.60+.09*run)*back-.081*run-.032*listen+.05*calm*drift(.51*t,30+i)*(.4+.6*quiet)
             +.065*carry+.052*drive,1.16+.135*writing*sin(3.2*t),reach),
         -.072*side+.13*reach+.063*turn,side*(.142+.082*motion+.144*reach+.013*breath+.063*still+elbowOut+.076*carry));
-      elbow.rotation.set(mix(.34+.09*drift(.38*t,33+i)*calm+1.48*bendArm+.98*run-(.208+.14*run)*motion*cos(a-.48)+.22*carry,.40+.23*writing*cos(2*t),reach),
+      elbow.rotation.set(mix(.34+.09*drift(.38*t,33+i)*calm+1.48*bendArm+.98*run+.10*motion*(1-run)-(.285+.17*run)*motion*cos(a-.52)+.22*carry,.40+.23*writing*cos(2*t),reach),
         -.084*side*motion,-side*(.08+.54*bendArm+.27*plus(-back)));
       wrist.rotation.set(.084*motion*sin(a-.33)-.37*reach+.12*writing*sin(4*t)+.12*carry,
         .072*side-.17*writing-.52*carry,side*(.057+.04*motion*sin(a-.57)));
@@ -1747,6 +1766,25 @@ export function makeFigure(){
         }else{
           arm.rotation.x-=.23*offer;arm.rotation.z-=.21*offer;
           elbow.rotation.x+=.16*offer;
+        }
+      }
+      // A raised hand: up from the elbow, two or three swings from the wrist.
+      const hello=!i?wave:0;
+      if(hello>0){
+        const w=sin((since-.3)*11.5)*smoothstep((since-.28)/.2)*smoothstep((1.75-since)/.4);
+        arm.rotation.set(mix(arm.rotation.x,1.2+.03*w,hello),mix(arm.rotation.y,.2,hello),mix(arm.rotation.z,-1.16-.05*w,hello));
+        elbow.rotation.x=mix(elbow.rotation.x,1.62,hello);elbow.rotation.z=mix(elbow.rotation.z,-.05+.34*w,hello);
+        wrist.rotation.set(mix(wrist.rotation.x,-.1,hello),mix(wrist.rotation.y,.9,hello),mix(wrist.rotation.z,.3*sin((since-.36)*11.5),hello));
+      }
+      if(stoop>.002){
+        // The free hand strokes along the back, the other rests on the knee.
+        const q=.5+.5*sin(2.1*t+.5*sin(1.3*t)),down=stoop*stoop;
+        if(!i){
+          arm.rotation.set(mix(arm.rotation.x,.92+.17*q,down),mix(arm.rotation.y,-.12+.1*q,down),mix(arm.rotation.z,-.08,down));
+          elbow.rotation.x=mix(elbow.rotation.x,.42-.16*q,down);elbow.rotation.z=mix(elbow.rotation.z,0,down);wrist.rotation.x=mix(wrist.rotation.x,.42-.5*q,down);
+        }else{
+          arm.rotation.set(mix(arm.rotation.x,.62,down),mix(arm.rotation.y,-.1,down),mix(arm.rotation.z,.2,down));
+          elbow.rotation.x=mix(elbow.rotation.x,1.12,down);elbow.rotation.z=mix(elbow.rotation.z,-.45,down);
         }
       }
       if(tug){arm.rotation.z+=side*(.62*tug+.2*gazeDown);arm.rotation.x-=.28*tug;elbow.rotation.x+=.35*max(0,tug)}

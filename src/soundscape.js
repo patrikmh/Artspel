@@ -121,10 +121,17 @@ export function makeSoundscape(){
     const start=()=>{
       const b=have('v-'+clip.id);if(!b||q.cancelled)return;
       q.src=ctx.createBufferSource();q.src.buffer=b;q.gain=chain(talk,pan,volume,volume<.4?5200:0);q.src.connect(q.gain);
-      q.until=ctx.currentTime+clip.length;q.src.start(0,clip.at,clip.length);q.src.onended=()=>{if(speaking.get(clip.id)===q)speaking.delete(clip.id)};
+      q.until=ctx.currentTime+clip.length;q.since=ctx.currentTime;q.at=clip.at;q.src.start(0,clip.at,clip.length);q.src.onended=()=>{if(speaking.get(clip.id)===q)speaking.delete(clip.id)};
     };
     if(have('v-'+clip.id))start();else{const asked=performance.now();load('v-'+clip.id).then(()=>{if(performance.now()-asked<(volume>=.95?5000:1400))start();else speaking.delete(clip.id)}).catch(()=>speaking.delete(clip.id))}
     return clip.length;
+  }
+  // How loud a voice is right now, zero to one. Null when nothing is playing.
+  function level(voice){
+    const id=who.get(voice),q=speaking.get(id);if(!q?.src||q.since===undefined)return null;
+    const b=q.src.buffer,data=b.getChannelData(0),n=floor((q.at+ctx.currentTime-q.since)*b.sampleRate);let sum=0,k=0;
+    for(let i=max(0,n-512);i<n+512&&i<data.length;i+=4){sum+=data[i]*data[i];k++}
+    return k?sat((Math.sqrt(sum/k)-.018)/.2)**.8:0;
   }
   // The score. Two decks and a long crossfade, lower whenever anyone speaks.
   let deck=null,cue=null,duck=1,waiting=null;
@@ -197,6 +204,6 @@ export function makeSoundscape(){
     if(t>strokeUntil){const v=min(1,.25+speed*.12);strokeUntil=t+hit(strokes[tool]||'brush',{volume:.35+.5*v,rate:.88+.22*v,vary:.1})*.72}
     return true;
   }
-  return {connect,tick,hit,bed,say,hush,sting,footstep,stroke,load,
+  return {connect,tick,hit,bed,say,level,hush,sting,footstep,stroke,load,
     quiet(){for(const id of [...speaking.keys()])hush(id)},get ready(){return !!(ctx&&have('s-foley'))}};
 }
