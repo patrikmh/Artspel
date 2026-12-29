@@ -94,3 +94,6 @@ body[data-world="1"] #dialogue.conversation{background:linear-gradient(transpare
 #caption{position:absolute;left:50%;bottom:calc(var(--b) + 74px);transform:translateX(-50%);width:min(560px,78vw);text-align:center;font:500 italic clamp(18px,2.6vh,24px)/1.2 Ink,Georgia,serif;color:#ffe2b0;text-shadow:0 1px 3px #030817,0 0 16px #030817,0 0 30px #030817;opacity:0;transition:opacity .35s;pointer-events:none;z-index:5;text-wrap:balance}
 #caption.on{opacity:1}
 body.still #caption,body.remember #caption{visibility:hidden}
+/* Through the gold and back. */
+#wash{position:absolute;inset:0;z-index:12;pointer-events:none;opacity:0;transition:opacity .75s ease;background:radial-gradient(circle at 50% 45%,#ffe9a8,#e5ab3a 45%,#8a5312)}
+#wash.on{opacity:1}

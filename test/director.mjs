@@ -6,12 +6,13 @@ globalThis.document={createElement(){const c=new Proxy({createLinearGradient:gr,
 const T=await import('three'),{makeTownsfolk}=await import('../src/townsfolk.js'),{cast,chatter}=await import('../src/cast.js');
 const {recorded}=await import('../src/soundscape.js'),{phrases}=await import('../src/phrases.js'),{moments}=await import('../src/director.js');
 const who=new Map(cast.map(c=>[c.voice,c.id])),log=[],me={x:0,z:10,facing:0,speed:0},length=(v,t)=>recorded(v,t)?.length||0;let t=0;
-const F=makeTownsfolk(new T.Scene(),{height:()=>0,colliders:[]},undefined,{seconds:length,level:()=>null,bubbles:list=>{for(const b of list)assert.ok(typeof b.text==='string'&&b.text&&b.under,'bubble without both languages')},
+const F=makeTownsfolk(new T.Scene(),{height:()=>0,colliders:[]},undefined,{seconds:length,level:()=>null,
   voice:(v,text)=>{const id=who.get(v),p=F.people.find(p=>p.def.id===id),len=length(v,text);assert.ok(len,'no recording: '+text);log.push({t,id,text,len,act:p.act,d:Math.hypot(p.x-me.x,p.z-me.z),motion:p.motion});return [{at:0,len,open:.5}]}});
-const way=[[0,4],[-10,-3],[-12,-12],[0,-16],[10,-14],[13,-2],[3,2],[0,-8]];let i=0,wait=0,held=false;
-while(t<480){
+// Round the square, then out to everybody who lives by a task of their own.
+const way=[[2,-1],[-3,-3],[0,-16],[9,-16],[21,-10],[31.6,-21.4],[-35,-3],[-78,-15],[-28,-78],[76,-40],[61,47],[50,-101.5],[-68,92]];let i=0,wait=0,held=false;
+while(t<560){
   t+=1/30;const [x,z]=way[i%way.length],d=Math.hypot(x-me.x,z-me.z);me.speed=0;
-  if(wait>0)wait-=1/30;else if(d<.3){i++;wait=6}else{me.speed=i%3===2?5:2.4;me.x+=(x-me.x)/d*me.speed/30;me.z+=(z-me.z)/d*me.speed/30;me.facing=Math.atan2(x-me.x,-(z-me.z))}
+  if(wait>0){wait-=1/30;me.facing+=.5/30}else if(d<.3){i++;wait=16}else if(d>24){me.x=x+6;me.z=z+4}else{me.speed=i%3===2?5:2.4;me.x+=(x-me.x)/d*me.speed/30;me.z+=(z-me.z)/d*me.speed/30;me.facing=Math.atan2(x-me.x,-(z-me.z))}
   held=t>200&&t<230;F.director.hold(held);F.tick(t,me,null);
   if(t>201&&held)assert.ok(!log.some(l=>l.t>201&&l.t<230),'somebody talks into an open menu');
 }

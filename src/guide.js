@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {goal,places,nightStep} from './story.js';
 import {makeRoute} from './path.js';
+import {makePaintedWay} from './strokes.js';
 
 const {max,min,sin,cos,hypot}=Math;
 export const excursions={
@@ -18,6 +19,22 @@ export function lesson(s,id=goal(s)){
 // A ribbon composed of individual, interrupted brush marks. It bends around
 // real obstacles and has no depth override, so houses can hide the paint.
 export function makeGuide(scene,stage){
+ if(!stage.brushed)return plainGuide(scene,stage);
+ const way=makePaintedWay(scene,stage),mark=way.ink.mesh;let current='',wait=0;
+ const reset=()=>{if(current||mark.visible){current='';mark.visible=false;way.clear()}};
+ function tick(s,id,t){
+  if(!id||!places[id])return reset();
+  const [tx,tz,,range]=places[id];if(hypot(tx-s.x,tz-s.z)<=range-.12)return reset();
+  let here=current===id?way.measure(s.x,s.z):null;
+  if(!here||here.off>2.4&&t>wait){
+   wait=t+1.2;const kind=id==='wind'?'blue':id==='boy'||id==='pond'?'cool':'warm';
+   way.follow([{x:s.x,z:s.z},...makeRoute(1,stage.colliders,s,places[id]),{x:tx,z:tz}].filter((p,i,a)=>!i||hypot(p.x-a[i-1].x,p.z-a[i-1].z)>.05),kind,t);current=id;here=way.measure(s.x,s.z);
+  }
+  mark.visible=true;way.tick(t,here.u);
+ }
+ return {tick,reset,trail:mark,strength:v=>{way.ink.uniforms.strength.value=v}};
+}
+function plainGuide(scene,stage){
  const lines=25,steps=6,stride=steps*3,p=new Float32Array(stride*lines*3),colour=new Float32Array(p.length),idx=[];
  const geo=new T.BufferGeometry(),pos=new T.BufferAttribute(p,3),rgb=new T.BufferAttribute(colour,3);
  geo.setAttribute('position',pos);geo.setAttribute('color',rgb);
@@ -76,5 +93,5 @@ export function makeGuide(scene,stage){
   }
   pos.needsUpdate=true
  }
- return {tick,reset,trail}
+ return {tick,reset,trail,strength:v=>{mat.opacity=v}}
 }

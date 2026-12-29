@@ -224,7 +224,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
   const director=options.director||makeDirector(rand);
   const loudness={greet:.8,act:.62,chat:.72,answer:.72};
   function prepare(p,line,kind){
-    p.about={line,loud:loudness[kind]??.7,wait:.42};p.breath=PI*1.5;
+    p.about={line,kind,loud:loudness[kind]??.7,wait:.42};p.breath=PI*1.5;
     return .42+max(1.2,options.seconds?.(p.def.voice,line[0])||syllables(line[0]).length*.19);
   }
   // Is there a house between the two of them?
@@ -312,7 +312,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
       if(p.reply&&p.clock>p.reply.at){const line=p.reply.line;p.reply=null;if(director.age(line[0])>90)director.propose({who:p.def.id,line,kind:'answer',d:away,reach:11,play:()=>prepare(p,line,'answer')})}
     }
     // A breath and a look come before the words.
-    if(p.about&&(p.about.wait-=dt)<0){const q=p.about;p.about=null;if(!conversation&&!p.hidden)murmur(p,q.line,q.loud)}
+    if(p.about&&(p.about.wait-=dt)<0){const q=p.about;p.about=null;if(!conversation&&!p.hidden&&away<=(q.kind==='greet'?4.4:q.reach||99))murmur(p,q.line,q.loud)}
     p.waving=max(0,(p.waving||0)-dt);if(p.waving>.25&&!talking&&p.motion<.4&&!['argue','fiddle','read','hang'].includes(p.act))p.act='wave';
     // Weight before speed. Drunkards and children steer less exactly.
     p.v+=(goal-p.v)*(1-exp(-dt*(goal>p.v?3.6:7)));if(goal===0&&p.v<.03)p.v=0;

@@ -2153,5 +2153,12 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     }
     lights.needsUpdate=true;
   }
-  tick(0);return {height,colliders,tick,pigment,masonry,riverX,crossing};
+  // The colour of the ground at a place, as it was painted.
+  let sampled=null;
+  function groundColour(x,z,out){
+    if(sampled===null){const n=544,o=canvas(n);o.drawImage(C.canvas,0,0,n,n);const d=o.getImageData?.(0,0,n,n)?.data;sampled=d?{n,d}:false}
+    if(!sampled)return null;const n=sampled.n,i=Math.floor((x-X0)/size*n),j=Math.floor((z-Z0)/size*n);if(i<0||j<0||i>=n||j>=n)return null;
+    const q=(i+j*n)*4;return out.setRGB(sampled.d[q]/255,sampled.d[q+1]/255,sampled.d[q+2]/255,T.SRGBColorSpace);
+  }
+  tick(0);return {soil:groundColour,height,colliders,tick,pigment,masonry,riverX,crossing};
 }

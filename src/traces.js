@@ -1,5 +1,6 @@
 import {onIce} from './december.js';
 import * as T from 'three';
+import {makeStir} from './strokes.js';
 const {min,max,sin,cos,hypot,PI}=Math;
 const sat=v=>min(1,max(0,v));
 
@@ -7,6 +8,7 @@ const sat=v=>min(1,max(0,v));
 // each boot leaves an impression at the corresponding heel strike.
 export function makeTraces(scene,world,stage){
   if(![1,2,3].includes(world))return null;
+  if(world===1&&stage.brushed)return makeStir(scene,stage);
   const snow=world===3,water=world===2;
   const count=snow?56:water?8:11,spacing=snow?.58:water?.61:.36;
   const canvas=document.createElement('canvas');

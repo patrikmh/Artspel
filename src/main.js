@@ -51,8 +51,9 @@ import {makeWetPaint} from './wetpaint.js';
 import {makeStrokeCat} from './strokecat.js';
 import {voices,cast} from './cast.js';
 import {replies,farewells,tones} from './conversations.js';
+import {makeYellowHouse,makeGoldenEdge} from './yellowhouse.js';
 import {makeSound} from './audio.js';
-import {starrySky,shadow,clamp,artObject,details,texture,canvas} from './objects.js';
+import {starrySky,shadow,shine,clamp,artObject,details,texture,canvas} from './objects.js';
 import {studio} from './practice.js';
 import {initPainting} from './paint.js';
 import {initBook} from './journal.js';
@@ -306,7 +307,7 @@ function show(m){
 function back(){sound.scape.quiet();show(started?'play':'cover');if(started)save()}
 function lines(pages,done=null,endText='Fortsätt'){
  if(!pages.length)return;
- $('dialogue').classList.toggle('conversation',s.world===1&&(town?.talking||['vincent','boy','woman'].includes(near(s))));
+ $('dialogue').classList.toggle('conversation',s.world===1&&(!!room||town?.talking||['vincent','boy','woman'].includes(near(s))));
  dialog=answerable(pages);dpos=0;dialogueDone=done;show('dialogue');
  $('next').dataset.last=endText;
  renderLine()
@@ -330,6 +331,7 @@ function renderLine(){
   }
   coast.page(dpos===dialog.length-1);
   const box=$('answers');box.replaceChildren();box.hidden=!answers;$('next').hidden=!!answers||mine;
+  if(!english&&dialog[dpos][4]){$('next').hidden=true;advance=setTimeout(()=>mode==='dialogue'&&next(),dialog[dpos][4])}
   if(answers)for(const a of answers){const b=document.createElement('button');b.textContent=a.text;b.onclick=e=>{e.stopPropagation();reply(a)};box.append(b)}
   $('next').innerText=dpos===dialog.length-1?$('next').dataset.last:'Nästa';
 }
@@ -338,6 +340,21 @@ function reply(a){
   dialog.splice(dpos+1,0,['You',a.text,''],...(typeof a.pages==='function'?a.pages():a.pages||[]));next(true);
 }
 addEventListener('keydown',e=>{const list=mode==='dialogue'&&dialog[dpos]?.[3];if(list&&/^[1-3]$/.test(e.key)){e.preventDefault();reply(list[e.key-1])}});
+// The room behind the painting. It is built the first time somebody goes there.
+let house=null,room=null,golden=null,atEdge=false;
+function throughTheGold(){
+  if(room)return;const wash=$('wash');wash.classList.add('on');sound.portal();sound.scape.sting('found',.7);clearInput();
+  const V=replies.vincent;
+  setTimeout(()=>{
+    house??=makeYellowHouse({shine,shadow});room={t:0};
+    const [a,b,c,d]=V.room,tell=q=>['Vincent',q,''];
+    lines([['','','',null,5200],tell(a),tell(b),tell(c).concat([V.roomAsk.map(([text,reply])=>({text,pages:[tell(reply)]}))]),tell(d)],()=>{
+      wash.classList.add('on');const m=folk('gaspard');m.found??=1;save();
+      show('transit');setTimeout(()=>{room=null;show('play');lean.on=false;lean.u=1;s.x=-45;facing=yaw=PI/2;wash.classList.remove('on')},800);
+    },'Go back');
+    setTimeout(()=>wash.classList.remove('on'),120);
+  },780);
+}
 // A chat with a neighbour: something they have on their mind, three ways to
 // answer it, and next time they know who is standing there.
 function chat(id){
@@ -348,6 +365,8 @@ function chat(id){
     const p=set(m.n++);save();if(m.n<who.talk.length)p[p.length-1][3]=rest();return p;
   }}));
   const pages=[];
+  if(m.found===1){m.found=2;pages.push([who.short,R.found[0],''])}
+  if(id==='gaspard'&&m.n%who.talk.length===1)m.gold=true;
   if(m.tone&&!m.known){m.known=true;pages.push([who.short,R.again[m.tone==='bold'?1:0],''])}
   pages.push(...set(m.n++));
   pages[pages.length-1][3]=m.tone?rest():asked(id,R.ask,who.short);
@@ -716,6 +735,7 @@ function tickTransition(dt){
 function doAction(){
  if(mode==='dialogue'){next();return}
  if(mode!=='play'||eye||closed>.3)return;walkTo=null;
+ if(atEdge){throughTheGold();return}
  if(neighbour&&!outlook){const id=neighbour;neighbour=null;chat(id);return}
  const id=near(s);
  if(!outlook&&s.world===2&&stage.walks.table.ready(activeGarden(),s.x,s.z))return gardenFocus('table');
@@ -1063,7 +1083,8 @@ function move(dt){
  if(walkTo?.id)label='';
  const who=s.world===1&&town&&!wet.state.stuck?town.near(s.x,s.z):null;
  neighbour=who&&(!close||close!==goal(s)&&hypot(town.place(who).x-s.x,town.place(who).z-s.z)<1.5)&&!walkTo?.id?who:null;
- if(neighbour){label='Tala med '+town.name(neighbour);$('paint').classList.remove('ready')}
+ atEdge=s.world===1&&!!golden?.near(s)&&mode==='play';if(atEdge){label='Touch the gold';$('paint').classList.remove('ready')}
+ if(neighbour&&!atEdge){label='Tala med '+town.name(neighbour);$('paint').classList.remove('ready')}
  if(label!==prompt){
   prompt=label;$('act').hidden=!label;
   $('act').innerHTML='<kbd>␣</kbd>'+label;
@@ -1367,7 +1388,12 @@ function frame(now){
  if(!frozen){
    // A previous transitional zoom must not feed back into the destination.
    if(glide&&!outlook&&cam.zoom!==1){cam.zoom=1;cam.updateProjectionMatrix()}
-   moveCam(dt,.013*sin(elapsed*1.6)*(1-still),nearGate);approach(dt);finishDrift(dt)
+   moveCam(dt,.013*sin(elapsed*1.6)*(1-still),nearGate);
+   if(room){
+     room.t+=dt;hero.root.visible=false;const talking=mode==='dialogue'&&dpos>0;house.frame(cam,room.t,talking);
+     house.hands.mouth.Vincent=sound.scape.level(voices.Vincent)??undefined;house.tick(elapsed,cam,talking?{site:'memory',line:dpos,last:false,voice:dialog[dpos]?.[0]||''}:null,reduced.matches);
+     house.scene.userData.clock=elapsed;cam.userData.portrait=.55*clamp((room.t-5)/2);
+   }else approach(dt);finishDrift(dt)
  }
  if(s.world>1){
   if(s.world===3)december.guide(walkTo?.id,pathButton,mode==='play'&&!eye);
@@ -1382,7 +1408,7 @@ function frame(now){
   stage.tick(t,{...state,x:s.x,z:s.z,speed,eyes:closed,shot:december.stock.shot,winter:s.winter,reduced:reduced.matches},cam)
   if(s.world===2)gardenWay()
  }else if(s.world===1){
-  sky(cam,elapsed,s.wind,s.afterglow,s);valley.tick(elapsed,s,cam,reduced.matches);landmarks(elapsed,s,cam,reduced.matches);updateWay(sceneTime);guide.trail.material.opacity=.93*(1-still);
+  sky(cam,elapsed,s.wind,s.afterglow,s);valley.tick(elapsed,s,cam,reduced.matches);landmarks(elapsed,s,cam,reduced.matches);updateWay(sceneTime);guide.strength(.95-.95*still);
   villageScene.userData.clock=reduced.matches?0:elapsed;
   if(town.talking&&mode!=='dialogue')town.release();
   if(vincentSpeech){vincentSpeech.t+=dt;const q=vincentSpeech.line.find(a=>vincentSpeech.t<a.at+a.len),heard=sound.scape.level(voices[vincentSpeech.who]);objTick.mouth[vincentSpeech.who]=heard??(q?vincentSpeech.t>q.at?q.open*sin(PI*(vincentSpeech.t-q.at)/q.len):0:0);if(!q&&!(heard>0)){objTick.mouth[vincentSpeech.who]=undefined;vincentSpeech=null}}
@@ -1405,7 +1431,7 @@ function frame(now){
     for(const p of town.people)if(p.speak){const at=hearing(p.x,p.z);sound.scape.place(p.def.voice,(p.loud||.7)*at[0],at[1],at[2])}
   }
   if(!frozen){
-   wet.tick(elapsed,{x:s.x,z:s.z,speed,trying},hero);cat.tick(elapsed,s,cam,speed);unfinished.tick(elapsed,{x:s.x,z:s.z,speed},reduced.matches);
+   wet.tick(elapsed,{x:s.x,z:s.z,speed,trying},hero);cat.tick(elapsed,s,cam,speed);unfinished.tick(elapsed,{x:s.x,z:s.z,speed},reduced.matches);golden.tick(elapsed,s,!!s.folk?.gaspard?.gold);
    // The picture only comes to rest where nobody is left to move in it.
    const c=cat.cat,company=town.people.some(p=>!p.hidden&&hypot(p.x-s.x,p.z-s.z)<9)||hypot(s.x+3,s.z-15)<9||hypot(s.x+20,s.z+23.9)<8||hypot(s.x+4.2,s.z+11)<8||c.paint>.3&&hypot(c.x-s.x,c.z-s.z)<7;
    if(mode==='play'&&!eye&&!s.keepMoving&&company||c.mode==='come'||c.mode==='purr'||wet.state.stuck)canvasRest.wake(.4);
@@ -1427,7 +1453,7 @@ function frame(now){
  sound.update(dt,s.world,nearGate,speed,closed,s.world===2?.7*clamp((8-stage.bank(s.x,s.z))/8):s.world===1?clamp((10-distance(26,-13))/10):0,s.world===3?{x:s.x,z:s.z,winter:s.winter,time:sceneTime}:null,hero.footprints,s.world<2?soundState():null);
  contact.visible=hero.root.visible&&s.world!==4&&!(s.world===2&&stage.wet(s.x,s.z));
  ground.update(s,stage,speed,dt,contact.visible,hero);
- stage.traces?.(sceneTime,s.x,s.z,hero.footprints);
+ stage.traces?.(sceneTime,s.x,s.z,hero.footprints,speed,wet?.state);
  // The adaptive walk resolution should never determine the detail of
  // a finished print. Keep the larger buffer through all four exposures.
  const highDetail=lens&&motionScale()<1&&(s.world===1||s.world===2)&&still===1;
@@ -1435,8 +1461,9 @@ function frame(now){
    elevated=highDetail;
    renderer.setPixelRatio(pixelDensity()*(highDetail?1:motionScale()));
  }
- if(lens)lens(scene,cam,s.world,mode==='dialogue');
- else renderer.render(scene,cam);
+ const stageNow=room?house.scene:scene;
+ if(lens)lens(stageNow,cam,s.world,mode==='dialogue');
+ else renderer.render(stageNow,cam);
  if(s.world===2&&still===1)oilPrint.finish(renderer.domElement,scene.userData.hour);
  if(mode==='art')artStill=true;
  if(mode==='fold'){coast.crossing(dt,fx);return}
@@ -1548,9 +1575,9 @@ async function init(){
  hero=makeFigure();hero.root.rotation.y=-facing;contact=shadow(museumScene,0,0,0,1.3,1.05);
  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,10)));
  masonry.wrapS=masonry.wrapT=T.RepeatWrapping;
- valley=makeValley(villageScene,masonry,!!renderer.software,mountains);sky=starrySky(villageScene,art,night);objTick=details(villageScene,valley,portrait);
+ valley=makeValley(villageScene,masonry,!!renderer.software,mountains);sky=starrySky(villageScene,art,night);valley.brushed=!renderer.software;objTick=details(villageScene,valley,portrait);
  const heroSay=line=>{const [text,under]=bilingual(line);heroSays={key:'hero',text,under,age:0,life:2.4+text.length*.045};if(town){sound.scape.quiet();town.director.claim(sound.scape.seconds(voices.hero,text)||2,7)}sound.speak(voices.hero,text,.9)};
- wet=makeWetPaint(villageScene,valley,{sound,say:heroSay});unfinished=makeUnfinished(villageScene,valley,{say:heroSay});cat=makeStrokeCat(villageScene,valley,{sound,say:heroSay});
+ wet=makeWetPaint(villageScene,valley,{sound,say:heroSay});unfinished=makeUnfinished(villageScene,valley,{say:heroSay});golden=makeGoldenEdge(villageScene,valley);cat=makeStrokeCat(villageScene,valley,{sound,say:heroSay});
  town=makeTownsfolk(villageScene,valley,objTick.oil,{stained:()=>wet.state.recent>0,voice:(v,text,volume)=>{
    const p=town?.people.find(p=>p.def.voice===v),d=0;if(p)p.loud=volume;if(town?.talking)return sound.speak(v,text,volume);const at=p?hearing(p.x,p.z):[1,0];return sound.speak(v,text,volume*at[0],at[1])},
    level:v=>sound.scape.level(v),seconds:(v,text)=>sound.scape.seconds(v,text)});

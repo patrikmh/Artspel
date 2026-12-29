@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {stuckLines} from './cast.js';
+import {mixPigment} from './strokes.js';
 // Places where the picture has not dried. Thick, glossy pigment that slows the
 // traveller, takes hold of a boot once, and is carried on as coloured steps.
 const {sin,cos,min,max,hypot,exp,PI,abs}=Math,TAU=2*PI;
@@ -32,17 +33,41 @@ export function makeWetPaint(scene,land,{sound,say}={}){
     return {...p,mesh:m,rest:g.attributes.position.array.slice(),cool:0,dirty:false,dents:[]};
   });
   // Coloured steps. Each print has a heel and a sole, and dries matt.
-  const prints=[],shape=new T.Shape();shape.absellipse(0,.055,.052,.088,0,TAU);const heel=new T.Shape();heel.absellipse(0,-.083,.042,.048,0,TAU);
-  const flat=new T.ShapeGeometry([shape,heel],10);flat.rotateX(-PI/2);
+  // Four soles: loaded and shiny at first, then only the tread, then bristle
+  // marks where the last of it was dragged off the heel.
+  const prints=[],soles=[0,1,2,3].map(n=>{
+    const o=document.createElement('canvas');o.width=128;o.height=256;const g=o.getContext('2d'),h=i=>abs(sin((i+n*31)*12.9898)*43758.5453)%1,dry=n/3;
+    g.save();g.beginPath();g.ellipse(64,84,37,66,-.05,0,TAU);g.ellipse(61,204,29,33,0,0,TAU);g.clip();
+    g.fillStyle='rgba(190,190,190,'+(.95-.62*dry)+')';g.fillRect(0,0,128,256);
+    g.lineCap='round';for(let i=0;i<120;i++){const x=20+88*h(i),y=250*h(i+200),l=14+34*h(i+400);g.strokeStyle=['rgba(255,255,255,','rgba(120,120,120,','rgba(225,225,225,'][i%3]+(.25+.6*h(i+90))+')';g.lineWidth=1+4*h(i+50);g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+6*(h(i+7)-.5),y+l*.5,x+4*(h(i+9)-.5),y+l);g.stroke()}
+    // The nails and bars of a walking boot hold no paint.
+    g.globalCompositeOperation='destination-out';for(let y=30;y<150;y+=17){g.strokeStyle='rgba(0,0,0,'+(.5+.35*dry)+')';g.lineWidth=5;g.beginPath();g.moveTo(26,y+6);g.quadraticCurveTo(64,y-7,102,y+6);g.stroke()}
+    for(const y of [190,205,220]){g.beginPath();g.moveTo(36,y);g.lineTo(88,y);g.stroke()}
+    for(let i=0;i<70*dry+8;i++){g.beginPath();g.ellipse(20+88*h(i+600),250*h(i+700),2+7*h(i+800),2+10*h(i+900),0,0,TAU);g.fill()}
+    g.restore();
+    // Paint squeezed up along the edge, brightest where the moon finds it.
+    if(n<2){g.lineWidth=5-2*n;g.strokeStyle='rgba(255,255,255,.95)';g.beginPath();g.ellipse(64,84,38,67,-.05,PI*.55,PI*1.7);g.stroke();g.beginPath();g.ellipse(61,204,30,34,0,PI*.5,PI*1.5);g.stroke();g.strokeStyle='rgba(70,70,70,.8)';g.beginPath();g.ellipse(64,84,38,67,-.05,-PI*.3,PI*.5);g.stroke()}
+    if(n<3)for(let i=0;i<5;i++){g.fillStyle='rgba(230,230,230,.9)';g.beginPath();g.ellipse(12+104*h(i+40),20+225*h(i+60),2+3*h(i),2+4*h(i+3),0,0,TAU);g.fill()}
+    const t=new T.CanvasTexture(o);t.anisotropy=4;return t;
+  });
+  const flat=new T.PlaneGeometry(.165,.335,2,4);flat.rotateX(-PI/2);
   for(let i=0;i<46;i++){const m=new T.Mesh(flat,new T.MeshBasicMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));m.visible=false;m.renderOrder=2;scene.add(m);prints.push({m,t:0})}
   // Strings of pigment between the sole and the ground.
   const S=7,sg=new T.BufferGeometry(),sp=new Float32Array(S*8*2*3),si=[];
   for(let s=0;s<S;s++)for(let j=0;j<7;j++){const b=s*16+j*2;si.push(b,b+1,b+2,b+1,b+3,b+2)}
   sg.setAttribute('position',new T.BufferAttribute(sp,3));sg.setIndex(si);
   const strings=new T.Mesh(sg,new T.MeshBasicMaterial({side:T.DoubleSide}));strings.frustumCulled=false;strings.visible=false;scene.add(strings);
-  const state={grip:1,stuck:0,pull:0,foot:1,load:0,tint:0,recent:0};
+  const state={grip:1,stuck:0,pull:0,foot:1,load:0,tint:0,recent:0,colour:new T.Color(0x27406f)};
+  // Two colours on one boot become a third.
+  const mixed=new T.Color(),load=(hex,amount)=>{const had=state.load>1?min(1,state.load/18):0;if(!had)state.colour.setHex(hex);else state.colour.copy(mixPigment(state.colour,mixed.setHex(hex),amount/(had+amount)));state.tint=hex};
   let slot=0,saying=0,active=null,anchor=new T.Vector3(),previous,effort=0;
   function dent(b,x,z){b.dents.push({x,z,t:0});if(b.dents.length>7)b.dents.shift();b.dirty=true}
+  // She carries the last colour into the next pool, and leaves some of it there.
+  function smear(b,x,z,colour){
+    const a=b.mesh.geometry.attributes.color,p=b.rest;
+    for(let i=0;i<a.count;i++){const e=hypot(p[3*i]-x,p[3*i+2]-z);if(e>.5)continue;const k=.75*(1-e/.5)*(.6+.4*sin(p[3*i]*31+p[3*i+2]*23));if(k>.02){c.fromArray(a.array,3*i);mixPigment(c,colour,min(.85,max(0,k)),c).toArray(a.array,3*i)}}
+    a.needsUpdate=true;
+  }
   function tick(t,{x,z,speed,trying,brush},hero){
     const dt=previous===undefined||t<previous?0:min(.2,t-previous);previous=t;
     let bed=null;state.recent=max(0,state.recent-dt);
@@ -66,16 +91,16 @@ export function makeWetPaint(scene,land,{sound,say}={}){
       effort+=dt*(trying?1.35:1);state.stuck=max(0,2.9-effort);
       const u=effort/2.9,k=u*3.2,beat=sat(sin((k%1)*PI));state.pull=u<.16?0:beat**1.4*(.45+.55*u);
       if(k%1<dt*1.6&&u>.2)sound?.squelch?.(.45);
-      if(!state.stuck){state.pull=0;state.load=26;state.tint=active.a;state.recent=60;sound?.squelch?.(1.4,true);active=null;state.free=.5}
+      if(!state.stuck){state.pull=0;load(active.a,1);state.load=26;state.recent=60;sound?.squelch?.(1.4,true);active=null;state.free=.5}
     }
     state.free=max(0,(state.free||0)-dt);
-    if(bed&&!state.stuck){state.load=max(state.load,18);state.tint=bed.a;state.recent=60;if(!bed.last||hypot(bed.last[0]-x,bed.last[1]-z)>.34){bed.last=[x,z];dent(bed,x,z);if(speed>.3)sound?.squelch?.(.4)}}
+    if(bed&&!state.stuck){state.recent=60;if(!bed.last||hypot(bed.last[0]-x,bed.last[1]-z)>.34){bed.last=[x,z];if(state.load>3&&bed.key!==state.tint){smear(bed,x,z,state.colour)}load(bed.a,.55);state.load=max(state.load,18);dent(bed,x,z);if(speed>.3)sound?.squelch?.(.4)}}
     const target=state.stuck?0:bed?.46:1;state.grip=state.stuck?0:state.grip+(target-state.grip)*(1-exp(-dt*6));
     for(const f of hero.footprints||[]){
       if(state.load<1||bed)continue;
       const p=prints[slot++%prints.length],l=state.load/26;state.load-=1;
-      p.t=0;p.life=26;p.a=.25+.7*l;p.m.visible=true;p.m.material.color.setHex(state.tint).lerp(k.setHex(0x27406f),(1-l)*.35);
-      p.m.position.set(f.x,land.height(f.x,f.z)+.022,f.z);p.m.rotation.set(0,f.angle,0);
+      p.t=0;p.life=26;p.a=.25+.7*l;p.m.visible=true;mixPigment(state.colour,k.setHex(0x27406f),(1-l)*.45,p.m.material.color);p.m.material.map=soles[(slot+(l<.45?2:l<.75?1:0))%soles.length];p.m.material.alphaTest=.02;
+      p.m.position.set(f.x,land.height(f.x,f.z)+.034,f.z);p.m.rotation.set(0,f.angle,0);
       const e=.2,sx=(land.height(f.x+e,f.z)-land.height(f.x-e,f.z))/(2*e),sz=(land.height(f.x,f.z+e)-land.height(f.x,f.z-e))/(2*e);
       p.m.rotation.order='ZXY';p.m.rotation.set(-Math.atan(sz)*-1*-1,f.angle,Math.atan(sx));p.m.scale.set(f.side?-1:1,1,1);
     }
