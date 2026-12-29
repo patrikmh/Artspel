@@ -1722,8 +1722,8 @@ export function makeFigure(){
       arm.position.set(side*(.196+.004*roll),1.375+.006*breath+.007*back+.5*act.dip
           +.026*roll*sin(4.1*t)+.012*tidy*(1-i),.017*back+.022*roll*cos(4.1*t)-.012*reach);
       const late=acting.follow(i,arm.rotation.x,frame,calm*(1-.8*reach)*(1-.65*carry)*(1-gift));
-      elbow.rotation.x=max(.05,elbow.rotation.x+T.MathUtils.clamp(late.elbow,-.2,.2));
-      wrist.rotation.x+=T.MathUtils.clamp(late.wrist,-.42,.42);
+      elbow.rotation.x=max(.05,elbow.rotation.x+.2*Math.tanh(late.elbow/.2));
+      wrist.rotation.x+=.4*Math.tanh(late.wrist/.4);
       // At speed the elbows lead and the hands cross slightly in front.
       elbow.rotation.z-=side*.11*run*plus(-back);
       const pose=poses[act.habit];

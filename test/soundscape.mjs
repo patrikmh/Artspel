@@ -17,7 +17,7 @@ const pairs={couple:['baptiste','margot'],kids:['luc','colette']};
 for(const [k,ids] of Object.entries(pairs))for(const talk of chatter[k])talk.forEach((t,i)=>check(cast.find(c=>c.id===ids[i%2]).voice,t));
 for(const t of stuckLines)check(voices.hero,t);
 const story=readFileSync(new URL('../src/story.js',import.meta.url),'utf8'),main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
-for(const m of main.match(/const murmurs=\[(.*?)\];/)[1].matchAll(/'([^']+)'/g))check(voices.Vincent,m[1]);
+for(const [en,sv] of phrases.vincent.hum){check(voices.Vincent,en);check(voices.Vincent,sv)}
 for(const f of ['strokecat','wetpaint'])for(const m of readFileSync(new URL('../src/'+f+'.js',import.meta.url),'utf8').matchAll(/say\?\.\('([^']+)'\)/g))check(voices.hero,m[1]);
 // The whole story: any English sentence next to its translation belongs to one of three people.
 for(const m of story.matchAll(/\['([A-Z][^']*[.?!])','([A-ZÅÄÖ][^']*[.?!])'\]/g)){
