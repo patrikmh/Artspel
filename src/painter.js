@@ -57,7 +57,7 @@ const N=24,rate=[13,13,13,17,17,17,8.5,8.5,8.5,9,9,9,6.2,5.4,5.6,9.5,9.5,6.5,4.4
 const damp=[.8,.8,.8,.62,.62,.62,.85,.85,.85,.7,.7,.7,.82,.78,.78,.84,.84,.75,.8,.85,.8,.6,.6,.8];
 const rest=[-.132,.324,.328,.2,.95,.2,.198,.186,.35,.28,.07,.24];
 
-export function makePainter({rig,body,head,right,left,tool,legs}){
+export function makePainter({rig,body,head,right,left,tool,legs,coat}){
   const G=new Float64Array(N),P=new Float64Array(N),V=new Float64Array(N);
   let act='paint',began=0,length=9,turn=0,clock=0,first=true,loud=0,quiet=2,armed=true,gesture=0,kick=0,wasTalking=false,winked=0,visible=1;
   const feet=[-1,1].map(()=>({x:0,z:0,fx:0,fz:0,tx:0,tz:0,go:1,lift:0}));
@@ -66,6 +66,7 @@ export function makePainter({rig,body,head,right,left,tool,legs}){
   const legRest=legs.geometry.attributes.position.array.slice(),legMesh=legs.geometry;
   legMesh.attributes.position.setUsage?.(T.DynamicDrawUsage);
 
+  const hem=coat?.geometry,hemRest=hem?.attributes.position.array.slice(),tail={x:0,z:0,vx:0,vz:0};hem?.attributes.position.setUsage?.(T.DynamicDrawUsage);
   const put=(i,...v)=>{for(let k=0;k<v.length;k++)G[i+k]=v[k]};
   // Look at a point in front of him, shared between the neck and the trunk.
   function watch(px,py,pz,share=.72){
@@ -100,7 +101,7 @@ export function makePainter({rig,body,head,right,left,tool,legs}){
     const breathe=sin(clock*1.5);
     put(0,...(brush?rest:[-.275,-.115,.12,-.05,.75,.7]));put(6,.198,.186+.004*breathe,.35,.28,.07,.24);
     put(12,.014,0,0,0,0,0,0,0,0,0,0,0);
-    G[15]=.22*drift(clock*.21,3);G[16]=-.06+.1*drift(clock*.24,4);G[18]=.022*drift(clock*.17,7);
+    G[15]=.22*drift(clock*.21,3);G[16]=-.06+.1*drift(clock*.24,4);{const w=max(-1,min(1,2.3*drift(clock*.13,7)));G[18]=.046*w;G[19]=-.011*w*w;G[14]=-.02*w}
     if(act==='paint'){
       if(u<2.1){load(u);return 9.6}
       let k=0,w=u-2.1-.35,d;
@@ -197,6 +198,7 @@ export function makePainter({rig,body,head,right,left,tool,legs}){
     G[12]+=.06*offer;G[16]-=.03*offer;G[20]+=.03*offer;G[23]=mix(G[23],.5,offer);
   }
   return {
+    get since(){return clock-began},
     get wink(){return winked},get brow(){return P[23]},get act(){return act},
     tick(t,dt,{talking,level=0,brush,attend=0,yaw=0,offer=0,reduced,near=1}){
       clock=t;winked=0;
@@ -242,6 +244,15 @@ export function makePainter({rig,body,head,right,left,tool,legs}){
       const lean=.3;tool.rotation.set(.07,0,lean);
       reach(right,[P[0],P[1],P[2]],-1,.5*smooth((P[1]-.4)*3));aim(right,[P[3],P[4],P[5]],lean,reduced?0:dt);
       reach(left,[P[6],P[7],P[8]],1);hold(left,[P[9],P[10],P[11]]);
+      // The skirts of the coat come after the hips, and swing past them once.
+      if(hem&&coat.geometry===hem&&near>.001){
+        const tx=hipX+.16*P[13],tz=hipZ-.1*P[12],k=max(1,Math.ceil(dt*90)),e=dt/k;
+        for(let j=0;j<k;j++){tail.vx+=e*(62*(tx-tail.x)-5.2*tail.vx);tail.x+=e*tail.vx;tail.vz+=e*(62*(tz-tail.z)-5.2*tail.vz);tail.z+=e*tail.vz}
+        if(reduced){tail.x=tx;tail.z=tz;tail.vx=tail.vz=0}
+        const p=hem.attributes.position,b=p.array,dx=(tail.x-tx)*near,dz=(tail.z-tz)*near;
+        for(let i=0;i<b.length;i+=3){const u=sat((1.14-hemRest[i+1])/.4),w=u*u*1.5;b[i]=hemRest[i]+dx*w;b[i+2]=hemRest[i+2]+dz*w}
+        p.needsUpdate=true;
+      }
       if(legs.geometry===legMesh&&near>.001){
         const p=legMesh.attributes.position,b=p.array;
         for(let i=0;i<b.length;i+=3){

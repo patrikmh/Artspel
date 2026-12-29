@@ -41,11 +41,37 @@ uniform vec3 winterAir;
 uniform vec3 study;
 uniform float breezeClock,nearGlaze;
 uniform vec2 pan;
+uniform float travel;
+uniform mat4 before;
+uniform vec4 figure;
+uniform float shutter;
 varying vec2 v;
 float luma(vec3 x){return dot(x,vec3(.27,.65,.08));}
 float noise(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float eyeDistance(vec2 uv){return .05/(1.-texture2D(zMap,uv).r*.9999137931);}
 vec3 at(vec2 m){return texture2D(beauty,m).rgb;}
+// The traveller moves with the camera and never blurs. One where she stands.
+float herself(vec2 uv,float z){
+ vec2 q=(uv-figure.xy)/vec2(figure.z*pixel.x/pixel.y*.62,figure.z);
+ return (1.-smoothstep(.8,1.15,dot(q,q)))*(1.-smoothstep(.75,1.25,abs(z-figure.w)));
+}
+// Wet strokes run together along the way they pass the eye. What stands
+// still, far off or in the middle of the view, keeps every bristle.
+vec4 passing(vec2 uv,float z){
+ vec4 old=before*vec4(uv*2.-1.,texture2D(zMap,uv).r*2.-1.,1.);
+ vec2 way=(uv-(old.xy/old.w*.5+.5))*shutter;
+ float longest=.034,l=length(way*vec2(pixel.y/pixel.x,1.));
+ way*=min(1.,longest/max(l,.00001));l=min(l,longest);
+ float grain=noise(floor(gl_FragCoord.xy*.5))-.5;
+ vec3 sum=at(uv);float total=1.;
+ vec2 across=vec2(-way.y,way.x)*vec2(pixel.x/pixel.y,pixel.y/pixel.x)*.10;
+ for(int i=0;i<10;i++){
+  float k=(float(i)+.5+grain*.8)/10.-.5;
+  vec2 q=clamp(uv+way*k+across*(mod(float(i),2.)*2.-1.),vec2(.001),vec2(.999));
+  float w=1.-herself(q,eyeDistance(q));sum+=w*at(q);total+=w;
+ }
+ return vec4(sum/total,smoothstep(.0012,.009,l));
+}
 // Whole touches of the brush. Each cell takes one colour from the scene and
 // drags it along the contour there, so forms are built from separate marks.
 // The grid follows the turning head, the marks stay on what they describe.
@@ -137,18 +163,23 @@ void main(){
   vec3 bristles=.29*(at(v+along)+at(v-along))+.21*(at(v+2.86*along)+at(v-2.86*along));
   vec3 low=at(v-side*1.4);
   float dab=luma(c-low);
+  // While she walks the paint is calmer: long soft marks, few edges.
+  float hush=0.;vec3 calm=c;
+  if(travel>.01){vec4 q=passing(v,z);calm=q.rgb;hush=travel*q.a*(1.-herself(v,z));}
+  dab*=1.-.85*hush;
   float land=1.-smoothstep(105.,250.,z);
   // Preserve the irregular lips of actual pigment up close. At the
   // horizon the direction filter can gather into broader strokes.
   float nearPaint=1.-smoothstep(4.,16.,z);
   vec3 oil=mix(c,bristles,.28*land+.195-.16*nearPaint);
   oil+=.22*(c-m);
+  oil=mix(oil,calm,.92*hush);
   float ink=clamp(max(0.,luma(m)-luma(c))*2.2,0.,.56);
-  oil*=1.-ink*land;
+  oil*=1.-ink*land*(1.-.8*hush);
   oil+=vec3(.108,.105,.068)*clamp(dab*2.83,0.,1.);
   // Broad marks at a distance, finer ones close by, and none across a face.
   // The village stays readable: full marks belong to the hills and the sky.
-  float reach=smoothstep(6.5,24.,z)*mix(1.,.86,smoothstep(120.,220.,z));
+  float reach=smoothstep(6.5+9.*travel,24.+22.*travel,z)*mix(1.,.86,smoothstep(120.,220.,z))*(1.-.7*hush);
   // Bare linen and pencil stay as thin as he left them.
   reach*=1.-.93*smoothstep(.27,.40,m.b)*smoothstep(.03,.09,m.r-m.b)*smoothstep(.13,.07,m.r-m.g);
   if(reach>.01){
@@ -164,6 +195,7 @@ void main(){
   }
   // A glancing beam along each curl of paint, with occlusion on the reverse.
   float bevel=clamp(luma(at(v+pixel*vec2(-1.3,1.15))-at(v+pixel*vec2(1.3,-1.15)))*2.1,-.78,.78);
+  bevel*=1.-.85*hush;
   oil*=1.+bevel*.21;
   oil+=vec3(.087,.096,.083)*max(0.,bevel);
   oil+=vec3(.002,.007,.014)*smoothstep(.035,.22,oil.b-oil.r);
@@ -181,7 +213,7 @@ void main(){
   oil+=glow*vec3(.27,.20,.086);
   vec2 paper=p/width;
   float grain=sin(2.1*paper.x+.5*sin(paper.y*.27))+sin(2.348*paper.y+sin(.41*paper.x));
-  c=oil*(1.+grain*.022+rand*.057);
+  c=oil*(1.+(grain*.022+rand*.057)*(1.-.7*travel));
   }else if(painting<2.5){
    // Broken colour. Long strokes follow the local edge, shorter touches
    // of a second hue sit just to one side. Keep the traveler's outline.
@@ -276,12 +308,34 @@ export function makeLens(renderer){
  const target=new T.WebGLRenderTarget(1,1,{samples,colorSpace:T.SRGBColorSpace,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)});
  const A=new T.WebGLRenderTarget(1,1,{depthBuffer:false}),B=A.clone();
  const u={winterAir:{value:new T.Vector3(1,1,1)},beauty:{value:target.texture},zMap:{value:target.depthTexture},field:{value:A.texture},
-   breezeClock:{value:0},pan:{value:new T.Vector2()},nearGlaze:{value:0},study:{value:new T.Vector3()},painting:{value:0},still:{value:0},pixel:{value:new T.Vector2()},strideUV:{value:new T.Vector2()},focus:{value:5}};
+   travel:{value:0},shutter:{value:0},before:{value:new T.Matrix4()},figure:{value:new T.Vector4(.5,.5,.3,5)},breezeClock:{value:0},pan:{value:new T.Vector2()},nearGlaze:{value:0},study:{value:new T.Vector3()},painting:{value:0},still:{value:0},pixel:{value:new T.Vector2()},strideUV:{value:new T.Vector2()},focus:{value:5}};
  const mat=fragmentShader=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,depthWrite:false,depthTest:false});
  const collect=mat(lightShader),blur=mat(blurShader),finish=mat(finishShader);
  const quad=new T.Mesh(geometry,collect);quad.frustumCulled=false;screen.add(quad);
  const size=new T.Vector2();
  const pass=(to,m)=>{quad.material=m;renderer.setRenderTarget(to);renderer.render(screen,eye)};
+ const past={clock:-1,view:new T.Matrix4(),pos:new T.Vector3(),dir:new T.Vector3()},V=new T.Vector3(),W=new T.Vector3(),M=new T.Matrix4(),back=new T.Matrix4();let hero;
+ // How the eye travelled since the last frame, whatever the frame rate.
+ function follow(scene,cam){
+   const now=scene.userData.clock||0,dt=now-past.clock;
+   if(hero?.parent!==scene)hero=scene.children.find(o=>o.name==='Vandraren');
+   M.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse.copy(cam.matrixWorld).invert());
+   cam.getWorldDirection(W);
+   const jump=V.setFromMatrixPosition(cam.matrixWorld).distanceTo(past.pos);
+   if(dt>0&&dt<.4&&jump<3){
+     u.before.value.copy(past.view).multiply(back.copy(M).invert());
+     // Always the smear of one long glance: a fifteenth of a second.
+     u.shutter.value=.066/dt;
+     const pace=Math.min(1,jump/dt/3.1+past.dir.angleTo(W)/dt*.9);
+     u.travel.value+=(pace-u.travel.value)*(1-Math.exp(-dt*(pace>u.travel.value?5.5:1.5)));
+   }else if(dt!==0){u.travel.value=0;u.before.value.identity();u.shutter.value=0}
+   if(dt!==0){past.clock=now;past.view.copy(M);past.pos.setFromMatrixPosition(cam.matrixWorld);past.dir.copy(W)}
+   if(hero?.visible){
+     V.copy(hero.position);V.y+=.92;const far=V.distanceTo(past.pos);
+     W.copy(V).project(cam);V.y+=.98;V.project(cam);
+     u.figure.value.set(W.x*.5+.5,W.y*.5+.5,Math.abs(V.y-W.y)*.5+.02,far);
+   }else u.figure.value.set(-9,-9,.1,-9);
+ }
  return function(scene,cam,world,close){
    renderer.getDrawingBufferSize(size);
    const {x:w,y:h}=size;
@@ -316,7 +370,7 @@ export function makeLens(renderer){
    if(world===3&&scene.userData.winterAir)u.winterAir.value.copy(scene.userData.winterAir);
    u.still.value=world?(cam.userData.still??0):0;u.painting.value=world;u.focus.value=close?3.3:cam.userData.focus??4.25;
    if(world===1){
-     u.breezeClock.value=scene.userData.clock||0;
+     u.breezeClock.value=scene.userData.clock||0;follow(scene,cam);
      const e=cam.matrixWorld?.elements,f=h*.5/Math.tan((cam.fov||55)*Math.PI/360)*(cam.zoom||1);
      if(e)u.pan.value.set(-Math.atan2(e[8],e[10])*f,-Math.asin(Math.max(-1,Math.min(1,e[9])))*f);
    }

@@ -385,7 +385,7 @@ export function makeSitters({at,oil,portraitMap,paper,land,shadow,shine},hands){
    const body=group(rig,'Andning',0,.86,0);
    const legs=child?null:fit(rig,far=>trousers(oil,far));
    if(child)body.scale.x=.88;
-   fit(body,far=>jacket(oil,child,far)).position.y=-.86;
+   const coat=fit(body,far=>jacket(oil,child,far));coat.position.y=-.86;
    const head=group(body,'Blick',0,.598,.018);
    head.scale.setScalar(child?1.29:1.09);
    const face=fit(head,far=>portrait(child?childMap:portraitMap,child,far));
@@ -408,9 +408,9 @@ export function makeSitters({at,oil,portraitMap,paper,land,shadow,shine},hands){
    const tool=fit(right.hand,far=>implement(oil,child,far));
    tool.position.set(0,0,.031);
    const glow=child?null:shine(tool,.004,.26,0,.28);
-   const painter=child?null:makePainter({rig,body,head,right,left,tool,legs});
+   const painter=child?null:makePainter({rig,body,head,right,left,tool,legs,coat});
    let sketching=0,sketchAt=0,pauseFor=0,pageX=0,wander=0,jolt=0;
-   let far=false,then,offer=0,look=0,previous=-1,onset=0,focus=0,raise,empty;
+   let stay=0,far=false,then,offer=0,look=0,previous=-1,onset=0,focus=0,raise,empty;
    return (t,s,cam,conversation,reduced)=>{
      const dist=cam?cam.position.distanceToSquared(root.position):0;
      const dt=clamp(t-(then??t));then=t;
@@ -437,7 +437,11 @@ export function makeSitters({at,oil,portraitMap,paper,land,shadow,shine},hands){
      const dx=(talking&&cam?cam.position.x:s.x)-x,dz=(talking&&cam?cam.position.z:s.z)-z;
      const yaw=atan2(dx*cos(orientation)-dz*sin(orientation),dx*sin(orientation)+dz*cos(orientation));
      const nearby=ease((5.65-hypot(dx,dz))/3.07)*ease((2.72-abs(yaw))/.96);
-     const attend=talking?1:nearby;
+     // He looks up when somebody comes, and goes back to work if they only stand
+     // there. Now and then he checks whether they are still looking.
+     stay=nearby>.2?stay+dt:max(0,stay-dt*1.5);
+     const glanceBack=stay<4.8?1:ease((stay-4.8)%9.5-7.7)*ease((9.5-(stay-4.8)%9.5)*2);
+     const attend=talking?1:child?nearby:nearby*glanceBack;
      const speed=reduced||!dt?1:1-exp(-6.1*dt);
      focus+=(attend-focus)*speed;
      look+=(max(-.8,min(.8,yaw))*attend-look)*speed;
@@ -464,6 +468,7 @@ export function makeSitters({at,oil,portraitMap,paper,land,shadow,shine},hands){
      // The far lid of the measuring eye closes on its own.
      if(!far&&dist<9*9)speak(blink,accent,painter?painter.brow*motion:motion*(.5*voiceLevel+.35*drift(.5*t,41)+.3*focus),painter?.wink*motion||0,motion*(child?.5*focus+.6*raise:.45*offer+.3*focus));
      if(!child){
+       if(hands.mouth){hands.mouth.work=painter.act;hands.mouth.since=painter.since;hands.mouth.watching=focus}
        painter.tick(t,dt,{talking,level:voiceLevel||(talking&&conversation.voice&&spoken===undefined?accent*.7:0),brush:!s.vincent,attend:talking?1:focus,yaw:look,offer,reduced,near:far?0:ease((16-Math.sqrt(dist))/4)});
        return
      }

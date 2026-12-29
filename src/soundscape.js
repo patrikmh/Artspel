@@ -82,7 +82,7 @@ export function makeSoundscape(){
   const have=name=>{const q=buffers.get(name);if(q)q.used=ctx.currentTime;return q?.ready};
   function chain(target,pan,volume,tone){
     const g=ctx.createGain();g.gain.value=volume;let end=g;
-    if(tone){const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=tone;g.connect(f);end=f}
+    if(tone){const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=tone;g.connect(f);g.tone=f;end=f}
     if(ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=max(-1,min(1,pan||0));end.connect(p);p.connect(target);g.panner=p}else end.connect(target);
     return g;
   }
@@ -120,12 +120,20 @@ export function makeSoundscape(){
     hush(clip.id);const q={until:ctx.currentTime+clip.length+.1};speaking.set(clip.id,q);
     const start=()=>{
       const b=have('v-'+clip.id);if(!b||q.cancelled)return;
-      q.src=ctx.createBufferSource();q.src.buffer=b;q.gain=chain(talk,pan,volume,volume<.4?5200:0);q.src.connect(q.gain);
+      q.src=ctx.createBufferSource();q.src.buffer=b;q.gain=chain(talk,pan,volume,20000);q.src.connect(q.gain);
       q.until=ctx.currentTime+clip.length;q.since=ctx.currentTime;q.at=clip.at;q.src.start(0,clip.at,clip.length);q.src.onended=()=>{if(speaking.get(clip.id)===q)speaking.delete(clip.id)};
     };
     if(have('v-'+clip.id))start();else{const asked=performance.now();load('v-'+clip.id).then(()=>{if(performance.now()-asked<(volume>=.95?5000:1400))start();else speaking.delete(clip.id)}).catch(()=>speaking.delete(clip.id))}
     return clip.length;
   }
+  // A voice stays where its owner is: walk away in the middle of a sentence and
+  // it falls behind you, turn your head and it moves to the other ear.
+  function place(voice,volume,pan,tone=20000){
+    const q=speaking.get(who.get(voice));if(!q?.src)return;const t=ctx.currentTime;
+    q.gain.gain.setTargetAtTime(volume,t,.09);q.gain.panner?.pan.setTargetAtTime(max(-1,min(1,pan)),t,.08);q.gain.tone?.frequency.setTargetAtTime(tone,t,.12);
+  }
+  // Seconds of a recorded line.
+  const seconds=(voice,text)=>recorded(voice,text)?.length||0;
   // How loud a voice is right now, zero to one. Null when nothing is playing.
   function level(voice){
     const id=who.get(voice),q=speaking.get(id);if(!q?.src||q.since===undefined)return null;
@@ -204,6 +212,6 @@ export function makeSoundscape(){
     if(t>strokeUntil){const v=min(1,.25+speed*.12);strokeUntil=t+hit(strokes[tool]||'brush',{volume:.35+.5*v,rate:.88+.22*v,vary:.1})*.72}
     return true;
   }
-  return {connect,tick,hit,bed,say,level,hush,sting,footstep,stroke,load,
+  return {connect,tick,hit,bed,say,level,place,seconds,hush,sting,footstep,stroke,load,
     quiet(){for(const id of [...speaking.keys()])hush(id)},get ready(){return !!(ctx&&have('s-foley'))}};
 }

@@ -42,7 +42,7 @@ import {makeValley} from './valley.js';
 import {makeFigure} from './figure.js';
 import {steer} from './performance.js';
 import {makeNotice} from './notice.js';
-import {bilingual} from './phrases.js';
+import {bilingual,phrases} from './phrases.js';
 import {makeUnfinished} from './unfinished.js';
 import {hallEnd} from './enfilade.js';
 import {edge} from './soundscape.js';
@@ -88,7 +88,7 @@ function compare(e){
 const canvasRest=attachContemplation($('hud'),view,compare);
 let reachStarted=-Infinity;
 const mod=(a,b)=>a+atan2(sin(b-a),cos(b-a)),mix=(a,b,t)=>a+(b-a)*t,distance=(x,z)=>hypot(s.x-x,s.z-z);
-let trying=false,town,wet,cat,unfinished,bubbles,neighbour=null,heroSays=null,vincentSpeech=null,vincentAt=9,strolled=false,yaw=s.yaw||0,pitch=0,facing=yaw,speed=0,moveX=0,moveZ=0,eye=false,held=0,closed=0,travel=null,hot=null,walkTo=null,aim=null,prompt='',atStart=0,resolution=1,dialogueDone=null,dialog=[],dpos=0,elapsed=0,sceneTime=0,indicator=null,bookPage=0;
+let trying=false,town,wet,cat,unfinished,bubbles,neighbour=null,heroSays=null,vincentSpeech=null,strolled=false,yaw=s.yaw||0,pitch=0,facing=yaw,speed=0,moveX=0,moveZ=0,eye=false,held=0,closed=0,travel=null,hot=null,walkTo=null,aim=null,prompt='',atStart=0,resolution=1,dialogueDone=null,dialog=[],dpos=0,elapsed=0,sceneTime=0,indicator=null,bookPage=0;
 let pauseReturn='cover',press=null,noteTimer,locTimer,confirmReset=false,startedTime,coverFirst=true;
 const sight=makeSight({s,save,show,back,sound,point,wake:delay=>canvasRest.wake(delay)});
 const coast=makeCoast({s,show,lines,back,teleport,save,sound,note,near,reduced,panel,pause});
@@ -1335,8 +1335,24 @@ function frame(now){
   if(town.talking&&mode!=='dialogue')town.release();
   if(vincentSpeech){vincentSpeech.t+=dt;const q=vincentSpeech.line.find(a=>vincentSpeech.t<a.at+a.len),heard=sound.scape.level(voices[vincentSpeech.who]);objTick.mouth[vincentSpeech.who]=heard??(q?vincentSpeech.t>q.at?q.open*sin(PI*(vincentSpeech.t-q.at)/q.len):0:0);if(!q&&!(heard>0)){objTick.mouth[vincentSpeech.who]=undefined;vincentSpeech=null}}
   // Now and then the painter mutters about his work to nobody in particular.
-  const dv=hypot(s.x+3,s.z-15);vincentAt-=dt;
-  if(vincentAt<0&&dv<11&&mode==='play'&&!heroSays){vincentAt=11+9*sin(elapsed)**2;const [text,under]=bilingual(pickMurmur());bubbles.extra={key:'vincent',text,under,age:0,life:2.2+text.length*.05,x:-3,y:valley.height(-3,15)+2.05,z:15};vincentSpeech={who:'Vincent',t:0,line:sound.speak(voices.Vincent,text,clamp(1.1-dv/12))}}
+  const dv=hypot(s.x+3,s.z-15),work=objTick.mouth;
+  if(mode==='play'&&!heroSays&&!vincentSpeech&&dv>2.6&&work.watching<.5&&work.work!==mutteredAt){
+    const own=mutters[work.work];
+    if(own&&work.since>own[1]&&work.since<own[1]+2.5){
+      const line=town.director.draw('vincent'+work.work,own[0].map(i=>phrases.vincent.hum[i]),160);
+      if(line)town.director.propose({who:'vincent',line,kind:'act',key:'vincent'+work.work,d:dv,reach:10.5,play:()=>{
+        mutteredAt=work.work;const [text,under]=line,length=sound.scape.seconds(voices.Vincent,text)||2.5;
+        bubbles.extra={key:'vincent',text,under,age:0,life:length+.9,x:-3,y:valley.height(-3,15)+2.05,z:15};
+        const at=hearing(-3,15);vincentSpeech={who:'Vincent',t:0,line:sound.speak(voices.Vincent,text,.8*at[0],at[1])};return length;
+      }});
+    }
+  }
+  if(work.work!==mutteredAt)mutteredAt='';
+  // Everybody who is speaking is heard from where they stand.
+  if(mode!=='dialogue'){
+    if(vincentSpeech?.who==='Vincent'){const at=hearing(-3,15);sound.scape.place(voices.Vincent,.8*at[0],at[1],at[2])}
+    for(const p of town.people)if(p.speak){const at=hearing(p.x,p.z);sound.scape.place(p.def.voice,(p.loud||.7)*at[0],at[1],at[2])}
+  }
   if(!frozen){
    wet.tick(elapsed,{x:s.x,z:s.z,speed,trying},hero);cat.tick(elapsed,s,cam,speed);unfinished.tick(elapsed,{x:s.x,z:s.z,speed},reduced.matches);
    // The picture only comes to rest where nobody is left to move in it.
@@ -1345,7 +1361,9 @@ function frame(now){
    if(heroSays){heroSays.age+=dt;Object.assign(heroSays,{x:s.x,y:hero.root.position.y+2.08,z:s.z});if(heroSays.age>heroSays.life)heroSays=null}
    if(bubbles.extra){bubbles.extra.age+=dt;if(bubbles.extra.age>bubbles.extra.life)bubbles.extra=null}
    bubbles.hero=heroSays;bubbles.show=mode==='play'&&still<.2;
-   town.tick(elapsed,s,cam,reduced.matches);
+   // The director keeps everybody quiet while a page, a menu or a study is open.
+   town.director.hold(mode!=='play'||eye);
+   town.tick(elapsed,Object.assign(me,{x:s.x,z:s.z,facing,speed}),cam,reduced.matches);
    const player=town.place('sylvain');sound.fiddle(player.act==='fiddle'&&player.motion<.3?clamp(1.05-hypot(player.x-s.x,player.z-s.z)/17):0);
   }
   objTick(elapsed,s,mode==='dialogue'&&near(s)==='pond'?dpos:-1,cam,
@@ -1401,8 +1419,14 @@ function surroundings(){
   }
   return notice(elapsed,{x:s.x,z:s.z,facing},nearby);
 }
-const murmurs=['Mer gult. Alltid mer gult.','Nej. Blåare än så.','Vänta … där. Precis där.','Himlen vill inte stå still.','Cypressen lutar sig in i samtalet.','Lite tjockare. Så, ja.','Theo skulle ha tyckt om det här.','Var tog den elfte vägen?'];
-let murmured=0;
+// What Vincent mutters goes with what his hands are doing, and when.
+const mutters={paint:[[0,5],3.4],measure:[[1,2],2.2],ponder:[[4,6],2.4],back:[[3],2],sweep:[[3],1.6],gaze:[[6,7],2.4],trace:[[1,6],2.6]};
+let mutteredAt='';const me={};
+// Distance, direction from the camera and the dullness of air: volume, pan, tone.
+function hearing(x,z){
+  const dx=x-s.x,dz=z-s.z,d=hypot(dx,dz),side=d<.4?0:(dx*cos(yaw)+dz*sin(yaw))/d;
+  return [clamp(1.12-d/12.5)**1.25,.72*side*min(1,d/3.2),max(1500,16000/(1+(d/5.5)**2))];
+}
 // What the ears need to know: the ground underfoot, who speaks, what is near.
 const surfaceAt=()=>{
   if(!s.world)return museum.surface?.(s.x,s.z)||'marble';
@@ -1417,7 +1441,6 @@ const soundState=()=>{
     lamps:museum.lamps,fiddlePan:player?clamp(((player.x-s.x)*cos(yaw)+(player.z-s.z)*sin(yaw))/8,-.8,.8):0};
 };
 let paintingNow='';
-const pickMurmur=()=>murmurs[murmured++%murmurs.length];
 let surface;
 function portalShader(map){
  surface=new T.ShaderMaterial({uniforms:{art:{value:map},gate:{value:0},clock:{value:0},shift:{value:0}},
@@ -1477,11 +1500,11 @@ async function init(){
  masonry.wrapS=masonry.wrapT=T.RepeatWrapping;
  valley=makeValley(villageScene,masonry,!!renderer.software,mountains);sky=starrySky(villageScene,art,night);objTick=details(villageScene,valley,portrait);
  bubbles=makeBubbles();
- const heroSay=line=>{const [text,under]=bilingual(line);heroSays={key:'hero',text,under,age:0,life:2.4+text.length*.045};sound.speak(voices.hero,text,.9)};
+ const heroSay=line=>{const [text,under]=bilingual(line);heroSays={key:'hero',text,under,age:0,life:2.4+text.length*.045};if(town){sound.scape.quiet();town.director.claim(sound.scape.seconds(voices.hero,text)||2,7)}sound.speak(voices.hero,text,.9)};
  wet=makeWetPaint(villageScene,valley,{sound,say:heroSay});unfinished=makeUnfinished(villageScene,valley,{say:heroSay});cat=makeStrokeCat(villageScene,valley,{sound,say:heroSay});
  town=makeTownsfolk(villageScene,valley,objTick.oil,{stained:()=>wet.state.recent>0,voice:(v,text,volume)=>{
-   const p=town?.people.find(p=>p.def.voice===v),d=p?hypot(p.x-s.x,p.z-s.z):0;return sound.speak(v,text,volume*(town?.talking?1:clamp(1.15-d/13)))},
-   bubbles:(list,cam)=>bubbles.set(list,cam),level:v=>sound.scape.level(v)});
+   const p=town?.people.find(p=>p.def.voice===v),d=0;if(p)p.loud=volume;if(town?.talking)return sound.speak(v,text,volume);const at=p?hearing(p.x,p.z):[1,0];return sound.speak(v,text,volume*at[0],at[1])},
+   bubbles:(list,cam)=>bubbles.set(list,cam),level:v=>sound.scape.level(v),seconds:(v,text)=>sound.scape.seconds(v,text)});
  valley.crossing(hasStudy(s,'bridge'));landmarks=makeLandmarks(villageScene,valley);guide=makeGuide(villageScene,valley);
  studios.push([museumScene,museum],[villageScene,valley]);
  s.art.forEach(addArtwork);

@@ -116,11 +116,11 @@ export function makeSound(){
  // a tempo and a melody without a single recorded word.
  const formants={a:[760,1250,2550],e:[480,1950,2600],i:[310,2250,3000],o:[450,860,2450],u:[340,780,2300],y:[300,1950,2400],å:[500,900,2450],ä:[640,1700,2500],ö:[480,1450,2350]};
  let voicesOpen=0;
- function speak(v,text,volume=1){
+ function speak(v,text,volume=1,pan=0){
    const line=syllables(text,v.rate);
    // A recorded voice, with the mouth stretched to the length of the take.
    if(isRecorded(v)){
-     const length=scape.say(v,text,enabled&&ctx?.state==='running'?volume:0);
+     const length=scape.say(v,text,enabled&&ctx?.state==='running'?volume:0,pan);
      if(length&&line.length){const end=line[line.length-1],k=(length-.15)/(end.at+end.len);for(const q of line){q.at*=k;q.len*=k}}
      return line;
    }
