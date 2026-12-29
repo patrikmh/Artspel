@@ -83,7 +83,7 @@ export function makeYellowHouse({shine,shadow}){
 
 // What Gaspard walked into: carved, gold, this wide. Standing where the canvas
 // runs out, with a blue light behind it that belongs to another room.
-export const edgeAt=[-47.4,20];
+export const edgeAt=[-43.2,20];
 export function makeGoldenEdge(scene,land){
   const oil=studies(),gold=oil.clone();gold.map=weave('cloth');const root=new T.Group(),[X,Z]=edgeAt;root.position.set(X,land.height(X,Z)-.12,Z);root.rotation.y=PI/2;scene.add(root);root.name='Den gyllene kanten';
   const k=brush(oil,false,.3),G=[0xe8b23a,0xffd76a,0xa8701c,0xf4c550],W=1.32,H=3.1;
@@ -104,9 +104,9 @@ export function makeGoldenEdge(scene,land){
       }`}));
   sheet.position.set(0,H/2,.02);root.add(sheet);
   land.colliders.push({x:X-.5,z:Z,w:.5,d:2.9});
-  let shown=0;
+  let shown=0,last;
   return {root,tick(t,s,open){
-    shown+=((open?1:0)-shown)*.02;if(open&&shown>.985)shown=1;root.visible=shown>.01;root.scale.setScalar(max(.01,shown));
+    const dt=last===undefined||t<last?0:min(.3,t-last);last=t;shown+=((open?1:0)-shown)*(1-Math.exp(-dt*1.5));if(open&&shown>.985)shown=1;root.visible=shown>.01;root.scale.setScalar(max(.01,shown));
     const d=Math.hypot(s.x-X,s.z-Z);sheet.material.uniforms.clock.value=t;sheet.material.uniforms.near.value=min(1,max(0,(7-d)/5));
   },near:s=>shown>.9&&Math.hypot(s.x-X,s.z-Z)<2.7};
 }

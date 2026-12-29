@@ -350,7 +350,7 @@ function throughTheGold(){
     const [a,b,c,d]=V.room,tell=q=>['Vincent',q,''];
     lines([['','','',null,5200],tell(a),tell(b),tell(c).concat([V.roomAsk.map(([text,reply])=>({text,pages:[tell(reply)]}))]),tell(d)],()=>{
       wash.classList.add('on');const m=folk('gaspard');m.found??=1;save();
-      show('transit');setTimeout(()=>{room=null;show('play');lean.on=false;lean.u=1;s.x=-45;facing=yaw=PI/2;wash.classList.remove('on')},800);
+      show('transit');setTimeout(()=>{room=null;show('play');lean.on=false;lean.u=1;s.x=-40.6;s.z=20;facing=yaw=PI/2;wash.classList.remove('on')},800);
     },'Go back');
     setTimeout(()=>wash.classList.remove('on'),120);
   },780);
