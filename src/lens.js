@@ -41,7 +41,7 @@ uniform vec3 winterAir;
 uniform vec3 study;
 uniform float breezeClock,nearGlaze;
 uniform vec2 pan;
-uniform float travel;
+uniform float travel,portrait;
 uniform mat4 before;
 uniform vec4 figure;
 uniform float shutter;
@@ -214,6 +214,20 @@ void main(){
   vec2 paper=p/width;
   float grain=sin(2.1*paper.x+.5*sin(paper.y*.27))+sin(2.348*paper.y+sin(.41*paper.x));
   c=oil*(1.+(grain*.022+rand*.057)*(1.-.7*travel));
+  // Somebody is speaking. Everything behind them turns into wet colour.
+  if(portrait>.004){
+   float coc=smoothstep(focus+.35,focus+2.6,z)*portrait;
+   if(coc>.01){
+    vec3 wash=vec3(0.);float total=.0001,R=.021*coc/pixel.y;vec2 axis=vec2(.55,.835);
+    for(int i=0;i<26;i++){
+     vec2 uv=v+pixel*axis*R*sqrt((float(i)+.5)/26.);vec3 q=at(uv);
+     float w=smoothstep(focus+.2,focus+.75,eyeDistance(uv))*(1.+3.*smoothstep(.3,.9,luma(q)));
+     wash+=w*q;total+=w;axis=mat2(-.73737,.67549,-.67549,-.73737)*axis;
+    }
+    wash/=total;wash=mix(vec3(luma(wash)),wash,1.12)*(1.-.16*coc);
+    c=mix(c,wash+glow*vec3(.2,.15,.06),smoothstep(0.,.22,coc)*step(.001,total));
+   }
+  }
   }else if(painting<2.5){
    // Broken colour. Long strokes follow the local edge, shorter touches
    // of a second hue sit just to one side. Keep the traveler's outline.
@@ -308,7 +322,7 @@ export function makeLens(renderer){
  const target=new T.WebGLRenderTarget(1,1,{samples,colorSpace:T.SRGBColorSpace,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)});
  const A=new T.WebGLRenderTarget(1,1,{depthBuffer:false}),B=A.clone();
  const u={winterAir:{value:new T.Vector3(1,1,1)},beauty:{value:target.texture},zMap:{value:target.depthTexture},field:{value:A.texture},
-   travel:{value:0},shutter:{value:0},before:{value:new T.Matrix4()},figure:{value:new T.Vector4(.5,.5,.3,5)},breezeClock:{value:0},pan:{value:new T.Vector2()},nearGlaze:{value:0},study:{value:new T.Vector3()},painting:{value:0},still:{value:0},pixel:{value:new T.Vector2()},strideUV:{value:new T.Vector2()},focus:{value:5}};
+   travel:{value:0},portrait:{value:0},shutter:{value:0},before:{value:new T.Matrix4()},figure:{value:new T.Vector4(.5,.5,.3,5)},breezeClock:{value:0},pan:{value:new T.Vector2()},nearGlaze:{value:0},study:{value:new T.Vector3()},painting:{value:0},still:{value:0},pixel:{value:new T.Vector2()},strideUV:{value:new T.Vector2()},focus:{value:5}};
  const mat=fragmentShader=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,depthWrite:false,depthTest:false});
  const collect=mat(lightShader),blur=mat(blurShader),finish=mat(finishShader);
  const quad=new T.Mesh(geometry,collect);quad.frustumCulled=false;screen.add(quad);
@@ -368,9 +382,9 @@ export function makeLens(renderer){
      }
    }
    if(world===3&&scene.userData.winterAir)u.winterAir.value.copy(scene.userData.winterAir);
-   u.still.value=world?(cam.userData.still??0):0;u.painting.value=world;u.focus.value=close?3.3:cam.userData.focus??4.25;
+   u.still.value=world?(cam.userData.still??0):0;u.painting.value=world;u.focus.value=close&&world!==1?3.3:cam.userData.focus??4.25;
    if(world===1){
-     u.breezeClock.value=scene.userData.clock||0;follow(scene,cam);
+     u.breezeClock.value=scene.userData.clock||0;u.portrait.value=cam.userData.portrait||0;follow(scene,cam);if(u.portrait.value>.01)u.travel.value*=1-u.portrait.value;
      const e=cam.matrixWorld?.elements,f=h*.5/Math.tan((cam.fov||55)*Math.PI/360)*(cam.zoom||1);
      if(e)u.pan.value.set(-Math.atan2(e[8],e[10])*f,-Math.asin(Math.max(-1,Math.min(1,e[9])))*f);
    }

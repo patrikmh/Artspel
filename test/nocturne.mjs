@@ -111,7 +111,7 @@ for (const [width, height] of [[390, 844], [844, 390], [1280, 720], [900, 600], 
     talk(10, site, 0, false, true);
     const head = position(get(name)).add(new T.Vector3(0, y, 0)).project(camera);
     assert.ok(Math.abs(head.x) < 1 && Math.abs(head.y) < 1 && Math.abs(head.z) < 1, name);
-    if (camera.aspect >= 1.5) assert.ok(head.x < .1, name + ' clear of the dialogue');
+    assert.ok(Math.abs(head.x) < .5 && head.y > -.05, name + ' above the words');
   }
 }
 scene.traverse(object => {
