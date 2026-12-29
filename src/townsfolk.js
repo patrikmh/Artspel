@@ -2,7 +2,7 @@ import * as T from 'three';
 import {brush,studies} from './villagers.js';
 import {makeRoute} from './path.js';
 import {drift} from './performance.js';
-import {phrases} from './phrases.js';
+import {phrases,bilingual} from './phrases.js';
 import {cast,chatter,greetings} from './cast.js';
 // Fourteen neighbours with errands of their own. They walk on planted feet,
 // carry their weight differently and notice each other and the traveller.
@@ -126,14 +126,15 @@ function person(oil,def){
 const joints=26;
 function pose(p,t,out){
   // out: spine x y z, head x y z, brow, armR(sx sy sz ex ez wx) armL(...), hipDrop, twist, sink, smile
-  const n=p.clock,q=p.def.build,w=(f,s=0)=>drift(n*f,p.index*7+s);
+  const n=p.beatClock??=p.clock,q=p.def.build,w=(f,s=0)=>drift(n*f,p.index*7+s);
   out.fill(0);
   const A=(i,sx,sy,sz,ex,ez,wx)=>{const o=7+i*6;out[o]=sx;out[o+1]=sy;out[o+2]=sz;out[o+3]=ex;out[o+4]=ez;out[o+5]=wx};
   const breath=sin(p.breath),hunch=p.def.walk.hunch;
   out[0]=hunch+.018*breath+.02*w(.3);out[1]=.05*w(.22,1);out[2]=.03*w(.25,2);
   out[3]=-hunch*.75+.05*w(.35,3);out[4]=.22*w(.27,4);out[5]=.05*w(.3,5);
   A(0,-.05+.04*w(.4,6),0,-.1-.02*breath,-.28+.05*w(.3,7),0,0);A(1,-.05+.04*w(.4,8),0,.1+.02*breath,-.28+.05*w(.33,9),0,0);
-  out[19]=.03*w(.16,10)*(1-p.motion);
+  // Standing still is a slow argument between two legs.
+  out[19]=(.05*max(-1,min(1,2.4*w(.13,10))))*(1-p.motion);
   const act=p.act,e=p.energy;
   if(act==='argue'||act==='offer'&&e>.05){
     const big=.5+.5*e,side=p.beat%2;
@@ -157,6 +158,16 @@ function pose(p,t,out){
   if(act==='salute'){A(0,-1.5,0,-.75,-2.2,.55,0);out[0]=-.08;out[3]=0;out[4]=0}
   if(act==='spy'){const c=smooth(sin(n*.42)*5+3);A(0,mix(-.5,-1.55,c),0,mix(-.1,.02,c),mix(-.9,-1.35,c),.3*c,mix(0,.9,c));A(1,mix(-.6,-1.6,c),0,mix(.05,-.05,c),mix(-1.3,-1.0,c),-.35,0);out[3]-=.38*c;out[0]-=.06*c;out[4]=.3*sin(n*.21)}
   if(act==='wave'){A(0,-2.5,0,-.35,-.55+.35*sin(n*9),.3*sin(n*9),0);out[23]=1;out[6]=.6}
+  if(act==='idle'){
+    // Nobody does nothing. Every few seconds the hands find something small.
+    const c=p.clock+p.index*3.1,k=floor(c/5.2),u=(c/5.2-k)*5.2,g=(k*7+p.index*3)%6,e=smooth(u/.7)*smooth((4.3-u)/.8),s=sin(u*6.2);
+    if(g===0){A(0,mix(-.05,-2.05,e),0,mix(-.1,.12,e),mix(-.28,-2.2+.09*s,e),.25*e,.2*s*e);out[3]+=.14*e;out[5]+=.14*e}
+    if(g===1){A(0,mix(-.05,.42,e),0,mix(-.1,-.55,e),mix(-.28,-1.35,e),1.05*e,0);A(1,mix(-.05,.42,e),0,mix(.1,.55,e),mix(-.28,-1.35,e),-1.05*e,0);out[0]-=.05*e;out[3]-=.1*e;out[4]+=.35*sin(u*.9)*e}
+    if(g===2){A(0,mix(-.05,-.62+.05*s,e),0,mix(-.1,.05,e),mix(-.28,-1.5-.08*s,e),.62*e,.15*s*e);A(1,mix(-.05,-.62-.05*s,e),0,mix(.1,-.05,e),mix(-.28,-1.5+.08*s,e),-.62*e,-.15*s*e);out[3]+=.16*e}
+    if(g===3){out[4]+=.75*sin(u*1.15)*e;out[1]+=.2*sin(u*1.15-.35)*e;out[6]=.4*e}
+    if(g===4){const y=smooth((u-.5)/1.2)*smooth((3.6-u)/.7);A(0,mix(-.05,-.75,y),0,mix(-.1,-.9,y),mix(-.28,-.7,y),0,0);A(1,mix(-.05,-.75,y),0,mix(.1,.9,y),mix(-.28,-.7,y),0,0);out[0]-=.16*y;out[3]-=.3*y;out[21]=.012*y}
+    if(g===5){out[0]+=.12*e;out[3]+=.42*e;out[4]+=.2*e;out[20]=.22*e}
+  }
   if(act==='talk'){
     // The hands speak in phrases. Louder people take up more room.
     const big=(.35+p.def.voice.lilt*1.9)*(.25+.75*e),g=p.beat%4,k=sin(n*4.6),j=sin(n*3.2+1);
@@ -164,7 +175,7 @@ function pose(p,t,out){
     else if(g===1){A(0,-.7-.2*j*big,0,-.3-.25*big,-1.15,-.1,.3*k*big);A(1,-.7-.2*k*big,0,.3+.25*big,-1.15,.1,.3*j*big)}
     else if(g===2){A(1,-.6-.35*k*big,0,.2+.2*big,-1.35-.3*j*big,-.2,.3*k*big);A(0,-.35,0,-.3,-1.7,.7,0)}
     else A(0,-.45,0,.02,-1.9+.15*k*big,.5,0);
-    out[0]+=.05*big*k;out[3]+=.13*e*sin(n*6.1)-.03;out[5]+=.07*sin(n*1.9);out[6]=.7*sin(n*1.3+p.index)*(.4+e);out[23]=.35;
+    out[0]+=.05*big*k;out[3]+=.16*e*(p.stress||0)-.03;out[5]+=.07*sin(n*1.9);out[6]=.7*sin(n*1.3+p.index)*(.4+e);out[23]=.35;
   }
   if(p.def.prop==='basket'&&act!=='offer')A(1,-.42,0,.16,-1.25,0,.25);
   if(p.def.prop==='lantern'&&act!=='inspect')A(1,-.4,0,.12,-.75,0,1.1);
@@ -172,6 +183,9 @@ function pose(p,t,out){
   if(p.def.prop==='pole'&&act!=='lamp')A(0,-.75,0,-.12,-1.35,.1,.58+hunch);
 }
 
+// The shoulder decides, the elbow follows, the hand arrives last and overshoots.
+const pace=[.82,.78,.74,1.12,1.05,.8,1.35,1.04,1,1,.9,.88,.98,1.04,1,1,.9,.88,.98,.5,.7,1,1,.8,1,1];
+const loose=[1.7,1.65,1.6,1.7,1.7,1.5,1.7,1.62,1.62,1.62,1.36,1.36,.98,1.62,1.62,1.62,1.36,1.36,.98,1.8,1.6,1.7,1.7,1.8,1.7,1.7];
 export function makeTownsfolk(scene,land,oil=studies(),options={}){
   const people=[],bubbles=options.bubbles,colliders=land.colliders;
   const free=(x,z,r=.3)=>!colliders.some(b=>abs(b.x-x)<b.w/2+r&&abs(b.z-z)<b.d/2+r);
@@ -186,15 +200,15 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     pose(p,0,p.goal);p.now.set(p.goal);plant(p);people.push(p);
   });
   const byId=Object.fromEntries(people.map(p=>[p.def.id,p]));
-  let conversation=null,last,nextChat=4;
+  let conversation=null,last,nextChat=4,hello=0;
   function plant(p){const c=cos(p.yaw),s=sin(p.yaw),h=p.def.build.h;p.feet.forEach((f,i)=>{const x=(i*2-1)*.1*p.def.build.w*h;f.x=p.x+c*x;f.z=p.z-s*x;f.a=p.yaw;f.go=-1})}
   // A voice needs a mouth: both read the same list of syllables.
   function speak(p,text,volume=1){
     const line=options.voice?.(p.def.voice,text,volume)||syllables(text,p.def.voice.rate);
     p.speak={line,t:0};p.beat++;return line.length?line[line.length-1].at+line[line.length-1].len:1.2;
   }
-  function murmur(p,text,volume=.55){
-    const d=speak(p,text,volume);p.say=text;p.sayFor=max(2.1,d+.9);p.sayAt=0;
+  function murmur(p,words,volume=.55){
+    const [text,under]=bilingual(words),d=speak(p,text,volume);p.say=text;p.under=under;p.sayFor=max(2.1,d+.9);p.sayAt=0;
   }
   function next(p){
     const plan=p.def.plan;p.step=(p.step+1)%plan.length;
@@ -222,7 +236,10 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
   function release(){if(conversation){conversation.p.held=false;conversation.p.left=max(conversation.p.left,1.5);conversation.p.energy=0;conversation=null}}
   function step(p,dt,s,cam,reduced){
     const w=p.def.walk,h=p.def.build.h;
-    p.clock+=dt;p.breath+=dt*(1.7+1.6*p.motion);p.greet-=dt;
+    p.clock+=dt;
+    // Nobody keeps time like a machine: the pulse runs ahead and hangs back.
+    p.beatClock=(p.beatClock??p.clock)+dt*(1+.34*drift(p.clock*.55,p.index*5+90)+.16*drift(p.clock*1.9,p.index*5+91));
+    p.breath+=dt*(1.7+1.6*p.motion);p.greet-=dt;
     const dx=s.x-p.x,dz=s.z-p.z,away=hypot(dx,dz),talking=conversation?.p===p;
     // Errands.
     let goal=0,want=p.yaw;
@@ -253,12 +270,12 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     // The traveller is noticed: first the eyes, then a word or a raised hand.
     const seen=away<4.2&&abs(wrap(atan2(dx,dz)-p.yaw))<1.9;
     if(seen&&p.greet<0&&!conversation&&!p.speak&&away<3&&p.act!=='argue'){
-      p.greet=34+rand()*40;if(p.act!=='fiddle'&&p.act!=='hang')p.waving=1.9;
-      murmur(p,options.stained?.()&&rand()<.6?pick(phrases[p.def.id].stained)[1]:p.def.hum&&rand()<.35?pick(phrases[p.def.id].hum)[1]:pick(phrases[p.def.id].greet)[1]);
+      p.greet=34+rand()*40;if(away<3.4)hello++;if(p.act!=='fiddle'&&p.act!=='hang')p.waving=1.9;
+      murmur(p,options.stained?.()&&rand()<.6?pick(phrases[p.def.id].stained):p.def.hum&&rand()<.35?pick(phrases[p.def.id].hum):pick(phrases[p.def.id].greet));
     }
     p.waving=max(0,(p.waving||0)-dt);if(p.waving>.25&&!talking&&p.motion<.4&&!['argue','fiddle','read','hang'].includes(p.act))p.act='wave';
     p.mutter-=dt;
-    if(p.mutter<0&&p.def.hum&&!p.speak&&!conversation&&away<13){p.mutter=17+rand()*30;murmur(p,pick(phrases[p.def.id].hum)[1],.4)}
+    if(p.mutter<0&&p.def.hum&&!p.speak&&!conversation&&away<13){p.mutter=17+rand()*30;murmur(p,pick(phrases[p.def.id].hum),.4)}
     // Weight before speed. Drunkards and children steer less exactly.
     p.v+=(goal-p.v)*(1-exp(-dt*(goal>p.v?3.6:7)));if(goal===0&&p.v<.03)p.v=0;
     const wobble=w.drunk?.42*sin(p.clock*1.1)+.2*sin(p.clock*2.3):0,turn=wrap(want-p.yaw);
@@ -272,11 +289,18 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     let open=0;
     if(p.speak){
       p.speak.t+=dt;const l=p.speak.line,k=l.find(a=>p.speak.t<a.at+a.len);
-      if(!k)p.speak=null;else if(p.speak.t>k.at)open=k.open*sin(PI*sat((p.speak.t-k.at)/k.len))**.7;
+      // The mouth opens as loud as the recording is at this very moment.
+      const heard=options.level?.(p.def.voice);
+      if(!k&&!(heard>0))p.speak=null;else if(heard!=null)open=heard;else if(k&&p.speak.t>k.at)open=k.open*sin(PI*sat((p.speak.t-k.at)/k.len))**.7;
     }else if(p.mumbling&&p.act==='read')open=.25*max(0,sin(p.clock*11)*sin(p.clock*2.3));
     p.mumbling=0;
+    // A stressed syllable: one nod, and with luck a new gesture.
+    if(open<.2)p.ready=true;if(p.ready&&open>.45&&p.clock-(p.hit??-9)>.42){p.ready=false;p.hit=p.clock;if(rand()<.55)p.beat++}
+    p.stress=sin(min(PI,(p.clock-(p.hit??-9))*9))*exp(-(p.clock-(p.hit??-9))*2);
+    // Whoever listens looks at whoever speaks, and nods now and then.
+    const speaker=p.def.group&&!p.speak&&people.find(o=>o!==p&&o.def.group===p.def.group&&o.speak&&hypot(o.x-p.x,o.z-p.z)<3);
+    p.heed=(p.heed||0)+((speaker?1:0)-(p.heed||0))*(1-exp(-dt*5));
     p.mouth+=(open-p.mouth)*(1-exp(-dt*26));p.energy+=((p.speak?1:0)-p.energy)*(1-exp(-dt*5));
-    if(p.speak&&floor(p.clock/1.7)!==floor((p.clock-dt)/1.7))p.beat++;
     if(p.say){p.sayAt+=dt;if(p.sayAt>p.sayFor)p.say=''}
     const attend=(talking||seen)&&p.act!=='fiddle'?1:0;
     p.lookY+=((attend?max(-1.05,min(1.05,wrap(atan2(dx,dz)-p.yaw))):0)-p.lookY)*(1-exp(-dt*5));
@@ -289,7 +313,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     p.shade.position.set(p.x,y+.035,p.z);
     pose(p,p.clock,p.goal);
     const {goal,now,vel}=p,k=p.act==='dance'?15:p.act==='fiddle'?17:9.5,n=max(1,Math.ceil(dt*60)),d=dt/n;
-    for(let i=0;i<joints;i++){let x=now[i],v=vel[i];for(let j=0;j<n;j++){v+=d*(k*k*(goal[i]-x)-1.75*k*v);x+=d*v}now[i]=x;vel[i]=v}
+    for(let i=0;i<joints;i++){let x=now[i],v=vel[i];const q=k*pace[i],c=k>12?1.75:loose[i];for(let j=0;j<n;j++){v+=d*(q*q*(goal[i]-x)-c*q*v);x+=d*v}now[i]=x;vel[i]=v}
     // Stride. In support the sole travels exactly as fast as the ground.
     const A=w.stride*mix(.75,1,sat(p.v/w.speed)),stance=w.speed>2?.42:.62;
     if(p.v>.02)p.phase=(p.phase+dt*p.v/h*stance/(2*A))%1;
@@ -305,7 +329,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     rig.spine.rotation.set(now[0]+m*(w.lean+.02*cos(2*a)),now[1]-m*.2*sin(a),now[2]-list*1.5-now[19]*1.3-m*(w.drunk?.12*sin(p.clock*1.4):0),'YXZ');
     const look=p.lookY*.72,at=p.attend||0;
     rig.neck.rotation.set(0,look*.35,0);
-    rig.head.rotation.set(mix(now[3],now[3]*.25-.04,at)-m*w.lean*.7+.06*p.mouth,mix(now[4],0,at*.8)+look*.65+m*.12*sin(a),now[5]+.03*at*sin(p.clock*1.3),'YXZ');
+    rig.head.rotation.set(mix(now[3],now[3]*.25-.04,at)-m*w.lean*.7+.05*p.mouth+.09*(p.stress||0)*(p.act==='talk'?0:1)+.11*(p.heed||0)*max(0,sin(p.clock*2.9))*smooth(sin(p.clock*.8+p.index)*3),mix(now[4],0,at*.8)+look*.65+m*.12*sin(a),now[5]+.03*at*sin(p.clock*1.3),'YXZ');
     if(rig.skirt){rig.skirt.rotation.set(m*.07*sin(2*a+.6)-now[0]*.3,m*.05*sin(a-.8),m*.09*cos(a-.9)-list);rig.skirt.scale.set(1+.03*m*sin(2*a),1,1+m*.13+.04*sin(2*a+1)*m)}
     for(let i=0;i<2;i++){
       const s=i*2-1,o=7+i*6,{shoulder,elbow,wrist}=rig.arms[i],holds=now[o]<-.6?.25:1;
@@ -347,7 +371,9 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
       p.blink-=dt;if(p.blink<-.15)p.blink=rand()<.15?.12:1.6+rand()*4.2;
       const lid=p.blink<0?abs(1+p.blink/.075):1;
       rig.eyes.scale.y=max(.08,lid*(p.act==='heart'?.55:p.act==='argue'?.8:1));
-      rig.eyes.position.x=.004*drift(p.clock*1.3,p.index)*(1-(p.attend||0));
+      // Eyes jump from place to place and rest there.
+      if(p.clock>(p.dartAt||0)){p.dartAt=p.clock+.4+1.7*rand();p.dart=(rand()*2-1)*.0048}
+      p.eyeX=(p.eyeX||0)+((p.dart||0)*(1-.75*(p.attend||0))-(p.eyeX||0))*(1-exp(-dt*32));rig.eyes.position.x=p.eyeX;
       rig.brows.position.y=.17+.009*now[6]+.004*p.mouth;rig.brows.scale.y=1-.5*now[6];
       rig.mouth.scale.set(1-.22*p.mouth+.3*now[23],.32+2.1*p.mouth,1);
     }
@@ -386,7 +412,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
       p.rig.root.visible=p.shade.visible=show;if(p.rig.yarn)p.rig.yarn.visible=show;
       if(show)draw(p,dt,away,reduced);
     }
-    bubbles?.(people.filter(p=>p.say&&!p.hidden&&conversation?.p!==p).map(p=>({key:p.def.id,text:p.say,x:p.x,y:land.height(p.x,p.z)+p.def.build.h*1.93,z:p.z,age:p.sayAt,life:p.sayFor})),cam);
+    bubbles?.(people.filter(p=>p.say&&!p.hidden&&conversation?.p!==p).map(p=>({key:p.def.id,text:p.say,under:p.under,x:p.x,y:land.height(p.x,p.z)+p.def.build.h*1.93,z:p.z,age:p.sayAt,life:p.sayFor})),cam);
   }
   // Two thirds over the traveller's shoulder, at the height of the speaker's eyes.
   function frame(cam){
@@ -398,7 +424,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     const off=portrait?0:.42;
     cam.lookAt(p.x+cos(a)*off,y+h*(portrait?1.12:1.4),p.z-sin(a)*off);cam.userData.focus=r;cam.updateMatrixWorld();return true;
   }
-  return {tick,near,talk,line,release,frame,people,get talking(){return !!conversation},name:id=>byId[id]?.def.short,place:id=>byId[id]};
+  return {get hello(){return hello},tick,near,talk,line,release,frame,people,get talking(){return !!conversation},name:id=>byId[id]?.def.short,place:id=>byId[id]};
 }
 // Text becomes sounds: one syllable per group of vowels, wide for a, round for o.
 export function syllables(text,rate=5.6){

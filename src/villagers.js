@@ -1,5 +1,6 @@
 import {portraits} from './portraits.js';
 import * as T from 'three';
+import {drift} from './performance.js';
 
 const {PI,sin,cos,abs}=Math,turn=PI*2;
 const night=0x182446, ochre=0xffcb54, skin=0xffb665, linen=0xffecb0;
@@ -420,7 +421,14 @@ function dress(material,kind,far){
  if(!kind)model.userData.vesselStart=vesselStart;
  return model
 }
-export function neighbours(at,land,shadow,oil=studies()){
+// Lean and sway from planted soles: a shear, so the shoes never slide.
+const skew=new T.Matrix4();
+function sway(body,x,z){
+ body.matrixAutoUpdate=false;body.updateMatrix();
+ skew.set(1,x,0,0, 0,1,0,0, 0,z,1,0, 0,0,0,1);body.matrix.multiply(skew);body.matrixWorldNeedsUpdate=true;
+}
+const between=(x,a,b)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
+export function neighbours(at,land,shadow,oil=studies(),mouths={}){
  function neighbour(kind,name,x,z,orientation,scale){
   const root=at(x,z,orientation);root.name=name;
   const body=dress(oil,kind,false),head=face(oil,kind,false);
@@ -484,6 +492,24 @@ export function neighbours(at,land,shadow,oil=studies()){
       gestureGeometry.boundingSphere.radius+=kind?.06:.18;
     }
   }
+  // Lips and lids move in the painted skin itself.
+  const mask=[];
+  {
+    const p=head.geometry.attributes.position,eye=kind===2?.124:kind===1?.141:.137;p.setUsage(T.DynamicDrawUsage);
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(z<.06)continue;
+      const jaw=between(-y,-.041,-.034)*between(y,-.012,.02)*between(.056-abs(x),0,.03);
+      const lid=between(.027-abs(abs(x)-.036),0,.011)*between(.017-abs(y-eye),0,.01);
+      const brow=between(.024-abs(abs(x)-.036),0,.012)*Math.exp(-(((y-eye-.017)/.008)**2));
+      if(jaw+lid+brow>.01)mask.push([i,y,z,jaw,lid*(eye-y),brow,lid])
+    }
+  }
+  let said=0,brows=0,leanX=0,leanZ=0,nodding=0,armed=true,beat=-9;
+  function speakFace(level,blink,lift){
+    const p=head.geometry.attributes.position;if(head.geometry!==study[1][1])return;
+    for(const [i,y,z,jaw,lid,brow,k] of mask){p.setY(i,y-.0065*jaw*level+lid*blink+.004*brow*lift);p.setZ(i,z-.0018*jaw*level+.002*k*blink)}
+    p.needsUpdate=true;
+  }
   // The moon the potter speaks of is in the water itself. Keep both
   // reflections on the same weighted vertices as the rim of her jug.
   let pool,moon,held=0,previous;
@@ -509,8 +535,16 @@ export function neighbours(at,land,shadow,oil=studies()){
     for(const [mesh,near,far] of study)mesh.geometry=distant?far:near;
    }
    const breath=sin(t*1.76+kind);
-   const up=.5+.5*cos(.91*t+kind);
-   body.scale.y=scale*(1+.002*breath);
+   const up=.5+.5*sin(.91*t+kind+1.3*drift(.31*t,kind+60));
+   body.scale.y=scale*(1+.0035*breath);
+   const level=kind||reduced?0:Math.max(0,mouths['Kvinnan vid brunnen']||0),calm=reduced?0:1;
+   said+=(level-said)*(1-Math.exp(-dt*22));
+   // A stressed syllable dips the chin, once, and the head finds its way back.
+   if(level<.2)armed=true;if(armed&&level>.42&&t-beat>.5){armed=false;beat=t}
+   nodding=calm*sin(Math.min(PI,(t-beat)*8.5))*Math.exp(-(t-beat)*2.2);
+   const clock=(t+.21*kind)%4.27,blink=calm*Math.max(0,1-abs(clock-2.1-.9*drift(Math.floor(t/4.27),kind+70))*11);
+   brows+=((speaking?.35+.6*said:0)+.35*drift(.4*t,kind+80)-brows)*(1-Math.exp(-dt*6));
+   if(d<9*9&&!distant)speakFace(said,blink,brows*calm);
    // Shared rhythm: she looks at the fruit, then up at the man.
    // He follows a moment later. At the well the potter turns toward
    // nearby footsteps before letting her eyes return to the belfry.
@@ -536,17 +570,21 @@ export function neighbours(at,land,shadow,oil=studies()){
    const dx=viewer.x-x,dz=viewer.z-z;
    const near=speaking?1:Math.max(0,Math.min(1,(3.89-Math.hypot(dx,dz))*.66));
    const look=Math.atan2(dx*cos(orientation)-dz*sin(orientation),dx*sin(orientation)+dz*cos(orientation));
+   // The weight goes over to the other hip every few seconds and rests there.
+   const hip=calm*Math.max(-1,Math.min(1,2.6*drift(.16*t+kind*3,kind+50)));
+   leanX+=((.016*hip)-leanX)*(1-Math.exp(-dt*2.4));leanZ+=(calm*(.008*drift(.27*t,kind+55)+(speaking?.014+.012*said:0))-leanZ)*(1-Math.exp(-dt*3));
    const turn=near*Math.max(0,Math.min(1,2.38-abs(look)));
    if(kind===0){
-     const nod=speaking&&!reduced?.047*sin(4.09*t):0;
-     body.rotation.y=turn*look*.31;
-     head.rotation.set(.201*held+.106*(1-turn)*sin(t*.72)+nod,
-       (-.238+.114*sin(t*.71))*(1-turn)+turn*look*.67,-.049+.031*cos(t*.93));
+     const nod=speaking?.085*nodding+.02*said:0,wander=drift(t*.33,61);
+     body.rotation.y=turn*look*.31+.03*hip*(1-turn);sway(body,leanX,leanZ);
+     head.rotation.set(.201*held*(1-.45*said)+.15*(1-turn)*wander+nod,
+       (-.238+.3*drift(t*.21,62))*(1-turn)+turn*look*.67+(speaking?.05*drift(t*.9,63):0),-.049-leanX*2.2+.06*drift(t*.37,64)+(speaking?.04*drift(t*.7,65):0));
      return
    }
-   head.rotation.y=(kind===1?-.06:.04)+.081*glance;
-   head.rotation.x=(kind===1?.43+.131*glance:-.213+.222*glance)+.011*breath;
-   head.rotation.z=.036*cos(t*1.13+kind)
+   sway(body,leanX*(kind===2?1.5:1),leanZ);body.rotation.y=calm*.05*drift(t*.24,kind+66);
+   head.rotation.y=(kind===1?-.06:.04)+.081*glance+calm*.14*drift(t*.33,kind+67);
+   head.rotation.x=(kind===1?.43+.131*glance:-.213+.222*glance)+.011*breath+calm*.05*drift(t*.6,kind+68);
+   head.rotation.z=calm*.09*drift(t*.42,kind+69)-leanX*2
   }
  }
  const potter=neighbour(0,'Kvinnan vid brunnen',-4.2,-11,.38,.95);

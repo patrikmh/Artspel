@@ -147,19 +147,20 @@ void main(){
   oil*=1.-ink*land;
   oil+=vec3(.108,.105,.068)*clamp(dab*2.83,0.,1.);
   // Broad marks at a distance, finer ones close by, and none across a face.
-  float reach=smoothstep(3.9,10.,z)*mix(1.,.78,smoothstep(120.,220.,z));
+  // The village stays readable: full marks belong to the hills and the sky.
+  float reach=smoothstep(6.5,24.,z)*mix(1.,.86,smoothstep(120.,220.,z));
   // Bare linen and pencil stay as thin as he left them.
   reach*=1.-.93*smoothstep(.27,.40,m.b)*smoothstep(.03,.09,m.r-m.b)*smoothstep(.13,.07,m.r-m.g);
   if(reach>.01){
-   float S=clamp(1./(pixel.y*37.),11.,38.)*mix(.7,1.22,smoothstep(7.,60.,z));
+   float S=clamp(1./(pixel.y*37.),11.,38.)*mix(.52,1.,smoothstep(9.,70.,z));
    vec4 mark=daubs(p,S,z);
    float cover=smoothstep(.0,.25,mark.a);
-   vec3 laid=mark.rgb+.5*(mark.rgb-m)*(1.-edge);laid=mix(vec3(luma(laid)),laid,1.16);
-   oil=mix(oil,laid,.85*reach*cover);
+   vec3 laid=mark.rgb+.2*(mark.rgb-m)*(1.-edge);laid=mix(vec3(luma(laid)),laid,1.06);
+   oil=mix(oil,laid,.56*reach*cover*(1.-.45*edge));
    float tiltX=dFdx(mark.a),tiltY=dFdy(mark.a);
-   float relief=clamp((tiltY-tiltX)*2.5,-.75,.75)*reach;
-   oil*=1.+.46*relief;
-   oil+=vec3(.15,.155,.125)*max(0.,relief)*(.35+luma(oil));
+   float relief=clamp((tiltY-tiltX)*1.5,-.4,.4)*reach;
+   oil*=1.+.27*relief;
+   oil+=vec3(.085,.088,.072)*max(0.,relief)*(.35+luma(oil));
   }
   // A glancing beam along each curl of paint, with occlusion on the reverse.
   float bevel=clamp(luma(at(v+pixel*vec2(-1.3,1.15))-at(v+pixel*vec2(1.3,-1.15)))*2.1,-.78,.78);
