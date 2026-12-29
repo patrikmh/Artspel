@@ -40,11 +40,40 @@ uniform float painting,focus,still;
 uniform vec3 winterAir;
 uniform vec3 study;
 uniform float breezeClock,nearGlaze;
+uniform vec2 pan;
 varying vec2 v;
 float luma(vec3 x){return dot(x,vec3(.27,.65,.08));}
 float noise(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float eyeDistance(vec2 uv){return .05/(1.-texture2D(zMap,uv).r*.9999137931);}
 vec3 at(vec2 m){return texture2D(beauty,m).rgb;}
+// Whole touches of the brush. Each cell takes one colour from the scene and
+// drags it along the contour there, so forms are built from separate marks.
+// The grid follows the turning head, the marks stay on what they describe.
+vec4 daubs(vec2 px,float S,float z){
+ vec2 g=(px+pan)/S,base=floor(g-.5);
+ vec3 sum=vec3(0.);float total=.0001,high=0.;
+ for(int i=0;i<4;i++){
+  vec2 cell=base+vec2(float(i&1),float(i>>1)),key=mod(cell,vec2(977.,983.));
+  float r=noise(key+3.7),q=noise(key*1.31+41.2);
+  vec2 centre=(cell+.5+(vec2(r,q)-.5)*.62+.075*vec2(sin(breezeClock*.42+r*6.28),cos(breezeClock*.35+q*6.28)))*S-pan,uv=centre*pixel;
+  vec3 a=at(uv);
+  vec2 e=pixel*S*.34;
+  vec2 slope=vec2(luma(at(uv+vec2(e.x,0.))-a),luma(at(uv+vec2(0.,e.y))-a));
+  float turn=2.2*sin(uv.x*5.1+uv.y*3.3)+1.1*r+.5*sin(breezeClock*.17+uv.x*4.);
+  vec2 t=vec2(-slope.y,slope.x)+.035*vec2(cos(turn*.45),sin(turn*.45));
+  t/=max(length(t),.0001);
+  vec2 d=px-centre;
+  float along=dot(d,t)/S,side=dot(d,vec2(-t.y,t.x))/S+.10*sin(along*3.1+r*6.);
+  float hairs=.5+.5*sin(side*25.+q*19.+2.*sin(along*4.+r*9.));
+  float mask=smoothstep(.98,.55,abs(along)+.22*hairs*abs(along))*smoothstep(.43,.27,abs(side)*(1.+.25*abs(along)));
+  // A touch behind the traveller must not borrow the traveller's red.
+  mask*=smoothstep(.5,.72,eyeDistance(uv)/z);
+  float w=mask*pow(.12+q,5.);
+  sum+=w*a*(.9+.2*r+.09*(hairs-.5));total+=w;
+  high+=w*(.55*hairs+.45*smoothstep(.0,.36,.4-abs(side))+.25*along);
+ }
+ return vec4(sum/total,high/total*smoothstep(.0002,.004,total));
+}
 ${otherStudies}
 ${impasto}
 void main(){
@@ -117,6 +146,21 @@ void main(){
   float ink=clamp(max(0.,luma(m)-luma(c))*2.2,0.,.56);
   oil*=1.-ink*land;
   oil+=vec3(.108,.105,.068)*clamp(dab*2.83,0.,1.);
+  // Broad marks at a distance, finer ones close by, and none across a face.
+  float reach=smoothstep(3.9,10.,z)*mix(1.,.78,smoothstep(120.,220.,z));
+  // Bare linen and pencil stay as thin as he left them.
+  reach*=1.-.93*smoothstep(.27,.40,m.b)*smoothstep(.03,.09,m.r-m.b)*smoothstep(.13,.07,m.r-m.g);
+  if(reach>.01){
+   float S=clamp(1./(pixel.y*37.),11.,38.)*mix(.7,1.22,smoothstep(7.,60.,z));
+   vec4 mark=daubs(p,S,z);
+   float cover=smoothstep(.0,.25,mark.a);
+   vec3 laid=mark.rgb+.5*(mark.rgb-m)*(1.-edge);laid=mix(vec3(luma(laid)),laid,1.16);
+   oil=mix(oil,laid,.85*reach*cover);
+   float tiltX=dFdx(mark.a),tiltY=dFdy(mark.a);
+   float relief=clamp((tiltY-tiltX)*2.5,-.75,.75)*reach;
+   oil*=1.+.46*relief;
+   oil+=vec3(.15,.155,.125)*max(0.,relief)*(.35+luma(oil));
+  }
   // A glancing beam along each curl of paint, with occlusion on the reverse.
   float bevel=clamp(luma(at(v+pixel*vec2(-1.3,1.15))-at(v+pixel*vec2(1.3,-1.15)))*2.1,-.78,.78);
   oil*=1.+bevel*.21;
@@ -231,7 +275,7 @@ export function makeLens(renderer){
  const target=new T.WebGLRenderTarget(1,1,{samples,colorSpace:T.SRGBColorSpace,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)});
  const A=new T.WebGLRenderTarget(1,1,{depthBuffer:false}),B=A.clone();
  const u={winterAir:{value:new T.Vector3(1,1,1)},beauty:{value:target.texture},zMap:{value:target.depthTexture},field:{value:A.texture},
-   breezeClock:{value:0},nearGlaze:{value:0},study:{value:new T.Vector3()},painting:{value:0},still:{value:0},pixel:{value:new T.Vector2()},strideUV:{value:new T.Vector2()},focus:{value:5}};
+   breezeClock:{value:0},pan:{value:new T.Vector2()},nearGlaze:{value:0},study:{value:new T.Vector3()},painting:{value:0},still:{value:0},pixel:{value:new T.Vector2()},strideUV:{value:new T.Vector2()},focus:{value:5}};
  const mat=fragmentShader=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,depthWrite:false,depthTest:false});
  const collect=mat(lightShader),blur=mat(blurShader),finish=mat(finishShader);
  const quad=new T.Mesh(geometry,collect);quad.frustumCulled=false;screen.add(quad);
@@ -270,6 +314,11 @@ export function makeLens(renderer){
    }
    if(world===3&&scene.userData.winterAir)u.winterAir.value.copy(scene.userData.winterAir);
    u.still.value=world?(cam.userData.still??0):0;u.painting.value=world;u.focus.value=close?3.3:cam.userData.focus??4.25;
+   if(world===1){
+     u.breezeClock.value=scene.userData.clock||0;
+     const e=cam.matrixWorld?.elements,f=h*.5/Math.tan((cam.fov||55)*Math.PI/360)*(cam.zoom||1);
+     if(e)u.pan.value.set(-Math.atan2(e[8],e[10])*f,-Math.asin(Math.max(-1,Math.min(1,e[9])))*f);
+   }
    renderer.setRenderTarget(target);renderer.render(scene,cam);
    pass(A,collect);
    u.strideUV.value.set(.82/A.width,0);u.field.value=A.texture;pass(B,blur);

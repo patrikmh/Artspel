@@ -46,7 +46,8 @@ export function details(scene,land,portrait){
  const cool=oil(0x637dc5),edging=oil(0x182446),copper=oil(0xeda64d),grain=oil(0xc28852);
  const paintStudy=studies();
  const villagers=neighbours(at,land,shadow,paintStudy);
- const sitters=makeNocturne({at,land,oil:paintStudy,portraitMap:portrait,paper:texture(canvas(512,600,sketch)),
+ const mouth={};
+ const sitters=makeNocturne({mouth,at,land,oil:paintStudy,portraitMap:portrait,paper:texture(canvas(512,600,sketch)),
    shadow,shine,plank,grain,copper,edging,cool});
  const post=at(2,-4);
  plank(post,0,1.28,0,.16,2.56,.16,edging);
@@ -158,7 +159,9 @@ export function details(scene,land,portrait){
   ripple.scale.x=.54+.33*Math.sin(t*7)
  }
  let copies=[],prior=null;
- return function(t,s,waterPage=-1,cam,conversation=null,reduced=false){
+ tick.oil=paintStudy;tick.mouth=mouth;
+ return tick;
+ function tick(t,s,waterPage=-1,cam,conversation=null,reduced=false){
   villagers(t,s,cam,conversation,reduced);
   sitters(t,s,cam,conversation,reduced);
   drift(t,s);

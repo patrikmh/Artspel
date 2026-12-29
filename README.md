@@ -56,7 +56,7 @@ I de fyra tredimensionella tavlorna kan du komma närmare med Z, mushjulet eller
 
 Titta efter apelsinen som byter hand i Stjärnenatt. När du har tänt lyktan öppnas fönsterluckorna för en kvällsläsare. Vid vinterbyn kan du följa skridskoåkarnas skuggor på isen. I Dalís värld håller två gestalter varandra i handen nere vid vattnet. På Broadway visar färgrutan ditt instrument även när reglagen har försvunnit. Ett streck står för kontrabas, två rutor för trummor och tre streck för piano.
 
-Stanna upp och låt kameran vila. På ungefär två sekunder tonar reglagen bort och bilden stannar i det utsnitt du själv har valt. Vänta tills eventuella meddelanden har visats klart. Rör musen eller styr för att fortsätta. På pekskärm räcker ett tryck för att ta fram reglagen. Välj **Stäng av stillbilder** i pausmenyn om du vill följa en rörelse utan att själv gå.
+Stanna upp och låt kameran vila. I Giverny tonar reglagen bort på ungefär två sekunder. I de andra tavlorna får resenären först röra sig fritt i ungefär åtta sekunder. Då tonar reglagen bort och bilden stannar i det utsnitt du själv har valt. Vänta tills eventuella meddelanden har visats klart. Rör musen eller styr för att fortsätta. På pekskärm räcker ett tryck för att ta fram reglagen. Välj **Stäng av stillbilder** i pausmenyn om du vill följa en rörelse utan att själv gå.
 
 Alla fem målningar har sin egen behandling av ytan. I Stjärnenatt följer färgen formernas riktning, i Näckrosor möts lodräta speglingar och korta, vågräta drag. Jägarna i snön får mörka konturer mot den ljusa snön. I Broadway Boogie Woogie syns väven mellan färgfälten och på Dalís strand ligger tunna färgskikt över de skarpa skuggorna.
 
@@ -83,6 +83,14 @@ Titta först på hur bilden svarar på penseln. Kråkan flyger längs ditt strec
 När det finns plats i marginalen visar en lupp vad du målar under fingertoppen. I liggande mobilvy ligger paletten bredvid studien. Välj **Lyft** och håll kvar på ett penseldrag för att se markeringen. Flytta till ett annat drag om du vill, släpp för att ta bort det eller dra utanför duken för att avbryta.
 
 Målningen och din påbörjade signatur ligger kvar om du går ifrån dem under samma spelsession. I **Prova pusslen** markeras påbörjade målningar med **Utkast**. Du kan ångra och göra om drag med knapparna på paletten eller Ctrl/⌘ Z och Ctrl/⌘ Skift Z. Signera för att låta motivet påverka dalen. I skissbokens **Ateljé** kan du ta bort det senaste signerade verket eller välja **Öva igen** för att prova andra lösningar i Stjärnenatt. När du övar finns originalet och framstegen kvar.
+
+### Byn, den våta färgen och det oavslutade hörnet
+
+Fjorton bybor har egna ärenden, röster och åsikter om himlen. Ställ dig intill någon för att prata. På åtta ställen har färgen inte torkat. Väster om höjden tar målningen slut och bara duk och blyerts är kvar.
+
+### Ljud
+
+Rösterna och effekterna är inspelade med ElevenLabs. `src/phrases.js` innehåller manus och `src/soundbank.js` anger var varje replik börjar. `src/soundscape.js` väljer musik efter plats och händelse. Musiken skrivs av `python3 scripts/score.py <mapp>`.
 
 ## Broadway Boogie Woogie
 

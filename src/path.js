@@ -1,6 +1,7 @@
 import {gardenBounds} from './giverny.js';
 import {winterBounds} from './december.js';
 import {cityBounds} from './score.js';
+import {LENGTH} from './enfilade.js';
 // Cells are 50 cm wide. Share the expanded landscape with walking and the atlas.
 export const extent={x:116,top:-122,bottom:105};
 export function worldBounds(world){
@@ -9,7 +10,7 @@ export function worldBounds(world){
  if(world===4)return cityBounds;
  if(world===5)return {x:54,top:-16,bottom:55};
  if(world===1)return extent;
- return world?{x:16,top:-16,bottom:13}:{x:12.06,top:-10.44,bottom:14.94}
+ return world?{x:16,top:-16,bottom:13}:{x:12.06,top:-10.44,bottom:14.94+LENGTH}
 }
 // The destination has a wide interaction area. At an intermediate turn
 // the same radius would cut into the cypresses on the observatory slope.
@@ -22,7 +23,7 @@ export function waypointRadius(world,turning,outlook=false){
 const grids=new WeakMap();
 function bake(world,obstacles){
  const bounds=worldBounds(world);
- const x1=world?bounds.x:12,x0=-x1,z0=world?bounds.top:-10,z1=world?bounds.bottom:14.5;
+ const x1=world?bounds.x:12,x0=-x1,z0=world?bounds.top:-10,z1=world?bounds.bottom:14.5+LENGTH;
  const W=Math.round(2*(x1-x0))+1,H=Math.round(2*(z1-z0))+1,N=W*H;
  const blocked=new Uint8Array(N);
  // A walk to the southern hills must never accidentally enter the return frame.

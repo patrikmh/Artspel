@@ -1,8 +1,10 @@
 import {makeTailor} from './tailor.js';
 import {portrait,comb} from './visage.js';
+import {face,eyes as sitterEyes} from './likeness.js';
 import * as T from 'three';
 import {filaments,givernyPalette,touches,bonnet} from './brushwork.js';
 import {makeGait} from './gait.js';
+import {makePerformance,spring,drift,poses} from './performance.js';
 const {sin,cos,min,max,abs,sqrt,PI,exp}=Math, TAU=2*PI;
 const v = (x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const mix=(a,b,t)=>a+(b-a)*t, sat=x=>min(1,max(0,x));
@@ -113,12 +115,38 @@ function oil(value=0){
   m.userData.oil={value};
   m.userData.artist={value:0};
   m.userData.skin={value:0};
+  m.userData.sway={value:new T.Vector4()};
   m.onBeforeCompile=shader=>{
     shader.uniforms.uFresco=m.userData.oil;
     shader.uniforms.uArtist=m.userData.artist;
     shader.uniforms.uBare=m.userData.skin;
-    shader.vertexShader='attribute float glazeWeight; varying float underpaint; varying vec2 clothUV;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nclothUV=uv; underpaint=glazeWeight;');
-    shader.fragmentShader='varying float underpaint; varying vec2 clothUV; uniform float uFresco, uArtist, uBare;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    shader.uniforms.uSway=m.userData.sway;
+    shader.vertexShader='uniform vec4 uSway; attribute float sway; attribute vec3 strand; varying vec3 vStrand; attribute float glazeWeight; varying float underpaint; varying vec2 clothUV;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvStrand=normalMatrix*strand; clothUV=uv; underpaint=glazeWeight;').replace('#include <begin_vertex>',`#include <begin_vertex>
+      // Tips travel further than roots and neighbouring locks part company.
+      if(sway>0.){
+        float own=sin(uv.x*3.7+position.x*31.);
+        float beat=sin(uSway.w-position.y*13.+own*1.4);
+        transformed+=uSway.xyz*sway*(1.+.38*own)+vec3(.0042,.0016,.0034)*beat*sway;
+      }`);
+    shader.fragmentShader=`
+      float grain(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+        vec4 h=fract(sin(vec4(dot(i,vec2(41.3,289.1)),dot(i+vec2(1,0),vec2(41.3,289.1)),dot(i+vec2(0,1),vec2(41.3,289.1)),dot(i+1.,vec2(41.3,289.1))))*4758.547);
+        return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
+      `+'varying vec3 vStrand; varying float underpaint; varying vec2 clothUV; uniform float uFresco, uArtist, uBare;\n'+shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      // Creases, twill and pores tilt the surface before the lights are read.
+      if(uArtist<.5){
+        float hairy=uBare*step(.75,underpaint),flat0=uBare*step(.3,underpaint)*(1.-hairy);
+        float near=1.-smoothstep(.002,.011,max(fwidth(clothUV.x),fwidth(clothUV.y)));
+        vec2 w=vec2(clothUV.x*13.+clothUV.y*5.,clothUV.y*21.-clothUV.x*4.);
+        float cloth=.0052*grain(w)+.0021*grain(w*2.7+9.)+near*.00006*sin((clothUV.x+clothUV.y)*980.);
+        float skinny=near*(.00022*grain(clothUV*620.)+.0002*grain(clothUV*1300.));
+        float strands=.0006*grain(vec2(clothUV.x*46.,clothUV.y*9.))+.00025*grain(vec2(clothUV.x*120.,clothUV.y*14.));
+        float h=mix(mix(cloth,skinny,uBare),strands,hairy)*(1.-flat0);
+        vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),rx=cross(py,normal),ry=cross(normal,px);
+        float det=dot(px,rx);
+        vec3 bent=abs(det)*normal-sign(det)*(dFdx(h)*rx+dFdy(h)*ry);
+        if(dot(bent,bent)>1e-16)normal=normalize(bent);
+      }`).replace('#include <opaque_fragment>',`
       vec3 paint=diffuseColor.rgb;
       vec3 eye=normalize(vViewPosition);
       float rim=clamp(1.0-abs(dot(normal,eye)),0.,1.);
@@ -203,6 +231,42 @@ function oil(value=0){
         thick=mix(thick,vec3(.003,.011,.085),smoothstep(.59,.87,rim)*.48);
       }
       #endif
+      if(uArtist<.5){
+        // Wool scatters light in its nap. Hold back the lacquered rim that
+        // made the coat look moulded and let the creases do the modelling.
+        natural-=(1.-uBare)*(vec3(.65,.34,.115)*sunEdge*(.63*edge+.37*rim)*.62+vec3(.523,.32,.14)*nap*.45);
+        natural*=1.-(1.-uBare)*.16*(1.-grain(vec2(clothUV.x*7.+clothUV.y*3.,clothUV.y*11.)));
+        natural*=1.-.2*wool*(1.-uBare);
+        // Dyed wool: deep in the folds, a clear blue where the skylight falls.
+        float dye=indigo*(1.-uBare);
+        float grey=dot(natural,vec3(.3,.5,.2));
+        natural=mix(natural,max(vec3(0),mix(vec3(grey),natural,1.16))*vec3(.66,.74,.88),dye*.8);
+        natural+=dye*(vec3(.05,.1,.2)*loft*loft*.55+vec3(.5,.27,.1)*pow(rim,4.)*sunEdge*.42);
+        natural*=mix(1.,.62+.5*smoothstep(-.7,.75,dot(normal,normalize(mat3(viewMatrix)*vec3(0,1,0)))),dye*.75);
+        if(uBare>.5){
+          float hairy=step(.75,underpaint),wet=step(.3,underpaint)*(1.-hairy);
+          float ndl=dot(normal,windowDir);
+          vec3 halfway=normalize(eye+windowDir);
+          float nh=max(0.,dot(normal,halfway));
+          // Blood warms the turn from light to shade, oil gives a soft bloom.
+          vec3 flesh=outgoingLight*.66+paint*vec3(.13,.13,.15);
+          flesh+=paint*vec3(.24,.055,.03)*smoothstep(-.5,.05,ndl)*(1.-smoothstep(.05,.62,ndl));
+          flesh+=vec3(1.,.8,.62)*(.055*pow(nh,14.)+.075*pow(nh,58.)*(.6+.8*grain(clothUV*760.)));
+          flesh+=vec3(.95,.52,.3)*pow(rim,3.4)*(.03+.24*sunEdge)+vec3(.3,.42,.55)*loft*loft*edge*.3;
+          // Two highlights slide along each strand: the pale reflection from
+          // the cuticle and a copper one that has passed through the fibre.
+          vec3 along=dot(vStrand,vStrand)>1e-6?normalize(vStrand):vec3(0,1,0);
+          float jitter=grain(vec2(clothUV.x*62.,clothUV.y*6.))-.5;
+          float th=dot(normalize(along+normal*(.13*jitter-.04)),halfway),th2=dot(normalize(along+normal*(.22*jitter+.14)),halfway);
+          float s1=pow(sqrt(max(0.,1.-th*th)),130.),s2=pow(sqrt(max(0.,1.-th2*th2)),34.);
+          float facing=smoothstep(-.25,.45,ndl);
+          vec3 lock=outgoingLight*(.8+.34*jitter)+paint*.12;
+          lock+=facing*(vec3(1.,.82,.58)*s1*.075*(.4+1.2*(jitter+.5))+paint*vec3(3.1,2.2,1.5)*s2*.2);
+          lock+=vec3(.95,.5,.2)*pow(rim,3.)*sunEdge*.34+vec3(.25,.36,.5)*loft*loft*edge*.24;
+          vec3 globe=paint*(.46+.4*smoothstep(-.4,.8,ndl)+.12*loft)+vec3(1.,.95,.86)*pow(nh,120.)*.5;
+          natural=mix(mix(flesh,globe,wet),lock,hairy);
+        }
+      }
       outgoingLight=mix(natural,thick,uFresco);
       if(uArtist==2.){
         // The same relief used by the software renderer, with a second
@@ -449,6 +513,17 @@ class Surface{
       return [h.x,h.y,h.z,c,u*TAU*radii[1],acc[j],1+.2*cos(u*TAU)];
     });
   }
+  // A tube through a Catmull-Rom curve, for hair, fingers and drawn lines.
+  curve(points,r,c,n=7,sub=3){
+    const path=[],radii=[],last=points.length-1,R=j=>Array.isArray(r)?r[j]:r;
+    for(let j=0;j<last;j++)for(let k=0;k<sub;k++){
+      const u=k/sub,[a,b,d,e]=[points[max(0,j-1)],points[j],points[j+1],points[min(last,j+2)]];
+      path.push(b.map((_,q)=>.5*(2*b[q]+(d[q]-a[q])*u+(2*a[q]-5*b[q]+4*d[q]-e[q])*u*u+(3*b[q]-a[q]-3*d[q]+e[q])*u**3)));
+      radii.push(mix(R(j),R(j+1),u));
+    }
+    path.push(points[last]);radii.push(R(last));
+    return this.tube(path,radii,c,n);
+  }
   panel(rows,c){
     return this.net(1,rows.length-1,(u,p,j)=>{
       const [a,b]=rows[j];const [x,y,z]=u===0?a:b;
@@ -563,13 +638,13 @@ function head(parent,mat,villager=false){
     if(!villager&&k>-.42){
       // Copper flyaways cross the outline. Their lighter outer fibres hold
       // the backlight even when seen from a distance.
-      for(let f=0;f<2;f++){
+      for(let f=0;f<1+(i%3===0);f++){
         let path=glint.map(([x,y,z],j)=>{
           const phi=4.71*i+j*.72+f*2.7;
-          return [x*(1.021+f*.024)+.011*cos(phi),y+.008*sin(phi)+.007*f-.016*j/10,z*1.04+.012*cos(phi+1.2)]
+          return [x*(.985+f*.024)+.007*cos(phi),y-.006+.005*sin(phi)+.005*f-.016*j/10,z*1.0+.008*cos(phi+1.2)]
         });
         const lit=sin(a)<-.32;
-        stray.tube(path,width.map((w,j)=>w*(.078+.029*sin(j*.64+.7*f))),
+        stray.curve(path,width.map((w,j)=>w*(.05+.02*sin(j*.64+.7*f))),
           f!==1?cc:lit?0xe89c56:0x975734,4);
       }
     }
@@ -586,9 +661,9 @@ function head(parent,mat,villager=false){
     // A small cowlick breaks up the crown, with loose wisps around the ears.
     for(let j=0;j<4;j++){
       const h=j*.005;
-      stray.tube([[-.06,.269,.015+h],[-.052,.323,.021+h],[-.016,.356+h,.042+h],
-        [.016,.361+h,.05+h],[.057,.353+h,.061+h],[.083,.326+h,.079+h]],
-        [.003,.005,.004,.003,.0016,.0001],[hair,highlight,0x744426,hair][j],5)
+      stray.curve([[-.05+h,.285,.012+h],[-.046+h,.312,.02+h],[-.022,.329+h,.036+h],
+        [.006,.333+h,.046+h],[.034,.326+h,.057+h],[.052+h,.31+h,.07+h]],
+        [.002,.0034,.003,.0022,.0012,.0001],[hair,highlight,0x744426,hair][j],5)
     }
     for(const dir of [-1,1])for(let i=0;i<3;i++){
       const z=.042+i*.017,l=.005*i;
@@ -606,8 +681,8 @@ function head(parent,mat,villager=false){
        [.128*d-.035,end,.115*z+.01],[.125*d-.015,end+.007,.115*z+.02]];
       const tint=goldBrown[(2*i+1)%6];
       s.tube(points,[.003,.016,.018,.016,.013,.008,.0003],tint,6);
-      stray.tube(points.map(([x,y,u],j)=>[x+d*.015+.01*sin(j+i),y+.004,u+.018*z]),
-        [.001,.003,.0033,.003,.0027,.001,.0002],i%3?0x93562e:0xe9a062,4);
+      stray.curve(points.map(([x,y,u],j)=>[x+d*.015+.01*sin(j+i),y+.004,u+.018*z]),
+        [.0006,.0013,.0015,.0013,.0011,.0006,.0001],i%3?0x93562e:0xe9a062,4);
     }
     // A soft lower lid and catchlight keep the face legible at a distance.
     for(const dir of [-1,1]){
@@ -650,6 +725,7 @@ function head(parent,mat,villager=false){
   const crown=s.mesh(node,mat),gaze=eyes.mesh(node,mat);gaze.position.y=.136;
   crown.geometry.userData.brow=brow;crown.geometry.userData.pigment='face';gaze.geometry.userData.pigment='eyes';
   if(!villager){
+    crown.geometry=face(Surface,rgb);gaze.geometry=sitterEyes(Surface);
     crown.userData.natural=gaze.userData.natural=satin;
     crown.geometry.userData.sitter=gaze.geometry.userData.sitter=true;
   }
@@ -682,7 +758,7 @@ function head(parent,mat,villager=false){
       p.needsUpdate=true
     }
   }
-  return {node,gaze,breeze}
+  return {node,gaze,breeze,crown}
 }
 function belt(s){
   const path=[[-.163,1.426,-.084],[-.161,1.453,-.014],[-.157,1.438,.074],[-.14,1.398,.108],[-.099,1.331,.142],[-.067,1.272,.156],[-.023,1.207,.155],[.028,1.13,.14],[.086,1.056,.127],[.138,.996,.133],[.193,.916,.147]];
@@ -834,7 +910,7 @@ function torso(node,mat,yarn){
     neck.tube(pts,.012,[0x961327,0xbe2340,0xcc2647][i],7)
   }
   // Three alternating cords form the knot with a small underfold.
-  neck.oval(-.088,1.484,.117,.072,.077,.068,0x931c32,15);
+  neck.oval(-.094,1.488,.121,.05,.064,.049,0x931c32,15);
   for(let i=0;i<3;i++){
     const dx=.013*i;
     neck.tube([[-.132+dx,1.438,.148],[-.122+dx,1.46,.17],[-.102+dx,1.491,.186],[-.079+dx,1.528,.163],[-.071+dx,1.548,.142]],
@@ -850,36 +926,60 @@ function torso(node,mat,yarn){
   knot.geometry.userData.pigment='wrap';
   relief(knot,48,10,mat,true,32)()
 }
-function makeArm(parent,mat,a,withBrush=false){
-  const arm=group(parent,.203*a,1.381,0),elbow=group(arm,0,-.309,0),wrist=group(elbow,0,-.255,0);
+function makeArm(parent,mat,a,withBrush=false,satin=mat){
+  const arm=group(parent,.196*a,1.375,0),elbow=group(arm,0,-.309,0),wrist=group(elbow,0,-.255,0);
   const folds=(q,p)=>[.006*sin(5*q+3*p)+.003*cos(q*3+p*18),.012*sin(q+8*p),
     (.9+.11*cos(q*6+p)+.08*cos(4*q-18*p))*(1-.52*sat(-a*sin(q)))];
-  const top=new Surface().loft([[-.348,.033,.036],[-.322,.064,.073],[-.29,.069,.076],[-.269,.062,.07],
-    [-.24,.068,.071],[-.19,.065,.072],[-.145,.073,.079],[-.082,.08,.092],[.002,.075,.082],[.045,.049,.063],[.061,.011,.014]],0x2a3642,15,folds).mesh(arm,mat);
-  relief(top,15,10,mat,false,39)();
+  const top=new Surface().loft([[-.345,.05,.056],[-.316,.064,.071],[-.29,.068,.075],[-.266,.064,.071],
+    [-.24,.068,.071],[-.19,.065,.072],[-.145,.073,.079],[-.082,.08,.092],[-.012,.076,.085],[.036,.06,.072],[.062,.016,.021]],0x2a3642,15,folds).mesh(arm,mat);
+  const topDetail=relief(top,15,10,mat,false,39);topDetail();
   const c=new Surface();
   c.loft([[-.264,.046,.048],[-.253,.055,.057],[-.209,.057,.063],[-.174,.065,.068],[-.151,.062,.063],
-    [-.108,.069,.075],[-.041,.067,.067],[-.019,.063,.062],[.016,.057,.061],[.04,.012,.014]],V,15,folds)
+    [-.108,.069,.075],[-.041,.067,.072],[-.014,.065,.071],[.012,.062,.069],[.034,.046,.052]],V,15,folds)
    .loft([[-.26,.058,.06],[-.249,.061,.061],[-.209,.062,.066],[-.2,.056,.06]],W,15);
   for(let j=0;j<2;j++)c.oval(a*.062,-.241+.019*j,0,.005,.006,.006,gold,6);
   c.tube([[.032*a,-.255,.049],[.058*a,-.254,.021],[.063*a,-.244,-.012],[.056*a,-.227,-.038]],
       [.0025,.004,.006,.003],0xb98043,5);
   c.tube([[0,-.209,.067],[.043*a,-.21,.055],[.063*a,-.208,.009],[.034*a,-.208,-.055]],.0033,0x5d727d,5);
-  const forearm=c.mesh(elbow,mat);relief(forearm,15,9,mat,false,33)();
+  const forearm=c.mesh(elbow,mat);const lowDetail=relief(forearm,15,9,mat,false,33);lowDetail();
   const palm=new Surface();
-  palm.loft([[-.095,.015,.029],[-.078,.021,.036],[-.043,.021,.039],[-.016,.023,.029],[.021,.028,.03]],skin,10);
+  palm.loft([[-.095,.015,.029],[-.078,.019,.036],[-.043,.02,.038],[-.016,.021,.028],[.021,.026,.029]],skin,18);
+  // Both halves of the sleeve share a ring at the elbow, turned half way.
+  // The cloth folds inside the joint and stretches over the point of it.
+  const upperRest=top.geometry.attributes.position.array.slice(),lowerRest=forearm.geometry.attributes.position.array.slice();
+  const half=new T.Quaternion(),unit=new T.Quaternion(),turned=new T.Quaternion(),spot=new T.Vector3();
+  const smooth=x=>sat(x)**2*(3-2*sat(x));
+  function sleeve(){
+    turned.copy(elbow.quaternion);
+    for(const [mesh,rest,at,first] of [[top,upperRest,-.309,true],[forearm,lowerRest,0,false]]){
+      const p=mesh.geometry.attributes.position,q=first?turned:half.copy(turned).invert(),bent=abs(turned.x);
+      for(let i=0;i<p.count;i++){
+        const x=rest[3*i],y=rest[3*i+1]-at,z=rest[3*i+2];
+        const w=first?.5*smooth(1+y/.135):.5*smooth(1-abs(min(0,y))/.135);
+        const k=first?.5*smooth(1-max(0,y)/.135):w;
+        if(k<=0){p.setXYZ(i,x,y+at,z);continue}
+        unit.identity().slerp(q,k);
+        // Keep volume on the outside, press the inner fold together.
+        const fold=1+k*bent*(z>0?.13:-.2),along=1-k*bent*.16*sat(-z*12);
+        spot.set(x*(1+.07*k*bent),y*along,z*fold).applyQuaternion(unit);
+        p.setXYZ(i,spot.x,spot.y+at,spot.z);
+      }
+      p.needsUpdate=true;mesh.geometry.computeVertexNormals();
+    }
+    if(mat.userData.mode){topDetail();lowDetail()}
+  }
   // Two sets of knuckles with matching topology. Bend each fingertip
   // towards the shaft as the hand closes, also in the software renderer.
   const start=palm.p.length,closed=new Surface();
   for(let j=0;j<4;j++){
     const z=(j-1.5)*.017, l=[.145,.152,.147,.13][j],level=-.113-.6*z;
-    palm.tube([[0,-.079,z],[a*.002,-.107,z],[-.009*a,-l+.008,z],[-.017*a,-l,z]],[.009,.0088,.008,.003],skin,6);
-    closed.tube([[0,-.079,z],[-.003*a,level-.005,z],[-.028*a,level-.005,z],[-.034*a,level+.015,z]],
-      [.009,.009,.008,.004],skin,6);
+    palm.curve([[0,-.079,z],[a*.002,-.107,z],[-.009*a,-l+.008,z],[-.017*a,-l,z]],[.0092,.0088,.0078,.0035],skin,9);
+    closed.curve([[0,-.079,z],[-.003*a,level-.005,z],[-.028*a,level-.005,z],[-.034*a,level+.015,z]],
+      [.0092,.0088,.0078,.004],skin,9);
   }
-  palm.tube([[0,-.041,-.021],[-.006*a,-.072,-.046],[-.017*a,-.091,-.046],[-.019*a,-.092,-.041]],[.015,.013,.01,.004],skin);
-  closed.tube([[0,-.041,-.021],[-.023*a,-.063,-.042],[-.033*a,-.086,-.031],[-.037*a,-.094,-.018]],[.015,.013,.01,.005],skin);
-  const hand=palm.mesh(wrist,mat);hand.geometry.userData.pigment='hand';
+  palm.curve([[0,-.041,-.021],[-.006*a,-.072,-.046],[-.017*a,-.091,-.046],[-.019*a,-.092,-.041]],[.015,.013,.01,.004],skin);
+  closed.curve([[0,-.041,-.021],[-.023*a,-.063,-.042],[-.033*a,-.086,-.031],[-.037*a,-.094,-.018]],[.015,.013,.01,.005],skin);
+  const hand=palm.mesh(wrist,mat);hand.geometry.userData.pigment='hand';if(satin!==mat)hand.userData.natural=satin;
   const position=hand.geometry.attributes.position;
   let curled=0;
   function grip(amount){
@@ -894,7 +994,7 @@ function makeArm(parent,mat,a,withBrush=false){
       .tube([[-.019,-.011,-.173],[-.019,.005,-.199],[-.019,.019,-.218]],[.009,.012,.001],0xffda4b).mesh(wrist,mat);
     brush.name='Vincents pensel';brush.geometry.userData.pigment='brush'
   }
-  return {arm,elbow,wrist,brush,grip}
+  return {arm,elbow,wrist,brush,grip,sleeve}
 }
 function makeLeg(parent,mat,a){
   const hip=group(parent,a*.091,.911,0),knee=group(hip,0,-.423,0),ankle=group(knee,0,-.423,0);
@@ -918,7 +1018,21 @@ function makeLeg(parent,mat,a){
   for(let side of [-1,1]){
     foot.tube([[side*.054,-.082,.026],[side*.053,-.042,.016],[side*.055,-.014,.005],[side*.05,.03,.008]],.0026,0xc48749,4)
   }
-  foot.mesh(ankle,mat); return {hip,knee,ankle}
+  const boot=foot.mesh(ankle,mat),at=boot.geometry.attributes.position,flat=at.array.slice();
+  let was=0;
+  function flex(angle){
+    if(abs(angle-was)<.003)return;was=angle;
+    for(let i=0;i<at.count;i++){
+      const y=flat[3*i+1]+.118,z=flat[3*i+2]+.128;
+      const a=angle*sat(.5-z/.05),c=cos(a),s=sin(a);
+      if(a<=0){at.setXYZ(i,flat[3*i],flat[3*i+1],flat[3*i+2]);continue}
+      // The vamp wrinkles above the ball where the leather is compressed.
+      const crease=.006*angle*sat(y*18)*sin(z*230)*exp(-((z/.03)**2));
+      at.setXYZ(i,flat[3*i],-.118+y*c-z*s+crease,-.128+z*c+y*s);
+    }
+    at.needsUpdate=true;boot.geometry.computeVertexNormals();
+  }
+  return {hip,knee,ankle,flex}
 }
 
 // Raised, hand-laid brush marks follow animated mesh patches with bilinear
@@ -1210,7 +1324,7 @@ function coat(parent,mat){
       p.setXYZ(i,x+.06*drop*sin(t*3)+f*(.005*sin(2*t)+stride*(.017*light+.1*x))
           +f*f*(curl+.077*ripple+.014*wind*light)+.25*flare*x+z*twist,
         y-drop+stride*f*(.016*light+.038*run)+.37*flare+curl*x*f*.72+.15*twist*(side-.5),
-        z+f*(.007*light+stride*mix(.025,-.009,blend))+sweep*.94+drop*.15+flare
+        z+f*(.007*light+stride*mix(.025,-.009,blend))+sweep*(.94+.13*run)-(.017*stride+.009*run)*weight*blend*fabric+drop*.15+flare
           +.097*f*ripple*(side-.5)-x*twist)
     }
     p.needsUpdate=true;m.geometry.computeVertexNormals();detail()
@@ -1387,26 +1501,31 @@ function wardrobes(root,body,upper,head,satchel,arms){
 export function makeFigure(){
   const root=group(), mat=oil(),body=group(root), upper=group(body);
   const legs=[makeLeg(body,mat,-1),makeLeg(body,mat,1)];
-  const arms=[makeArm(upper,mat,-1),makeArm(upper,mat,1,true)];
+  const satin=oil();satin.map=null;satin.userData.skin.value=1;
+  const arms=[makeArm(upper,mat,-1,false,satin),makeArm(upper,mat,1,true,satin)];
   const skirt=coat(body,mat);
   const yarn=oil();yarn.map=swatch(6);
   torso(upper,mat,yarn);
-  const {node,gaze,breeze}=head(upper,mat), satchel=bag(upper,mat), flutter=tails(upper,mat,yarn);
+  const {node,gaze,breeze,crown}=head(upper,mat), satchel=bag(upper,mat), flutter=tails(upper,mat,yarn);
   let phase=0, motion=0, run=0, writing=0, reaching=0, eyes=0, looking=0, listen=0, yaw=0,turn=0;
   // Leather strap runs into the top gusset even at the high point of a stride.
   const link=new Surface().panel([[[0,0,0],[1,0,0]],[[0,1,0],[1,1,0]]],0x773421).mesh(upper,mat);
   link.frustumCulled=false;
+  const yank=spring(11,.33),pace=spring(17,1),stir=spring(10,1),veer=spring(11,1),plus=x=>.5*(x+sqrt(x*x+.045));
+  let gazeDown=0,firstFoot=false,resting=true;
   const ring=v(), shoulder=v(), waist=v(0,1.008,0), gait=[{},{}];
   const bagLag=new Float32Array(8);
+  const sweepX=spring(10.5,.3),sweepY=spring(15,.36),sweepZ=spring(9,.36);
+  let lastBob=0,lastHead=0,lastLook=0;
   let world=0,attention=0,holding=0,initialized=false;
   const previous=v(),footprints=[];
   const silhouette={boots:legs.map(({ankle})=>ankle),head:node};
   let hadBrush=false,giftTime=-Infinity;
   const looks=wardrobes(root,body,upper,node,satchel,arms);
-  const steps=makeGait(root,body,legs),movement=steps.state;
+  const steps=makeGait(root,body,legs),movement=steps.state,acting=makePerformance();
   function style(worldNumber,hex){
     if(world!==worldNumber){
-      steps.reset();
+      steps.reset();acting.reset();pace.reset();stir.reset();veer.reset();
       phase=motion=run=attention=holding=turn=0;
       initialized=false;giftTime=-Infinity;
       writing=reaching=eyes=looking=listen=0;
@@ -1426,7 +1545,7 @@ export function makeFigure(){
     if(initialized&&env?.brush&&!hadBrush)giftTime=t;
     hadBrush=!!env?.brush;
     if(!initialized||previous.distanceTo(p)>abs(speed)*dt+.42){
-      previous.copy(p);yaw=end;turn=0;steps.reset();initialized=true;
+      previous.copy(p);yaw=end;turn=0;veer.reset();steps.reset();acting.reset();initialized=true;
     }
     const start=yaw,angle=Math.atan2(sin(end-start),cos(end-start));
     const n=max(1,Math.ceil(dt/.05));
@@ -1449,16 +1568,26 @@ export function makeFigure(){
     }
     const step=1-exp(-11*dt),ease=(x,y)=>mix(x,y,step);
     const diff=root.rotation.y-yaw;yaw=root.rotation.y;
-    turn=mix(turn,T.MathUtils.clamp(Math.atan2(sin(diff),cos(diff))/max(.01,dt)*.24,-1,1),1-exp(-6*dt));
+    turn=veer.to(T.MathUtils.clamp(Math.atan2(sin(diff),cos(diff))/max(.01,dt)*.24,-1,1),dt);
     const garden=world===2,frequency=steps.prepare(env,s,dt);
     const {water,deck,reach:offer,watch,grade,drive,calm,stance}=movement;
     const wind=movement.gust*calm;
-    motion=ease(motion,sat(s*.91));run=ease(run,sat((s-1.85)*.414)*(1-.67*water-.24*deck));
-    const quiet=1-motion,settle=quiet*(.51+.49*calm*sin(.67*t));
+    // Set off with the free leg already passing the other. That is the only
+    // moment of the cycle that looks like standing, so nothing has to jump.
+    if(s<=.18)resting=motion<.05;
+    else if(resting){resting=false;phase=(.5*stance+(firstFoot?.5:0))%1;firstFoot=!firstFoot}
+    motion=sat(pace.to(sat(s*.91),dt));run=sat(stir.to(sat((s-1.85)*.414)*(1-.67*water-.24*deck),dt));
+    const quiet=1-motion;
     writing=ease(writing,+(gesture==='paint'));reaching=ease(reaching,+(gesture==='touch'));eyes=ease(eyes,+(gesture==='eyes'));
     looking=ease(looking,+(gesture==='look'));listen=ease(listen,+(gesture==='listen'));
     holding=ease(holding,+!!env?.brush);
-    const strut=motion*(.79+.33*run),breath=calm*sin(t*2.03+.23*sin(t*.71));
+    const free=quiet*(1-writing)*(1-reaching)*(1-listen)*(1-looking)*(1-eyes)*(1-water);
+    // The eyes and head choose the new heading before the feet get there.
+    const ahead=env?.heading===undefined?0:env.heading-root.rotation.y;
+    const lead0=T.MathUtils.clamp(Math.atan2(sin(ahead),cos(ahead)),-1,1)*sat(s*1.4);
+    const act=acting.advance(dt,{speed:s,drive,turn,run,motion,calm,lead:lead0,free});
+    const {breath}=act,settle=act.poise;movement.poise=settle;
+    const strut=motion*(.79+.33*run)*act.swing;
     const next=phase+dt*frequency;
     const landed=steps.contact(phase,next,s);
     phase=next%1;
@@ -1467,9 +1596,14 @@ export function makeFigure(){
     // compresses on landing and the highest point is in the flight phase.
     const weightShift=-cos(load)*motion,pulse=-cos(2*load);
     body.position.x=(.032-.013*run+.018*water)*weightShift+.033*offer
-      +.022*settle+.005*calm*sin(.86*t)*quiet;
+      +.031*settle+.009*calm*drift(.55*t,20)*quiet-.034*act.bank;
     body.position.y=motion*(.002+pulse*mix(-.019,.047,run))-.007*writing;
     body.position.y*=mix(.67,1,calm)*(1-.38*water-.17*deck);
+    body.position.y-=act.dip;
+    // Caught in wet paint: heave, lose balance, find it again.
+    const tug=yank.to(env?.stuck?.pull||0,dt),held=env?.stuck?.stuck>0?1:0,heel=env?.stuck?.foot??1,lean=heel*2-1;
+    movement.tug=max(0,tug);movement.tugFoot=heel;gazeDown=ease(gazeDown,held);
+    body.position.x-=.05*lean*tug;body.position.y+=.02*tug;
     steps.pose(env,phase,motion,run,gait);
     steps.report();
     if(landed&&!garden)footprints.push(steps.impression(t));
@@ -1492,32 +1626,52 @@ export function makeFigure(){
     const still=world?quiet*(1-writing)*(1-reaching)*(1-listen)*(1-looking):0;
     const lead=still*(world===1?.26:world===2?-.21:world===3?.19:-.24);
     const nod=listen*calm*(.058*sin(3.83*t)*sat(sin(1.37*t)+.18)+.017*breath);
-    const chest=.153*strut*cos(swing+.09);
+    const chest=(.153+.05*run)*strut*cos(swing+.09+.5*act.lag[0]);
+    const look=act.look*(1-gift);
     upper.rotation.set(-.159*run-.042*motion-.05*(writing+reaching)-.043*listen+.016*motion*pulse
-        -.33*offer-.124*watch-.096*drive-.16*motion*grade-.044*water*motion-.008*breath,
+        -.33*offer-.124*watch+act.pitch-.03*act.effort*quiet-.16*motion*grade-.044*water*motion-.008*breath,
       chest+.094*writing-.091*turn+.21*offer+.053*watch*sin(.73*t)-.59*lead+.23*attention,
-      -.047*weightShift+.123*turn+.009*calm*sin(1.13*t)+.014*settle+.039*offer+.013*wind+.147*lead);
+      -.047*weightShift+.07*turn+.115*act.bank+.014*calm*drift(.47*t,21)*(.4+.6*quiet)-.034*settle+.039*offer+.013*wind+.147*lead);
+    upper.rotation.x-=.30*tug;upper.rotation.z+=.13*lean*tug;upper.rotation.y+=.16*lean*tug;
     upper.position.copy(waist).applyEuler(upper.rotation).negate().add(waist);
     upper.position.y+=.005*breath;
-    node.rotation.set(.014*calm*sin(1.3*t)+.14*looking-.128*writing-.074*eyes+.156*run+.025*motion
+    const habit=name=>act.habit===name?act.act*(world===4?0:1):0;
+    const flip=act.flip,glance=habit('glance')*flip,ground=habit('ground'),stretch=habit('stretch'),hip=habit('hip'),hands=habit('hands'),
+      brow=habit('hair'),strap=habit('strap'),neck=habit('neck'),tidy=habit('scarf')*(1-gift),roll=habit('shoulders'),sky=habit('sky');
+    upper.rotation.y+=.17*glance+.17*look+.08*flip*ground+.1*hip*flip;
+    upper.rotation.x+=.05*sky+.03*roll+.13*stretch-.05*hands-.06*ground+.014*calm*drift(.36*t,22)*quiet;
+    upper.rotation.z+=.05*hip-.04*neck;
+    node.rotation.set(.03*calm*drift(.62*t,23)*(.45+.55*quiet)+.14*looking-.128*writing-.074*eyes+.156*run+.025*motion
         -.053*listen-.018*motion*pulse-.167*offer-.29*watch-.066*water*motion+.092*grade
-        -.18*looking*max(offer,watch)+still*(world===1?.035:world===3?-.081:-.044)+nod,
-      -.81*chest+.31*turn-.17*writing+(.084*sin(.96*t)+.059*cos(1.41*t))*quiet*(1-listen)*calm
+        -.18*looking*max(offer,watch)+still*(world===1?.035:world===3?-.081:-.044)+nod
+        -.62*act.pitch+.24*sky-.13*tidy-.05*roll-.27*hands-.36*ground-.13*strap-.2*neck-.1*brow+.13*stretch-.05*abs(look)+.012*act.effort*breath,
+      -.81*chest+.31*turn+.52*act.head-.17*writing+.44*glance-.27*sky*flip+.83*look+.2*flip*ground+.24*hip*flip+.12*brow+.17*drift(.41*t,24)*quiet*(1-listen)*calm
         -.23*offer-.09*watch*cos(.69*t)-.079*drive*turn+1.55*lead+.77*attention,
-      -.074*listen+.024*calm*sin(t*1.52)+.034*weightShift+.054*watch+.047*offer
-        +still*(world===2?.067:world===3?-.054:.039)-.054*turn);
+      -.074*listen+.035*calm*drift(.53*t,25)+.034*weightShift+.054*watch+.047*offer
+        +still*(world===2?.067:world===3?-.054:.039)-.054*turn-.07*act.bank+.022*settle+.09*tidy+.13*neck+.07*brow-.09*look);
+    node.rotation.x-=.5*gazeDown-.2*tug;node.rotation.y-=.16*lean*gazeDown;
     node.rotation.y=mix(node.rotation.y,-.73,gift);
     node.rotation.x=mix(node.rotation.x,-.32,gift);
-    const closed=max(eyes,sat((sin(1.29*t+.39*sin(.56*t))-.993)*228));
+    const closed=max(eyes,act.closed);
     gaze.scale.y=max(.02,1-closed);
-    gaze.position.x=.0017*sin(2.1*t+.9*sin(t))*(1-.8*motion)-.003*(desired-attention);
-    breeze(t,motion,turn+.32*wind*cos(root.rotation.y));
-    satchel.rotation.set(lag(bagLag,0,-.077-.145*strut*sin(swing)-.058*writing-.19*turn,17,frame),
-      .46+lag(bagLag,2,.132*strut*sin(swing-.94)+.133*turn,14,frame),
-      -.109+lag(bagLag,4,.083*strut*sin(swing-1.16)+.154*turn,15,frame));
-    satchel.position.y=.95+lag(bagLag,6,strut*(.018-.036*pulse),23,frame);
+    gaze.position.x=T.MathUtils.clamp(act.gazeX-.003*(desired-attention)-.0016*glance-.0022*T.MathUtils.clamp(3*(act.look?look-lastLook:0)/max(.01,frame),-1,1),-.0034,.0034);
+    gaze.position.y=.136+act.gazeY+.0011*sky-.0011*tidy;
+    breeze(t,motion,act.whirl+.32*wind*cos(root.rotation.y));
+    // Hair has its own time. It drags on a start, rises after a landing
+    // and swings on through when the head has already stopped.
+    const hairY=(body.position.y-lastBob)/max(.004,frame);lastBob=body.position.y;
+    crown.material.userData.sway.value.set(
+      sweepX.to(.034*turn+.012*strut*cos(swing+.2)-.02*(node.rotation.y+upper.rotation.y-lastHead)/max(.02,frame)*.12+.014*wind*cos(root.rotation.y),frame),
+      sweepY.to(T.MathUtils.clamp(-.019*hairY,-.02,.024)*calm+.006*run,frame),
+      sweepZ.to(.012*motion+.02*run+.016*T.MathUtils.clamp(drive,-1,1),frame),1.9*t+swing*motion);
+    lastHead=node.rotation.y+upper.rotation.y;lastLook=look;
+    legs[0].flex(movement.bend[0]);legs[1].flex(movement.bend[1]);
+    satchel.rotation.set(lag(bagLag,0,-.077-.145*strut*sin(swing)-.058*writing-.19*act.whirl,17,frame),
+      .46+lag(bagLag,2,.132*strut*sin(swing-.94)+.133*act.whirl,14,frame),
+      -.109+lag(bagLag,4,.083*strut*sin(swing-1.16)+.154*act.whirl,15,frame));
+    satchel.position.y=.95+lag(bagLag,6,strut*(.018-.036*pulse)-.6*act.dip,23,frame);
     satchel.position.x=.177-.023*motion;
-    satchel.position.z=.181+.007*motion+.018*settle;
+    satchel.position.z=.181+.007*motion+.018*quiet*abs(settle);
     for(let i=0;i<2;i++){
       const sign=i?1:-1;
       ring.set(-.04+sign*.021,-.021,.001).applyEuler(satchel.rotation).add(satchel.position);
@@ -1528,7 +1682,7 @@ export function makeFigure(){
     }
     link.geometry.computeVertexNormals();
     for(let i=0;i<2;i++){
-      const side=i*2-1,a=swing+i*PI,reach=i?max(reaching,writing):0;
+      const side=i*2-1,a=swing+i*PI+act.lag[i]*motion,reach=i?max(reaching,writing):0;
       const {arm,elbow,wrist,brush,grip}=arms[i];
       // The winter pose draws both hands closer to the coat. Elsewhere
       // let the arm opposite the bag reach slightly towards the light.
@@ -1536,16 +1690,37 @@ export function makeFigure(){
       // The trailing arm opens while the leading arm folds. Bring the
       // brush around the satchel and let the wrist follow the elbow.
       const carry=i?holding*(1-reach):0;
-      const back=cos(a-.19)*strut;
-      const elbowOut=(i?.167:.052)*max(0,back);
-      arm.rotation.set(mix(-.157-.48*bendArm-.518*back-.081*run-.032*listen+.027*sin(2.03*t+side)
+      const back=cos(a-.19)*strut*act.arm[i];
+      const elbowOut=(i?.167:.052)*plus(back);
+      arm.rotation.set(mix(-.157-.48*bendArm-.518*back-.081*run-.032*listen+.05*calm*drift(.51*t,30+i)*(.4+.6*quiet)
             +.065*carry+.052*drive,1.16+.135*writing*sin(3.2*t),reach),
         -.072*side+.13*reach+.063*turn,side*(.142+.082*motion+.144*reach+.013*breath+.063*still+elbowOut+.076*carry));
-      elbow.rotation.set(mix(.36+1.48*bendArm+.78*run-.208*motion*cos(a-.48)+.22*carry,.40+.23*writing*cos(2*t),reach),
-        -.084*side*motion,-side*(.08+.54*bendArm+.27*max(0,-back)));
+      elbow.rotation.set(mix(.34+.09*drift(.38*t,33+i)*calm+1.48*bendArm+.98*run-(.208+.14*run)*motion*cos(a-.48)+.22*carry,.40+.23*writing*cos(2*t),reach),
+        -.084*side*motion,-side*(.08+.54*bendArm+.27*plus(-back)));
       wrist.rotation.set(.084*motion*sin(a-.33)-.37*reach+.12*writing*sin(4*t)+.12*carry,
         .072*side-.17*writing-.52*carry,side*(.057+.04*motion*sin(a-.57)));
-      grip(max(brush?max(holding,writing):0,.14+.17*run+.17*listen+.22*still*(world===3)));
+      // The shoulder blade glides with the arm and lifts with the breath.
+      arm.position.set(side*(.196+.004*roll),1.375+.006*breath+.007*back+.5*act.dip
+          +.026*roll*sin(4.1*t)+.012*tidy*(1-i),.017*back+.022*roll*cos(4.1*t)-.012*reach);
+      const late=acting.follow(i,arm.rotation.x,frame,calm*(1-.8*reach)*(1-.65*carry)*(1-gift));
+      elbow.rotation.x=max(.05,elbow.rotation.x+T.MathUtils.clamp(late.elbow,-.2,.2));
+      wrist.rotation.x+=T.MathUtils.clamp(late.wrist,-.42,.42);
+      // At speed the elbows lead and the hands cross slightly in front.
+      elbow.rotation.z-=side*.11*run*plus(-back);
+      const pose=poses[act.habit];
+      if(pose&&(!i||(act.habit==='hands'&&!holding))&&act.act>0){
+        // Work, not a held pose: the hand tugs, strokes or rubs while there.
+        const busy=sat(act.last*2-1),m=i?-1:1,k=act.habit;
+        const stroke=sin(5.6*t+(i?PI:0))*busy,slow=sin(2.7*t)*busy;
+        const [ax,ay,az,ex,ez,wx]=pose,u=act.act*(1-gift),e=act.late*(1-gift),w=act.last*(1-gift);
+        arm.rotation.set(mix(arm.rotation.x,ax+(k==='hair'?.09*slow:k==='hands'?.02*stroke:.03*stroke),u),
+          mix(arm.rotation.y,m*(ay+(k==='hair'?.16*slow:.02*slow)),u),mix(arm.rotation.z,m*az,u));
+        elbow.rotation.x=mix(elbow.rotation.x,ex+(k==='hands'?.07*stroke:k==='hair'?.1*slow:-.04*stroke),e);
+        elbow.rotation.z=mix(elbow.rotation.z,m*ez,e);
+        wrist.rotation.x=mix(wrist.rotation.x,wx+(k==='neck'?.14*stroke:.05*slow),w);
+      }
+      arm.rotation.x-=.42*stretch;arm.rotation.z+=side*.26*stretch;elbow.rotation.x=mix(elbow.rotation.x,.12,stretch);
+      grip(max(!i?.72*max(tidy,strap):0,.3*stretch,brush?max(holding,writing):0,.16+.09*drift(.6*t,36+i)*calm+.2*run+.17*listen+.22*still*(world===3)));
       if(brush&&gift>0){
         arm.rotation.x=mix(arm.rotation.x,.71,gift);
         arm.rotation.y=mix(arm.rotation.y,-.54,gift);
@@ -1574,15 +1749,17 @@ export function makeFigure(){
           elbow.rotation.x+=.16*offer;
         }
       }
+      if(tug){arm.rotation.z+=side*(.62*tug+.2*gazeDown);arm.rotation.x-=.28*tug;elbow.rotation.x+=.35*max(0,tug)}
+      arms[i].sleeve();
       if(brush)brush.visible=writing>.3||!!env?.brush;
     }
-    skirt(t,motion,run,gait,turn,frame,wind);
-    flutter(t,motion*(.52+.48*run),.15+.52*style+calm*(.204*sin(.82*t)+.107*sin(1.343*t)),turn,body.position.y,frame,
+    skirt(t,motion,run,gait,act.whirl,frame,wind);
+    flutter(t,motion*(.52+.48*run),.15+.52*style+calm*(.204*sin(.82*t)+.107*sin(1.343*t)),act.whirl,body.position.y,frame,
       wind*cos(root.rotation.y),calm,swing);
     looks.move(t,world);
   }
   tick(0,0);root.name='Vandraren';
-  return {root,tick,style,feet:movement.feet,silhouette,footprints,
+  return {root,tick,style,feet:movement.feet,silhouette,footprints,acting:acting.state,
     get plant(){return movement.plant},get planted(){return movement.planted}}
 }
 export function makeVillager(){

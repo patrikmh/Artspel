@@ -87,3 +87,8 @@ body[data-world="1"] #dialogue.conversation #lines{max-height:100%;overflow-y:au
  #dialogue.conversation #translation{font-size:clamp(14px,2.4vh,19px)}
  #dialogue.conversation #next{margin-top:clamp(10px,4vh,28px)}
 }
+/* Remarks in the village sit on a torn dab of dry paint. */
+#bubbles{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#bubbles p{position:absolute;left:0;top:0;max-width:min(230px,62vw);width:max-content;padding:8px 14px 9px;font:500 18px/1.18 Ink,Georgia,serif;color:#1b2440;background:#ffeebf;border-radius:46% 54% 51% 49%/62% 55% 45% 38%;box-shadow:0 0 0 2px #1b2b57,3px 4px 0 1px #1b2b5799;text-align:center;text-wrap:balance;transform-origin:50% 100%;will-change:transform}
+#bubbles p.mine{background:#c8313c;color:#fff3d6}
+body.still #bubbles,body.remember #bubbles{visibility:hidden}

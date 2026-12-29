@@ -19,7 +19,9 @@ const hero=makeFigure(),ground=makeGrounding(),stage={height:(x,z)=>.2*x-.12*z};
 const scene=new T.Scene(),camera=new T.PerspectiveCamera();
 const sky=starrySky(scene,new T.Texture({width:960,height:760}));
 const dome=scene.children[0],{uv,position}=dome.geometry.attributes;
-const mesh=hero.root.getObjectByProperty('isMesh',true),base=mesh.geometry,cloth=mesh.material.map;
+// Hands and face have their own skin material without a weave. Follow a garment.
+let mesh;hero.root.traverse(o=>{if(!mesh&&o.isMesh&&o.material.map)mesh=o});
+const base=mesh.geometry,cloth=mesh.material.map;
 let prev;
 for(const [i,world] of [0,1,1,0].entries()){
   const time=i*2.7;

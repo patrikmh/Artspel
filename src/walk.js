@@ -1,4 +1,5 @@
 import {breeze} from './breeze.js';
+import {steer} from './performance.js';
 const {ceil,min,max,hypot,sin,cos,exp,PI,atan2}=Math;
 
 // Sample short stances even when a software frame takes longer than one step.
@@ -14,11 +15,11 @@ export function walkGarden(hero,stage,{x,z,facing,speed,phase,gesture,t,elapsed,
    const a=x-dx*u,b=z-dz*u,now=t-remain;
    p.set(a,stage.height(a,b),b);
    const delta=-facing-root.rotation.y;
-   root.rotation.y+=atan2(sin(delta),cos(delta))*(1-exp(-13*step));
+   steer(root,atan2(sin(delta),cos(delta)),step,speed>.5?15:8);
    const bridge=stage.onPont(a,b);
    const before=hero.plant;
    hero.tick(elapsed-remain,step,speed,phase,gesture,{
-     wet:stage.wet(a,b),bridge,ground:stage.height,
+     wet:stage.wet(a,b),bridge,ground:stage.height,heading:-facing,
      wind:breeze(a,b,reduced?0:now),reduced,intermediate:i<n,
      reach:sin(PI*min(1,max(0,(now-reachStarted)/1.62)))**2
    });

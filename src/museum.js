@@ -2,6 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const PI=Math.PI, TAU=2*PI;
+import {CUT,LENGTH,BAY,EXTRA,moved,extendItem,extendColliders,extendLeaves,floorShift,surface} from './enfilade.js';
 const portals=[-10,-4,2,8,14];
 const pillars=[-5.8,5.8];
 const planters=[[-4.733,-10.51],[4.733,-10.51],[-4.733,7.53],[4.733,1.53]];
@@ -530,7 +531,7 @@ function galleryReflections(scene,painting){
     mesh.frustumCulled=false;
     scene.add(mesh);return mesh
   }
-  for(const s of [-1,1])projected.push([wall(arcade,4,4),s]);
+  for(const s of [-1,1])projected.push([wall(arcade,4+EXTRA,4),s]);
   projected.push([wall(canvas,1,4),0]);
   let lastX,lastY,lastZ;
   return cam=>{
@@ -569,12 +570,13 @@ function stoneFloor(painting,rnd){
     fragmentShader:`
     varying vec3 p;
     varying vec4 clip; uniform sampler2D floorTex,art,visitor;
+    ${floorShift}
     void main(){
-      vec2 uv=vec2((p.x+13.)/26.,1.-(p.z+12.)/28.);
+      vec2 uv=vec2((p.x+13.)/26.,1.-(laid(p.z)+12.)/28.);
       vec3 base=texture2D(floorTex,uv).rgb;
       vec3 v=normalize(p-cameraPosition);v.y=-v.y;
       float f=pow(1.-clamp(v.y,0.,1.),3.);
-      vec2 tile=vec2(p.x+p.z,p.x-p.z)*.673435;
+      vec2 tile=vec2(p.x+laid(p.z),p.x-laid(p.z))*.673435;
       vec2 edge=abs(fract(tile)-.5);
       float e=min(edge.x,edge.y);
       float sheen=mix(.47,1.,smoothstep(.006,.038,e));
@@ -597,7 +599,7 @@ function stoneFloor(painting,rnd){
       if(abs(v.x)>.03){
         float t=(12.65-abs(p.x)*sign(p.x*v.x))/abs(v.x);
         vec2 a=p.zy+v.zy*t;
-        float win=min(abs(a.x+7.),abs(a.x-11.));float H=abs(a.y-4.05);
+        float win=min(min(abs(a.x+7.),abs(a.x-11.)),min(abs(a.x-23.),abs(a.x-35.)));float H=abs(a.y-4.05);
         float val=(1.-smoothstep(1.05,1.9,win))*(1.-smoothstep(2.4,3.95,H));
           float mullion=smoothstep(.03,.07,abs(fract(a.x*1.72)-.5))*smoothstep(.028,.07,abs(fract(a.y*1.25)-.5));
         col+=vec3(.24,.138,.059)*val*(f+.045)*(.45+.55*mullion);
@@ -605,7 +607,7 @@ function stoneFloor(painting,rnd){
       if(v.y>.01){
         vec2 upper=p.xz+(11.4-p.y)*v.xz/v.y;
         float lit=1.-smoothstep(3.,5.4,abs(upper.x));
-        lit*=1.-smoothstep(10.,14.,abs(upper.y-2.));
+        lit*=1.-smoothstep(22.,26.,abs(upper.y-14.));
         lit*=.52+.48*smoothstep(.018,.098,abs(fract((upper.y+.38)/3.)-.5));
         col+=vec3(.058,.071,.089)*(.29+f)*lit;
       }
@@ -623,14 +625,14 @@ function stoneFloor(painting,rnd){
       #include <colorspace_fragment>
     }`
   });
-  const result=new T.Mesh(new T.PlaneGeometry(26,28),mat);
-  result.rotation.x=-PI/2;result.position.z=2;
+  const result=new T.Mesh(new T.PlaneGeometry(26,28+LENGTH),mat);
+  result.rotation.x=-PI/2;result.position.z=2+LENGTH/2;
   return result;
 }
 
 // Symmetric local frames keep the long elevations in register, including the
 // arched openings. Elements sharing a finish are batched into one draw call.
-export function makeMuseum(scene,painting,extra=[]) {
+export function makeMuseum(scene,painting,extra=[],more=[]) {
   let seed=87391;
   const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const phys=(color,specular=0x1e1713,shininess=18,map=null)=>new T.MeshPhongMaterial({color,specular,shininess,map});
@@ -858,6 +860,9 @@ export function makeMuseum(scene,painting,extra=[]) {
     }
     cloth.setAttribute('color',new T.Float32BufferAttribute(colour,3));
     const piece=new T.Mesh(cloth,nap);piece.name='Mattan i mittgången';scene.add(piece);
+    if(z>0)for(let k=0;k<EXTRA;k++){
+      const on=new T.Mesh(cloth.clone().translate(0,0,-z).scale(1,1,.78),nap);on.name=piece.name;on.position.z=16.42+k*BAY;scene.add(on);
+    }
     for(const dir of [-1,1]) {
       for(let j=0;j<90;j++) {
         const x=-1.674+.0376*j,l=.047+.056*rnd();
@@ -887,7 +892,7 @@ export function makeMuseum(scene,painting,extra=[]) {
   }
   const clocks=[];
   function clock(x,y,z,ry){
-    const dial=new T.Group();dial.position.set(x,y,z);dial.rotation.y=ry;scene.add(dial);
+    const dial=new T.Group();dial.position.set(x,y,moved(z));dial.rotation.y=ry;scene.add(dial);
     let pivot=new T.Group();dial.add(pivot);clocks.push(pivot);
     const hand=new T.Mesh(new T.BoxGeometry(.045,.569,.048),gilt);hand.position.y=.2;pivot.add(hand);
     const hand2=new T.Mesh(new T.BoxGeometry(.085,.438,.04),gold);hand2.rotation.z=-PI*.68;hand2.position.set(.13,-.09,.025);pivot.add(hand2);
@@ -1401,7 +1406,7 @@ export function makeMuseum(scene,painting,extra=[]) {
   leafGeo.setAttribute('position',new T.Float32BufferAttribute(leafPos,3));
   leafGeo.setAttribute('color',new T.Float32BufferAttribute(leafCol,3));
   leafGeo.computeVertexNormals();
-  const garden=new T.Mesh(leafGeo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
+  const garden=new T.Mesh(extendLeaves(leafGeo),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
   garden.name='Vintergröna blad';scene.add(garden);
   const tapered=new T.CylinderGeometry(.397,.464,3.313,40,4,true);
   const lampshade=texture(196,128,(g,w,h)=>{
@@ -1544,6 +1549,21 @@ export function makeMuseum(scene,painting,extra=[]) {
     geometry.setAttribute('color',new T.BufferAttribute(shades,3));
     material.vertexColors=true;
   }
+  // Light is baked while everything is still in its first place, so the new
+  // bays inherit the wash of the windows and lamps they were cut from.
+  const hung=[],originals=[...groups];
+  for(const [material,items] of originals){
+    for(const g of items)soften(g,material);
+    const picture=material.map&&(extra.includes(material.map));
+    const long=items.flatMap(g=>extendItem(g,{wrap:material===wall}));
+    if(picture&&more.length){
+      // A picture is unique. Its copies become new frames with their own art.
+      const own=long.filter(g=>!g.userData.bay);
+      for(const g of long.filter(g=>g.userData.bay)){const m=plain(0xffffff,more[hung.length%more.length]);m.fog=false;hung.push(m);groups.set(m,[g])}
+      groups.set(material,own);
+    }else groups.set(material,long);
+  }
+  extendColliders(colliders);
   for(const [material,items] of groups){
     const geometry=mergeGeometries(items,false);
     if(!geometry)throw Error('Unmatched stonework attributes');
@@ -1551,7 +1571,6 @@ export function makeMuseum(scene,painting,extra=[]) {
     if(material===gold||material===gilt){
       for(const clock of clocks)for(const hand of clock.children)if(hand.material===material)hand.material=material.clone()
     }
-    soften(geometry,material);
     const mesh=new T.Mesh(geometry,material);
     scene.add(mesh);
     items.length=0;
@@ -1570,6 +1589,7 @@ export function makeMuseum(scene,painting,extra=[]) {
   const lamp=bulb(0,5.72,-8.1,0xffd591,38,11);
   const reflection=bulb(0,2,-10.65,0x82beff,6,6);
   bulb(-4.55,4.23,2.86,0xffbf78,12,12);bulb(4.59,4.33,7.752,0xffad5b,13,12);
+  bulb(-4.2,4.6,20,0xffbf78,20,17);bulb(4.2,4.8,31.5,0xffb566,22,18);
 
   // Tapered bands of afternoon light, with low-density airborne pigment.
   const dusty=texture(128,256,(g,w,h)=>{
@@ -1582,7 +1602,7 @@ export function makeMuseum(scene,painting,extra=[]) {
   });
   const beams=new T.MeshBasicMaterial({map:dusty,color:0xffdda2,depthWrite:false,transparent:true,opacity:.121,side:T.DoubleSide,blending:T.AdditiveBlending});
   beams.forceSinglePass=true;
-  for(const z of [-7,11]){
+  for(const z of [-7,11,23,35]){
     for(const dy of [-.61,.91]){
       const shaft=new T.Mesh(new T.PlaneGeometry(2.29,15.92),beams);
       shaft.position.set(-5.726,2.993+dy,z-2.12+dy*.61);shaft.rotation.order='YXZ';shaft.rotation.y=.239;shaft.rotation.z=1.176;scene.add(shaft);
@@ -1600,8 +1620,8 @@ export function makeMuseum(scene,painting,extra=[]) {
   for(const [x,y,z,scale] of [[-8.37,3.45,-6.57,9],[-6.32,2.5,2.72,6.32],[-3.83,.366,3.38,4.87]]){
     const flare=new T.Mesh(new T.PlaneGeometry(scale,scale*.79),smoke);flare.position.set(x,y,z);scene.add(flare);
   }
-  const grain=new T.BufferGeometry(),dots=new Float32Array(1320*3);
-  for(let j=0;j<dots.length;j+=3){dots[j]=rnd()*21-10.5;dots[j+1]=rnd()*8+.55;dots[j+2]=rnd()*23-9.5}
+  const grain=new T.BufferGeometry(),dots=new Float32Array(2300*3);
+  for(let j=0;j<dots.length;j+=3){dots[j]=rnd()*21-10.5;dots[j+1]=rnd()*8+.55;dots[j+2]=rnd()*(23+LENGTH)-9.5}
   grain.setAttribute('position',new T.BufferAttribute(dots,3));
   const particles=new T.Points(grain,new T.PointsMaterial({map:spot,color:0xffddab,size:.046,transparent:true,depthWrite:false,opacity:.54,blending:T.AdditiveBlending}));
   scene.add(particles);
@@ -1652,8 +1672,9 @@ export function makeMuseum(scene,painting,extra=[]) {
     contact.rotation.x=-PI*.5;scene.add(contact);moths.push({pivot,contact})
   }
   let count=0;
+  const lamps=[-10,-4,2,8,14,20,26,32,38].flatMap(z=>[[-4.7,z],[4.7,z]]);
   return {
-    colliders,
+    colliders,surface,lamps,
     change(n){
       count=n;
       clocks[0].rotation.z=-n*.933;

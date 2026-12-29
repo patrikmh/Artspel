@@ -1,11 +1,13 @@
 import {assetURL} from './assets.js';
 import {onIce} from './december.js';
 import {makeBoogieAudio} from './boogieAudio.js';
+import {syllables} from './townsfolk.js';
+import {makeSoundscape,isRecorded} from './soundscape.js';
 // Walk sounds are procedural. The piano trio plays only inside the abstract work.
 export function makeSound(){
  let enabled=true, ctx,master,noise,stream,wind,brush=0,beat=0,grind=0;
  let insectLevel=0,windLevel=.05;
- const blocks=makeBoogieAudio();
+ const blocks=makeBoogieAudio(),scape=makeSoundscape();
  const insects=new Audio(assetURL('night.mp3'));insects.loop=true;insects.volume=0;
  const start=()=>{
    if(!ctx)try{
@@ -15,7 +17,7 @@ export function makeSound(){
      const buf=noise.getChannelData(0);for(let i=0;i<buf.length;i++)buf[i]=Math.random()*2-1;
      const flow=ctx.createBufferSource(), lo=ctx.createBiquadFilter();flow.buffer=noise;flow.loop=true;lo.type='lowpass';lo.frequency.value=300;
      wind=ctx.createGain();wind.gain.value=.05;flow.connect(lo);lo.connect(wind);wind.connect(master);flow.start();
-     blocks.connect(ctx,master);
+     blocks.connect(ctx,master);scape.connect(ctx,master);
      stream=ctx.createMediaElementSource(insects);insects.volume=1;const g=ctx.createGain();g.gain.value=0;stream.connect(g);g.connect(master);stream=g;
    }catch{}
    if(ctx)ctx.resume().catch(()=>{});insects.play().catch(()=>{})
@@ -109,9 +111,75 @@ export function makeSound(){
      noisePulse(high?1250:1030,.068,.039,.018,2,pan)
    }
  }
- const rustle=()=>{noisePulse(1340,.105,.38);noisePulse(720,.09,.19,.08)};
+ // Invented speech. A buzzing source passes through three moving resonances,
+ // shaped by the vowels of the actual line, so every person has a throat,
+ // a tempo and a melody without a single recorded word.
+ const formants={a:[760,1250,2550],e:[480,1950,2600],i:[310,2250,3000],o:[450,860,2450],u:[340,780,2300],y:[300,1950,2400],å:[500,900,2450],ä:[640,1700,2500],ö:[480,1450,2350]};
+ let voicesOpen=0;
+ function speak(v,text,volume=1){
+   const line=syllables(text,v.rate);
+   // A recorded voice, with the mouth stretched to the length of the take.
+   if(isRecorded(v)){
+     const length=scape.say(v,text,enabled&&ctx?.state==='running'?volume:0);
+     if(length&&line.length){const end=line[line.length-1],k=(length-.15)/(end.at+end.len);for(const q of line){q.at*=k;q.len*=k}}
+     return line;
+   }
+   if(!ctx||!enabled||ctx.state!=='running'||!line.length||voicesOpen>4||volume<.03)return line;
+   const t0=ctx.currentTime+.02,end=line[line.length-1].at+line[line.length-1].len+.12;
+   const osc=ctx.createOscillator(),low=ctx.createOscillator(),env=ctx.createGain(),out=ctx.createGain(),body=ctx.createGain();
+   osc.type='sawtooth';low.type='triangle';env.gain.value=0;out.gain.value=.34*volume;body.gain.value=.5;
+   const rough=ctx.createOscillator(),depth=ctx.createGain();rough.frequency.value=27+v.pitch*.09;depth.gain.value=v.pitch*.05*v.rough;rough.connect(depth);depth.connect(osc.frequency);
+   const bands=[0,1,2].map(i=>{const f=ctx.createBiquadFilter(),g=ctx.createGain();f.type='bandpass';f.Q.value=[7,10,11][i];g.gain.value=[1,.62,.26][i];osc.connect(f);f.connect(g);g.connect(env);return f});
+   low.connect(body);body.connect(env);env.connect(out);out.connect(master);
+   line.forEach((q,i)=>{
+     const t=t0+q.at,u=i/Math.max(1,line.length-1),asks=line.slice(i).find(a=>a.end)?.end==='?';
+     // Falls through a statement, climbs at a question, leaps on a stressed word.
+     const tune=1+v.lilt*(.55*Math.sin(i*2.1+v.pitch)+.35*Math.sin(i*.9))-(asks?-.32*u:.16*u)+(q.end==='!'?.18:0);
+     const f=v.pitch*Math.max(.6,tune);
+     for(const [o,m] of [[osc,1],[low,1]]){o.frequency.setTargetAtTime(f*m,t,.022);o.frequency.setTargetAtTime(f*m*(q.end?.86:.96),t+q.len*.6,.04)}
+     (formants[q.vowel==='é'||q.vowel==='è'?'e':q.vowel==='á'?'a':q.vowel]||formants.a).forEach((hz,k)=>bands[k].frequency.setTargetAtTime(hz*v.tract,t,.028));
+     const peak=(.72+.28*q.open)*(q.end==='!'?1.2:1);
+     env.gain.setTargetAtTime(peak,t+(q.hard?.022:0),.016);env.gain.setTargetAtTime(q.hard?.03:.3,t+q.len*.72,.022);if(q.end)env.gain.setTargetAtTime(0,t+q.len,.03);
+     if(q.hiss)noisePulse(4600*v.tract,.045*volume,.075,q.at,1.2);else if(q.hard)noisePulse(1900*v.tract,.04*volume,.035,q.at,.9);
+   });
+   env.gain.setTargetAtTime(0,t0+end-.1,.03);voicesOpen++;
+   for(const o of [osc,low,rough]){o.start(t0);o.stop(t0+end+.15)}
+   osc.onended=()=>{voicesOpen--;out.disconnect()};
+   return line;
+ }
+ // Suction, a wet pop, and the drip afterwards.
+ function squelch(force=1,pop=false){
+   if(!ctx||!enabled)return;
+   if(scape.ready){if(pop)scape.hit('pop',{volume:.95});else scape.hit('goo',{volume:.45+.4*force});return}
+   for(let i=0;i<3;i++){const f=170+90*Math.random();noisePulse(f*(1+i*.7),.16*force,.13+.05*i,i*.045,3.4)}
+   thud(92,.09*force,.16);if(pop){thud(430,.16,.09,.02);thud(210,.12,.14,.035);noisePulse(900,.12,.11,.03,2)}
+ }
+ function meow(startled){
+   if(!ctx||!enabled)return;if(scape.ready){scape.hit('meow',{volume:startled?.7:.5,rate:startled?1.18:1});return}const t=ctx.currentTime,o=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain(),d=startled?.34:.62;
+   o.type='sawtooth';f.type='bandpass';f.Q.value=4;o.connect(f);f.connect(g);g.connect(master);
+   o.frequency.setValueAtTime(startled?720:520,t);o.frequency.exponentialRampToValueAtTime(startled?980:760,t+d*.35);o.frequency.exponentialRampToValueAtTime(startled?540:430,t+d);
+   f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(2300,t+d*.4);f.frequency.exponentialRampToValueAtTime(800,t+d);
+   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.13,t+.06);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.02);
+ }
+ function purr(){if(scape.ready){scape.hit('purr',{volume:.6});return}for(let i=0;i<22;i++)noisePulse(120+10*(i%2),.075*Math.sin((i+1)/23*Math.PI),.05,i*.043,1.6)}
+ // Sylvain's waltz. It is in the time of the big whirl, whatever the church says.
+ const waltz=[[0,2],[3,1],[7,2],[5,1],[3,1],[2,1],[3,1],[0,3],[-2,2],[2,1],[5,2],[3,1],[2,1],[0,1],[-2,1],[-5,3],[0,2],[3,1],[7,2],[10,1],[8,1],[7,1],[5,1],[7,3],[8,1],[7,1],[5,1],[3,2],[2,1],[0,3],[0,3]];
+ let noteAt=0,noteIndex=0,fiddling=0;
+ function fiddle(level){
+   fiddling=level;if(scape.ready||!ctx||!enabled||level<.02||ctx.state!=='running')return;const now=ctx.currentTime;
+   if(noteAt<now-.5)noteAt=now+.06;
+   while(noteAt<now+.25){
+     const [n,beats]=waltz[noteIndex++%waltz.length],d=beats*.31,t=noteAt,o=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain(),vib=ctx.createOscillator(),vd=ctx.createGain();
+     o.type='sawtooth';o.frequency.value=440*2**(n/12);vib.frequency.value=5.6;vd.gain.setValueAtTime(0,t);vd.gain.linearRampToValueAtTime(o.frequency.value*.007,t+.2);vib.connect(vd);vd.connect(o.frequency);
+     f.type='lowpass';f.frequency.value=2100;f.Q.value=1.1;o.connect(f);f.connect(g);g.connect(master);
+     g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.055*level,t+.05);g.gain.setValueAtTime(.05*level,t+d*.8);g.gain.linearRampToValueAtTime(.0001,t+d+.05);
+     o.start(t);vib.start(t);o.stop(t+d+.07);vib.stop(t+d+.07);noteAt+=d;
+   }
+ }
+ const rustle=()=>{if(enabled&&scape.ready){scape.hit('page',{volume:.55});return}noisePulse(1340,.105,.38);noisePulse(720,.09,.19,.08)};
  function bristle(v,k){
-   if(!ctx||ctx.currentTime<brush)return;
+   if(!ctx||!enabled)return;if(scape.stroke(v,k))return;
+   if(ctx.currentTime<brush)return;
    brush=ctx.currentTime+.057;noisePulse([3200,1750,700][k],clamp(.05+.02*v,.05,.16),.14,0,.7);if(enabled&&navigator.vibrate&&k===1&&v<.35)navigator.vibrate(4)
  }
  let lastCreak=-1,fireAt=0,bladeAt=0;
@@ -132,7 +200,7 @@ export function makeSound(){
  function crack(){
    noisePulse(4100,.24,.086,0,1.4);noisePulse(1650,.17,.19,.042,2.1);thud(316,.1,.17)
  }
- function update(dt,world,near,speed,eyes,water=0,s,footprints=[]){
+ function update(dt,world,near,speed,eyes,water=0,s,footprints=[],s0=null){
    if(ctx&&world===3&&s){
      const t=ctx.currentTime;
      const fire=Math.max(0,1-Math.hypot(s.x+6,s.z-9.2)/9);
@@ -163,11 +231,12 @@ export function makeSound(){
    }
    blocks.update(world,eyes);
    if(!ctx)return;
+   if(s0&&enabled)scape.tick(dt,{...s0,fiddle:fiddling,eyes,speed});
    const t=ctx.currentTime;
    // Let Web Audio smooth changes. Tiny differences in eye position or the
    // breeze needn't create an automation event on every animation frame.
-   const insectsAt=Math.round(500*(world===1?1:world===2?.33:world?0:near*.7)*(.58-.48*eyes))/500;
-   const breeze=world===4?.012:(world?.057:.018)+.08*water+.014*Math.sin(t*.84);
+   const insectsAt=Math.round(500*(world<2&&scape.ready?0:world===1?1:world===2?.33:world?0:near*.7)*(.58-.48*eyes))/500;
+   const breeze=world===4?.012:world<2&&scape.ready?.012+.01*Math.sin(t*.84):(world?.057:.018)+.08*water+.014*Math.sin(t*.84);
    const windAt=Math.round(500*(breeze+.19*eyes))/500;
    if(stream?.gain&&insectsAt!==insectLevel){
      insectLevel=insectsAt;
@@ -183,6 +252,7 @@ export function makeSound(){
      // Space out contacts from a single slow software frame.
      const delay=(step.time-footprints[0].time)*Math.min(1,.17/dt);
      const force=clamp(.53+.10*speed,.55,1.12),pan=step.side?.14:-.14;
+     const surface=s0?.surface;if(enabled&&surface&&scape.footstep({surface,force,pan,delay,run:clamp((speed-1.8)/2.5,0,1)}))continue;
      thud(step.side?100:106,.09*force,.17,delay);
      noisePulse([850,1400,0,3300,0,610][world],(world===3?.154:.087)*force,.225,delay,.51,pan);
      if(!world){noisePulse(510,.045*force,.58,delay+.06);thud(135,.035*force,.28,delay+.13)}
@@ -198,8 +268,8 @@ export function makeSound(){
    thud(f,.088,.26);thud(1.96*f,.025,.123,.021);
    noisePulse(1950,.055,.26,0,1.3);
  }
- return {footfall,drop,clock:boogieTime,boogieTime,boogiePause,playBlock,tempo,resetBoogie,cancelBlocks,boogieFocus,previewBlock,stopPreview,
-  start,update,crack,toll,bristle,rustle,minute,portal:()=>{noisePulse(810,.21,1.74);noisePulse(287,.42,2,.56);noisePulse(2200,.10,1.8,.86)},
+ return {scape,speak,squelch,meow,purr,fiddle,footfall,drop,clock:boogieTime,boogieTime,boogiePause,playBlock,tempo,resetBoogie,cancelBlocks,boogieFocus,previewBlock,stopPreview,
+  start,update,crack,toll,bristle,rustle,minute,portal:()=>{if(enabled&&scape.ready){scape.hit('portal',{volume:.9,vary:.03});return}noisePulse(810,.21,1.74);noisePulse(287,.42,2,.56);noisePulse(2200,.10,1.8,.86)},
   toggle(){enabled=!enabled;blocks.mute(!enabled);if(master)master.gain.setTargetAtTime(enabled?.65:0,ctx.currentTime,.009);if(enabled)start();else{insects.pause()}return enabled},
   get enabled(){return enabled},
   sleep(h){blocks.hide(h);if(!ctx)return;if(h){insects.pause();ctx.suspend().catch(()=>{})}else if(enabled)start()}
