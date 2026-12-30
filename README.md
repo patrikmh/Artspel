@@ -96,6 +96,8 @@ Spelet är på engelska. När du talar med någon zoomar bilden in, bakgrunden b
 
 `src/acting.js` läser varje replik: varje mening får en sinnesstämning, varje viktigt ord en gest och varje stavelse en munform. Ansiktet har femton muskler, tänder, tunga och rynkor som målas dit när de behövs. Samma lager driver Vincent, pojken, kvinnan vid brunnen och alla bybor, också när de lyssnar på ditt svar.
 
+Vincents huvud är mätt efter självporträttet från september 1889 (`src/faces.js`), och skägget, mustaschen och ögonbrynen sitter fast i samma muskler som huden. `src/hands.js` är en hand med tre leder per finger som alla delar. När Vincent pratar flyttar han över penseln till paletthanden så att den andra blir fri.
+
 ### Ljud
 
 Rösterna och effekterna är inspelade med ElevenLabs. `src/phrases.js` innehåller manus och `src/soundbank.js` anger var varje replik börjar. `src/soundscape.js` väljer musik efter plats och händelse. Musiken skrivs av `python3 scripts/score.py <mapp>`.

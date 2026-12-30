@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {drift} from './performance.js';
 import {makeSoul,score} from './acting.js';
+import {speaks,shapes} from './hands.js';
 // Vincent at work. Every gesture is a place for the hand and a direction for
 // the brush. The arms are solved to reach it, the trunk and the feet answer.
 const {PI,sin,cos,abs,min,max,exp,acos,atan2,hypot,floor,sqrt}=Math;
@@ -49,7 +50,7 @@ function aim(arm,direction,lean,dt){
   if(a.known&&dt){
     const want=min(12.5,a.turn.angleTo(h)*21);a.speed+=(want-a.speed)*(1-exp(-dt*(want>a.speed?26:60)));a.turn.rotateTowards(h,a.speed*dt);
   }else{a.turn.copy(h);a.speed=0}
-  a.known=true;h.copy(a.turn);
+  a.known=true;h.copy(a.turn);if(arm.drag)h.multiply(q.setFromAxisAngle(y.set(0,1,0),arm.drag[0])).multiply(q.setFromAxisAngle(y.set(1,0,0),arm.drag[1]));
   bent.setFromAxisAngle(X,arm.elbow.rotation.x).premultiply(arm.shoulder.quaternion).invert();
   arm.hand.quaternion.copy(bent).multiply(h);
 }
@@ -73,7 +74,7 @@ export function overlay(arm,target,direction,side,w,lean=0){
   reach(arm,target,side);aim(arm,direction,lean,0);
   arm.shoulder.quaternion.slerp(kept[0],1-w);arm.elbow.quaternion.slerp(kept[1],1-w);arm.hand.quaternion.slerp(kept[2],1-w);
 }
-export function makePainter({rig,body,head,right,left,tool,legs,coat}){
+export function makePainter({rig,body,head,right,left,tool,legs,coat,free}){
   const G=new Float64Array(N),P=new Float64Array(N),V=new Float64Array(N);
   let act='paint',began=0,length=9,turn=0,clock=0,first=true,loud=0,quiet=2,armed=true,gesture=0,kick=0,wasTalking=false,winked=0,visible=1;
   const feet=[-1,1].map(()=>({x:0,z:0,fx:0,fz:0,tx:0,tz:0,go:1,lift:0}));
@@ -82,6 +83,15 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat}){
   // What he feels about what he is doing.
   const feels={paint:'intent',measure:'intent',ponder:'doubt',sweep:'awe',back:'doubt',wipe:'weary',curse:'annoyed',brow:'weary',village:'tender',ear:'pain',laugh:'laugh',stretch:'yawn',beard:'doubt',trace:'tender',gaze:'awe',rub:'weary'};
   const soul=makeSoul('vincent',7);let felt=soul.tick(0,0,{}),turned2=0;
+  // While he talks the brush waits under the thumb that holds the palette, so
+  // the hand he thinks with is free. It is changed over, never swapped.
+  let holding=true,trade=0,tradeAt=-9,phrase=0,phraseAt=-9,wasAt=[0,0,0];const drag=[0,0],dragV=[0,0];
+  function wants(it,t){
+    if(it===holding){trade=0;return}
+    if(!trade){trade=1;tradeAt=t}
+    const u=t-tradeAt,d=hypot(P[0]-P[6]+.03,P[1]-P[7]-.05,P[2]-P[8]-.02);
+    if(u>.26&&d<.10||u>.75){holding=it;trade=0;(it?right:left).hand.add(tool)}
+  }
   const legRest=legs.geometry.attributes.position.array.slice(),legMesh=legs.geometry;
   legMesh.attributes.position.setUsage?.(T.DynamicDrawUsage);
 
@@ -234,7 +244,7 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat}){
       case 'self':return [-.055,.33+.006*sin(w*2),.205,.6,.78,.2];
       case 'you':return [-.21,.37,.44+.05*big,-.15,.42,.9];
       case 'sky':return [-.33,.80+.05*big,.24,-.18,1,.3];
-      case 'down':return [-.32,.10,.40,-.45,-.35,.8];
+      case 'down':return [-.30,.21,.42,-.45,-.35,.8];
       case 'far':return [-.44-.04*big,.42,.26,-.92,.36,.22];
       case 'small':return [.035,.29+.006*sin(w*5),.37,.55,.72,.35];
       case 'big':return [-.46,.46+.06*big,.28,-.85,.62,.2];
@@ -252,24 +262,37 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat}){
     return null;
   }
   // Speech. A stressed word starts the next gesture and nudges the head.
-  const open=[[-.23,.27,.41,-.6,.75,.2],[-.06,.36,.23,.15,.95,.1],[-.35,.27,.37,-.85,.5,.12],[-.28,.44,.45,-.2,.95,.15],[-.09,.5,.255,-.3,.9,.2],[-.24,.21,.42,-.9,.35,0]];
+  let hand_='rest';
+  const places=[[-.23,.27,.41,-.85,.45,.1],[-.09,.33,.31,-.25,.9,.25],[-.38,.29,.33,-.95,.25,.1],[-.25,.40,.42,-.35,.9,.15],[-.12,.42,.30,-.6,.75,.2],[-.30,.21,.40,-.95,.15,0]];
   const signs=[[-.19,.4,.41,.12,.9,.42],[-.075,.33,.245,.62,.76,.15],[-.33,.31,.4,-.42,.66,.62],[-.27,.47,.45,-.25,.5,.83],[-.09,.5,.255,-.66,.7,.26],[-.22,.27,.43,.1,.42,.9]];
   function converse(dt,level,brush,yaw,offer,speech,age){
     loud+=(level-loud)*(1-exp(-dt*(level>loud?20:7)));
     if(level<.2)armed=true;
     // A stressed word nudges the head and the hand that is already up.
     if(armed&&level>.42){armed=false;if(clock-kick>.5){kick=clock;V[16]+=.62*(.6+level);V[12]+=.14;V[1]-=.3*level}}
-    const F=felt.frame,b=felt.gesture,big=F.size,beat=exp(-(clock-kick)*3.4),base=brush?rest:[-.215,.09,.27,-.35,.9,.1];
-    const at=b&&signal(b.kind,b.u,sat(big)),k=(at?b.k:0)*(1-offer)*(.55+.45*sat(big));
+    const F=felt.frame,b=felt.gesture,big=F.size,beat=exp(-(clock-kick)*3.4);
+    // Between the words that mean something the hand keeps time with the voice:
+    // a new place for every few syllables, palm turning as the thought does.
+    if(kick>phraseAt+.7||clock-phraseAt>1.7&&loud>.12){phraseAt=max(kick,clock-.01);phrase++;if(phrase%3===0){const w=hash(phrase*3.3)-.5,fwd=.05*F.lean*8+.05*(hash(phrase*7.1)-.4),i=w>0?1:0;step(i,.05*w,fwd);step(1-i,.03*w,fwd*.4)}}
+    const talk=sat(loud*3.2)*(1-offer),idle=places[phrase%places.length],calm=[-.225,.115,.255,-.55,.80,.15],base=calm.map((v,i)=>mix(v,idle[i],talk*(.55+.4*sat(big))));
+    let at=b&&signal(b.kind,b.u,sat(big));const k=(at?b.k:0)*(1-offer)*(.72+.28*sat(big));
+    if(at){
+      // Wind up the other way, strike, and let every stress push it further.
+      const wind=sin(PI*sat(b.u/.24))*.055;at=[...at];at[1]-=wind;at[2]-=wind*.8;at[0]+=wind*.4;
+      const out=b.kind==='sky'?[0,.05,.01]:b.kind==='far'?[-.05,.01,.01]:b.kind==='self'?[.01,-.015,-.02]:[-.012,-.035,.03];for(let i=0;i<3;i++)at[i]+=out[i]*beat;
+    }
+    // Fingers say half of it.
+    if(free){const s=trade?'pinch':offer>.4?'open':at&&k>.25?speaks[b.kind]:talk>.3?['soft','open','pinch','soft','cup','open'][phrase%6]:'rest';
+      hand_=b?.kind==='count'&&k>.25?(b.u<.5?'one':b.u<1?'two':'three'):s==='two'&&b.u>.75?'point':s}
     for(let i=0;i<6;i++)G[i]=at?mix(base[i],at[i],k):base[i];
-    G[1]+=.03*loud*(1-k)-.028*beat*k;G[2]+=.02*loud;
+    G[1]+=.025*loud*(1-k)-.05*beat*(1-k)*talk;G[2]+=.02*loud+.03*beat*(1-k)*talk;
     put(6,.198+.01*loud,.186+.02*beat*k,.35,.28,.07,.24);
     if(at&&(b.kind==='big'||b.kind==='shrug'))put(6,mix(.198,.36,k),mix(.186,.22,k),mix(.35,.3,k),.34,.07,.40);
     if(at&&(b.kind==='small'||b.kind==='light'))put(6,mix(.198,.17,k),mix(.186,.2,k),mix(.35,.34,k),.2,.02,.2);
     const face=yaw,up=at?k:0;
     // Every channel starts from nothing: the gestures below only add.
     for(let i=12;i<N;i++)G[i]=0;
-    put(12,.012+.02*loud,.17*face+.22*F.turn,-.3*F.tilt*.4);
+    put(12,.012+.02*loud+.035*beat*talk,.17*face+.22*F.turn-.55*(P[0]+.2)*sat(k+talk)*(1-offer),-.3*F.tilt*.4+.10*(P[0]+.2)*sat(k+talk));
     G[15]=.74*face+.5*F.turn;G[16]=-.015-.02*loud;G[17]=.03*drift(clock*.6,21);
     // The eyes go where the hand sends them, the head follows and comes back.
     if(at){
@@ -286,8 +309,9 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat}){
       if(b.kind==='paint'){G[15]-=.12*up;G[13]+=.06*sin(clock*4.4)*up}
     }
     const hips=max(-1,min(1,2*drift(clock*.19,8)));
-    G[18]+=.036*hips;G[19]-=.006*hips*hips;G[20]+=.012*loud;G[21]+=.010*k;
+    {const sway=max(-1,min(1,1.5*hips+(phrase%2?-.55:.55)*talk));G[18]+=.048*sway;G[19]-=.009*sway*sway;G[14]-=.035*sway;G[17]+=.03*sway}G[20]+=.012*loud;G[21]+=.010*k;
     // Handing over: the brush lies across an open palm, held out and up.
+    if(trade){const to=[P[6]-.035,P[7]+.055,P[8]+.03,.75,.62,.2];for(let i=0;i<6;i++)G[i]=to[i];G[16]+=.22;G[15]+=.18;put(6,.155,.20,.35)}
     const gift=[-.204,.505,.499,.32,.86,.4];for(let i=0;i<6;i++)G[i]=mix(G[i],gift[i],offer);
     G[12]+=.06*offer;G[16]-=.03*offer;G[20]+=.03*offer;
   }
@@ -296,19 +320,22 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat}){
     const F=felt.frame;G[12]+=w*(F.lean+.02*felt.laugh);G[16]+=w*(F.chin+felt.nod+.02*felt.laugh);G[17]+=w*F.tilt;G[15]+=w*felt.shake;G[21]+=w*(F.shoulders+.006*felt.laugh);G[22]+=w*(F.shoulders+.006*felt.laugh);G[19]+=w*F.rise*.5;
   }
   return {
+    get holding(){return holding},get hand(){return hand_},
     get since(){return clock-began},
     get wink(){return winked},get brow(){return P[23]},get act(){return act},get felt(){return felt},
     tick(t,dt,{talking,level=0,brush,attend=0,yaw=0,offer=0,reduced,near=1,speech=null,age=0,listening=0,tone,heard=9}){
       clock=t;winked=0;
       const saying=typeof speech==='string'?score(speech.replace(/\s+$/,''),level?.seconds||0,'vincent'):speech;
-      if(reduced){put(0,...(brush?rest:[-.275,-.115,.12,-.05,.75,.7]));put(6,...rest.slice(6),.014,0,0,yaw*.6,-.03,0,0,0,0,0,0,0);felt=soul.tick(t,0,{speech:saying,age,level,reduced:true});converse(0,0,brush,yaw,offer);P.set(G);V.fill(0)}
+      if(reduced){put(0,...(brush?rest:[-.275,-.115,.12,-.05,.75,.7]));put(6,...rest.slice(6),.014,0,0,yaw*.6,-.03,0,0,0,0,0,0,0);felt=soul.tick(t,0,{speech:saying,age,level,reduced:true});converse(0,0,brush,yaw,offer);if(!holding){holding=true;trade=0;right.hand.add(tool)}P.set(G);V.fill(0)}
       else{
         if(talking){
           if(!wasTalking){gesture=0;quiet=2;kick=t-1;for(const i of [0,1])step(i,0,0)}
-          felt=soul.tick(t,dt,{speech:listening>.5?null:saying,age,level,listening,tone,heard});converse(dt,level,brush,yaw,offer);carry(1.45);began=t-99;
+          felt=soul.tick(t,dt,{speech:listening>.5?null:saying,age,level,listening,tone,heard});if(brush&&free)wants(offer>.02,t);converse(dt,level,brush,yaw,holding?offer:0);carry(1.8);if(trade)G[12]+=.03;began=t-99;
         }else{
           if(first||t-began>length){const l=list[!!brush];if(!first){turn++;if(wasTalking)turn+=2}act=l[turn%l.length];began=t;length=99}
-          length=perform(t-began,brush);
+          if(free&&brush&&!holding){wants(true,t);began=t}
+          length=perform(t-began,brush);hand_=trade?'pinch':{trace:'point',beard:'cup',rub:'hook',gaze:'rest',village:'flat',brow:'flat',ear:'soft',laugh:'soft',stretch:'open',ponder:'cup',back:'rest'}[act]||'rest';
+          if(trade){put(0,P[6]-.035,P[7]+.055,P[8]+.03,.75,.62,.2);put(6,.155,.20,.35);G[16]=.3;G[15]=.22}
           felt=soul.tick(t,dt,{doing:attend>.55?(turned2+=dt)<1.4?'surprise':'tender':(turned2=0,feels[act]||'calm'),level,strength:attend>.55?.62:.85});carry(attend>.55?.5:.35);
           // Somebody comes close: the work slows down and he turns to see who.
           if(attend>.01){
@@ -328,6 +355,10 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat}){
         for(let j=0;j<k;j++)for(let i=0;i<N;i++){V[i]+=e*(rate[i]*rate[i]*(G[i]-P[i])-2*damp[i]*rate[i]*V[i]);P[i]+=e*V[i]}
       }
       first=false;
+      // A hand that moves leaves its fingers behind, and they catch up.
+      if(dt&&!reduced){for(let i=0;i<2;i++){const v=i?V[1]:V[0]*.7-V[2]*.3,goal=max(-.5,min(.5,(i?.22:-.20)*v));dragV[i]+=dt*(210*(goal-drag[i])-17*dragV[i]);drag[i]+=dt*dragV[i]}}else drag.fill(0);
+      right.drag=free&&(!holding||!brush)?drag:null;
+      if(free&&(!holding||!brush))free.tick(t,reduced?0:dt,hand_,{life:reduced?0:1,seed:3,squeeze:sat(loud)*exp(-(clock-kick)*4)*.8});
       // Feet: planted, or in the air for a third of a second.
       let sink=0;const hipX=P[18],hipZ=P[20];
       for(const a of feet){
@@ -341,7 +372,7 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat}){
       body.rotation.set(P[12],P[13],P[14]-hipX*.35);
       head.rotation.set(P[16]-P[12]*.45,P[15]-P[13]*.35,P[17]-P[14]*.4,'YXZ');
       right.shoulder.position.set(-.204,.443+P[21],0);left.shoulder.position.set(.204,.443+P[22],0);
-      const lean=.3;tool.rotation.set(.07,0,lean);
+      const lean=holding&&brush?.3:0;if(holding){tool.position.set(0,0,.031);tool.rotation.set(.07,0,lean)}else{tool.position.set(.03,-.030,.040);tool.rotation.set(.55,.2,-1.05)}
       // A hand on its way from the brow to the belt goes round, not through, the
       // hollow of the shoulder.
       const sx=P[0]+.204,sy=P[1]-.443-P[21],keep=sqrt(max(0,.10-sx*sx-sy*sy)),front=.5*(P[2]+keep+sqrt((P[2]-keep)**2+.0016));

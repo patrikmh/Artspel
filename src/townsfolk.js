@@ -1,5 +1,6 @@
 import {makeSoul,score} from './acting.js';
 import * as T from 'three';
+import {makeHand,speaks} from './hands.js';
 import {brush,studies} from './villagers.js';
 import {makeFace,weave,dress} from './faces.js';
 import {makeRoute} from './path.js';
@@ -97,8 +98,8 @@ function person(oil,def){
     const shoulder=group(spine,s*.195*W,.44,0),elbow=group(shoulder,0,-.27,0),wrist=group(elbow,0,-.24,0);
     part(shoulder,({profile})=>profile(b.coat,[[-.3,.045,.048],[-.24,.056,.06],[-.1,.06,.064],[.0,.062*min(1.1,W),.07],[.045,.04,.045],[.06,.004,.005]],.06,10));
     part(elbow,({profile})=>profile(b.coat,[[-.245,.05,.052,0,b.trim],[-.215,.052,.054,0,b.trim],[-.2,.045,.048],[-.08,.054,.056],[.0,.05,.055],[.03,.02,.024]],.06,10));
-    part(wrist,({dab,rope})=>{dab(0,-.045,.002,.021,.045,.034,b.skin,0,8);for(let i=0;i<4;i++){const z=(i-1.5)*.016;rope([[0,-.075,z,.0098],[-s*.004,-.105,z,.009],[-s*.014,-.125-.006*(i%3),z,.003]],i%2?b.skin:0xffcf8d,5)}rope([[0,-.03,.024,.012],[-s*.01,-.06,.044,.009],[-s*.016,-.082,.046,.002]],b.skin,5)},.05);
-    return {shoulder,elbow,wrist};
+const palm=makeHand(flesh,s,{skin:b.skin,pale:hue(b.skin,1.12),hang:true,scale:kid?.9:b.skirt?.80:.86*min(1.08,W)});palm.mesh.position.y=-.047;wrist.add(palm.mesh);
+    return {shoulder,elbow,wrist,palm};
   });
   const legs=[-1,1].map(s=>{
     const hip=group(frame,s*.088*W,.88,0),knee=group(hip,0,-.41,0),ankle=group(knee,0,-.41,0),c=b.trousers||ink;
@@ -148,6 +149,11 @@ const hard=['argue','dance','scold'];
 // The last one says whether the other hand joins in.
 const signs={self:[-.55,0,.06,-1.95,.42,0,0],you:[-1.12,0,-.1,-.5,0,-.3,0],sky:[-2.5,0,-.28,-.25,0,.1,0],down:[-.8,0,-.18,-.12,0,.35,0],far:[-1.35,0,-1.0,-.14,0,0,0],small:[-.72,0,.06,-1.32,.42,0,1],big:[-1.05,0,-.95,-.3,0,0,1],shrug:[-.5,0,-.5,-1.5,-.42,-.7,1],
  wait:[-1.35,0,-.08,-1.15,0,-.9,0],listen:[-1.75,0,-.62,-2.25,.35,0,0],count:[-1.0,0,-.04,-1.5,0,0,0],paint:[-1.35,0,-.12,-.85,0,.1,0],hand:[-.85,0,.02,-1.6,.18,.5,0],light:[-.7,0,.1,-1.5,.35,.3,1],eyes:[-1.45,0,-.02,-2.0,.22,0,0],give:[-.95,0,-.12,-.7,0,-.6,0],no:[-.95,0,-.16,-1.0,0,-.5,0]};
+// How far the forearm is turned: 1 shows the palm to the sky, -1 to the other.
+const turned={self:-.1,you:.75,sky:.1,down:-.7,far:.55,small:.15,big:.85,shrug:1.15,wait:-1.05,listen:-.35,count:-.95,paint:-.1,hand:-.95,light:.85,eyes:-.2,give:1.15,no:-1};
+// What the hands look like when they are busy.
+const busyHands={point:['point','rest'],wave:['open','rest'],salute:['flat','fist'],argue:['open','open'],scold:['one','fist'],offer:['open','fist'],heart:['flat','rest'],dance:['open','open'],knit:['pinch','pinch'],hang:['pinch','pinch'],read:['pinch','cup'],lamp:['fist','soft'],hark:['rest','cup'],call:['cup','cup'],rub:['flat','flat'],bucket:['hook','hook'],jug:['cup','cup'],inspect:['hook','fist'],gaze:['hook','hook']};
+const holding={pole:[1,0],cane:[1,0],mug:[1,0],spyglass:[1,0],basket:[0,1],lantern:[0,1],book:[0,.6],fiddle:[1,.7],knitting:[.6,.6]};
 const joints=26;
 function pose(p,t,out){
   // out: spine x y z, head x y z, brow, armR(sx sy sz ex ez wx) armL(...), hipDrop, twist, sink, smile
@@ -202,6 +208,10 @@ function pose(p,t,out){
     const lay=(i,q,k,wx=0,wy=0,wz=0)=>{const o=7+i*6,m=i?-1:1;out[o]=mix(out[o],q[0]*big+wx,k);out[o+1]=mix(out[o+1],m*q[1],k);out[o+2]=mix(out[o+2],m*(q[2]*big+wy),k);out[o+3]=mix(out[o+3],q[3]+wz,k);out[o+4]=mix(out[o+4],m*q[4],k);out[o+5]=mix(out[o+5],q[5],k)};
     // Between words the hands rest where this person rests them.
     const rest=(p.index*5+1)%4;if(rest===1){lay(0,[-.42,0,.02,-1.45,.62,0],.9);if(two)lay(1,[-.42,0,.02,-1.4,.62,0],.9)}else if(rest===2)lay(arm,[.38,0,-.5,-1.35,1.0,0],.9);else if(rest===3)lay(arm,[-.3,0,-.05,-.85,.2,0],.9);
+    // While the voice goes on, the hand keeps finding new places for it.
+    {const v=[[-.72,0,-.12,-1.05,.1,-.2],[-.55,0,.04,-1.5,.35,0],[-.85,0,-.42,-.75,-.1,-.3],[-.95,0,-.05,-1.25,.15,.1],[-.6,0,-.3,-1.15,-.2,-.1]][(p.beat*2+p.index)%5],v2=[[-.5,0,-.2,-1.1,.1,-.1],[-.7,0,-.38,-.8,-.1,-.2],[-.4,0,.02,-1.4,.5,0]][(p.beat+p.index)%3];
+      lay(arm,v,.85*e,0,0,-.22*(p.stress||0));if(two)lay(1-arm,v2,.6*e,0,0,-.12*(p.stress||0));out[1]+=(arm?-1:1)*.10*e;out[19]+=.045*(p.beat%2?1:-1)*e;out[2]+=.03*(p.beat%2?1:-1)*e;out[24]=p.beat%2?1:-1}
+    p.arm=arm;p.two=two;
     if(b){
       const q=signs[b.kind],k=b.k,u=b.u,c=p.clock,wob={paint:[.2*sin(c*5),.16*cos(c*5),0],count:[0,0,.28*abs(sin(u*5.2))*Math.exp(-u*.9)],no:[0,.24*sin(u*9)*Math.exp(-u),0],eyes:[.35*smooth((u-.35)/.3),-.12*smooth((u-.35)/.3),1.35*smooth((u-.35)/.3)],hand:[0,0,.12*sin(c*2)]}[b.kind]||[.03*sin(c*3),0,.05*sin(c*2.3)];
       lay(arm,q,k,...wob);if(q[6]&&two)lay(1-arm,q,k,...wob);
@@ -479,7 +489,11 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
       const back=m*w.swing*(1.12+.16*s*drift(p.clock*.4,p.index*5+72))*cos(a+i*PI-.25)*holds;
       shoulder.rotation.set(now[o]+.62*back,now[o+1],now[o+2]+s*(.03+m*.05),'XYZ');
       elbow.rotation.set(now[o+3]-m*(run?.95:.18)*holds-.26*soft(-m*w.swing*cos(a+i*PI-.62)*holds),0,now[o+4]);
-      wrist.rotation.set(now[o+5]-vel[o]*.018+.1*back,0,0);
+      const H=p.hands??=[{t:.15,v:0},{t:.15,v:0}],g=p.talking||p.speak?p.felt.gesture:null,mine=p.act==='talk'&&(i===p.arm||p.two&&g&&signs[g.kind][6]),full=(p.jug&&p.def.fixed&&p.act==='jug')?1:holding[p.def.prop]?.[i]||0;
+      const turnTo=full?0:mine&&g?mix(.35,turned[g.kind],g.k):p.act==='talk'&&i===p.arm?.35+.5*sin(p.beat*2.4):({wave:-1,call:-.4,offer:1,dance:-.6,salute:-.9,argue:.7,rub:0}[p.act]??.12)*(1-m*.6);
+      H[i].v+=dt*(120*(turnTo-H[i].t)-15*H[i].v);H[i].t+=dt*H[i].v;
+      wrist.rotation.set(now[o+5]-max(-.6,min(.6,vel[o]*.045+vel[o+3]*.03))*(1-.7*full)+.1*back,full?0:s*1.25*H[i].t,full?0:max(-.35,min(.35,-vel[o+2]*.05)),'YXZ');
+      if(away<13)rig.arms[i].palm.tick(p.clock+i*7,dt,full>.9?'fist':full?'hook':mine&&g&&g.k>.2?(g.kind==='count'?(g.u<.45?'one':g.u<.9?'two':'three'):speaks[g.kind]):p.act==='talk'&&p.energy>.3?['soft','open','pinch','soft','cup'][(p.beat+i*2)%5]:(busyHands[p.act]||['rest','rest'])[i],{seed:p.index*3+i,squeeze:p.stress*.7,life:full?.25:1});
     }
     // Legs reach for the ground through a two-bone solution.
     const c=cos(p.yaw),sn=sin(p.yaw);

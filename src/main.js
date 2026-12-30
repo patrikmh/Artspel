@@ -348,7 +348,7 @@ addEventListener('keydown',e=>{const list=mode==='dialogue'&&dialog[dpos]?.[3];i
 let arrival=null;
 function settleIn(dt){
   if(!arrival||s.world!==1){cam.userData.arrive=0;return}
-  arrival.t+=dt;const d=hypot(s.x+3,s.z-15),near=clamp((d-2.9)/(arrival.from-2.9)),left=arrival.first&&!s.vincent&&mode!=='dialogue'?near:clamp(1-arrival.t/4.2);
+  arrival.t+=dt;const d=hypot(s.x+3,s.z-15),near=clamp((d-2.9)/(arrival.from-2.9)),left=Math.min(near,clamp(1-arrival.t/(arrival.first&&!s.vincent&&mode!=='dialogue'?9:4)));
   arrival.left=Math.min(arrival.left,left);cam.userData.arrive+=(arrival.left*arrival.left*(3-2*arrival.left)-(cam.userData.arrive||=0))*(1-Math.exp(-6*dt));if(arrival.left<=0&&cam.userData.arrive<.003)arrival=null;
 }
 let lineAt=0,lastTone,answeredAt=-99;

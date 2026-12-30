@@ -162,7 +162,7 @@ export function makeSoul(id,seed=1){
       const q=speech.sentences[i];want=q.mood;amount=age<speech.length+.9?1:mix(1,.45,smooth((age-speech.length-.9)/2));
       if(i&&abs(age-q.t)<.05&&blinkAt-t>.3)blinkAt=t;
       for(const b of speech.beats)if(age>=b.t)gesture={kind:b.kind,u:age-b.t,next:9};
-      if(gesture){const n=speech.beats.find(b=>b.t>age);gesture.next=n?n.t-age:speech.length+.35-age;gesture.k=smooth(gesture.u/.34)*smooth((gesture.next+.25)/.5)}
+      if(gesture){const n=speech.beats.find(b=>b.t>age);gesture.next=n?n.t-age:speech.length+.35-age;gesture.k=smooth(gesture.u/.34)*smooth((gesture.next+.25)/.5)*(1-.85*smooth((gesture.u-1.05)/.55))}
       for(const h of speech.head){const u=age-h.t;if(u<0||u>1.1)continue;const e=smooth(u/.12)*exp(-u*2.6);
         if(h.kind==='no')out.shake+=sin(u*13)*e*.27;else if(h.kind==='ask')out.nod-=.13*e;else out.nod+=sin(min(PI,u*8))*e*(h.kind==='yes!'?.24:.16)}
       const m=speech.mouth.findLast?speech.mouth.findLast(m=>m.t<=age+.03):[...speech.mouth].reverse().find(m=>m.t<=age+.03);if(m&&age<speech.length+.1){vowel=m.vowel;shut=m.shut&&age-m.t<.065?1:0}

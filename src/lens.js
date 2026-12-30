@@ -336,7 +336,7 @@ void main(){
   // Whatever was there before has to be something that could be here now.
   vec3 sum=c,sq=c*c;
   for(int i=0;i<8;i++){float a=float(i)*.785398;vec3 s=texture2D(fresh,v+pixel*vec2(cos(a),sin(a))*(i%2==0?1.5:3.6)).rgb;sum+=s;sq+=s*s;}
-  vec3 m=sum/9.,d=sqrt(max(sq/9.-m*m,vec3(0.)))*1.35+.006;
+  vec3 m=sum/9.,d=sqrt(max(sq/9.-m*m,vec3(0.)))*1.7+.012;
   c=mix(c,clamp(texture2D(past,uv).rgb,m-d,m+d),w);
  }
  gl_FragColor=vec4(c,1.);
@@ -434,7 +434,7 @@ export function makeLens(renderer){
    if(world!==1||!renderer.isWebGLRenderer||cam.userData.still===1){rolled=false;pass(null,finish);return}
    for(const r of roll)if(r.width!==w||r.height!==h){r.setSize(w,h);rolled=false}
    const next=roll[turnOf],last=roll[1-turnOf];turnOf=1-turnOf;
-   u.keep.value=rolled&&u.shutter.value>0?Math.exp(-(.066/u.shutter.value)/.13)*(1-Math.min(1,u.arrive.value*1.6))*(1-.4*u.portrait.value):0;
+   u.keep.value=rolled&&u.shutter.value>0?Math.exp(-(.066/u.shutter.value)/.45)*(1-Math.min(1,u.arrive.value*1.6))*(1-.4*u.portrait.value):0;
    u.fresh.value=null;u.past.value=null;pass(roll[2],finish);
    u.fresh.value=roll[2].texture;u.past.value=last.texture;pass(next,settle);
    u.past.value=null;u.fresh.value=next.texture;pass(null,showing);u.fresh.value=null;rolled=true
