@@ -1611,6 +1611,9 @@ export function makeFigure(){
     const tug=yank.to(env?.stuck?.pull||0,dt),held=env?.stuck?.stuck>0?1:0,heel=env?.stuck?.foot??1,lean=heel*2-1;
     // Off the ground: arms out for balance, a tuck on the way up.
     airborne=ease(airborne,+!!env?.air);falling=ease(falling,env?.air?T.MathUtils.clamp(-env.air.vy/9,-1,1):0);
+    if(env?.air&&movement.air<.05)movement.leap=1-(movement.leap||0);movement.air=airborne>.01?airborne:0;movement.sink=sat(.5+.75*falling);
+    // Knees take the landing, and gather before the next jump.
+    if(env?.squash)body.position.y-=.2*T.MathUtils.clamp(env.squash,-.25,1);
     movement.tug=max(0,tug);movement.tugFoot=heel;gazeDown=ease(gazeDown,held);
     body.position.x-=.05*lean*tug;body.position.y+=.02*tug;
     steps.pose(env,phase,motion,run,gait);
@@ -1653,7 +1656,7 @@ export function makeFigure(){
       chest+.094*writing-.091*turn+.21*offer+.053*watch*sin(.73*t)-.59*lead+.23*attention,
       -.066*weightShift+.07*turn+.115*act.bank+.016*calm*drift(.47*t,21)*(.4+.6*quiet)-.125*settle+.039*offer+.013*wind+.147*lead);
     upper.rotation.y+=.24*seenX-.05*wave;upper.rotation.z+=.035*wave;upper.rotation.x-=.40*stoop+.02*wave;
-    upper.rotation.x-=airborne*(.16-.14*falling);node.rotation.x+=airborne*(.10-.26*max(0,falling));
+    upper.rotation.x-=airborne*(.20-.17*falling)+.30*max(0,env?.squash||0);node.rotation.x+=airborne*(.10-.26*max(0,falling));
     upper.rotation.x-=.30*tug;upper.rotation.z+=.13*lean*tug;upper.rotation.y+=.16*lean*tug;
     upper.position.copy(waist).applyEuler(upper.rotation).negate().add(waist);
     upper.position.y+=.005*breath;
@@ -1795,7 +1798,11 @@ export function makeFigure(){
           elbow.rotation.x=mix(elbow.rotation.x,1.12,down);elbow.rotation.z=mix(elbow.rotation.z,-.45,down);
         }
       }
-      if(airborne>.01){const f=.5+.5*falling;arm.rotation.x=mix(arm.rotation.x,i?.55-.35*f:.95-.5*f,airborne*.8);arm.rotation.z=mix(arm.rotation.z,side*(.62+.75*f),airborne*.85);elbow.rotation.x=mix(elbow.rotation.x,.75-.35*f,airborne*.8)}
+      if(airborne>.01||env?.squash>.02){const f=sat(.5+.7*falling),u=airborne*.92,ahead=i!==movement.leap;
+        // Opposite arm to the driving knee. Falling, both open and rise.
+        arm.rotation.x=mix(arm.rotation.x,ahead?mix(1.55,2.15,f):mix(-.95,1.05,f),u);arm.rotation.z=mix(arm.rotation.z,side*mix(.22,.72,f),u);
+        elbow.rotation.x=mix(elbow.rotation.x,ahead?mix(.95,.35,f):mix(.55,.5,f),u);const q=max(0,env?.squash||0);arm.rotation.x-=.75*q;arm.rotation.z+=side*.35*q}
+      if(env?.carry&&i){const u=env.carry;arm.rotation.set(mix(arm.rotation.x,.5+.12*airborne,u),mix(arm.rotation.y,0,u),mix(arm.rotation.z,.12,u));elbow.rotation.x=mix(elbow.rotation.x,.52+.2*airborne,u);elbow.rotation.z=mix(elbow.rotation.z,0,u);grip(.95)}
       if(tug){arm.rotation.z+=side*(.62*tug+.2*gazeDown);arm.rotation.x-=.28*tug;elbow.rotation.x+=.35*max(0,tug)}
       arms[i].sleeve();
       if(brush)brush.visible=writing>.3||!!env?.brush;

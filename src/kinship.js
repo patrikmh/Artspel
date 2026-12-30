@@ -86,6 +86,18 @@ export const asides={
  sky8:[V,'Look. I’m not holding anything.'],
  sky9:[B,'It’s dry enough! Come on!']
 };
+// What the hidden drawings are of. Printed, not spoken.
+export const drawings={
+ miners:['Miners in the Snow, 1880','He sent Theo a sketch of it that August: men and women walking to the pit on a path in the snow.'],
+ eaters:['The Potato Eaters, 1885','He wanted you to see that they had dug the earth with the same hands they eat with.'],
+ books:['The bookshop in Dordrecht','Before the mines an uncle found him a job selling books. He took it without much enthusiasm.'],
+ terrace:['Café Terrace at Night, 1888','A night painting without black, he wrote. Only beautiful blue and violet and green.'],
+ bedroom:['The Bedroom, 1888','There are three versions of this room. He made the smallest one as a present for his mother and sister.'],
+ house:['The Yellow House, 1888','2 Place Lamartine, Arles. A bombing raid wrecked it in 1944, and it was pulled down. The picture is still there.'],
+ rhone:['Starry Night over the Rhône, 1888','Painted nine months before The Starry Night, outdoors, by the river.'],
+ cypress:['Cypresses, 1889','He was astonished that nobody had painted them the way he saw them.'],
+ blossom:['Almond Blossom, 1890','A present for the new Vincent, his brother’s little son.']
+};
 export const memories={coal:{title:'The black country',place:'The Borinage, 1879',flag:'confide',then:'coaldust'},chairs:{title:'The yellow house',place:'Arles, 1888',flag:'doubt',then:'chairsleft'},sky:{title:'Two names',place:'Nowhere yet',flag:'stone'}};
 // For the recording studio: each line once, in order.
 export function spoken(id){

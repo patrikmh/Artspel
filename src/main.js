@@ -54,7 +54,7 @@ import {replies,farewells,tones} from './conversations.js';
 import {talks,partings} from './talks.js';
 import {makeReverie,makeRelics,relics} from './reveries.js';
 import {makeMemory} from './memory.js';
-import {asides,scenes,memories} from './kinship.js';
+import {asides,scenes,memories,drawings} from './kinship.js';
 import {makeYellowHouse,makeGoldenEdge} from './yellowhouse.js';
 import {makeSound} from './audio.js';
 import {starrySky,shadow,shine,clamp,artObject,details,texture,canvas} from './objects.js';
@@ -403,10 +403,11 @@ function enterMemory(id,done,again=false){
   if(recall)return;$('wash').classList.add('on');show('transit');clearInput();sound.portal();sound.scape.sting('dread',.5);
   setTimeout(()=>{
     s.recall??={};const m=makeMemory(id,{hero,shine,shadow,check:again?0:s.recall[id]||0,reduced:reduced.matches});
+    m.know(again?[]:s.drawings?.[id]||[]);
     recall={id,m,done,again,queue:[],line:null,t:0,since:0,at:m.state.check,rate:1,n:0,sum:0,out:0};
     cam.userData.still=cam.userData.portrait=cam.userData.arrive=0;detailView.reset();contact.visible=false;
     $('memTitle').children[0].textContent=memories[id].title;$('memTitle').children[1].textContent=memories[id].place;$('memTitle').classList.add('on');setTimeout(()=>$('memTitle').classList.remove('on'),3400);
-    $('memAct').hidden=id!=='coal';$('memAct').textContent='Lamp';$('memSkip').hidden=true;$('memSay').hidden=$('memTip').hidden=true;
+    $('memAct').hidden=id!=='coal';$('memAct').textContent='Lamp';$('memSkip').hidden=true;$('memSay').hidden=$('memTip').hidden=$('memCard').hidden=true;
     show('memory');last=performance.now();setTimeout(()=>$('wash').classList.remove('on'),120);
   },780);
 }
@@ -460,9 +461,11 @@ function memoryFrame(dt,raw){
     else if(e==='f'){hit('goo',{volume:.5});R.since++;if(R.since>=3)$('memSkip').hidden=false}
     else if(e==='s'){sound.scape.sting('signed',.7);R.queue.push('sky8','sky9')}
     else if(e==='end')R.ending=R.t;
+    else if(e[0]==='found'){const [name,fact]=drawings[e[1]],all=(s.drawings??={})[R.id]??=[];if(!all.includes(e[1]))all.push(e[1]);save();sound.scape.sting('found',.6);R.card={until:R.t+8.5};$('memCard').children[0].textContent=name;$('memCard').children[1].textContent=fact;$('memCard').children[2].textContent=all.length+' of 3 drawings';$('memCard').hidden=false}
     else if(Array.isArray(e))R.queue.push(...e.slice(1));
   }
   if(m.state.check!==R.at)keepPlace();
+  if(R.card&&(R.t>R.card.until||talking)){R.card=null;$('memCard').hidden=true}
   if(R.line)R.line.age+=dt;
   // One voice at a time, and nobody talks over the ending.
   if(!talking){
@@ -470,7 +473,7 @@ function memoryFrame(dt,raw){
     if(!R.line&&R.queue.length&&R.t>1.1){const [who,text]=asides[R.queue.shift()];sound.speak(voices[who],text,1);const long=sound.scape.seconds(voices[who],text)||1+text.length*.062;R.line={who,text,seconds:long,age:0,until:R.t+long+.5};m.line=R.line;$('memSay').children[0].textContent=who;$('memSay').children[1].textContent=text;$('memSay').hidden=false}
   }
   const hintNow=free&&R.t>3.6&&!R.ending?say4(interactiveTouch)[m.tip]||'':'';if(hintNow!==R.tip){R.tip=hintNow;$('memTip').textContent=hintNow;$('memTip').hidden=!hintNow}
-  if(R.ending&&!R.closed&&R.t>R.ending+1.2&&!R.line&&!R.queue.length){
+  if(R.ending&&!R.closed&&R.t>R.ending+(R.id==='sky'?1.2:3.4)&&!R.line&&!R.queue.length){
     R.closed=true;const finish=()=>wakeUp(()=>{if(!R.again)delete s.recall[R.id];if(!R.again)R.done();save()});
     if(R.id==='sky'){m.talkTo=1.8;lines(scenes.ending,finish,'Let the morning come')}else finish();
   }
@@ -523,7 +526,7 @@ function pause(){
  save();
  const repeat=[];
  const walked=Object.entries(memories).filter(([,m])=>s.world===1&&s[m.flag]);
- if(walked.length)repeat.push(['Walk through a memory again',()=>panel('Memories','<p>They stay where he left them.</p>',[...walked.map(([id,m])=>[m.title+' · '+m.place,()=>enterMemory(id,()=>{},true)]),['Back',pause,'gold']],pause)]);
+ if(walked.length)repeat.push(['Walk through a memory again',()=>panel('Memories','<p>They stay where he left them.</p>',[...walked.map(([id,m])=>[m.title+' · '+(s.drawings?.[id]?.length||0)+' of 3 drawings',()=>enterMemory(id,()=>{},true)]),['Back',pause,'gold']],pause)]);
  if(s.world===2){
    const id=outlook||studies.find(k=>stage.walks[k].inside(s.x,s.z))||near(s);
    if(studies.includes(id)&&(s.giverny.studies?.[id]||s.giverny.openAir?.[id]||s.giverny.drafts?.[id])){

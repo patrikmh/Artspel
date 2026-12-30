@@ -15,6 +15,7 @@ export const levels={
    // The cage of the pit, and a coal cart on its wire.
    G(77.2,79.8,6.4,{kind:'move',ay:2.2,T:5.2}),G(82,86,8.4),G(91.4,94,8.4,{kind:'move',ax:3.1,T:6.2}),G(99.2,104,8.4),
    G(106.2,108.8,9.4,{kind:'dim'}),G(112.6,115.2,10.3,{kind:'move',ay:1.1,T:4.2}),G(117.4,119.9,11.2,{kind:'lit'}),G(122,142,11.4)],
+  finds:[['miners',-4.6,1.2],['eaters',78.5,11.6],['books',113.9,13.1]],
   checks:[[1,0],[27.5,.6],[49.8,3.1],[70,4.6],[84,8.4],[101,8.4]],
   tips:[[26.5,33.2,'cover'],[42.5,47,'uncover'],[1.5,6,'move'],[6,12,'jump']],
   says:[say(3,'coal1'),say(27,'coal2'),say(49,'coal3'),say(69.5,'coal4'),say(100.5,'coal5'),say(126,'coal6')]},
@@ -25,6 +26,7 @@ export const levels={
    G(86,87.6,3.3,{lane:'a',chair:true}),G(89.4,91,3.7,{lane:'a',chair:true}),G(92.8,94.4,3.3,{lane:'a',chair:true}),G(96.2,97.8,3.7,{lane:'a',chair:true}),G(99.6,128,2.6,{lane:'a'})],
   walls:[{id:'chest',x:30,y0:5.2,y1:8.2,lane:'b',by:'mine'},{id:'gate',x:36,y0:0,y1:4.4,lane:'a',by:'his'},{id:'door',x:80,y0:2.9,y1:5,lane:'a',by:'door'}],
   plates:[{id:'his',x0:27.2,x1:29.9,y:5.2,lane:'b'},{id:'mine',x0:40.6,x1:44.2,y:0,lane:'a'},{id:'door',x0:77.6,x1:128,y:5.2,lane:'b'}],
+  finds:[['terrace',21.8,3.2],['bedroom',64.4,5.1],['house',90.2,6.7]],
   checks:[[1,0],[18,0],[56,0],[82,2.9]],
   tips:[[2,7,'twin'],[33,37,'plate']],
   says:[say(3,'chairs1'),say(17.5,'chairs2'),say(50.5,'chairs3'),say(69,'chairs4'),say(85,'chairs5'),say(101,'chairs6')]},
@@ -36,6 +38,7 @@ export const levels={
    G(114.8,117,20.9,{kind:'last',n:.55}),G(118.8,121,22,{kind:'last',n:.75}),G(122.8,125,23.1,{kind:'last',n:.95}),G(126.8,146,23.6)],
   drafts:[{x0:60.4,x1:64.6,y0:5,y1:16.2}],
   quiet:{x0:104,x1:113},
+  finds:[['rhone',-4.6,1.1],['cypress',62.5,17.4],['blossom',78.4,21.7]],
   checks:[[1,0],[43,5.4],[68,14.4],[87,17.4],[102,19.9]],
   tips:[[60,65,'draft'],[106,113,'still']],
   says:[say(2.5,'sky1'),say(9.5,'sky2'),say(14.5,'sky3'),say(42,'sky4'),say(45,'sky5'),say(68.5,'sky6'),say(105,'sky7')]}
@@ -48,9 +51,9 @@ export function where(q,t){
 const body=(x,y)=>({x,y,vx:0,vy:0,on:-1,co:0,buf:0,face:1,air:0,land:0});
 export function begin(id,check=0){
   const L=levels[id],c=L.checks[check]||L.start;
-  return {id,t:0,p:body(c[0],c[1]+.02),b:L.twin?body(c[0],L.lane+.02):null,covered:false,gone:{},check,falls:0,hold:0,still:0,done:false,said:0,event:''};
+  return {id,t:0,p:body(c[0],c[1]+.02),b:L.twin?body(c[0],L.lane+.02):null,covered:false,gone:{},check,falls:0,hold:0,still:0,got:{},done:false,said:0,event:''};
 }
-export const clone=w=>({...w,p:{...w.p},b:w.b&&{...w.b},gone:{...w.gone}});
+export const clone=w=>({...w,p:{...w.p},b:w.b&&{...w.b},gone:{...w.gone},got:{...w.got}});
 export function solid(w,i){
   const q=levels[w.id].plats[i];
   switch(q.kind){case'lit':return !w.covered;case'dim':return w.covered;case'star':return !(w.gone[i]>1.15);case'drawn':return w.p.x>q.at||w.check>0;case'last':return w.still>=q.n;}
@@ -92,6 +95,8 @@ export function step(w,input,dt=1/120){
   // Stars hold for a moment, and come back when nobody is looking.
   for(let i=0;i<L.plats.length;i++)if(L.plats[i].kind==='star'){const g=w.gone[i]||0;if(w.p.on===i||g>0)w.gone[i]=g+dt;if(w.gone[i]>3.4)w.gone[i]=0}
   for(let i=w.check+1;i<L.checks.length;i++)if(w.p.on>=0&&w.p.x>L.checks[i][0]-.6&&abs(w.p.y-L.checks[i][1])<1){w.check=i;w.event+='k'}
+  // Three drawings lie a little beside the way.
+  for(const [k,x,y] of L.finds)if(!w.got[k]&&abs(w.p.x-x)<.75&&y>w.p.y-.3&&y<w.p.y+2.05){w.got[k]=1;w.event+='g'}
   // The last lesson. Nothing you can press will help.
   if(L.quiet){const q=L.quiet,here=w.p.x>q.x0&&w.p.x<q.x1&&w.p.on>=0;
     if(w.still<1){if(here&&!input.x&&!input.jump&&abs(w.p.vx)<.05)w.hold+=dt;else w.hold=0;const go=w.hold>.5?dt/rules.still:-(input.x||input.jump?dt*.9:0);w.still=sat(w.still+go);if(w.still>=1)w.event+='s'}}

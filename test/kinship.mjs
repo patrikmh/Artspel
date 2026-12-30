@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {scenes,asides,memories,spoken} from '../src/kinship.js';
+import {scenes,asides,memories,spoken,drawings} from '../src/kinship.js';
 import {levels} from '../src/leap.js';
 import {script} from '../src/phrases.js';
 import {lines} from '../src/soundbank.js';
@@ -11,5 +11,7 @@ const walk=pages=>{for(const [who,text,,answers] of pages){assert.ok(text.length
 Object.values(scenes).forEach(walk);assert.ok(asked>=8);
 const heard=Object.values(levels).flatMap(l=>l.says.flatMap(s=>s.lines)).concat('sky8','sky9');
 assert.deepEqual([...heard].sort(),Object.keys(asides).sort());for(const [,t] of Object.values(asides))assert.ok(voiced.has(t),t);
-assert.deepEqual(Object.keys(memories),Object.keys(levels));assert.ok(cast.length);
+assert.deepEqual(Object.keys(memories),Object.keys(levels));
+assert.deepEqual(Object.values(levels).flatMap(l=>l.finds.map(f=>f[0])).sort(),Object.keys(drawings).sort());for(const [name,fact] of Object.values(drawings))assert.ok(name.length<=40&&fact.length<=130,name);
+assert.ok(cast.length);
 console.log(Object.keys(scenes).length+' scenes, '+asked+' questions and '+heard.length+' asides, all of them recorded.');

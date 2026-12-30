@@ -96,7 +96,7 @@ Spelet är på engelska. När du talar med någon zoomar bilden in, bakgrunden b
 
 Huvudberättelsen handlar om målaren på kullen och pojken vid fönstret. Vincent får besök fyra gånger under natten och berättar varje gång lite mer om sitt liv. Tre av samtalen leder in i ett minne som ses från sidan och måste tas igenom: det svarta landet (en lykta som visar olika avsatser när den täcks), det gula huset (pojken på taket gör allt du gör och måste hjälpas till rätt platta) och himlen (pojken ritar vägen, och på slutet hjälper bara att stå still). `src/kinship.js` innehåller manus. Uppgifterna om hans liv är hämtade ur brev och biografi, replikerna är påhittade.
 
-`src/leap.js` är reglerna och banorna utan bild. `test/leap.mjs` spelar igenom varje sträcka och stoppar bygget om någon bana inte går att klara. `src/memory.js` målar platserna och `src/daubs.js` är penseln: varje streck är ett band med borstspår, en kant av tjock färg och sönderrivna ändar. Tangenter: A och D eller pilarna, mellanslag för att hoppa, E för lyktan, Esc för paus. På pekskärm styr vänster tumme och höger hoppar. Efter tre fall går det att hoppa över en sträcka.
+`src/leap.js` är reglerna och banorna utan bild. `test/leap.mjs` spelar igenom varje sträcka och stoppar bygget om någon bana inte går att klara. `src/memory.js` målar platserna och `src/daubs.js` är penseln: varje streck är ett band med borstspår, en kant av tjock färg och sönderrivna ändar. Tangenter: A och D eller pilarna, mellanslag för att hoppa, E för lyktan, Esc för paus. På pekskärm styr vänster tumme och höger hoppar. Efter tre fall går det att hoppa över en sträcka. I varje minne ligger tre teckningar gömda vid sidan av vägen, var och en med en uppgift om den riktiga bilden.
 
 ### Skådespeleri
 

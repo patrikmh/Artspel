@@ -485,7 +485,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
   function draw(p,dt,away,reduced){
     const {rig}=p,w=p.def.walk,h=p.def.build.h,m=p.motion,y=land.height(p.x,p.z);
     rig.root.position.set(p.x,y,p.z);rig.root.rotation.y=p.yaw;
-    p.shade.position.set(p.x,y+.035,p.z);
+    p.shade.position.set(p.x,y+.035,p.z);if(p.puppet?.air)p.shade.position.y=-999;
     // What goes on inside, before anything of it shows.
     const T_=p.stage||{},own=p.puppet?(p.puppet.talking&&T_.text?score(T_.text,T_.seconds||0,p.def.id):null):p.def.fixed?p.talking&&T_.text&&!T_.mine?score(T_.text,T_.seconds||0,p.def.id):null:p.speak||p.talking&&p.script?p.script:null;
     p.felt=p.soul.tick(p.clock,dt,{speech:p.talking&&T_.mine?null:own,age:p.def.fixed||p.puppet?T_.age:p.clock-(p.scriptAt||0),level:p.mouth,listening:p.talking&&(T_.mine||T_.waiting)?1:0,tone:T_.tone,heard:T_.heard,

@@ -143,3 +143,8 @@ body.still #caption,body.remember #caption{visibility:hidden}
 @media (max-width:560px){#memSay{top:calc(var(--t) + 58px);max-width:calc(100% - 28px)}}
 @media (pointer:coarse) and (max-height:510px){#memTip{bottom:calc(var(--b) + 4px);max-width:44%}#memKeys button{width:74px;height:74px}}
 body.recalling #vignette{opacity:.3!important}
+#memCard{position:absolute;right:var(--r);top:calc(var(--t) + 60px);width:min(290px,calc(100% - 32px));padding:14px 17px 13px;background:#fbefcf;color:#15203a;border:5px solid #c98a24;outline:1px solid #7a4a12;box-shadow:0 10px 26px #050b1890;pointer-events:none;animation:memCard .5s cubic-bezier(.2,.9,.3,1.2)}
+#memCard b{display:block;font:500 23px/1.12 Ink,Georgia,serif;margin-bottom:5px}#memCard span{display:block;font:500 16px/1.36 Georgia,serif}#memCard i{display:block;font:700 13px/1.2 system-ui,sans-serif;color:#7a3c12;margin-top:8px}
+@keyframes memCard{from{transform:translateY(-14px) rotate(2deg);opacity:0}}
+@media (max-width:560px){#memCard{top:calc(var(--t) + 150px)}}
+@media (prefers-reduced-motion:reduce){#memCard{animation:none}}

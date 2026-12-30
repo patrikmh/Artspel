@@ -36,7 +36,7 @@ void main(){
 const finishShader=`
 uniform sampler2D beauty,field,zMap;
 uniform vec2 pixel;
-uniform float painting,focus,still;
+uniform float painting,focus,still,plain;
 uniform vec3 winterAir;
 uniform vec3 study;
 uniform float breezeClock,nearGlaze,arrive;
@@ -185,6 +185,8 @@ void main(){
   float reach=smoothstep(6.5+9.*travel,24.+22.*travel,z)*mix(1.,.86,smoothstep(120.,220.,z))*(1.-.7*hush);
   // Bare linen and pencil stay as thin as he left them.
   reach*=1.-.93*smoothstep(.27,.40,m.b)*smoothstep(.03,.09,m.r-m.b)*smoothstep(.13,.07,m.r-m.g);
+  // A place that is built from strokes needs no second painter.
+  reach*=1.-.9*plain;
   reach=max(reach,.80*smoothstep(0.,.7,arrive)*(1.-herself(v,z)));
   if(reach>.01){
    float S=clamp(1./(pixel.y*37.),11.,38.)*mix(.52,1.,smoothstep(9.,70.,z));
@@ -358,7 +360,7 @@ export function makeLens(renderer){
  const target=new T.WebGLRenderTarget(1,1,{samples,colorSpace:T.SRGBColorSpace,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)});
  const A=new T.WebGLRenderTarget(1,1,{depthBuffer:false}),B=A.clone();
  const u={winterAir:{value:new T.Vector3(1,1,1)},beauty:{value:target.texture},zMap:{value:target.depthTexture},field:{value:A.texture},
-   arrive:{value:0},keep:{value:0},fresh:{value:null},past:{value:null},travel:{value:0},portrait:{value:0},shutter:{value:0},before:{value:new T.Matrix4()},figure:{value:new T.Vector4(.5,.5,.3,5)},breezeClock:{value:0},pan:{value:new T.Vector2()},nearGlaze:{value:0},study:{value:new T.Vector3()},painting:{value:0},still:{value:0},pixel:{value:new T.Vector2()},strideUV:{value:new T.Vector2()},focus:{value:5}};
+   arrive:{value:0},plain:{value:0},keep:{value:0},fresh:{value:null},past:{value:null},travel:{value:0},portrait:{value:0},shutter:{value:0},before:{value:new T.Matrix4()},figure:{value:new T.Vector4(.5,.5,.3,5)},breezeClock:{value:0},pan:{value:new T.Vector2()},nearGlaze:{value:0},study:{value:new T.Vector3()},painting:{value:0},still:{value:0},pixel:{value:new T.Vector2()},strideUV:{value:new T.Vector2()},focus:{value:5}};
  const mat=fragmentShader=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,depthWrite:false,depthTest:false});
  const collect=mat(lightShader),blur=mat(blurShader),finish=mat(finishShader),settle=mat(settleShader),showing=mat(showShader);
  const roll=[0,1,2].map(()=>new T.WebGLRenderTarget(1,1,{depthBuffer:false,colorSpace:T.SRGBColorSpace}));let turnOf=0,rolled=false;
@@ -421,7 +423,7 @@ export function makeLens(renderer){
    if(world===3&&scene.userData.winterAir)u.winterAir.value.copy(scene.userData.winterAir);
    u.still.value=world?(cam.userData.still??0):0;u.painting.value=world;u.focus.value=close&&world!==1?3.3:cam.userData.focus??4.25;
    if(world===1){
-     u.breezeClock.value=scene.userData.clock||0;u.portrait.value=cam.userData.portrait||0;follow(scene,cam);if(u.portrait.value>.01)u.travel.value*=1-u.portrait.value;if(scene.userData.steady)u.travel.value=0;
+     u.breezeClock.value=scene.userData.clock||0;u.portrait.value=cam.userData.portrait||0;follow(scene,cam);if(u.portrait.value>.01)u.travel.value*=1-u.portrait.value;u.plain.value=scene.userData.steady?1:0;if(scene.userData.steady)u.travel.value=0;
      const e=cam.matrixWorld?.elements,f=h*.5/Math.tan((cam.fov||55)*Math.PI/360)*(cam.zoom||1);
      if(e)u.pan.value.set(-Math.atan2(e[8],e[10])*f,-Math.asin(Math.max(-1,Math.min(1,e[9])))*f);
    }
