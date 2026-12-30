@@ -304,7 +304,7 @@ export function implement(oil,child,far){
    }
    dab(-.019,.239,.002,.006,.015,.004,ochre)
  }
- const tool=finish();tool.name=child?'Blyertspennan':'Vincents pensel';
+ const tool=finish();tool.name=child?'The pencil':'Vincent’s brush';
  return tool
 }
 function palette(oil,far){
@@ -330,12 +330,12 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
    const site=past?'memory':child?'boy':'vincent';
    const x=past?memory[0]:child?-20:-3,z=past?memory[1]:child?-23.9:15,orientation=past?memory[2]:child?-.08:.38;
    const root=at(x,z,orientation);
-   root.name=child?'Vincent som barn':'Vincent';
+   root.name=child?'Vincent as a child':'Vincent';
    if(!child){
      shadow(root,0,.026,0,1.58,1.25);
      land.colliders.push({x,z,w:.6,d:.6,low:true})
    }
-   const rig=group(root,'Hållning',0,child?.146:0,0);
+   const rig=group(root,'Posture',0,child?.146:0,0);
    if(child)rig.scale.setScalar(.79);
    const models=[];
    function fit(parent,make){
@@ -343,11 +343,11 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
      models.push([m,m.geometry,make(true).geometry]);
      parent.add(m);return m
    }
-   const body=group(rig,'Andning',0,.86,0);
+   const body=group(rig,'Breath',0,.86,0);
    const legs=child?null:fit(rig,far=>trousers(oil,far));
    if(child)body.scale.x=.88;
    const coat=fit(body,far=>jacket(oil,child,far,past));coat.position.y=-.86;
-   const head=group(body,'Blick',0,.598,.018);
+   const head=group(body,'Gaze',0,.598,.018);
    head.scale.setScalar(child?1.29:1.09);
    const painted=makeFace(child?boyish:himself),face=painted.head;
    head.add(face,painted.eyes);
@@ -355,11 +355,11 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
    else{fit(head,far=>mane(oil,far,past));past?fit(head,far=>winter(oil,far)):fit(head,far=>ears(oil,far))}
    let gazeX=0,gazeY=0,dart=0,dartY=0,dartAt=0,darts=0,open=0;
    function arm(side){
-     const shoulder=group(body,side<0?'Höger axel':'Vänster axel',side*.204,.443,0);
+     const shoulder=group(body,side<0?'Right shoulder':'Left shoulder',side*.204,.443,0);
      fit(shoulder,far=>sleeve(oil,child,far,false,past));
-     const elbow=group(shoulder,'Armbåge',0,-.319,0);
+     const elbow=group(shoulder,'Elbow',0,-.319,0);
      fit(elbow,far=>sleeve(oil,child,far,true,past));
-     const handPivot=group(elbow,'Handled',0,-.301,0);
+     const handPivot=group(elbow,'Wrist',0,-.301,0);
      fit(handPivot,far=>hand(oil,far,side,!child&&side>0));
      return {shoulder,elbow,hand:handPivot}
    }
@@ -427,7 +427,7 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
      const eager=child?(empty??=1,empty+=(sketching-empty)*(1-exp(-7*dt)),empty):1;
      const scratch=sweep*eager*(.61*sin(t*(5.6+1.7*drift(t*.4,33)))+.39*sin(t*9.7+2*drift(t*.7,34)))*(.65+.35*drift(t*.8,35));
      const blink=motion*max(0,1-abs(((t+.19*sin(.87*t)+(child?1.91:.21))%4.071)-3.4)*11);
-     const spoken=hands.mouth?.[child?'Pojken':'Vincent'];
+     const spoken=hands.mouth?.[child?'The boy':'Vincent'];
      const voiceLevel=spoken>0?spoken:0;
      const accent=spoken!==undefined&&(talking||spoken>0)?2.4*spoken:talking&&conversation.voice?motion*ease((2.73-age)/.78)*abs(sin(age*10.4)*cos(age*3.1)):0;
      // The far lid of the measuring eye closes on its own.

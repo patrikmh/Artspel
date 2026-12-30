@@ -26,7 +26,7 @@ const marks={
  right:'M-17 14V-12H17V14ZM-12 9V-8H13V9ZM-12 4L-4-1 0 2 7-4 13 1M-8-3l1-2',
 };
 const ink='#4b3b32',wine='#822f27';
-const known={crows:'Vetefältet',orbit:'Observatoriet',quay:'Hamnen',almond:'Mandellunden',vincent:'Vincent',mill:'Väderkvarnen',letter:'Postbacken',gate:'Ramen',light:'Lyktan',woman:'Brunnen',wind:'Kyrkan',boy:'Gavelhuset',grove:'Cypresserna',bridge:'Bron',pond:'Dammen',mirror:'Spegeln',left:'Västra salen',right:'Östra salen'};
+const known={crows:'The wheat field',orbit:'The observatory',quay:'The harbour',almond:'The almond grove',vincent:'Vincent',mill:'The windmill',letter:'Letter Hill',gate:'The frame',light:'The lamp',woman:'The well',wind:'The church',boy:'The gabled house',grove:'The cypresses',bridge:'The bridge',pond:'The pond',mirror:'The mirror',left:'West gallery',right:'East gallery'};
 const sites=['gate','vincent','light','woman','wind','boy','grove','bridge','pond','mill','letter',...Object.keys(excursions)].map(key=>[key,...places[key].slice(0,2)]);
 // The long hall is folded on the plan: beyond the lamps the scale is smaller.
 const plan=s=>{const z=Number(s.z)||0;return s.world===0&&z>7?7+(z-7)*8.5/32.5:z};
@@ -129,7 +129,7 @@ function galleryPlan(){
 
 function broadwayMap(s){
  const phase=currentPhase(s),[x,z]=miniMap(s).gate;
- const stops=[...stationList,{id:'gate',x,z,title:'Museet'}];
+ const stops=[...stationList,{id:'gate',x,z,title:'The museum'}];
  const pins=stops.map(({id,title,x,z},i)=>{
    const active=i===phase;
    return `<g data-id="${id}" transform="translate(${x} ${z})">
@@ -138,9 +138,9 @@ function broadwayMap(s){
     <text text-anchor="middle" y="1.8" fill="${active?'#fff':'#32261d'}" style="font:bold 5.2px Georgia,serif">${i+1}</text>
    </g>`;
  }).join('');
- const rows=stops.map(({id,title},i)=>`<button data-id="${id}" class="jb-row ${i===phase?'current':''}"><i>${i+1}</i>${title}<small>${i<phase?'✓':i===phase?'Nästa':''}</small></button>`).join('');
+ const rows=stops.map(({id,title},i)=>`<button data-id="${id}" class="jb-row ${i===phase?'current':''}"><i>${i+1}</i>${title}<small>${i<phase?'✓':i===phase?'Next':''}</small></button>`).join('');
  return `<div class="jb-map jb-city">
-  <svg aria-label="Karta över Broadway" viewBox="-53 -51 106 99">
+  <svg aria-label="Map of Broadway" viewBox="-53 -51 106 99">
    <g stroke="none">
     <rect x="-48" y="-46" width="96" height="89" fill="#fffdf5"/>
     <path d="M-39-46V43M-28-46V43M-12-46V43M0-46V43M17-46V43M29-46V43M38-46V43M-48-36H48M-48-23H48M-48-5H48M-48 4H48M-48 14H48M-48 26H48M-48 35H48" stroke="${instruments[2].hex}" stroke-width="1.9" stroke-linecap="butt"/>
@@ -153,7 +153,7 @@ function broadwayMap(s){
    </g>
   </svg>
   <div class="jb-index"><h3>Broadway</h3><div class="jb-legend">${rows}</div>
-  <p class="jb-caption">Den röda ringen visar var du är. Välj en plats för att gå dit. Styr själv för att avbryta.</p></div>
+  <p class="jb-caption">The red ring shows where you are. Choose a place to walk there. Steer yourself to cancel.</p></div>
  </div>`;
 }
 
@@ -208,12 +208,12 @@ function mapPage(state,overview){
  }).join('');
  const you=`<g transform="translate(${Number(state.x)||0} ${plan(state)}) scale(${size})" pointer-events="none"><circle r="10" stroke="#ffedd1" stroke-width="3" fill="#94251e"/><circle r="14" stroke="#92271d" stroke-width="1.8"/></g>`;
  const tripsHead=valley?'<div class="jb-trips">Ute i dalen · '+trips.filter(k=>hasStudy(state,k)).length+' / 4</div>':'';
- const ix=spots.map(([id],i)=>(valley&&id===trips[0]?tripsHead:'')+`<button data-id="${id}" class="jb-row ${id===next?'current':''}"><i>${i+1}</i>${label(id)}${garden&&studied(state,id)?'<small>✓</small>':''}${valley?'<small>'+(id===next?'Nästa':complete(state,id==='boy'?'dawn':id==='woman'?'well':id==='orbit'?'chart':id)?'✓':'')+'</small>':''}</button>`).join('');
- return `<div class="jb-map"><svg aria-label="Karta" viewBox="${garden?'-36 -78 72 103':valley?(wide?'-121 -127 242 237':'-52 -56 104 90'):'-16 -14 32 33'}">${garden?planGiverny():valley?terrain():galleryPlan()}${map}${you}</svg><div class="jb-index"><h3>${garden?'Giverny':valley?(wide?'Hela dalen':'Byn'):'Museet'}</h3>${valley?'<button class="jb-route" id="widen">'+(wide?'Visa byn':'Visa hela dalen')+'</button>':''}<div class="jb-legend">${ix}</div><p class="jb-caption"><b style="color:#932419">●</b> Du är här. Välj en plats för att gå dit. Styr själv för att avbryta.</p></div></div>`;
+ const ix=spots.map(([id],i)=>(valley&&id===trips[0]?tripsHead:'')+`<button data-id="${id}" class="jb-row ${id===next?'current':''}"><i>${i+1}</i>${label(id)}${garden&&studied(state,id)?'<small>✓</small>':''}${valley?'<small>'+(id===next?'Next':complete(state,id==='boy'?'dawn':id==='woman'?'well':id==='orbit'?'chart':id)?'✓':'')+'</small>':''}</button>`).join('');
+ return `<div class="jb-map"><svg aria-label="Map" viewBox="${garden?'-36 -78 72 103':valley?(wide?'-121 -127 242 237':'-52 -56 104 90'):'-16 -14 32 33'}">${garden?planGiverny():valley?terrain():galleryPlan()}${map}${you}</svg><div class="jb-index"><h3>${garden?'Giverny':valley?(wide?'The whole valley':'The village'):'The museum'}</h3>${valley?'<button class="jb-route" id="widen">'+(wide?'Show the village':'Show the whole valley')+'</button>':''}<div class="jb-legend">${ix}</div><p class="jb-caption"><b style="color:#932419">●</b> You are here. Choose a place to walk there. Steer yourself to cancel.</p></div></div>`;
 }
 
 const shapes=['M2 2h22v22H2Z','M8 1h10v24H8Z','M2 3h6v20H2ZM10 3h6v20h-6ZM18 3h6v20h-6Z','M1 8h10v10H1ZM15 8h10v10H15Z'];
-const toneName=id=>instruments[id]?.name||'Paus';
+const toneName=id=>instruments[id]?.name||'Rest';
 const shape=id=>`<svg aria-hidden="true" viewBox="0 0 26 26"><title>${toneName(id)}</title><path fill="${instruments[id]?.hex||'#fff'}" d="${shapes[id]}"/></svg>`;
 
 // Keep every coloured footprint, but sketch the line through more widely
@@ -249,7 +249,7 @@ function duetPrint(s){
  const row=(who,tones,offset)=>`<div class="jb-duet-row jb-score" role="list" aria-label="${who}"><b aria-hidden="true">${who}</b>${tones.map((id,j)=>
   `<span role="listitem" class="${id?'':'jb-rest'}" data-beat="${2*j+offset}" aria-label="${who} · ${j+1} · ${toneName(id)}">${shape(id)}</span>`).join('')}</div>`;
  return `<figure class="jb-print">
-  <svg role="img" aria-label="Vår duett. Fyra toner och mina steg genom Broadway." viewBox="0 0 120 94">
+  <svg role="img" aria-label="Our duet. Four notes and my steps through Broadway." viewBox="0 0 120 94">
    <rect width="120" height="94" fill="#fff"/>
    <path d="M8 0V94M24 0V94M28 0V94M47 0V94M63 0V94M79 0V94M97 0V32M97 78V94M112 0V32M112 78V94M0 7H120M0 19H120M0 32H120M0 49H90M0 60H85M0 74H92M0 78H120M0 89H120" stroke="${colour(2)}" stroke-width="2" stroke-linecap="butt"/>
    <path fill="${colour(1)}" d="M0 20h7v11H0zM48 75h14v13H48zM105 8h6v10h-6zM16 48h4v2h-4z"/>
@@ -261,40 +261,40 @@ function duetPrint(s){
    <path fill="#d9d7d1" d="M13 64h7v5h-7zM29 38h9v6h-9zM80 27h16v4H80zM30 6h7v2h-7zM64 50h14v9H64z"/>
    ${journey(s.score.trail||[])}
   </svg>
-  <figcaption>Piet Mondrian ${s.mark?.length?'<canvas class="jb-duet-sign" width="214" height="83" aria-label="Mitt märke"></canvas>':'<span>Du</span>'}</figcaption>
+  <figcaption>Piet Mondrian ${s.mark?.length?'<canvas class="jb-duet-sign" width="214" height="83" aria-label="My mark"></canvas>':'<span>Du</span>'}</figcaption>
  </figure>
  <div class="jb-listen">
-  <button class="thin" type="button" aria-label="Spela duetten">Spela</button>
-  <div>${row('Du',notes,0)}${row('Piet',reply,1)}</div>
-  <div class="jb-status" role="status" aria-atomic="true">Piets sista ruta är en paus.</div>
+  <button class="thin" type="button" aria-label="Play the duet">Play</button>
+  <div>${row('You',notes,0)}${row('Piet',reply,1)}</div>
+  <div class="jb-status" role="status" aria-atomic="true">Piet’s last square is a rest.</div>
  </div>`;
 }
 
 function broadwayNotes(s){
  const phase=currentPhase(s);
  const lines=[
-   'Varje gång Piet spelar en ton tänds en form. Kan jag svara med samma färger i samma ordning?',
-   'Jag hör basen borta i de blå kvarteren. Några toner har bytt plats.',
-   'Piet minns bara flodens spegelbild. Kanske hör han också musiken baklänges.',
-   'Piet har lagt ner händerna. För första gången väntar han på att jag ska börja.',
-   'Jag hittade på fyra toner. Piet vågade improvisera. Till höger lämnade han plats för något vi ännu inte hört.'
+   'Each time Piet plays a note a shape lights up. Can I answer with the same colours in the same order?',
+   'I can hear the bass over in the blue blocks. Some of the notes have changed places.',
+   'Piet only remembers the river’s reflection. Perhaps he hears the music backwards too.',
+   'Piet has put down his hands. For the first time he is waiting for me to begin.',
+   'I made up four notes. Piet dared to improvise. On the right he left room for something we haven’t heard yet.'
  ];
  const key=[1,2,3].map(id=>`<div class="jb-score">${shape(id)}${instruments[id].name}</div>`).join('');
  const row=(title,notes)=>`<div class="jb-note"><p>${title}</p><div class="jb-score" role="img" aria-label="${notes.map(toneName).join(', ')}">${notes.map(shape).join('')}</div></div>`;
  const answers=s.score?.answers||[];
  const entries=stationList.slice(0,phase).map(({title},i)=>row(title,answers[i]||[])).join('');
  return `<div class="spread"><div class="paper">
-  <div class="small">Piet Mondrian · ${phase} av 4</div><h2>${works[4].title}</h2>
+  <div class="small">Piet Mondrian · ${phase} of 4</div><h2>${works[4].title}</h2>
   <p class="jb-hand">${lines[phase]}</p>
   ${key}
   <div class="jb-rule"></div>
  ${s.world===1?'<div class="small">'+night.filter(n=>complete(s,n.key)).length+' / '+night.length+' · '+nightStep(s).title+'</div>':''}
  <p id="jb-hint"></p>
-  <div class="row"><button class="thin" data-tab="1">Visa kartan</button><button class="thin" data-tab="${phase===4?3:2}">${phase===4?'Ateljé':'Rita'}</button></div>
+  <div class="row"><button class="thin" data-tab="1">Show the map</button><button class="thin" data-tab="${phase===4?3:2}">${phase===4?'Studio':'Draw'}</button></div>
  </div><div class="paper">
-  <div class="small">${phase===4?'Vår duett':'Mina svar'}</div>
-  ${duetPrint(s)||entries||'<p>Här ritar jag av varje fras som jag spelar med Piet.</p>'+sketch('square')}
-  ${phase===4?'<p class="jb-caption">Mina steg blev en linje genom Piets kvarter.</p>':''}
+  <div class="small">${phase===4?'Our duet':'My answers'}</div>
+  ${duetPrint(s)||entries||'<p>Here I draw every phrase I play with Piet.</p>'+sketch('square')}
+  ${phase===4?'<p class="jb-caption">My steps became a line through Piet’s streets.</p>':''}
  </div></div>`;
 }
 
@@ -303,36 +303,36 @@ function notesPage(s){
  if(s.world===5)return coastNotes(s);
  if(s.world===4)return broadwayNotes(s);
  const notes=[];
- if(s.mirror)notes.push('I spegeln höll jag boken i handen. Själv hade jag lagt undan den.');
- if(s.vincent)notes.push('Vincent räckte mig sin pensel. För en stund fick hans hand vila.');
- if(s.light)notes.push('En slinga av solgult räckte. Nu brinner lyktan.');
- if(s.woman)notes.push('Kvinnans rep har gått av. Kvarnen behöver både vind och segelduk.');
- if(s.wind)notes.push('Jag följde vinden med penseln över kyrkan. Hela natten rörde sig.');
- if(hasStudy(s,'bridge'))notes.push('Jag gick över bäcken på ett valv av oljefärg. En båt med en liten lykta kom förbi.');
- if(hasStudy(s,'grove'))notes.push(s.art.find(a=>a.tag==='grove').vision==='cup'?'Jag kände igen skålen. Men vem var det som satt mitt emot mig?':'När jag såg bort blev deras ansikten en enda skål av ljus.');
- else if(s.grove)notes.push('Bara en cypress vänder sig mot staffliet. Doften av kåda väcker ett minne.');
- if(s.mill)notes.push('Vinden fick fatt i duken. Kvarnen tvinnade ett nytt rep.');
- if(s.well)notes.push('Vi lyfte hinken tillsammans. Jag fick en kruka åt mandelträdet.');
- if(s.letter)notes.push('Ett brev till Theo dolde sigillet till observatoriet.');
- if(s.boy)notes.push('På bordet vid gavelhuset låg ett ark. Pojken hade börjat teckna en sol.');
- if(s.star)notes.push('Jag ritade en stjärna. Pojken försökte rita en sol.');
- if(s.returned)notes.push('Vincent minns solen från tiden innan han målade natten.');
- if(s.linked)notes.push('Två händer, samma rörelse. Hur ger jag pojken ett eget penseldrag?');
- if(s.crows)notes.push('I vetet ritade vingarna svarta streck mot guldet.');
- if(s.chart)notes.push('I kikaren såg jag hur elva ljus blev ett segel, en vinge och en gren.');
- if(s.orbit)notes.push('Långt ovanför byn står en himmel av mässing och våt färg.');
- if(s.quay)notes.push('I hamnen tändes lyktorna i vattnet. En båt gav sig av.');
- if(s.almond)notes.push('Vinden bar med sig kronblad från mandelträden.');
- if(hasStudy(s,'pond'))notes.push('I vattnet gick en hand mot stjärnan och en mot blomman.');
- if(s.finished&&s.dawn)notes.push(s.art?.some(a=>a.tag==='dawn'&&a.vision==='flower')?'På fönsterbrädan växer en solros.':'Pojkens morgon stannar kvar i vattnet.');
+ if(s.mirror)notes.push('In the mirror I was holding the book. I had put it down myself.');
+ if(s.vincent)notes.push('Vincent handed me his brush. For a while his hand could rest.');
+ if(s.light)notes.push('A loop of sun yellow was enough. Now the lamp is burning.');
+ if(s.woman)notes.push('The woman’s rope has snapped. The mill needs both wind and sailcloth.');
+ if(s.wind)notes.push('I followed the wind with my brush over the church. The whole night moved.');
+ if(hasStudy(s,'bridge'))notes.push('I crossed the stream on an arch of oil paint. A boat with a little lantern came by.');
+ if(hasStudy(s,'grove'))notes.push(s.art.find(a=>a.tag==='grove').vision==='cup'?'I knew the bowl. But who was it who sat across from me?':'When I looked away, their faces became a single bowl of light.');
+ else if(s.grove)notes.push('Only one cypress turns towards the easel. The smell of resin wakes a memory.');
+ if(s.mill)notes.push('The wind took hold of the canvas. The mill twisted a new rope.');
+ if(s.well)notes.push('We lifted the bucket together. I was given a jug for the almond tree.');
+ if(s.letter)notes.push('A letter to Theo hid the seal of the observatory.');
+ if(s.boy)notes.push('There was a sheet of paper on the table by the gabled house. The boy had begun to draw a sun.');
+ if(s.star)notes.push('I drew a star. The boy tried to draw a sun.');
+ if(s.returned)notes.push('Vincent remembers the sun from before he painted the night.');
+ if(s.linked)notes.push('Two hands, one movement. How do I give the boy a stroke of his own?');
+ if(s.crows)notes.push('In the wheat the wings drew black strokes against the gold.');
+ if(s.chart)notes.push('In the telescope I saw eleven lights become a sail, a wing and a branch.');
+ if(s.orbit)notes.push('High above the village is a sky of brass and wet paint.');
+ if(s.quay)notes.push('In the harbour the lanterns were lit in the water. A boat set out.');
+ if(s.almond)notes.push('The wind carried petals from the almond trees.');
+ if(hasStudy(s,'pond'))notes.push('In the water one hand went to the star and one to the flower.');
+ if(s.finished&&s.dawn)notes.push(s.art?.some(a=>a.tag==='dawn'&&a.vision==='flower')?'On the windowsill grows a sunflower.':'The boy’s morning stays in the water.');
  const finds=Object.entries(margins).filter(([id])=>s.finds?.[id]);
  const history=s.world===1?'<div class="small">Ur konsthistorien · '+finds.length+' / 4</div>'+
    (finds.length?finds.map(([,m])=>'<p class="jb-note"><b>'+m.title+'</b><br><span class="jb-caption">'+m.date+'</span><br>'+m.fact+'</p>').join(''):
-    '<p class="jb-caption">Leta efter en ensam gnista på en liten piedestal längs stigarna.</p>'):'';
- if(!notes.length)notes.push('Jag minns färgen på halsduken. Varför minns jag inte ansiktet?');
+    '<p class="jb-caption">Look for a lone spark on a small pedestal along the paths.</p>'):'';
+ if(!notes.length)notes.push('I remember the colour of the scarf. Why don’t I remember the face?');
  for(let n=2;n<=5;n++)if(s.discoveries?.[n])notes.push(works[n].done);
- const heading=s.world>1?works[s.world].title:s.world?'Stjärnenatt':s.finished?'Åter i salen':'Museet';
- const lead=s.world>1?works[s.world].lead:s.finished?'Vilket av strecken var hans eget?':s.boy?'Det finns en sol i den här natten.':s.vincent?'Vad ser man från dalen?':'Någon har lämnat en ram öppen.';
+ const heading=s.world>1?works[s.world].title:s.world?'The Starry Night':s.finished?'Back in the gallery':'The museum';
+ const lead=s.world>1?works[s.world].lead:s.finished?'Which of the strokes was his own?':s.boy?'There is a sun inside this night.':s.vincent?'What can you see from the valley?':'Somebody has left a frame open.';
  const picture=s.world>1?['','','pond','right','square','hour'][s.world]:s.boy?'sun':s.wind?'wind':s.vincent?'vincent':'gate';
  return `<div class="spread"><div class="paper">
    <div class="small">Efterbild</div><h2>${heading}</h2>${sketch(picture)}
@@ -340,8 +340,8 @@ function notesPage(s){
    <div class="jb-rule"></div>
  ${s.world===1?'<div class="small">'+night.filter(n=>complete(s,n.key)).length+' / '+night.length+' · '+nightStep(s).title+'</div>':''}
  <p id="jb-hint"></p>
-   <div class="row"><button class="thin" data-tab="1">Visa kartan</button><button class="thin" data-tab="2">Rita</button></div>
- </div><div class="paper"><div class="small">I marginalen</div>
+   <div class="row"><button class="thin" data-tab="1">Show the map</button><button class="thin" data-tab="2">Draw</button></div>
+ </div><div class="paper"><div class="small">In the margin</div>
  ${notes.reverse().map(n=>'<p class="jb-note">'+n+'</p>').join('')}
  ${history}
  ${notes.length<3?sketch(s.world?'grove':'mirror'):''}
@@ -369,19 +369,19 @@ function atlasOfArt(host,s,undoArt,night,practice){
  const art=(s.art||[]).slice().reverse();
  const duet=duetPrint(s);
  const palette=Array.from(document.querySelectorAll('#paints .swatch'));
- const tags={chart:'Elva ljus',well:'Vatten ur brunnen',mill:'Väderkvarnen',letter:'Brevet till Theo',dawn:'Morgon i fönstret',grove:'Cypresserna',bridge:'Stenbron',crows:'Kråkans väg',orbit:'Stjärnans bana',quay:'Tre ljus',almond:'Mandelblom',pond:'Två händer',light:'Lyktans låga',wind:'Vind över kyrkan',star:'Pojkens stjärna',boy:'Pojkens stjärna'};
- const kinds={sun:'Solen',wind:'Virvel',cypress:'Cypress',ink:'Fri studie'};
+ const tags={chart:'Eleven lights',well:'Water from the well',mill:'The windmill',letter:'The letter to Theo',dawn:'Morning in the window',grove:'The cypresses',bridge:'The stone bridge',crows:'The crow’s way',orbit:'The star’s orbit',quay:'Three lights',almond:'Almond Blossom',pond:'Two hands',light:'The lamp’s flame',wind:'Wind over the church',star:'The boy’s star',boy:'The boy’s star'};
+ const kinds={sun:'The sun',wind:'Whirl',cypress:'Cypress',ink:'Free study'};
  host.innerHTML=`<div class="spread"><div class="paper">
- <div class="small">Mitt märke</div><h2>Ateljé</h2>
+ <div class="small">My mark</div><h2>Studio</h2>
  ${s.mark?.length?'<canvas id="jb-sign" width="428" height="166" style="width:76%;align-self:center"></canvas>':sketch('sun')}
- <p>${s.mark?.length?'Mitt märke finns på verken jag lämnat i dalen.':'När jag ger mitt första verk liv lämnar jag mitt märke här.'}</p>
- <div class="jb-rule"></div><div class="small">Färger från duken</div>
+ <p>${s.mark?.length?'My mark is on the works I have left in the valley.':'When I bring my first work to life, I leave my mark here.'}</p>
+ <div class="jb-rule"></div><div class="small">Colours from the canvas</div>
  <div class="jb-swatch" aria-hidden="true"></div><p class="jb-caption" id="jb-pigments"></p>
- <p>Låt handen vila i ett långsamt drag för tjockare färg. Prova att breda ut den med palettkniven.</p>
- </div><div class="paper ${duet?'jb-keepsake':''}"><div class="small">${duet?'Vår duett på Broadway':'Egna verk'}</div>
+ <p>Let your hand rest in a slow stroke for thicker paint. Try spreading it with the palette knife.</p>
+ </div><div class="paper ${duet?'jb-keepsake':''}"><div class="small">${duet?'Our duet on Broadway':'Own works'}</div>
  ${duet}
- ${duet&&art.length?'<div class="jb-rule"></div><div class="small">Stjärnenatt</div>':''}
- ${art.length?'<button class="thin" id="jb-undo-art">Ångra senaste verket</button><div class="jb-works"></div>':duet?'':'<h3>En tom sida</h3><p>Här samlas de verk du signerar i Stjärnenatt.</p>'+sketch('vincent')}
+ ${duet&&art.length?'<div class="jb-rule"></div><div class="small">The Starry Night</div>':''}
+ ${art.length?'<button class="thin" id="jb-undo-art">Undo the latest work</button><div class="jb-works"></div>':duet?'':'<h3>An empty page</h3><p>The works you sign in The Starry Night are kept here.</p>'+sketch('vincent')}
  </div></div>`;
  if(s.mark?.length)preview(host.querySelector('#jb-sign'),s.mark,true);
  const names=[];
@@ -394,12 +394,12 @@ function atlasOfArt(host,s,undoArt,night,practice){
     host.querySelector('#jb-undo-art').onclick=()=>undoArt();
     for(const [i,item] of art.entries()){
        const tile=document.createElement('figure'),cap=document.createElement('figcaption'),c=document.createElement('canvas');
-       c.width=312;c.height=198;cap.textContent=(art.length-i)+' · '+(tags[item.tag]||kinds[item.kind]||'Studie');
+       c.width=312;c.height=198;cap.textContent=(art.length-i)+' · '+(tags[item.tag]||kinds[item.kind]||'Study');
        if(!miniature(c,item,night))preview(c,item.knots||[],false);
        tile.append(c,cap);
        if(practice&&s.world===1&&tags[item.tag]){
         const again=document.createElement('button');
-        again.className='thin';again.textContent='Öva igen';again.setAttribute('aria-label','Öva igen · '+tags[item.tag]);
+        again.className='thin';again.textContent='Practise again';again.setAttribute('aria-label','Practise again · '+tags[item.tag]);
         again.onclick=()=>practice(item.tag==='boy'?'star':item.tag);
         tile.append(again)
        }
@@ -411,7 +411,7 @@ function atlasOfArt(host,s,undoArt,night,practice){
 // Coordinates are stored as pairs of 12-bit integers in one number per point.
 // A phone can rotate between strokes without losing the position on the spread.
 function pencilPage(host,state,save){
- host.innerHTML='<div class="board"><canvas id="pencil" aria-label="Rita på bladet"></canvas><label aria-live="polite"></label><div class="row"><button class="thin" id="jb-back">Ångra</button><button class="thin" id="jb-clear">Sudda bladet</button></div></div>';
+ host.innerHTML='<div class="board"><canvas id="pencil" aria-label="Draw on the sheet"></canvas><label aria-live="polite"></label><div class="row"><button class="thin" id="jb-back">Undo</button><button class="thin" id="jb-clear">Clear the sheet</button></div></div>';
  const c=host.querySelector('canvas'),g=c.getContext('2d');
  const info=host.querySelector('label'),back=host.querySelector('#jb-back'),clear=host.querySelector('#jb-clear');
  if(!Array.isArray(state.notes))state.notes=[];
@@ -420,11 +420,11 @@ function pencilPage(host,state,save){
  let w,h,r,active=null,id=null,mask=0;
  const xy=k=>[(k>>12)/4095*w,(k&4095)/4095*h];
  function label(){
-   if(hasStudy(state,'dawn'))info.textContent=state.finished?'Nu ritar pojken med sin egen hand.':nightStep(state).clue;
-   else if(state.linked&&hasStudy(state,'pond'))info.textContent='Den ena handen är fri. Ta med bladet till pojken.';
-   else if(state.linked&&state.returned&&!state.finished)info.textContent=hasStudy(state,'bridge')?'Samma rörelse i båda händerna. Hur ser de ut i kvarndammen?':'Något glimmar under stenbron. Följ spåret österut.';
-   else if(state.linked)info.textContent='Samma rörelse i båda händerna.';
-   else info.textContent=ready?'Dra en linje mellan staffliet och solen.':'Rita fritt på bladet. Strecken sparas i boken.';
+   if(hasStudy(state,'dawn'))info.textContent=state.finished?'Now the boy draws with his own hand.':nightStep(state).clue;
+   else if(state.linked&&hasStudy(state,'pond'))info.textContent='One hand is free. Take the sheet to the boy.';
+   else if(state.linked&&state.returned&&!state.finished)info.textContent=hasStudy(state,'bridge')?'The same movement in both hands. What do they look like in the mill pond?':'Something glimmers under the stone bridge. Follow the trail east.';
+   else if(state.linked)info.textContent='The same movement in both hands.';
+   else info.textContent=ready?'Draw a line between the easel and the sun.':'Draw freely on the sheet. Your lines are saved in the book.';
    clear.disabled=back.disabled=!notes.length;
  }
  function motif(x,path){
@@ -495,7 +495,7 @@ function duetControls(host,startDuet){
  let session,next=0;
  function label(text){
    button.textContent=text;
-   button.setAttribute('aria-label',text+' duetten');
+   button.setAttribute('aria-label',text+' the duet');
    button.classList.toggle('playing',!!session)
  }
  function clearBeat(){
@@ -505,7 +505,7 @@ function duetControls(host,startDuet){
    const active=session;
    session=null;
    active?.cancel?.();
-   clearBeat();next=0;status.textContent=idle;label('Spela');
+   clearBeat();next=0;status.textContent=idle;label('Play');
  }
  // Keep the game-wide Space shortcut from suppressing native activation.
  button.onkeydown=e=>{if(e.code==='Space')e.stopPropagation()};
@@ -514,11 +514,11 @@ function duetControls(host,startDuet){
      const active=session;
      session=null;
      active.cancel?.();
-     label('Fortsätt');status.textContent='Duetten är pausad.';
+     label('Continue');status.textContent='The duet is paused.';
      return
    }
    const run=session={};
-   label('Pausa');
+   label('Pause');
    run.cancel=startDuet((row,j)=>{
      if(session!==run)return;
      clearBeat();
@@ -551,7 +551,7 @@ export function initBook({state,save,close,target,step,undoArt,startDuet,night,p
    if(i===1){
      host.innerHTML=mapPage(state,overview);
      const widen=host.querySelector('#widen');
-     if(widen)widen.onclick=()=>show(1,widen.textContent==='Visa hela dalen');
+     if(widen)widen.onclick=()=>show(1,widen.textContent==='Show the whole valley');
 
    }else if(i===2)detach=pencilPage(host,state,save);
    else if(i===3)atlasOfArt(host,state,undoArt,night,practice);

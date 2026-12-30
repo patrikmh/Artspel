@@ -6,7 +6,7 @@ const scene=new T.Scene(),game=makeRoseWalk(scene);
 const cam=new T.PerspectiveCamera(55,1.52,.05,580);
 game.render(0,{x:0,z:-41},cam);
 game.render(1,{x:0,z:-41,garden:{openAir:{roses:{count:2}}}},cam);
-assert.ok(game.hint({openAir:{roses:{count:2}}},1).includes('rabatterna'));
+assert.ok(game.hint({openAir:{roses:{count:2}}},1).includes('beds'));
 const foot=[[-1.78,-41,0],[1.78,-41,3]],centre=[0,-43.45,2];
 for(const order of [[0,1],[1,0]]){
  let a={pollen:[]},step=game.step;
@@ -34,7 +34,7 @@ for(const order of [[0,1],[1,0]]){
  assert.deepEqual(completed.result,{first:a.pollen[0],flower:'violett'});
  assert.ok(recordStudy({giverny:a},'roses',completed.result,2));
  assert.equal(stand(first),undefined);
- assert.ok(game.hint(a,1).includes('violett'));
+ assert.ok(game.hint(a,1).includes('violet'));
  game.render(6,{x:0,z:-44,garden:a},cam)
 }
 for(const aspect of [390/844,1,1.61,2.4]){

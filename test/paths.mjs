@@ -47,7 +47,7 @@ for (const [t, light] of [[0, false], [1, true], [2, false]]) {
   for (const name of ['Ljus under fönstret', 'Lyktsken']) {
     assert.equal(scene.getObjectByName(name).visible, light);
   }
-  for (const name of ['Fönster i olja', 'Upphöjda kanter', 'Ryggen på ett penseldrag', 'Kring ljusen', 'Två lågor', 'Iris i vinden', 'Bladens riktning', 'Vind över åkern']) {
+  for (const name of ['Window in oil', 'Raised edges', 'The back of a brushstroke', 'Kring ljusen', 'Two flames', 'Irises in the wind', 'The lie of the leaves', 'Wind over the field']) {
     const mesh = scene.getObjectByName(name);
     assert.ok(mesh?.geometry.attributes.position.count > 0, name);
     for (const [key, attr] of Object.entries(mesh.geometry.attributes)) {
@@ -56,7 +56,7 @@ for (const [t, light] of [[0, false], [1, true], [2, false]]) {
   }
 }
 // Each neighbour must return to the detailed model after stepping away.
-for (const name of ['Kvinnan vid brunnen', 'Apelsinplockaren', 'Solrosen']) {
+for (const name of ['The woman by the well', 'The orange picker', 'The sunflower']) {
   const root = scene.getObjectByName(name);
   const study = distance => {
     camera.position.copy(root.position);
@@ -135,7 +135,7 @@ console.log(`${walked} walks passed across ${ids.length} destinations and ${obst
 
 // The same water crossing, before, after and after undo. Remove only bank
 // constraints, keeping the colliders added by later scene builders.
-const deck=scene.getObjectByName('Det målade valvet');
+const deck=scene.getObjectByName('The painted arch');
 const ashore=()=>makeRoute(1,obstacles,{x:21,z:-13},[32,-13,'',1.8]);
 assert.equal(deck.visible,false);assert.ok(blocked(26,-13));assert.ok(valley.height(26,-13)<0);
 assert.ok(ashore().some(p=>Math.abs(p.z+13)>20));

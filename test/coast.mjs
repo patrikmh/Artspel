@@ -106,7 +106,7 @@ assert.equal(retry.doors,7);
 crossHour(retry,'noon');
 assert.equal(retry.phase,2,'Leaving yesterday closes the knife until you return');
 assert.equal(goal({...start,hour:retry}),'doors');
-assert.match(hint({...start,hour:retry}),/skissboken/);
+assert.match(hint({...start,hour:retry}),/sketchbook/);
 crossHour(retry,'future');
 assert.equal(retry.phase,3);
 assert.equal(readHour({phase:3,sky:1}).phase,2);
@@ -178,13 +178,13 @@ for(const phase of [0,5]){
 }
 for(const sky of [0,1,2]){
  stage.tick(7,{phase:sky===0?3:2,sky,still:true},camera);
- assert.equal(scene.getObjectByName('Teet stiger').visible,sky===0);
- assert.equal(scene.getObjectByName('Teet faller').visible,sky===2);
- assert.ok(scene.getObjectByName('Droppar i tiden').visible)
+ assert.equal(scene.getObjectByName('The tea rises').visible,sky===0);
+ assert.equal(scene.getObjectByName('The tea falls').visible,sky===2);
+ assert.ok(scene.getObjectByName('Drops in time').visible)
 }
 stage.tick(8,{phase:4,sky:0,still:true},camera);
-for(const n of ['Sprickan i porslinet','Varmt te'])assert.ok(scene.getObjectByName(n).visible);
-for(const n of ['Teet stiger','Teet faller','Droppar i tiden'])assert.ok(!scene.getObjectByName(n).visible);
+for(const n of ['The crack in the china','Hot tea'])assert.ok(scene.getObjectByName(n).visible);
+for(const n of ['The tea rises','The tea falls','Drops in time'])assert.ok(!scene.getObjectByName(n).visible);
 stage.tick(8.1,{phase:5},camera);
 assert.ok(scene.getObjectByName('Den sista minuten').visible);
 stage.tick(8.2,{phase:5,still:true},camera);

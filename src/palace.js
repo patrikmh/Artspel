@@ -165,7 +165,7 @@ export function makePalace(scene,height,colliders,kit){
    const nose=mesh(root,new T.SphereGeometry(1,18,8),0x6a2921,-3.94,7.36,.41*side);
    nose.scale.set(.225,.075,.132);nose.rotation.z=-.29
  }
- lashes.finish(root,'Ögonfransar');
+ lashes.finish(root,'Eyelashes');
  // Burr walnut, brass inlay and three different celestial seals.
  const seal=(index)=>mapped(768,288,(c,w,h)=>{
    c.fillStyle=grad(c,0,0,0,h,[[0,'#2c121c'],[.11,'#88502a'],[.26,'#92421d'],[.68,'#491810'],[1,'#2f1420']]);c.fillRect(0,0,w,h);
@@ -235,7 +235,7 @@ export function makePalace(scene,height,colliders,kit){
  for(const [j,y] of positions.entries()){
    const drawer=group(root,.9,y,-2.8);
    drawers.push(drawer);
-   drawer.name=['Solens låda','Månens låda','Stjärnans låda'][j];
+   drawer.name=['The sun’s drawer','The moon’s drawer','The star’s drawer'][j];
    const chest=batch();
    const pin={grips:[],lights:[],enamel:new T.MeshBasicMaterial(),flare:corona.clone(),tilt:0};
    pins.push(pin);
@@ -270,13 +270,13 @@ export function makePalace(scene,height,colliders,kit){
      pin.grips.push(grip);
      mesh(grip,new T.TorusGeometry(.144,.032,6,18),pin.enamel,0,-.127,0);
      const glint=mesh(grip,new T.PlaneGeometry(1.06,1.06),pin.flare,0,-.086,-.043);
-     glint.name=d<0?'Den fria sprinten':'Den fria ringen';
+     glint.name=d<0?'The free pin':'The free ring';
      glint.raycast=()=>{};
      pin.lights.push(glint)
    }
    chest.block(0,-.571,.99,3.19,.137,2.13,0x551b22);
    chest.block(0,-.55,-.024,3.26,1.13,.221,0x924226);
-   chest.finish(drawer,'Valnöt och mässing');
+   chest.finish(drawer,'Walnut and brass');
    const pearl=group(drawer,0,.4,.72);
    const orb=mesh(pearl,new T.SphereGeometry(.293,16,12),new T.MeshPhongMaterial({
      color:[0xffcb74,0x9fcee1,0xffbd83][j],specular:0xffffff,emissive:0x704219,shininess:54
@@ -299,18 +299,18 @@ export function makePalace(scene,height,colliders,kit){
    const casing=batch();
    shaft([0,0,0],[0,.8,0],.08,.068,0xaa5822,casing);
    for(const y of [.09,.73,.81])shaft([0,y-.024,0],[0,y+.024,0],.094,.093,0xffd675,casing);
-   casing.finish(arm,'Kolv');
+   casing.finish(arm,'Piston');
    for(const [j,y] of [[from,.32],[to,-.32]]){
      const shoe=batch();
      shoe.block(side*1.78,y-.089,-.077,.41,.178,.192,0xa4652d);
      shoe.block(x,y-.134,-.076,.224,.269,.229,0x542a22);
      for(const t of [-1,1])shoe.block(x,y+t*.122-.014,-.076,.25,.034,.25,0xffd675);
-     shoe.finish(drawers[j],'Spärrens fäste');
+     shoe.finish(drawers[j],'The catch');
      mesh(drawers[j],new T.SphereGeometry(.079,8,6),brass,x,y,-.19)
    }
    locks.push({from,to,required,bolt,arm,rod,brass,withdrawn:0})
  }
- joints.finish(root,'Kornischerna');
+ joints.finish(root,'The cornices');
  // On the shaded side, an entire coast fits through a single balcony.
  // The vanishing point belongs to the tiny room, not to the outer sky.
  const balcony=batch(),ax=.57,ay=7,az=2.85;
@@ -380,7 +380,7 @@ export function makePalace(scene,height,colliders,kit){
    balcony.block(x,5.58,az+.96,.091,.143,.092,0x80403b);
    balcony.block(x,5.9,az+.96,.081,.085,.081,0x552533)
  }
- balcony.finish(root,'Det öppna rummet');
+ balcony.finish(root,'The open room');
  const swing=group(root,ax,5.11,az+.77);
  mesh(swing,new T.CylinderGeometry(.026,.026,2.41,7),metal,0,-1.2,0);
  mesh(swing,new T.TorusGeometry(.68,.057,7,40),metal,0,-3.04,0);
@@ -434,8 +434,8 @@ export function makePalace(scene,height,colliders,kit){
    contact(X+x,Y+y+.045,Z+z,.89,.54);
    colliders.push({x:X+x,z:Z+z,w:.23,d:.23})
  }
- shadows.finish(root,'Skuggan av ett minne').raycast=()=>{};
- rods.finish(root,'Kryckor av olivträ');
+ shadows.finish(root,'The shadow of a memory').raycast=()=>{};
+ rods.finish(root,'Crutches of olive wood');
  // The pearl breaks free of a fractured egg at the crown.
  const crown=group(root,.21,13.3,.12);
  crown.name='Det fjärde minnet';
@@ -466,7 +466,7 @@ export function makePalace(scene,height,colliders,kit){
    const xy=(u,r)=>[cos(u)*r,sin(u)*r,0];
    shell.face(xy(a-b,2.278),xy(a,2.278+h*.47),xy(a+b,2.278),xy(a,2.278-h),0xffdf6c,0xfffee1,0xffad39)
  }
- shell.finish(crown,'Två skal');
+ shell.finish(crown,'Two shells');
  // With the face still sleeping, a second eye opens above its head.
  const eyeMap=mapped(768,384,(c,w,h)=>{
    c.fillStyle=grad(c,0,0,0,h,[[0,'#fffae7'],[.47,'#ffe9ae'],[.86,'#da9762'],[1,'#794238']]);c.fillRect(0,0,w,h);

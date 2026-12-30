@@ -12,7 +12,7 @@ const count=a=>a.openAir?.table?.locked.filter(Boolean).length||0;
 const done=a=>count(a)===3;
 const brushPlace=(x,z)=>inside(x,z)&&Math.abs(x-X)<1.76&&z< -65.32;
 const blank=()=>({locked:[false,false,false],ink:[]});
-const names=['trollsländan','halsduken','fjärilen'];
+const names=['the dragonfly','halsduken','the butterfly'];
 // Echo the specific visitor on the bridge, the insect's rescue and the
 // order of pollen. The unknown end of a bridge is not a fixed metronome.
 export function memoriesAt(a){
@@ -24,14 +24,14 @@ export function memoriesAt(a){
  ]
 }
 function hint(a,n){
- if(missingStudy({giverny:a}))return 'Vattnet på gården minns tre möten. Något fattas ännu.';
- if(a.studies?.table)return a.studies.table.water?'Mitt märke rör sig i vattnet.':'Mitt märke stannade kvar på bron.';
- if(done(a))return ['Duken på bordet är nästan torr.','Gå ända fram till staffliet. Vilken sida av vattnet vill du tillhöra?',
-  'Gå upp till staffliet och rita på duken. Tryck sedan på Signera. Du kan också stämpla ett färdigt märke.'][n-1];
+ if(missingStudy({giverny:a}))return 'The water in the yard remembers three meetings. Something is still missing.';
+ if(a.studies?.table)return a.studies.table.water?'My mark is moving in the water.':'My mark stayed on the bridge.';
+ if(done(a))return ['The canvas on the table is almost dry.','Go right up to the easel. Which side of the water do you want to belong to?',
+  'Go up to the easel and draw on the canvas. Then tap Sign. You can also stamp a ready-made mark.'][n-1];
  const list=memoriesAt(a),idx=list.findIndex((_,i)=>!a.openAir?.table?.locked[i]);
- return ['Efter regnet låg hela dammen framför huset. Jag kände igen tre saker från promenaden.',
- 'Se hur en spegling följer dig i sidled. Varje minne hör till sin egen timme.',
- 'Välj '+lightNames[list[idx].hour].toLowerCase()+'. Gå i sidled tills speglingen hamnar under '+names[idx]+'. Stanna ett ögonblick.'][n-1]
+ return ['After the rain the whole pond lay in front of the house. I recognised three things from my walk.',
+ 'See how one reflection follows you sideways. Each memory belongs to its own hour.',
+ 'Choose '+lightNames[list[idx].hour].toLowerCase()+'. Walk sideways until the reflection lies under '+names[idx]+'. Stop for a moment.'][n-1]
 }
 function puddle(scene){
  const [r,pick]=sampler(64831),p=new Paint(),glints=new Paint(),rim=new Paint();
@@ -155,7 +155,7 @@ export function makeTableWalk(scene){
    if(previous!==d){previous=d;hush=0;under=-1;atDesk=false}
    if(done(a)){
      const close=brushPlace(x,z);
-     if(close&&!atDesk){atDesk=true;return {note:'Rita ditt märke på duken. Ovanför eller under vattnet?'}}
+     if(close&&!atDesk){atDesk=true;return {note:'Draw your mark on the canvas. Above or below the water?'}}
      atDesk=close;return
    }
    const list=memoriesAt(a),i=list.findIndex((m,j)=>!d.locked[j]&&m.hour===(a.light??0));
@@ -164,7 +164,7 @@ export function makeTableWalk(scene){
    hush=still?hush+dt:0;
    if(hush<.58)return;
    d.locked[i]=true;hush=0;
-   return {note:done(a)?'Alla tre speglingarna vilar. Penseln vid staffliet är våt.':i===1?'Halsduken rör sig på båda sidor om bron.':i===2?'En fjäril vilar i din spegelbild.':'Trollsländans vingar möts i vattnet.'}
+   return {note:done(a)?'All three reflections are at rest. The brush by the easel is wet.':i===1?'The scarf moves on both sides of the bridge.':i===2?'A butterfly rests in your reflection.':'The dragonfly’s wings meet in the water.'}
  }
  function render(t,s){
    const a=s.garden||{},d=a.openAir?.table;

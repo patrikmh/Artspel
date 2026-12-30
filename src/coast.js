@@ -9,9 +9,9 @@ export function makeCoast({s,show,lines,back,teleport,save,sound,note,near,reduc
    complete(){
      s.hour.phase=4;
      sound.minute('cup');back();
-     lines([['','I sprickan syns ett öga. Du backar ett steg. Det är ditt eget.',''],
-      ['Salvador Dalí','Don’t move. There is still a little gold on your hand.','Stå still. Du har fortfarande lite guld på handen.']],
-      ()=>note(coastHint(s),5100),'Vänd tillbaka')
+     lines([['','An eye shows in the crack. You take a step back. It is your own.',''],
+      ['Salvador Dalí','Don’t move. There is still a little gold on your hand.','Stand still. You still have a little gold on your hand.']],
+      ()=>note(coastHint(s),5100),'Turn back')
    }
  });
  let reading=false;
@@ -21,19 +21,19 @@ export function makeCoast({s,show,lines,back,teleport,save,sound,note,near,reduc
  }
  function keepLetter(){
    if(!reading)return;
-   closeLetter();sound.rustle();back();note('Gala har fått en sida i skissboken. Du kan återvända till båten.',4200)
+   closeLetter();sound.rustle();back();note('Gala has been given a page in the sketchbook. You can go back to the boat.',4200)
  }
  keep.onclick=keepLetter;
  function letter(q){
    const discovery=findLetter(q);save();
    if(discovery==='sealed'){
-     lines([['','Under båten ligger ett brev. Varje gång klockan tickar viker det ihop sig igen.',''],
-      ['','En myra klättrar upp i luften. Jag hör ett fickur ticka vid olivträdet.','']],
-      ()=>note('Ett kopparur ligger vid olivträdet. Det finns nu på kartan.',5100),'Leta efter uret');
+     lines([['','Under the boat lies a letter. Each time the clock ticks, it folds itself up again.',''],
+      ['','An ant climbs up into the air. I can hear a pocket watch ticking by the olive tree.','']],
+      ()=>note('A copper watch lies by the olive tree. It is on the map now.',5100),'Look for the watch');
      return
    }
    if(discovery==='sent'){
-     lines([['','Båten seglar ännu. När en fågel vänder ser jag hennes handstil under vingen.','']]);
+     lines([['','The boat is still sailing. When a bird turns I see her handwriting under its wing.','']]);
      return
    }
    sound.rustle();reading=true;
@@ -41,17 +41,17 @@ export function makeCoast({s,show,lines,back,teleport,save,sound,note,near,reduc
      closeLetter();
      if(!sendLetter(q))return;
      sound.rustle();save();
-     lines([['','I en vindstilla vik tar det röda seglet vind. Vågorna följer efter.','']],
-       ()=>note('Brevet finns kvar i skissboken.',3400),'Till stranden')
-   },'Låt brevet segla')
+     lines([['','In a windless bay the red sail fills. The waves follow.','']],
+       ()=>note('The letter is kept in the sketchbook.',3400),'To the beach')
+   },'Let the letter sail')
  }
  function page(last){
    keep.hidden=!(reading&&last)
  }
  let fold=null,lastGuide='',lastTick=0,parity=0;
  function restart(){
-   panel('Börja om vid havet?','<p>Du återvänder till den första minuten. Dina andra målningar och skisser finns kvar.</p>',
-    [['Behåll min resa',pause,'gold'],['Spela om minuten',()=>{
+   panel('Start again by the sea?','<p>You return to the first minute. Your other paintings and sketches are kept.</p>',
+    [['Keep my journey',pause,'gold'],['Replay the minute',()=>{
       s.hour=readHour();s.discoveries[5]=false;teleport(0,10,0);back();note(coastHint(s))
     }]],pause)
  }
@@ -66,43 +66,43 @@ export function makeCoast({s,show,lines,back,teleport,save,sound,note,near,reduc
        if(last){
          q.phase=5;q.sky=1;q.frozen=false;s.discoveries[5]=true;
          save();sound.bristle(.34,1);sound.minute('cup');
-         lines([['','En tunn guldtråd lossnar från ramen. Den faller som en visare mot sanden.',''],
+         lines([['','A thin gold thread comes loose from the frame. It falls like a clock hand towards the sand.',''],
            ...conversation(q)],()=>{
              if(q.awakened){q.farewell=true;save()}
-             note(q.awakened?'Du har fått tillbaka en minut.':coastHint(s),6200)
-           },'Stanna en stund')
+             note(q.awakened?'You have been given back one minute.':coastHint(s),6200)
+           },'Stay a while')
        }
-     },last?'Räck fram kniven':first?'Leta efter skuggan':'Fortsätt');
+     },last?'Hold out the knife':first?'Look for the shadow':'Continue');
      return
    }
    if(id==='watch'){
      q.watch=true;q.frozen=!q.frozen;
      sound.minute('dial');save();
-     note(q.frozen&&q.letter<2?'Havet stannar. Fågelspår i sanden leder mot ett rött segel.':q.frozen?'En sekund i fickan.':'Du släpper ut sekunden. Havet andas igen.',5000);return
+     note(q.frozen&&q.letter<2?'The sea stops. Bird tracks in the sand lead to a red sail.':q.frozen?'A second in your pocket.':'You let the second go. The sea breathes again.',5000);return
    }
    if(id==='dial'){
      if(q.phase===1){
        borrowShadow(q);sound.minute('dial');save();
        if(q.phase===3){
-         lines([['Salvador Dalí','How remarkable. Yesterday is already here.','Så märkligt. Gårdagen är redan här.'],
-          ['','Vid bordet lyfter sig teet ur koppen.','']],()=>note(coastHint(s),5300),'Fortsätt');
+         lines([['Salvador Dalí','How remarkable. Yesterday is already here.','How remarkable. Yesterday is already here.'],
+          ['','At the table the tea rises out of the cup.','']],()=>note(coastHint(s),5300),'Continue');
          return
        }
-       lines([['','Skuggan lossnar. Den faller nu åt ett annat håll än solen.',''],
-        ['Salvador Dalí','Each door takes you one day forward. After tomorrow, the week starts again.','Varje dörr leder en dag framåt. Efter i morgon börjar veckan om.'],
-        ['','I går. I dag. I morgon. En vecka på tre dagar. Jag måste komma ut i går.','']],
-        ()=>note(coastHint(s),6900),'Fortsätt')
-     }else note(q.phase===0?'Skuggan sitter fast i en signatur. Ett ansikte ser på dig från stranden.':q.phase===5?'Klockan är en minut över i går.':coastHint(s),5400);
+       lines([['','The shadow comes loose. It now falls another way than the sun.',''],
+        ['Salvador Dalí','Each door takes you one day forward. After tomorrow, the week starts again.','Each door leads one day forward. After tomorrow, the week starts again.'],
+        ['','Yesterday. Today. Tomorrow. A week of three days. I have to come out yesterday.','']],
+        ()=>note(coastHint(s),6900),'Continue')
+     }else note(q.phase===0?'The shadow is caught in a signature. A face is watching you from the shore.':q.phase===5?'The time is one minute past yesterday.':coastHint(s),5400);
      return
    }
    if(id==='tea'){
      if(q.phase===3){
-       lines([['','Teet letar sig tillbaka till den tomma koppen. En tunn rand av guld fångar ljuset.','']],
-        ()=>{show('knife');knife.open()},'Ta fram palettkniven')
+       lines([['','The tea finds its way back to the empty cup. A thin rim of gold catches the light.','']],
+        ()=>{show('knife');knife.open()},'Take out the palette knife')
      }
-     else if(q.phase>3)lines([['','Den tunna sprickan pekar mot en plats där en stol borde ha stått.','']]);
-     else lines([['',['Teet rinner uppåt. Något fattas vid bordet.','Varenda droppe står alldeles stilla i luften.','Teet faller mot koppen men nivån stiger aldrig.'][q.sky]+
-       (q.phase===2?' I går rann det uppåt.':' Bordet är dukat för två.'),'']]);
+     else if(q.phase>3)lines([['','The thin crack points to a place where a chair should have stood.','']]);
+     else lines([['',['The tea is running upwards. Something is missing at the table.','Every single drop hangs perfectly still in the air.','The tea falls towards the cup, but the level never rises.'][q.sky]+
+       (q.phase===2?' Yesterday it ran upwards.':' The table is laid for two.'),'']]);
      return
    }
    if(arches.some(a=>a.id===id)){
@@ -122,7 +122,7 @@ export function makeCoast({s,show,lines,back,teleport,save,sound,note,near,reduc
    if(k===1){
      const {arrived,title}=f.arrival;
      fold=null;back();
-     const line=arrived?'Du kliver ut i går. Teet faller uppåt.':s.hour.phase===2?'Skuggan väntar i går. Prova ett annat valv.':'På andra sidan är ljuset ett dygn äldre.';
+     const line=arrived?'You step out into yesterday. The tea falls upwards.':s.hour.phase===2?'The shadow is waiting in yesterday. Try another arch.':'On the other side the light is a day older.';
      note(coastNames[f.id]+' → '+title+'\n'+line,5200);
      return
    }
@@ -159,8 +159,8 @@ export function makeCoast({s,show,lines,back,teleport,save,sound,note,near,reduc
    if(t<lastTick-2)lastTick=t;
    b.hidden=!visible||!!(s.hideHours&&!walk);
    if(b.hidden)return;
-   const title=walk?coastNames[walk]:q.phase===5&&id!=='gate'?'Bortom viken · '+coastNames[id]:['En minut för tidig','En lånad skugga','Hitta vägen till i går','Tebordet för två','Den sista signaturen','En minut senare'][q.phase];
-   const action=walk?'Stanna':doors?'Välj ett valv':here===id?coastLabel(s,id):'Gå till '+(id==='moment'?'Dalí':coastNames[id]);
+   const title=walk?coastNames[walk]:q.phase===5&&id!=='gate'?'Beyond the bay · '+coastNames[id]:['A minute too early','A borrowed shadow','Find the way to yesterday','The tea table for two','The last signature','A minute later'][q.phase];
+   const action=walk?'Stay':doors?'Choose an arch':here===id?coastLabel(s,id):'Go to '+(id==='moment'?'Dalí':coastNames[id]);
    if(lastGuide!==title+action||$('pathTitle').textContent!==title){
      lastGuide=title+action;
      $('pathTitle').textContent=title;$('pathAction').textContent=action;

@@ -2,7 +2,7 @@ import {glow,painting,pull,trails,route,study} from './crows.js';
 
 const {sin,cos,hypot,min,max,abs,atan2,PI}=Math,tau=2*PI;
 const sun=[500,300],ring=230,inks=[0,1];
-const how='Börja på stjärnan. Måla ett varv ut till ringen i gult eller pärlemor.';
+const how='Start on the star. Paint one turn out to the ring in yellow or mother-of-pearl.';
 const fromSun=([x,y])=>[x-sun[0],y-sun[1]];
 const radius=p=>hypot(...fromSun(p));
 // Accumulate actual angle around the star, in either direction. A shaky
@@ -11,7 +11,7 @@ const spiral=study(paths=>{
  let best={error:how,progress:0};
  for(const run of trails(paths,inks,sun)){
   if(radius(run[0])>84){
-   if(!best.tip)best.error='Börja mitt i den stora stjärnan.';
+   if(!best.tip)best.error='Start in the middle of the big star.';
    continue
   }
   best={error:how,progress:0};
@@ -35,9 +35,9 @@ const spiral=study(paths=>{
    const grew=r>=ring-38&&r-inner>=68;
    if(progress===1&&grew)return {kind:'ink',progress,tip:run.at(-1),sum,track:route(run)};
    const turn=sum<0?'moturs':'medurs';
-   const error=progress===1?'Öka svängen utåt tills penseln når ringen.':
-      progress>.16?'Fortsätt '+turn+' runt stjärnan. Låt spiralen växa.':
-      'Ta ut svängen runt stjärnan. Börja tätt intill den.';
+   const error=progress===1?'Widen the curve until the brush reaches the ring.':
+      progress>.16?'Continue '+turn+' round the star. Let the spiral grow.':
+      'Swing wider round the star. Start close to it.';
    best={error,progress,tip:p,sum}
   }
   if(best.tip)best.track=route(run)
@@ -192,8 +192,8 @@ function draw(g,paths,nightTexture,frame){
  }
 }
 export const puzzle={
- place:'Observatoriet',prompt:'Sätt himlen i rörelse',how,ink:0,colors:inks,
- ok:'Stjärnan är fri',give:'låta himlen snurra',
+ place:'The observatory',prompt:'Set the sky in motion',how,ink:0,colors:inks,
+ ok:'The star is free',give:'make the sky turn',
  example:()=>[Array.from({length:101},(_,i)=>{
   const t=i/100,a=-1.87+t*7.85,d=13+t*224;
   return [.5+d*cos(a)/1000,.5+d*sin(a)/600,0]

@@ -28,8 +28,8 @@ for(const board of [quay,almond]){
 }
 
 const [left,centre,right]=quay.example();
-assert.match(fails(quay,[left,recolour(centre,0),right]).error,/isblått/);
-assert.match(fails(quay,[left,centre,[[.79,.52,0],[.79,.94,0]]]).error,/kortare/);
+assert.match(fails(quay,[left,recolour(centre,0),right]).error,/ice blue/);
+assert.match(fails(quay,[left,centre,[[.79,.52,0],[.79,.94,0]]]).error,/shorter/);
 assert.ok(fails(quay,[left,centre.slice(0,12),right]).partial);
 fails(quay,[left,centre.slice(0,5),centre.slice(-5),right]);
 fails(quay,[left,centre.map(([x,y,c])=>[x+.16,y,c]),right]);

@@ -29,45 +29,45 @@ export function studyView(cam,id,q){
  }
 }
 const clues={
- lake:['Väck en fågel och grannen hör dig. Varje hals har tre lägen.','De yttre fåglarna ska titta inåt medan den i mitten sover.'],
- obelisk:['Höj benen för att vrida solen åt höger. Lås himlen när solen står i rätt led.','Solen ska stå i mitten. Spetsen når den på den näst högsta nivån.'],
- palace:['Varje låda vilar på handtaget närmast under. Ingen annan låda längre ned får vara öppen.','Öppna solen och månen. Stäng solen innan du öppnar stjärnan. Gör sedan vägen tillbaka nedifrån.'],
- iris:['Förflytta dig åt sidan tills ringarna står rakt över varandra. Växla sedan höjd.','Sök mitten i sidled och höjd. Låt ögat vila utan att trycka.']
+ lake:['Wake one bird and its neighbour hears you. Every neck has three positions.','The outer birds should look inwards while the one in the middle sleeps.'],
+ obelisk:['Raise the legs to turn the sun to the right. Lock the sky when the sun is in the right place.','The sun should be in the middle. The spire reaches it on the second highest level.'],
+ palace:['Each drawer rests on the handle just below it. No other drawer further down may be open.','Open the sun and the moon. Close the sun before you open the star. Then go back the same way from below.'],
+ iris:['Move sideways until the rings are straight above one another. Then change your height.','Look for the middle, sideways and up and down. Let your eye rest without pressing.']
 };
 export function makeSight({s,save,show,back,sound,point,wake}){
  const root=document.createElement('section');root.hidden=true;root.id='sight';
  root.innerHTML=`<header><div class="small"></div><h2></h2></header>
-   <button class="exit icon" aria-label="Tillbaka till stranden">×</button>
+   <button class="exit icon" aria-label="Back to the beach">×</button>
    <footer><p aria-live="polite"></p><div class="moves"></div>
-   <div class="tools"><button class="undo">Ångra</button><button class="tip">Ledtråd</button><button class="leave">Gå vidare</button></div></footer>`;
+   <div class="tools"><button class="undo">Undo</button><button class="tip">Clue</button><button class="leave">Move on</button></div></footer>`;
  document.body.appendChild(root);
  const el=k=>root.querySelector(k);
  let id='',history=[],tips=0,dwell=0,hand=null,blocked=-1,delay=0,advice=-1;
  let gaze=0,level=0,reveal=0;
  function label(q){
-  if(id==='sails')return ['Blå →','← Guld'];
-  if(id==='lake')return q.necks.map((v,i)=>['Vänster','Mitten','Höger'][i]+' '+['↶','◡','↷'][v]);
-  if(id==='obelisk')return ['Sänk','Höj',q.fixed?'Släpp solen':'Lås solen'];
-  if(id==='palace')return ['☀ Sol','☾ Måne','✧ Stjärna'].map((v,i)=>v+(q.drawers&(1<<i)?' −':' +'));
-  return ['← Vänster','Höger →',['Res dig','Stå på tå','Sätt dig'][q.level]]
+  if(id==='sails')return ['Blue →','← Gold'];
+  if(id==='lake')return q.necks.map((v,i)=>['Left','Middle','Right'][i]+' '+['↶','◡','↷'][v]);
+  if(id==='obelisk')return ['Lower','Raise',q.fixed?'Release the sun':'Lock the sun'];
+  if(id==='palace')return ['☀ Sun','☾ Moon','✧ Star'].map((v,i)=>v+(q.drawers&(1<<i)?' −':' +'));
+  return ['← Left','Right →',['Stand up','On tiptoe','Sit down'][q.level]]
  }
  function paint(message=''){
   wake(message?6:4.7);
   const q=s.hour,done=completed(q,id),locked=id==='iris'&&fragments(q)<3;
   el('h2').textContent=studyNames[id];
   root.className='view-'+id;
-  el('.small').textContent=(id==='sails'?'Mellanspel':['I','II','III','IV'][studies.indexOf(id)])+'   ·   '+(done?'I skissboken':'Bortom viken');
-  const prompt=locked?'Tre syner behövs för att öppna ögat. Du har '+fragments(q)+' av 3.':done?prizeText[id]:id==='iris'&&aligned(q)?'Stilla. Låt bilden komma till dig.':legend[id];
+  el('.small').textContent=(id==='sails'?'Interlude':['I','II','III','IV'][studies.indexOf(id)])+'   ·   '+(done?'In the sketchbook':'Beyond the bay');
+  const prompt=locked?'It takes three visions to open the eye. You have '+fragments(q)+' of 3.':done?prizeText[id]:id==='iris'&&aligned(q)?'Quiet. Let the picture come to you.':legend[id];
   const trapped=id==='sails'&&!done&&[true,false].every(b=>flying(q.wire,b)===undefined);
-  el('p').textContent=message||(trapped?'Ingen kommer vidare. Ångra drag eller be om en ledtråd.':prompt);
+  el('p').textContent=message||(trapped?'Nobody can move on. Undo moves or ask for a clue.':prompt);
   el('.undo').hidden=locked||done;el('.undo').disabled=id==='sails'?!q.track:!history.length;
   el('.tip').hidden=done||locked;
-  el('.leave').textContent=done||locked?'Till stranden':'Lämna';
+  el('.leave').textContent=done||locked?'To the beach':'Leave';
   el('.moves').replaceChildren();
   const next=nextStudy(q);
   if(done||locked){
     const target=next==='gate'?'moment':next;
-    const b=document.createElement('button');b.textContent='Gå till '+(target==='moment'?'Dalí':studyNames[target]);
+    const b=document.createElement('button');b.textContent='Go to '+(target==='moment'?'Dalí':studyNames[target]);
     b.onclick=()=>{leave();point(target)};el('.moves').append(b)
   }else label(q).forEach((text,i)=>{
     const b=document.createElement('button');
@@ -83,10 +83,10 @@ export function makeSight({s,save,show,back,sound,point,wake}){
    const before={...q};
    advice=blocked=-1;
    if(!changeStudy(q,id,i,lift)){
-     if(id==='sails'){paint('Välj en fjäril som kan nå den lediga ringen.');return}
+     if(id==='sails'){paint('Choose a butterfly that can reach the empty ring.');return}
      if(id==='palace'){blocked=i;delay=.75}
      sound.minute('tick');
-     paint(id==='palace'?(i===1?'Månen behöver solens handtag under sig.':'Månen ska vara ute och solen inne.'):'Här tar det stopp. Prova andra hållet.');
+     paint(id==='palace'?(i===1?'The moon needs the sun’s handle beneath it.':'The moon should be out and the sun in.'):'It stops here. Try the other way.');
      return
    }
    dwell=0;if(id!=='sails')history.push(before);if(history.length>60)history.shift();
@@ -142,7 +142,7 @@ export function makeSight({s,save,show,back,sound,point,wake}){
    if(!id||completed(s.hour,id))return;
    if(pick?.id!==id||!Number.isInteger(pick.step))return;
    if(id==='sails'&&pick.perch!==undefined&&flying(s.hour.wire,pick.step===0)!==pick.perch){
-     paint('Den fjärilen når inte den lediga ringen.');return
+     paint('That butterfly cannot reach the empty ring.');return
    }
    step(pick.step)
  }
@@ -153,9 +153,9 @@ export function makeSight({s,save,show,back,sound,point,wake}){
    let path=q.track;
    while(path&&wingHint(flock(path).wire)<0)path=path.slice(0,-1);
    const count=q.track.length-path.length;
-   if(count){paint('Ångra '+count+' drag så att fjärilarna kan passera igen.');return}
+   if(count){paint('Undo '+count+' moves so that the butterflies can pass again.');return}
    advice=wingHint(q.wire);
-   paint('Se efter vilken fjäril som fått en ljuskrans. Låt den flyga.')
+   paint('See which butterfly has a halo of light. Let it fly.')
  }
  // A tap uses the object originally touched, even when the object
  // sways underneath the finger. A drag must never also count as a tap.

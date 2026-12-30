@@ -208,13 +208,13 @@ export function makeButterfly(scene,height,colliders,kit){
    pole([x,y-1.6*scale,0],[x,y+.32*scale,0],.048,.174*scale,0x201323);
    pole([x,y+.31*scale,0],[x,y+1.5*scale,0],.16*scale,.11*scale,0x27172a)
  }
- geometry.finish(root,'Skeppet med vingar av eld');
+ geometry.finish(root,'The ship with wings of fire');
  shadow([-4.9,10.1,0],[4.9,11.3,0],.71,.68);
  for(const d of [-1,1]){
    shadow([0,11.1,0],[4.98*d,15.8,-.4],.69,1.26);
    shadow([0,11.1,0],[3.16*d,9.48,-.4],1.44,.75)
  }
- shade.finish(scene,'Ett kölvatten i sanden').raycast=()=>{};
+ shade.finish(scene,'A wake in the sand').raycast=()=>{};
  let last,life=0;
  const line=rigging(root,kit,wings);
  function tick(time,state){

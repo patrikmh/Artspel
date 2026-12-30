@@ -50,7 +50,7 @@ export function makeTraces(scene,world,stage){
     const mat=new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide,map,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
     const mesh=new T.Mesh(geom,mat);
     scene.add(mesh);mesh.frustumCulled=false;mesh.visible=false;
-    mesh.name=snow?'Avtryck i snö':water?'Krusningar':'Virvel av färg';
+    mesh.name=snow?'Prints in the snow':water?'Ripples':'Whirl of paint';
     mesh.renderOrder=water?4:1;mat.forceSinglePass=true;
     return {mesh,age:99};
   });

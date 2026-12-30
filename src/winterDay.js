@@ -4,8 +4,8 @@ import {castState,catches,handoffs} from './cords.js';
 export const dawn=450,night=1140;
 export const runs=[600,840];
 export const names={miller:'Maarten',baker:'Katelijne',hunter:'Joos',daughter:'Lise',carver:'Willem',weaver:'Anneke',fisher:'Pieterkin',widow:'Margriet'};
-export const trades={miller:'mjölnaren',baker:'bagerskan',hunter:'jägaren',daughter:'flickan i gult',carver:'träsnidaren',weaver:'väverskan',fisher:'fiskaren',widow:'änkan'};
-export const chapters={child:'Pojkens teckning',supper:'Den tomma stolen',toy:'Trähästen',pair:'Den blå halsduken',hunt:'Jägarens hemkomst'};
+export const trades={miller:'the miller',baker:'bagerskan',hunter:'the hunter',daughter:'the girl in yellow',carver:'the carver',weaver:'the weaver',fisher:'fiskaren',widow:'the widow'};
+export const chapters={child:'The boy’s drawing',supper:'The empty chair',toy:'The wooden horse',pair:'The blue scarf',hunt:'The hunter’s homecoming'};
 export const clock=m=>String(Math.floor(m/60)).padStart(2,'0')+'.'+String(Math.floor(m%60)).padStart(2,'0');
 export const slot=w=>runs.findIndex(m=>m>w.minute);
 export const delivered=(w,load)=>runs.findIndex((m,i)=>w.loads[i]===load&&w.minute>=m);
@@ -43,43 +43,43 @@ export function passTime(w,until){
  for(const [i,m] of runs.entries()){
    const load=w.loads[i];
    if(i===0&&crossed(catches[0])&&w.repairedAt!=null&&w.repairedAt<catches[0]){
-     w.catchAt=catches[0];news.push('Pieterkin drar upp två abborrar. Han går mot lunden där Joos jagar.');
+     w.catchAt=catches[0];news.push('Pieterkin pulls up two perch. He is heading for the grove where Joos hunts.');
    }
-   if(crossed(m))news.push(load==='lime'?'Willem har fått en hel lindgren.':load==='wood'?'Kusken kör uppför backen med ved till ugnen.':'Kusken körde förbi utan att lasta av.');
-   if(crossed(m+30)&&w.groundAt!=null&&w.groundAt<=m+30&&breadRun(w)===i)news.push('Maarten går från hjulet med en säck mjöl.');
+   if(crossed(m))news.push(load==='lime'?'Willem has been given a whole lime branch.':load==='wood'?'The driver takes wood for the oven up the hill.':'The driver went past without unloading.');
+   if(crossed(m+30)&&w.groundAt!=null&&w.groundAt<=m+30&&breadRun(w)===i)news.push('Maarten leaves the wheel with a sack of flour.');
    if(i===0&&crossed(handoffs[0])&&w.catchAt===catches[0]){
-     w.hunt=true;news.push('Joos får fisk i stället för byte. Han tar vägen förbi hundarna.');
+     w.hunt=true;news.push('Joos gets fish instead of game. He takes the way past the dogs.');
    }
-   if(crossed(m+45)&&load==='wood')news.push('Kusken lastar av ved vid värdshuset.');
-   if(crossed(m+60)&&i===breadRun(w))news.push('Katelijne tar emot mjölet vid elden.');
+   if(crossed(m+45)&&load==='wood')news.push('The driver unloads wood at the inn.');
+   if(crossed(m+60)&&i===breadRun(w))news.push('Katelijne takes the flour by the fire.');
    if(i===0&&crossed(680)&&w.catchAt===catches[0]&&w.flag){
-     w.flag=false;news.push('Joos tar ner vanten. Från ugnen syns bara en bar stolpe.');
+     w.flag=false;news.push('Joos takes down the mitten. From the oven only a bare post can be seen.');
    }
    if(i===1&&crossed(catches[1])&&w.repairedAt!=null&&w.repairedAt<catches[1]&&!w.hunt){
-     w.catchAt=catches[1];news.push('En sen fångst. Pieterkin måste bära fisken till värdshuset innan Joos går hem.');
+     w.catchAt=catches[1];news.push('A late catch. Pieterkin has to get the fish to the inn before Joos goes home.');
    }
-   if(crossed(m+90)&&w.loads.indexOf('lime')===i)news.push('En liten häst har fått fyra ben. Willem är på väg till isen.');
+   if(crossed(m+90)&&w.loads.indexOf('lime')===i)news.push('A little horse has been given four legs. Willem is on his way to the ice.');
    if(crossed(m+120))w.played[i]=w.field||'none';
    if(crossed(m+120)&&i===breadRun(w)&&!w.loaf){
      w.loaf=w.flag?'hunt':'supper';
-     news.push(w.flag?'Bagerskan ser den röda vanten och tar vägen till jägarna.':'En korg med bröd är på väg västerut.');
+     news.push(w.flag?'The baker sees the red mitten and turns towards the hunters.':'A basket of bread is on its way west.');
    }
    if(crossed(m+150)&&w.loads.slice(0,i+1).includes('lime')&&w.played[i]==='gold'&&!w.toy){
-     w.toy=true;news.push('Lise har fått trähästen av sin far vid den gula vimpeln.');
+     w.toy=true;news.push('Lise has been given the wooden horse by her father at the yellow pennant.');
    }
    if(i===1&&crossed(m+150)&&w.played[i]==='blue'){
-     if(w.catchAt===catches[1])news.push('Anneke hittar bara hans stövelspår. De leder upp mot värdshuset.');
-     else {w.pair=true;news.push('Anneke stannar hos fiskaren. För första gången kom de till samma strand.')}
+     if(w.catchAt===catches[1])news.push('Anneke finds only his boot prints. They lead up towards the inn.');
+     else {w.pair=true;news.push('Anneke stops by the fisherman. For the first time they came to the same shore.')}
    }
    if(i===1&&crossed(handoffs[1])&&w.catchAt===catches[1]){
-     w.hunt=true;news.push('Pieterkin hinner ifatt Joos vid värdshuset. Den blå stranden ligger långt bakom honom.');
+     w.hunt=true;news.push('Pieterkin catches up with Joos by the inn. The blue shore is far behind him.');
    }
    if(crossed(m+180)&&i===breadRun(w)){
-     if(w.loaf==='hunt'){w.hunt=true;news.push('Joos har fått ett varmt bröd. Nu vågar han gå hem.')}
-     else news.push('En limpa ligger på bordet i väster.');
+     if(w.loaf==='hunt'){w.hunt=true;news.push('Joos has been given a warm loaf. Now he dares to go home.')}
+     else news.push('There is a loaf on the table in the west.');
    }
  }
- if(crossed(night))news.push('Det är kväll. I klockan kan du välja en ny morgon.');
+ if(crossed(night))news.push('It is evening. In the clock you can choose a new morning.');
  return news;
 }
 export function loadCart(w,load){
@@ -101,29 +101,29 @@ export function strike(w,i){
  return w.cracks===7?'free':'break';
 }
 export const clues={
- miller:'Jag far med mjölet en halvtimme efter vedsläden. Finns inget mjöl då får jag vänta till nästa tur.',
- baker:'Elden behöver kluven ved. Jag gräddar en enda limpa. Hänger vanten kvar vid jägarna tar jag den dit.',
- hunter:'Den röda vanten är vårt tecken till bagerskan. Jag är rädd för att gå hem tomhänt.',
- daughter:'Jag räknar hästar vid den gula vimpeln. Men bara om de spelar på den sidan.',
- carver:'Lind måste vara hel. Två och en halv timme efter att jag fått grenen är jag nere vid den gula vimpeln.',
- weaver:'Vid halv fem följer jag spelet på isen. Han är alltid på andra sidan.',
- widow:'Jag lägger en grön kvist hos Jan varje morgon. När jag kommer hem har jag glömt att jag bara behöver en skål.',
- fisher:'Jag vittjar nätet vid spången halv tio och kvart över tre. Vid halv fem brukar jag se en blå schal över isen.'
+ miller:'I leave with the flour half an hour after the wood sledge. If there is no flour then, I have to wait for the next round.',
+ baker:'The fire needs split wood. I bake one single loaf. If the mitten is still hanging by the hunters, I take it there.',
+ hunter:'The red mitten is our sign to the baker. I am afraid of going home empty-handed.',
+ daughter:'I count horses at the yellow pennant. But only if they are playing on that side.',
+ carver:'Lime has to be whole. Two and a half hours after I get the branch, I am down at the yellow pennant.',
+ weaver:'At half past four I follow the game on the ice. He is always on the other side.',
+ widow:'I leave a green twig with Jan every morning. When I come home I have forgotten that I only need one bowl.',
+ fisher:'I check the net by the footbridge at half past nine and a quarter past three. At half past four I usually see a blue shawl across the ice.'
 };
 export function testimony(w,id){
  if(id==='widow'){
-   if(w.loaf==='supper'&&w.minute>=breadTime(w))return 'Katelijne gräddar brödet så mörkt nu. Jan brukade ta kanterna.';
-   if(w.minute>=688&&w.minute<=730)return 'Anneke går så långsamt förbi sjön. Hon väntar på någon, tror jag.';
-   if(w.loaf==='hunt'&&w.minute>=790)return 'Jag hörde hur hon gick förbi med korgen. Vem behövde den i dag?';
+   if(w.loaf==='supper'&&w.minute>=breadTime(w))return 'Katelijne bakes the bread so dark now. Jan used to take the crusts.';
+   if(w.minute>=688&&w.minute<=730)return 'Anneke walks past the lake so slowly. She is waiting for somebody, I think.';
+   if(w.loaf==='hunt'&&w.minute>=790)return 'I heard her walk past with the basket. Who needed it today?';
  }
- if(id==='fisher'&&w.catchAt===catches[1])return w.minute<handoffs[1]?'Om jag springer hinner jag kanske både till Joos och till henne.':'I morgon ska jag gå till spången tidigare.';
- if(id==='fisher'&&w.catchAt===catches[0]&&w.minute<690)return 'Jag känner igen en tom jaktväska på hur den hänger.';
- if(id==='weaver'&&w.catchAt===catches[1]&&w.minute>=988)return 'Hans spår går uppför backen. Jag kunde ha gått efter.';
- if(id==='hunter'&&w.catchAt&&w.hunt)return 'Jag tänkte säga att jag fångat dem själv. Sedan tänkte jag om.';
- if(w.toy&&id==='daughter')return 'Han höll tömmarna. Jag höll handen som höll dem.';
- if(w.toy&&id==='carver')return 'Hon frågade om jag kunde göra en till. En som fick stanna hos mig.';
- if(w.pair&&(id==='weaver'||id==='fisher'))return 'Vi bor bara tre hus från varandra. Ändå var vi tvungna att gå ända hit.';
- if(id==='hunter'&&w.hunt)return 'Jag lät hundarna springa hem i förväg i dag.';
- if(id==='baker'&&w.loaf)return w.loaf==='hunt'?'Jag såg vanten. Den gamla kvinnan får vänta.':'Det står en extra skål framme. Det gör det varje kväll.';
+ if(id==='fisher'&&w.catchAt===catches[1])return w.minute<handoffs[1]?'If I run, perhaps I can reach both Joos and her.':'Tomorrow I will go to the footbridge earlier.';
+ if(id==='fisher'&&w.catchAt===catches[0]&&w.minute<690)return 'I know an empty game bag by the way it hangs.';
+ if(id==='weaver'&&w.catchAt===catches[1]&&w.minute>=988)return 'His tracks go up the hill. I could have followed.';
+ if(id==='hunter'&&w.catchAt&&w.hunt)return 'I was going to say I had caught them myself. Then I thought again.';
+ if(w.toy&&id==='daughter')return 'He held the reins. I held the hand that held them.';
+ if(w.toy&&id==='carver')return 'She asked if I could make one more. One that could stay with me.';
+ if(w.pair&&(id==='weaver'||id==='fisher'))return 'We live only three houses apart. And still we had to come all the way here.';
+ if(id==='hunter'&&w.hunt)return 'I let the dogs run home ahead of me today.';
+ if(id==='baker'&&w.loaf)return w.loaf==='hunt'?'I saw the mitten. The old woman will have to wait.':'There is an extra bowl out. There is every evening.';
  return clues[id];
 }

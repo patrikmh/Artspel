@@ -1,13 +1,13 @@
 // Who lives in the village at night. Every person has a build, a way of
 // walking, an errand and an opinion about the sky. [English, Swedish] lines.
 export const cast=[
-{id:'anselm',name:'Anselm, lykttändaren',short:'Anselm',build:{h:1.1,w:.88,age:.7,skin:0xe8a868,hair:0xb9b6a8,beard:'long',hat:'tall',coat:0x263a63,trim:0xd9a441,trousers:0x1c2742},
+{id:'anselm',name:'Anselm, the lamplighter',short:'Anselm',build:{h:1.1,w:.88,age:.7,skin:0xe8a868,hair:0xb9b6a8,beard:'long',hat:'tall',coat:0x263a63,trim:0xd9a441,trousers:0x1c2742},
  walk:{speed:1.05,stride:.30,bounce:.018,sway:.025,lean:.10,swing:.35,hunch:.16},prop:'pole',voice:{pitch:98,tract:.88,rate:5.1,rough:.3,lilt:.16},
  plan:[[2.9,-2.6,'lamp',9,2,-4],[-1.5,-14.4,'gaze',8],[8.6,-15.6,'lamp',9],[14.2,2.6,'gaze',8]],
  talk:[[['I light them. Someone else paints them brighter.','Jag tänder dem. Någon annan målar dem ljusare.'],['Forty years, and the flame has never once flickered. It swirls.','Fyrtio år, och lågan har aldrig fladdrat. Den virvlar.']],
   [['The dark isn’t black, you know. Look closely. It’s blue, all the way down.','Mörkret är inte svart, vet du. Titta noga. Det är blått, ända ner.'],['I told my wife that once. She married me for it.','Det sa jag till min fru en gång. Hon gifte sig med mig för det.']],
   [['One lamp is always missing. I count them every night.','Det fattas alltid en lykta. Jag räknar dem varje natt.'],['Perhaps it stands just outside the frame.','Den kanske står alldeles utanför ramen.']]],hum:['Så. En till.','Brinn lugnt nu.','Blått, blått, blått …']},
-{id:'odile',name:'Odile, bagaren',short:'Odile',build:{h:.93,w:1.28,age:.4,skin:0xf0b078,hair:0x7a3d22,hat:'cap',coat:0xb5483a,trim:0xffe9b8,skirt:0x8a3b33,apron:true},
+{id:'odile',name:'Odile, the baker',short:'Odile',build:{h:.93,w:1.28,age:.4,skin:0xf0b078,hair:0x7a3d22,hat:'cap',coat:0xb5483a,trim:0xffe9b8,skirt:0x8a3b33,apron:true},
  walk:{speed:1.35,stride:.27,bounce:.03,sway:.07,lean:.03,swing:.45,hunch:0},prop:'basket',voice:{pitch:212,tract:1.05,rate:6.4,rough:.05,lilt:.3},
  plan:[[-3.6,-4.4,'offer',9],[-12.7,-9,'offer',7],[0,-16.6,'idle',5],[-3.6,-6.4,'home',14,-6.4,-6.4]],
  talk:[[['Warm bread! Well. Warm in colour.','Varmt bröd! Nåja. Varmt i färgen.'],['Smell it. Linseed oil and rosemary. I can never get rid of the linseed.','Lukta. Linolja och rosmarin. Linoljan blir jag aldrig av med.']],
@@ -37,19 +37,19 @@ export const cast=[
  talk:[[['Luc cheats. He runs where the brush went thin.','Luc fuskar. Han springer där penseln var tunn.']],
   [['Do you know what’s behind the houses? I looked. There’s only canvas.','Vet du vad som finns bakom husen? Jag tittade. Där är bara duk.'],['It’s all right. It’s a nice canvas.','Det gör inget. Det är en fin duk.']],
   [['When I grow up I’m going to be purple.','När jag blir stor ska jag bli lila.']]],hum:['Vänta på mig!','Fusk!','Jag ser dig!']},
-{id:'sylvain',name:'Sylvain, spelmannen',short:'Sylvain',build:{h:1.04,w:.86,age:.3,skin:0xdf9a5e,hair:0x2b1c1c,hat:'felt',coat:0x6c2f52,trim:0xf2b544,trousers:0x27304f,beard:'goatee'},
+{id:'sylvain',name:'Sylvain, the fiddler',short:'Sylvain',build:{h:1.04,w:.86,age:.3,skin:0xdf9a5e,hair:0x2b1c1c,hat:'felt',coat:0x6c2f52,trim:0xf2b544,trousers:0x27304f,beard:'goatee'},
  walk:{speed:1.15,stride:.31,bounce:.035,sway:.06,lean:0,swing:.6,hunch:0},prop:'fiddle',voice:{pitch:142,tract:.98,rate:5.8,rough:.08,lilt:.42},
  plan:[[52.5,-103,'fiddle',46],[45.3,-101,'fiddle',38]],
  talk:[[['I play what the sky does. It never plays the same bar twice.','Jag spelar det himlen gör. Den tar aldrig om samma takt.']],
   [['Listen. That big whirl up there is in three-four time.','Lyssna. Den stora virveln däruppe går i tretakt.'],['The church is in four-four. That’s why they don’t get along.','Kyrkan går i fyrtakt. Det är därför de inte kommer överens.']],
   [['I had a string break last night. It landed over the hills as a road.','I natt gick en sträng av. Den landade borta vid kullarna som en väg.']]]},
-{id:'matthieu',name:'Broder Matthieu',short:'Matthieu',build:{h:.98,w:1.16,age:.6,skin:0xe7a970,hair:0x8a5a34,hat:'hood',coat:0x6a4a2c,trim:0xcfa35a,skirt:0x5c3f27},
+{id:'matthieu',name:'Brother Matthieu',short:'Matthieu',build:{h:.98,w:1.16,age:.6,skin:0xe7a970,hair:0x8a5a34,hat:'hood',coat:0x6a4a2c,trim:0xcfa35a,skirt:0x5c3f27},
  walk:{speed:.85,stride:.21,bounce:.01,sway:.03,lean:.09,swing:.12,hunch:.2},prop:'book',voice:{pitch:118,tract:.9,rate:4.6,rough:.1,lilt:.12},
  plan:[[1.2,-18.6,'read',30],[9,-18,'read',22],[7.8,-13.4,'gaze',10]],
  talk:[[['It says here: Let there be light. In the margin somebody has written: more yellow.','Här står det: Varde ljus. I marginalen har någon skrivit: mer gult.']],
   [['I have a question I dare not ask in church.','Jag har en fråga som jag inte vågar ställa i kyrkan.'],['Why does heaven have brush hairs in it?','Varför sitter det penselhår i himlen?']],
   [['If we are painted, then someone looked at us for a long time.','Om vi är målade har någon tittat på oss länge.'],['I find that a comfort.','Det tycker jag är en tröst.']]],hum:['Hm. Hm hm.','… och det blev gult.']},
-{id:'hortense',name:'Hortense, tvätterskan',short:'Hortense',build:{h:1.02,w:1.12,age:.45,skin:0xf0a86c,hair:0x92512a,hat:'kerchief',coat:0x4b7fb0,trim:0xf7f0d8,skirt:0x36588f,apron:true},
+{id:'hortense',name:'Hortense, the laundress',short:'Hortense',build:{h:1.02,w:1.12,age:.45,skin:0xf0a86c,hair:0x92512a,hat:'kerchief',coat:0x4b7fb0,trim:0xf7f0d8,skirt:0x36588f,apron:true},
  walk:{speed:1.25,stride:.3,bounce:.022,sway:.06,lean:.02,swing:.6,hunch:0},voice:{pitch:188,tract:.98,rate:6.2,rough:.2,lilt:.26},
  plan:[[22.3,-9.4,'hang',28],[21.2,-15.7,'scold',7],[23.6,-7.6,'idle',6]],
  talk:[[['Nothing dries here. Nothing! I hung this sheet out in 1889.','Ingenting torkar här. Ingenting! Det här lakanet hängde jag ut 1889.']],
@@ -67,7 +67,7 @@ export const cast=[
  talk:[[['I’m waiting for someone. I don’t think he was ever drawn.','Jag väntar på någon. Jag tror aldrig att han blev ritad.'],['But there’s a space for him beside me. Do you see?','Men det finns en plats för honom bredvid mig. Ser du?']],
   [['Eleven stars. I give one away every night, and in the morning it’s back.','Elva stjärnor. Jag ger bort en varje natt, och på morgonen är den tillbaka.']],
   [['Do you ever feel that somebody is looking at you from very far away?','Känner du någon gång att någon ser på dig från väldigt långt håll?'],['It isn’t unpleasant. It’s like being remembered.','Det är inte obehagligt. Det är som att bli ihågkommen.']]],hum:['Elva …','God natt, du där.']},
-{id:'corbin',name:'Corbin, nattvakten',short:'Corbin',build:{h:1.08,w:1.12,age:.4,skin:0xd9935a,hair:0x241a1a,beard:'moustache',hat:'bicorne',coat:0x1f2f55,trim:0xe8b23f,trousers:0x15203b},
+{id:'corbin',name:'Corbin, the night watchman',short:'Corbin',build:{h:1.08,w:1.12,age:.4,skin:0xd9935a,hair:0x241a1a,beard:'moustache',hat:'bicorne',coat:0x1f2f55,trim:0xe8b23f,trousers:0x15203b},
  walk:{speed:1.45,stride:.36,bounce:.03,sway:.015,lean:-.04,swing:.85,hunch:-.05,march:1},prop:'lantern',voice:{pitch:108,tract:.84,rate:6.6,rough:.2,lilt:.14},
  plan:[[-65,93.4,'inspect',6],[-70.8,95,'inspect',5],[-72,88.4,'salute',5],[-65.4,87.4,'inspect',5]],
  talk:[[['Halt! State your medium.','Halt! Uppge teknik.'],['Oil on canvas? Carry on.','Olja på duk? Passera.']],
@@ -79,7 +79,7 @@ export const cast=[
  talk:[[['It’s a scarf. It was meant to be a scarf. That was a while ago.','Det är en halsduk. Det skulle bli en halsduk. Det var ett tag sedan.']],
   [['Yours is red. A proper red. Who knitted it?','Din är röd. Riktigt röd. Vem har stickat den?'],['You don’t remember? Then it was someone who loved you.','Minns du inte? Då var det någon som tyckte om dig.']],
   [['I drop a stitch every time he changes the sky.','Jag tappar en maska varje gång han ändrar himlen.'],['Look at this row. That was the evening of the big whirl.','Titta på det här varvet. Det var kvällen med den stora virveln.']]],hum:['Två räta, en virvel …','Tappade en maska.']},
-{id:'theodule',name:'Théodule, stjärnräknaren',short:'Théodule',build:{h:1.06,w:.9,age:.65,skin:0xeab07a,hair:0xa9a39a,beard:'goatee',hat:'tall',glasses:true,coat:0x30566b,trim:0xf0d070,trousers:0x223047},
+{id:'theodule',name:'Théodule, the star counter',short:'Théodule',build:{h:1.06,w:.9,age:.65,skin:0xeab07a,hair:0xa9a39a,beard:'goatee',hat:'tall',glasses:true,coat:0x30566b,trim:0xf0d070,trousers:0x223047},
  walk:{speed:1.2,stride:.3,bounce:.02,sway:.04,lean:.08,swing:.3,hunch:.12},prop:'spyglass',voice:{pitch:134,tract:1,rate:7.1,rough:.12,lilt:.3},
  plan:[[-25.2,-75.2,'spy',26],[-31.6,-76.6,'spy',20],[-24.4,-82,'spy',18]],
  talk:[[['Eleven. And the moon, which refuses to be a crescent or a sun.','Elva. Och månen, som vägrar bestämma sig för att vara skära eller sol.']],
@@ -95,4 +95,4 @@ export const chatter={
 export const greetings=['God kväll!','Hej där, röda halsduken!','Vilken himmel, va?','Akta färgen!','Fint att se dig.','Åh, en besökare.','Torr om fötterna?','Hallå!'];
 // The traveller, surprised by her own boots.
 export const stuckLines=['Oj! Här har det inte torkat riktigt än.','Slurp … Stöveln sitter fast!','Någon har målat här alldeles nyss.','Usch. Eller … åh. Vilken fin gul.','Vått igen! Hur länge sedan var 1889?'];
-export const voices={Vincent:{pitch:116,tract:.93,rate:4.9,rough:.34,lilt:.24},Pojken:{pitch:290,tract:1.24,rate:6.2,rough:0,lilt:.3},'Kvinnan vid brunnen':{pitch:206,tract:1.04,rate:5.4,rough:.06,lilt:.24},hero:{pitch:246,tract:1.14,rate:6.6,rough:.02,lilt:.3}};
+export const voices={Vincent:{pitch:116,tract:.93,rate:4.9,rough:.34,lilt:.24},'The boy':{pitch:290,tract:1.24,rate:6.2,rough:0,lilt:.3},'The woman by the well':{pitch:206,tract:1.04,rate:5.4,rough:.06,lilt:.24},hero:{pitch:246,tract:1.14,rate:6.6,rough:.02,lilt:.3}};

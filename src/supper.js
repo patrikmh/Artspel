@@ -6,7 +6,7 @@ export function makeSupper(scene,height,colliders){
  const {sin,cos,PI,exp,abs,max,min,hypot}=Math,tau=2*PI;
  const X=4.8,Z=-8.8,Y=height(X,Z);
  const root=new T.Group();
- scene.add(root);root.position.set(X,Y,Z);root.name='Tebordet för två';
+ scene.add(root);root.position.set(X,Y,Z);root.name='The tea table for two';
  colliders.push({x:X,z:Z,w:2.95,d:1.62});
  const unit=v=>max(0,min(1,v));
  const color=c=>new T.Color(c);
@@ -86,7 +86,7 @@ export function makeSupper(scene,height,colliders){
    const d=(p.x-x)*.84+(p.z-cz)*.54;
    return china(n).lerp(color(0x41334a),j>=10?.86:j>5?.62*unit((d+.1)*3):0)
  });
- flush('Två fat');
+ flush('Two dishes');
  const upper=new T.Group();root.add(upper);
  const cups=[[cx,cy,cz,1],[0,0,0,-1]];
  for(const [x,y,z,s] of cups){
@@ -96,7 +96,7 @@ export function makeSupper(scene,height,colliders){
    for(const [u,v] of [handle[0],handle[5]])bead(x-u*s,y+v,z,.046);
    bowl([[0,.37],[.12,.366],[.21,.372],[.27,.369],[.352,.378],[.36,.385]],x,y,z,
     (n,p,i)=>[2,4,5].includes(i%6)?amber(n):color(0x5c1e0f));
-   const handleTea=flush('Örat och teet');
+   const handleTea=flush('The ear and the tea');
    if(s<0)upper.add(handleTea)
  }
  // The tea winds in two uneven turns. An upward trail of droplets follows
@@ -119,7 +119,7 @@ export function makeSupper(scene,height,colliders){
      }
    }
    stream.computeVertexNormals();part(stream,amber);
-   return flush(up?'Teet stiger':'Teet faller')
+   return flush(up?'The tea rises':'The tea falls')
  }
  const rise=pour(flow,true),fall=pour(gravity,false);
  // A split pomegranate, its crown and three stray seeds.
@@ -148,7 +148,7 @@ export function makeSupper(scene,height,colliders){
  }
  const scattered=[[-.12,.42],[.04,.57],[.19,.46]];
  for(const [x,z] of scattered)bead(x,1.524,z,.039,seed,.73,8);
- flush('Den omvända serveringen');
+ flush('The table served in reverse');
  // The last spoonful never arrives. Polish catches the cool horizon above
  // the bowl and the ochre of the shore along its rolled, gilded edge.
  const silver=n=>enamel(n,0x263645,0xf2eee0).lerp(white,.79*max(0,cos(14*n.y+2.6*n.x))**8);
@@ -165,7 +165,7 @@ export function makeSupper(scene,height,colliders){
  bead(-.786,.285,.047,.021,silver);
  bead(-.853,.31,.045,.014,gold);
  bowl([[0,-.141],[.017,-.136],[.023,-.117],[.014,-.094],[.009,-.071],[.019,-.046]],.02,0,.001,amber,1);
- const spoon=flush('Skeden mellan två sekunder');
+ const spoon=flush('The spoon between two seconds');
  // Make the gilded handles and blue palms legible when the traveller
  // bends over to look into the lower cup.
  const palms=texture(1024,256,(g,w,h)=>{
@@ -191,7 +191,7 @@ export function makeSupper(scene,height,colliders){
      const j=i%profile.length;
      return j===15||j===16||j===2||j===8?gold(n):china(n)
    });
-   const cup=flush('Två palmlundar',palms);
+   const cup=flush('Two palm groves',palms);
    cup.geometry.setAttribute('uv',coords);
    if(s<0)upper.add(cup)
  }
@@ -206,7 +206,7 @@ export function makeSupper(scene,height,colliders){
  }
  fissure([[16,.14],[15,.115],[14,.12],[13,.005],[12,.11],[11,-.04],[10,-.04],[9,-.26],[8,-.25],[7,-.32],[5,-.35]]);
  fissure([[12,.11],[11,.19],[11,.3],[10,.39],[10,.53]]);
- const crack=flush('Sprickan i porslinet');
+ const crack=flush('The crack in the china');
  // A single continuous sheet. Beyond each edge, fabric length turns into
  // vertical fall before spreading into fluted, bias-cut corners.
  const cloth=new T.PlaneGeometry(1,1,86,56);
@@ -269,7 +269,7 @@ export function makeSupper(scene,height,colliders){
  sand.rotateX(-PI/2);sand.translate(2.75,0,1.375);
  const ground=sand.attributes.position;
  for(let i=0;i<ground.count;i++)ground.setY(i,height(X+ground.getX(i),Z+ground.getZ(i))-Y+.023);
- const cast=add(sand,'Skuggor av ett minne',new T.MeshBasicMaterial({map:shadow,transparent:true,opacity:.74,depthWrite:false}));
+ const cast=add(sand,'Shadows of a memory',new T.MeshBasicMaterial({map:shadow,transparent:true,opacity:.74,depthWrite:false}));
  // A tap on the sand must still walk, even inside the long shadow.
  cast.raycast=()=>{};
  // The second cup casts an oval that slides back under the cloth as the
@@ -279,10 +279,10 @@ export function makeSupper(scene,height,colliders){
    fade.addColorStop(0,'#1c1022');fade.addColorStop(.85,'#1c1022');fade.addColorStop(1,'#1c102200');
    g.fillStyle=fade;g.fillRect(0,0,128,128)
  });
- const floating=add(new T.PlaneGeometry(1.48,.93),'Skuggan av en kopp',new T.MeshBasicMaterial({map:blot,transparent:true,opacity:.7,depthWrite:false}));
+ const floating=add(new T.PlaneGeometry(1.48,.93),'The shadow of a cup',new T.MeshBasicMaterial({map:blot,transparent:true,opacity:.7,depthWrite:false}));
  floating.rotation.order='YXZ';floating.rotation.set(-PI/2,-.53,0);floating.raycast=()=>{};
  bead(0,0,0,.054,amber,1,16);
- const drop=flush('Droppar i tiden');
+ const drop=flush('Drops in time');
  const drops=[drop,...Array.from({length:6},()=>{const d=drop.clone();root.add(d);return d})];
  // Three's raycaster also visits invisible meshes. Let the player walk
  // through the gap left by yesterday's stream or today's drops.
@@ -302,7 +302,7 @@ export function makeSupper(scene,height,colliders){
    }
  });
  const steam=[cx,-cx].map(x=>{
-   const veil=add(new T.PlaneGeometry(.61,1.08,1,16).translate(0,.54,0),'Varmt te',
+   const veil=add(new T.PlaneGeometry(.61,1.08,1,16).translate(0,.54,0),'Hot tea',
     new T.MeshBasicMaterial({side:T.DoubleSide,map:vapour,transparent:true,depthWrite:false}));
    veil.position.set(x,cy+.37,cz);veil.rotation.y=x*.75;veil.raycast=()=>{};
    return veil

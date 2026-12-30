@@ -69,22 +69,22 @@ function span(paths){
  const low=missing.find(s=>s.low!=null),steep=missing.find(s=>s.steep!=null);
  return {sections,complete,solid,low,steep}
 }
-const side=x=>x<.415?'till vänster':x>.585?'till höger':'i mitten';
+const side=x=>x<.415?'on the left':x>.585?'on the right':'in the middle';
 function check(paths){
  const {sections,complete,solid,low,steep}=span(paths);
  if(solid)return {kind:'ink'};
  if(complete){
   const thin=sections.filter(s=>!s.paint.strong);
-  const where=thin.length>9?'bågen':'bågen '+side(thin[Math.floor(thin.length/2)].x);
-  return {partial:true,error:'Färgen droppar. Förstärk '+where+' med ett lager till.'}
+  const where=thin.length>9?'the arch':'the arch '+side(thin[Math.floor(thin.length/2)].x);
+  return {partial:true,error:'The paint is dripping. Strengthen '+where+' with another layer.'}
  }
- if(low)return {error:'Lyktan tar i. Lyft bort draget och höj bågen '+side(low.x)+'.'};
- if(steep)return {error:'För brant. Sänk bågen '+side(steep.x)+'.'};
+ if(low)return {error:'The lantern touches. Lift the stroke away and raise the arch '+side(low.x)+'.'};
+ if(steep)return {error:'Too steep. Lower the arch '+side(steep.x)+'.'};
  if(sections.some(s=>s.paint)){
   const gap=sections.find(s=>!s.hits.some(p=>Number.isFinite(p.score)));
-  return {partial:true,error:'Fyll glipan '+side(gap.x)+'. Låt dragen överlappa.'}
+  return {partial:true,error:'Fill the gap '+side(gap.x)+'. Let the strokes overlap.'}
  }
- return {error:'Dra en båge i bränd sienna mellan de gula fästena.'}
+ return {error:'Draw an arch in burnt sienna between the yellow footings.'}
 }
 
 // Lay successive courses on the battered face of each pier. The thin
@@ -246,7 +246,7 @@ function draw(g,paths,night,frame){
  g.restore()
 }
 export const puzzle={
- place:'Bäcken · Två stränder',prompt:'Bygg en bro som båten ryms under',ink:5,colors:[5],
- how:'Dra en båge mellan de gula fästena. Måla långsamt för tjockare färg.',
- ok:'Bron bär och båten ryms',give:'bygga bron',example,check,draw
+ place:'The stream · Two banks',prompt:'Build a bridge the boat can pass under',ink:5,colors:[5],
+ how:'Draw an arch between the yellow footings. Paint slowly for thicker paint.',
+ ok:'The bridge holds and the boat fits',give:'build the bridge',example,check,draw
 };

@@ -39,7 +39,7 @@ export function gardenSky(scene){
  });
  const geo=new T.SphereGeometry(171,144,72);
  const s=new T.Mesh(geo,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true,map,fog:false,depthWrite:false}));
- s.name='Luft';s.renderOrder=-20;s.frustumCulled=false;scene.add(s);
+ s.name='Air';s.renderOrder=-20;s.frustumCulled=false;scene.add(s);
  // Give open water a real sky wherever there is a gap in the foliage.
  const reflected=new T.Mesh(geo,s.material);
  reflected.name='Reflet · Luft';reflected.layers.set(4);reflected.scale.y=-1;

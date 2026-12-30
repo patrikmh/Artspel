@@ -47,7 +47,7 @@ export function embers({scene,height,g,smudge,hit,cottage,elm,tempera}){
  // The three figures are built to the same proportions. A bent knee,
  // a head leaning forwards or a hand outstretched changes the contour.
  function person(parent,role,x,y,z,yaw,pose){
-   const p=new Paint(),man=role==='Pieter',child=role==='Pojken',woman=!man&&!child;
+   const p=new Paint(),man=role==='Pieter',child=role==='The boy',woman=!man&&!child;
    const seated=pose==='eat',sketch=pose==='draw',look=pose==='look';
    const body=group(parent,x,y,z,yaw);
    const fabric=man?0x34251c:child?red:lapis,shadow=mul(fabric,.47),lit=mul(fabric,1.64);
@@ -179,7 +179,7 @@ export function embers({scene,height,g,smudge,hit,cottage,elm,tempera}){
      q.tri([-.194,.214,-.1],[-.262,.21,-.15],[-.239,.306,-.196],0x775533,wax);
      q.tri([-.194,.214,-.1],[-.239,.306,-.196],[-.209,.226,-.151],0xa87a3d,wax)
    }
-   wash(q,head,role+' · blick');
+   wash(q,head,role+' · gaze');
    return {body,head}
  }
  // A narrow strip of linden board with end grain and three generations of
@@ -201,7 +201,7 @@ export function embers({scene,height,g,smudge,hit,cottage,elm,tempera}){
      const x=rand(-.361,.361),y=rand(.477,1.328);
      frame.dash([x,y,-.143],[x+.008,Math.min(1.364,y+rand(.038,.19)),-.143],.0006,j%4?0xb78d5a:0xebcd96,.0017);
    }
-   wash(frame,parent,'Lindträ');
+   wash(frame,parent,'Limewood');
    // The stick shivers on the hard ridges of the grain.
    function line(p,pts,r=.005,col=ink){
      let prev;
@@ -240,7 +240,7 @@ export function embers({scene,height,g,smudge,hit,cottage,elm,tempera}){
      line(drawing,[[x-.061,1.05],[x*.33-.007,.965+x*.39]],.004);
      line(drawing,[[x-.107,.834],[x-.171,.674]],.004,j%3?ink:oak);
    }
-   return [paper.mesh(parent,'Höjden'),drawing.mesh(parent,'Mannen på höjden')];
+   return [paper.mesh(parent,'The hill'),drawing.mesh(parent,'The man on the hill')];
  }
  function stool(p,x,y,z){
    block(p,x,y+.398,z,.494,.099,.465,oak);
@@ -268,18 +268,18 @@ export function embers({scene,height,g,smudge,hit,cottage,elm,tempera}){
    wire(desk,[-.74,.677,-.064],end,.009,oak,.006);
    wire(desk,end,add(end,.008,.057,0),.013,ink,.001);
  }
- wash(desk,ledge,'De kvarglömda bladen');
+ wash(desk,ledge,'The leaves left behind');
  hit(-8.53,14.48,.46,.434);
  shadow(-8.52,14.45,.94);
  const painter=person(ledge,'Pieter',0,0,0,2.38,'hill');
  const visitor=person(scene,'Pieter',0,0,0,0,'look');
  const listener=person(yard,'Pieter',-.726,.197,.08,1.498,'look');
- const boy=person(yard,'Pojken',.594,-.129,.087,-1.672,'draw');
+ const boy=person(yard,'The boy',.594,-.129,.087,-1.672,'draw');
  const [study,portrait]=charcoal(yard);
  const chalk=new Paint();
  wire(chalk,[.302,.59,-.079],[.144,.753,-.14],.013,ink,.006);
  chalk.oval(.302,.59,-.079,.031,.023,.021,ink);
- const stick=wash(chalk,yard,'Kolet');
+ const stick=wash(chalk,yard,'The charcoal');
  hit(inn[0]+.14,inn[1]-.187,1.131,.433);
  shadow(...inn,1.212);shadow(inn[0]+.578,inn[1]+.061,.96);
  // A boardwalk accommodates the sideways slope of the snow. Long
@@ -331,11 +331,11 @@ export function embers({scene,height,g,smudge,hit,cottage,elm,tempera}){
  wire(trestle,[.028,top,-.249],[.028,top+.236,-.249],.069,0x71431e,.026);
  wire(trestle,[.028,top+.209,-.249],[.028,top+.482,-.249],.025,linen,.027);
  wire(trestle,[.028,top+.48,-.249],[.028,top+.52,-.249],.006,ink);
- wash(trestle,patio,'Dukat för två');
+ wash(trestle,patio,'Laid for two');
  const flame=new Paint();
  flame.oval(0,.039,0,.019,.062,.021,0xffbb33);
  flame.oval(0,.027,.012,.011,.029,.015,0xfff6bc);
- const light=flame.mesh(patio,'Ljusveken');light.position.set(.028,top+.519,-.249);
+ const light=flame.mesh(patio,'The wick');light.position.set(.028,top+.519,-.249);
  const dough=new Paint();
  dough.oval(.004,top+.115,.114,.211,.105,.156,0xcd782c,14);
  for(let j=-1;j<2;j++){
@@ -346,8 +346,8 @@ export function embers({scene,height,g,smudge,hit,cottage,elm,tempera}){
    }
  }
  for(let i=0;i<37;i++)dough.oval(rand(-.18,.18),top+.008,rand(.284,.39),.006,.005,.006,wax,4);
- const bread=wash(dough,patio,'Det brutna brödet');
- const host=person(patio,'Värdinnan',-1.033,sill,0,1.42,'eat');
+ const bread=wash(dough,patio,'The broken bread');
+ const host=person(patio,'The innkeeper’s wife',-1.033,sill,0,1.42,'eat');
  const guest=person(patio,'Pieter',1.033,sill,0,-1.42,'eat');
  // Short, layered umber shadows sit on the sloping bank. Unlike the
  // footprints they follow the painter to the scene that was chosen.
@@ -380,7 +380,7 @@ export function embers({scene,height,g,smudge,hit,cottage,elm,tempera}){
    const x=-1.99+rand(-.128,.168),z=rand(-.95,.229);
    fixed.oval(x,.7+(x+1.82)*.96+.029*sin(j),z,.134,.09,.16,linen,6);
  }
- wash(fixed,patio,'Veden vid dörren');
+ wash(fixed,patio,'The wood by the door');
  return function tick(t,s={}){
    const w=s.winter||{},atInn=w.end==='child',atTable=w.end==='supper';
    painter.body.visible=ridgeShadow.visible=!w.end;

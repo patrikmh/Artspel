@@ -18,8 +18,8 @@ pass(chart,groups.toReversed().map(l=>l.toReversed()));
 pass(chart,groups.flatMap(halves));
 const segments=groups.flatMap(l=>[0,17,34].map(i=>[l[i],l[i+16]]));
 pass(chart,segments.toReversed());
-assert.match(chart.check([dye(segments[0],0)]).error,/färg/);
-assert.match(chart.check([dye(segments[0],0),segments[0]]).error,/1 av 9/);
+assert.match(chart.check([dye(segments[0],0)]).error,/colour/);
+assert.match(chart.check([dye(segments[0],0),segments[0]]).error,/1 of 9/);
 for(const [i,l] of segments.entries()){
  fail(chart,segments.filter((_,k)=>k!==i));
  fail(chart,segments.with(i,dye(l,(l[0][2]+2)%6)));

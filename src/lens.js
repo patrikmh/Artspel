@@ -332,7 +332,7 @@ export function makeLens(renderer){
  // How the eye travelled since the last frame, whatever the frame rate.
  function follow(scene,cam){
    const now=scene.userData.clock||0,dt=now-past.clock;
-   if(hero?.parent!==scene)hero=scene.children.find(o=>o.name==='Vandraren');
+   if(hero?.parent!==scene)hero=scene.children.find(o=>o.name==='The wanderer');
    M.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse.copy(cam.matrixWorld).invert());
    cam.getWorldDirection(W);
    const jump=V.setFromMatrixPosition(cam.matrixWorld).distanceTo(past.pos);
@@ -408,7 +408,7 @@ function visitorReflection(renderer){
  return (scene,cam,w,h)=>{
    if(!floor||hero?.parent!==scene){
     floor=scene.children.find(m=>m.material?.uniforms?.visitor);
-    for(const obj of scene.children)if(obj.name==='Vandraren')hero=obj;
+    for(const obj of scene.children)if(obj.name==='The wanderer')hero=obj;
     if(!floor||!hero)return;
    }
    target.setSize(Math.ceil(w*.28),Math.ceil(h*.28));

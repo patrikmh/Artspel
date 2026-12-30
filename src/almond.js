@@ -65,11 +65,11 @@ function check(paths){
  const {rooted,touched,grown}=tree(paths);
  const count=grown.filter(Boolean).length;
  if(count===3)return {kind:'ink'};
- if(!touched)return {error:'Välj bränd sienna eller cypress och måla en gren.'};
- if(!rooted)return {error:'Ge grenarna sav. Anslut dem till den gula spiralen på stammen.'};
- const target=['vänstra','översta','högra'][grown.indexOf(false)];
- return {error:count?count+' av 3 blommar. Låt en kvist nå den '+target+' knoppen.':
-  'Sav i grenen! Fortsätt till en av de tre rosa knopparna.',partial:true}
+ if(!touched)return {error:'Choose burnt sienna or cypress and paint a branch.'};
+ if(!rooted)return {error:'Give the branches sap. Join them to the yellow spiral on the trunk.'};
+ const target=['left','top','right'][grown.indexOf(false)];
+ return {error:count?count+' of 3 in bloom. Let a twig reach the '+target+' bud.':
+  'Sap in the branch! Go on to one of the three pink buds.',partial:true}
 }
 
 function flower(g,x,y,r,angle){
@@ -269,7 +269,7 @@ function draw(g,paths,night,frame){
  g.restore()
 }
 export const puzzle={
- place:'Mandellunden',prompt:'Ge tre knoppar liv',ink:5,colors:[5,4],
- how:'Måla från den gula spiralen till de tre rosa knopparna. Grenar kan mötas.',
- ok:'Alla tre knoppar slår ut',give:'låta mandellunden blomma',example,check,draw
+ place:'The almond grove',prompt:'Bring three buds to life',ink:5,colors:[5,4],
+ how:'Paint from the yellow spiral to the three pink buds. Branches may meet.',
+ ok:'All three buds open',give:'make the almond grove bloom',example,check,draw
 };

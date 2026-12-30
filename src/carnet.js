@@ -110,7 +110,7 @@ export function sketchGarden(canvas,subject,garden={}){
    for(const z of [-1,1]){
      g.save();g.scale(z,1);
      const wing='M0 0C11-48 61-51 26-2C42 5 17 42 1 11Z';
-     glaze(wing,book.roses?.first?.startsWith('blå')?'#4177aa':book.roses?'#dc5c4c':gold,.87);line(wing,1.42,umber);
+     glaze(wing,book.roses?.first?.startsWith('bl')?'#4177aa':book.roses?'#dc5c4c':gold,.87);line(wing,1.42,umber);
      line('M2-3L26-2M3-6L26-27M3 7l19 11M-1-8Q3-23 11-27',1);
      for(const [a,b] of [[15,-26],[24,-30],[30,-24],[27,-16],[27,8],[21,16]])stain(a,b,2.5,3,-.24,cream,1);
      g.restore();
@@ -264,25 +264,25 @@ export function gardenPage(host,state,target,show){
  const count=subjects.filter(id=>book[id]).length;
  const visits=['salon','west','east'].filter(id=>a[id]);
  const traces={
-   moment:warm(book.moment)?'Solen i vattnet värmde hennes vingar.':'Bladet bar henne. Vingarna blev stilla.',
-   pont:'Jag stod kvar. Ändå gick jag vidare.',
-   roses:book.roses?.first?.startsWith('blå')?'Fjärilen bar med sig det blå.':'Ett stänk av korall följde med fjärilen.',
-   table:'Jag känner igen mitt eget märke.'
+   moment:warm(book.moment)?'The sun in the water warmed her wings.':'The pad held her. Her wings grew still.',
+   pont:'I stood still. And yet I walked on.',
+   roses:book.roses?.first?.startsWith('bl')?'The butterfly carried the blue away.':'A splash of coral followed the butterfly.',
+   table:'I recognise my own mark.'
  };
  const clue={
-   moment:'Hon söker en plats att vila. Eller bara lite värme. Vad skulle en sol i vattnet kunna göra?',
-   pont:'Titta på halsduken i vattnet innan du tar första steget. Vassen kan hålla kvar en av er.',
-   east:'Den första rosen vänder sig mot öster. Jag såg den öppen efter att dimman hade lättat.',
-   west:'Det sista ljuset stannar på den blå knoppen i väster.',
-   roses:'I daggen byter öst och väst plats. Fjärilen minns den första färgen.',
-   table:'I pölen såg jag bron igen. Tre minnen i tre olika ljus.'
+   moment:'She is looking for a place to rest. Or only a little warmth. What could a sun in the water do?',
+   pont:'Look at the scarf in the water before you take the first step. The reeds can hold one of you back.',
+   east:'The first rose turns to the east. I saw it open once the mist had lifted.',
+   west:'The last light stays on the blue bud in the west.',
+   roses:'In the dew, east and west change places. The butterfly remembers the first colour.',
+   table:'In the puddle I saw the bridge again. Three memories in three different lights.'
  }[next];
  const hour=book.table?.light??a.light;
  const light=lightNames[hour]||lightNames[0];
  const cards=subjects.map((id,j)=>{
    const here=id===next;
-   const note=book[id]?traces[id]:here?'Nästa · '+stops[id]+' ›':stops[id]+' ›';
-   return `<button class="jb-plate${here?' jb-next':''}" data-id="${id}" aria-label="Gå till ${stops[id]}${book[id]?', klar':here?', nästa studie':''}">
+   const note=book[id]?traces[id]:here?'Next · '+stops[id]+' ›':stops[id]+' ›';
+   return `<button class="jb-plate${here?' jb-next':''}" data-id="${id}" "aria-label="Go to ${stops[id]}${book[id]?', done':here?', next study':''}">
      <canvas aria-hidden="true" width="360" height="182"></canvas>
      <span><strong><b>${numerals[j]}</b>  ${studyNames[id]}${book[id]?' ✓':''}</strong><em>${note}</em></span>
    </button>`;
@@ -290,26 +290,26 @@ export function gardenPage(host,state,target,show){
  const place=next==='gate'?'ramen':next==='roses'?stops[next]:stops[next].toLowerCase();
  host.innerHTML=`<div class="spread jb-garden">
    <div class="paper">
-    <div class="jb-head"><span class="small">Näckrosor</span><em>${light}</em></div><h2>Giverny</h2>
-    <canvas class="jb-landscape" width="840" height="426" aria-label="Bron i min skissbok${book.table?', signerad':''}"></canvas>
+    <div class="jb-head"><span class="small">Water Lilies</span><em>${light}</em></div><h2>Giverny</h2>
+    <canvas class="jb-landscape" width="840" height="426" aria-label="Bron i min skissbok${book.table?', signed':''}"></canvas>
     <div class="jb-rule"></div>
     <p id="jb-hint"></p>
-    <button id="jb-plume" class="jb-plate${next==='heron'?' jb-next':''}" aria-label="Öppna anteckningen om hägern">
+    <button id="jb-plume" class="jb-plate${next==='heron'?' jb-next':''}" aria-label="Open the note about the heron">
       <canvas width="340" height="276" aria-hidden="true"></canvas>
-      <span><strong>Hägern${a.flight?.liberated?' ✓':''} ›</strong><em>En lös sida i skissboken</em></span>
+      <span><strong>The heron${a.flight?.liberated?' ✓':''} ›</strong><em>A loose page in the sketchbook</em></span>
     </button>
     <div class="jb-blooms">${['east','west'].map(id=>{
       const done=pollen(a).includes(beds[id].ink);
       return '<button class="thin" data-bed="'+id+'"><span style="color:'+(done?(id==='east'?'#b73f35':'#32579f'):'#76644b')+'">'+(done?'❀':'◌')+'</span> '+stops[id]+(done?' ✓':'')+'</button>';
     }).join('')}</div>
-    <div class="row"><button id="jb-lead" class="thin">Gå till ${place}</button><button class="thin" data-tab="1">Karta</button></div>
-    ${clue?'<details><summary>En ledtråd</summary><p>'+clue+'</p></details>':''}
-    ${visits.length?'<details><summary>I marginalen</summary>'+visits.map(id=>'<p>'+impressions[id]+'</p>').join('')+'</details>':''}
+    <div class="row"><button id="jb-lead" class="thin">Go to ${place}</button><button class="thin" data-tab="1">Map</button></div>
+    ${clue?'<details><summary>A clue</summary><p>'+clue+'</p></details>':''}
+    ${visits.length?'<details><summary>In the margin</summary>'+visits.map(id=>'<p>'+impressions[id]+'</p>').join('')+'</details>':''}
    </div>
    <div class="paper">
-    <div class="jb-head"><span class="small">Mina studier</span><em>${count} av 4</em></div>
+    <div class="jb-head"><span class="small">Mina studier</span><em>${count} of 4</em></div>
     <div style="width:100%">${cards}</div>
-    <p class="jb-caption">Tryck på en skiss för att gå dit. När färgen kommer tillbaka är studien klar.</p>
+    <p class="jb-caption">Tap a sketch to walk there. When the colour comes back, the study is done.</p>
    </div>
  </div>`;
  for(const b of host.querySelectorAll('[data-bed]'))b.onclick=()=>target(b.dataset.bed);

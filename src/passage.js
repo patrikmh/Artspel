@@ -64,7 +64,7 @@ export function crossing(g,w,h,travel,images){
  g.restore()
 }
 export function threshold(scene,stage,id){
- const group=new T.Group();scene.add(group);group.name='Tillbaka till museet';
+ const group=new T.Group();scene.add(group);group.name='Back to the museum';
  const z=id===4?4:12.75;
  group.position.set(0,stage.height(0,z),z);
  const bar=(x,y,w,h,c)=>{

@@ -18,7 +18,7 @@ function register(id,voice,talk=[],from='talk'){
   reels.set(id,reel);who.set(voice,id);
 }
 for(const c of cast)register(c.id,c.voice,c.talk);
-register('vincent',voices.Vincent);register('boy',voices.Pojken);register('woman',voices['Kvinnan vid brunnen']);register('hero',voices.hero);
+register('vincent',voices.Vincent);register('boy',voices["The boy"]);register('woman',voices['The woman by the well']);register('hero',voices.hero);
 export const recorded=(voice,text)=>{const id=who.get(voice),i=reels.get(id)?.get(plain(text));return id&&lines[id]?.[i]?{id,i,at:lines[id][i][0],length:lines[id][i][1]}:null};
 export const isRecorded=voice=>who.has(voice);
 
@@ -29,7 +29,7 @@ export function chooseCue({mode='play',started=true,world=0,x=0,z=0,speaker='',s
   if(world>1)return [null,0];
   if(!world)return s.finished?['theme',.5]:['museum',.62];
   if(mode==='art')return study==='dawn'?['dawn',.8]:study==='crows'||study==='wind'||study==='orbit'?['tension',.62]:['tender',.55];
-  if(mode==='dialogue'&&/^(Vincent|Pojken)$/.test(speaker))return ['tender',.62];
+  if(mode==='dialogue'&&/^(Vincent|The boy)$/.test(speaker))return ['tender',.62];
   if(edge(x,z)>.35)return ['canvas',.75];
   if(s.finished)return ['dawn',.62];
   const storm=hypot(x+79,z+16)<34&&!s.crows,dry=hypot(x-49,z+106)<26&&!s.mill;

@@ -20,14 +20,14 @@ const closing=[
  ['Leave that one white. I can still hear you.','Låt den sista vara vit. Jag hör dig ändå.']
 ];
 const hints=[
- 'Varje steg spelar. Byt instrument med färgerna.',
- 'Piet svarar i dina fotspår. Gå uppåt för ljusare toner.',
- 'Prova att byta tempo. Hela staden följer med.',
- 'Nu lyssnar Piet. Vilken färg vill du spela först?',
- 'Piet spelar vidare. Er tavla finns i skissboken.'
+ 'Every step plays. Change instrument with the colours.',
+ 'Piet answers in your footsteps. Go up for higher notes.',
+ 'Try changing the tempo. The whole city follows.',
+ 'Now Piet is listening. Which colour do you want to play first?',
+ 'Piet plays on. Your painting is in the sketchbook.'
 ];
 const beatLength=60/BOOGIE_BPM;
-const name=h=>instruments[h]?.name||'Tom ruta';
+const name=h=>instruments[h]?.name||'Empty square';
 const color=h=>instruments[h]?.hex||paper;
 const keyOf=code=>Number(/^(?:Digit|Numpad)([1-3])$/.exec(code)?.[1]);
 const wrap=n=>((n%7)+7)%7;
@@ -57,9 +57,9 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
    }
    const bpm=Math.round(BOOGIE_BPM*score().rate);
    $('tempoBpm').textContent=bpm;
-   $('scoreTempo').setAttribute('aria-label','Byt tempo, nu '+bpm+' slag per minut');
+   $('scoreTempo').setAttribute('aria-label','Change tempo, now '+bpm+' beats per minute');
    $('scoreSound').classList.toggle('muted',!sound.enabled);
-   $('scoreSound').setAttribute('aria-label',sound.enabled?'Stäng av ljudet':'Slå på ljudet');
+   $('scoreSound').setAttribute('aria-label',sound.enabled?'Turn sound off':'Turn sound on');
  }
  function tempo(){
    score().rate=rates[(rates.indexOf(score().rate)+1)%rates.length];
@@ -107,7 +107,7 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
    const piece=stationList[station],done=won();
    const [english,translation]=done?closing[station]:piece.line;
    $('scoreLine').textContent='“'+english+'”';
-   $('scoreTranslation').textContent=translation;
+   $('scoreTranslation').textContent=english?'':translation;
    const call=duet()?response(answer()):piece.phrase;
    $('scoreDirection').textContent=done||duet()?'':station===2?'←':'→';
    $('scoreSteps').replaceChildren(...stationList.map((item,k)=>{
@@ -132,7 +132,7 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
        }
        if(!h)tile.setAttribute('role','img');
        const rest=duet()&&!r&&j===3;
-       const label=(r?'Din':'Piets')+' ruta '+(j+1)+' · '+(rest?'Paus':name(h));
+       const label=(r?'Your':'Piet’s')+' square '+(j+1)+' · '+(rest?'Rest':name(h));
        tile.setAttribute('aria-label',label);
        if(isSwap){
          tile.classList.add('movable');
@@ -140,7 +140,7 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
          tile.setAttribute('aria-pressed',selected===j);
          bindSwap(tile,cells[r],j,pick)
        }else if(h){
-         tile.title=canEdit?'Ändra tonen':'Lyssna på tonen';
+         tile.title=canEdit?'Change the note':'Listen to the note';
          if(canEdit)tile.setAttribute('aria-pressed',editing===j);
          tile.onclick=()=>audition(r,j,h,canEdit)
        }
@@ -154,14 +154,14 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
    }
    $('scoreUndo').hidden=done||(!changes.length&&(station===1||!answer().length));
    $('scorePlay').hidden=duet()&&!answer().length;
-   $('scorePlay').textContent=duet()||done?'Hör duetten':'Hör Piet';
+   $('scorePlay').textContent=duet()||done?'Hear the duet':'Hear Piet';
    $('myPlay').hidden=station!==1||done;
    $('scoreNext').hidden=!done&&!(duet()&&answer().length===4&&editing<0);
-   $('scoreNext').textContent=!done?'Spara duetten':score().progress===4?'Se vårt verk':'Gå till '+stationList[score().progress]?.title;
+   $('scoreNext').textContent=!done?'Save the duet':score().progress===4?'See our work':'Go to '+stationList[score().progress]?.title;
    root.classList.toggle('arrange',station===1||done);
-   showMessage(done?(score().progress===4?'Dina fyra toner och dina steg har blivit en målning.':'Ni spelar tillsammans. Nästa kvarter är öppet.'):
-     editing>=0?'Byt ton i ruta '+(editing+1)+' med ett instrument. Tryck på rutan igen för att avbryta.':
-     duet()&&answer().length===4?'Lyssna på er duett. Tryck på en av dina rutor för att byta ut tonen innan ni sparar.':piece.task)
+   showMessage(done?(score().progress===4?'Your four notes and your steps have become a painting.':'You are playing together. The next block is open.'):
+     editing>=0?'Change the note in square '+(editing+1)+' with an instrument. Tap the square again to cancel.':
+     duet()&&answer().length===4?'Listen to your duet. Tap one of your squares to swap the note before you save.':piece.task)
  }
  // Notes are relative to the transport. Queue only the next fraction of a
  // beat so a changed tempo, interruption or replay cannot strand a long phrase.
@@ -248,7 +248,7 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
    commit();
    if(!won()){
      strike(answer()[to],notePitch(1,1,to));markTile(1,to);
-     if(selected>=0)showMessage('Ruta '+(j+1)+' är vald. Tryck på en annan ruta för att byta plats.');
+     if(selected>=0)showMessage('Square '+(j+1)+' is chosen. Tap another square to change places.');
      else if(from!==to)enqueue(1,from,answer()[from],beat+swing)
    }
  }
@@ -267,7 +267,7 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
    if(editing>=0){answer()[editing]=h;editing=-1}
    else if(!playNote(score(),h)){
      const next=targetRow(station)[j];
-     showMessage('Lyssna på ruta '+(station===2?4-j:j+1)+' igen. Prova '+name(next).toLowerCase()+'.',next);
+     showMessage('Listen to square '+(station===2?4-j:j+1)+' again. Try '+name(next).toLowerCase()+'.',next);
      enqueue(0,station===2?3-j:j,next,beat+.67);
      return
    }
@@ -322,13 +322,13 @@ export function makeScoreView({s,sound,save,tint,clearInput,go,book,toggleSound,
  function navigate(walk,near){
    const phase=score().progress,id=walk||cityGoal(s),[x,z]=cityMap[id];
    const dist=Math.ceil(Math.hypot(s.x-x,s.z-z));
-   const title=stationList.find(a=>a.id===id)?.title||'Museet';
-   const label=walk?'Stanna':near===id?(phase===4?'Till museet':'Spela med Piet'):'Gå till '+title;
+   const title=stationList.find(a=>a.id===id)?.title||'The museum';
+   const label=walk?'Stay':near===id?(phase===4?'To the museum':'Play with Piet'):'Go to '+title;
    const token=phase+id+label;
    if(oldWay!==token){
      oldWay=token;
      $('scoreNavTitle').textContent=label;
-     $('scoreNavPhase').textContent=walk?'På väg till '+title:(phase===4?'Duetten är klar':'Piet Mondrian  /  '+(phase+1)+' av 4');
+     $('scoreNavPhase').textContent=walk?'On the way to '+title:(phase===4?'The duet is finished':'Piet Mondrian  /  '+(phase+1)+' of 4');
      way.setAttribute('aria-label',label);
      way.classList.toggle('near',near===id&&!walk)
    }

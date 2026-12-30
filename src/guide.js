@@ -8,10 +8,10 @@ export const excursions={
  crows:[-Math.PI/2,-.18],orbit:[0,-.39],quay:[Math.PI/2,-.145],almond:[2.45,-.215]
 };
 const actions={
- vincent:'Gå till Vincent',light:'Gå till lyktan',woman:'Gå till brunnen',wind:'Gå till kyrkan',
- boy:'Gå till fönstret',book:'Öppna skisserna',mill:'Gå till kvarnen',letter:'Gå till postbacken',
- bridge:'Gå till bäcken',pond:'Gå till dammen',gate:'Visa kartan',
- crows:'Gå till vetet',orbit:'Gå till berget',quay:'Gå till hamnen',almond:'Gå till lunden',grove:'Gå till cypresserna'
+ vincent:'Go to Vincent',light:'Go to the lamp',woman:'Go to the well',wind:'Go to the church',
+ boy:'Go to the window',book:'Open the sketches',mill:'Go to the mill',letter:'Go to Letter Hill',
+ bridge:'Go to the stream',pond:'Go to the pond',gate:'Show the map',
+ crows:'Go to the wheat',orbit:'Go to the mountain',quay:'Go to the harbour',almond:'Go to the grove',grove:'Go to the cypresses'
 };
 export function lesson(s,id=goal(s)){
  return [nightStep(s).title,actions[id]]
@@ -45,7 +45,7 @@ function plainGuide(scene,stage){
  geo.setIndex(idx);
  const mat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.93,depthWrite:false});
  mat.forceSinglePass=true;
- const trail=new T.Mesh(geo,mat);trail.name='Väg i olja';trail.frustumCulled=false;trail.renderOrder=3;trail.visible=false;scene.add(trail);
+ const trail=new T.Mesh(geo,mat);trail.name='Path in oil';trail.frustumCulled=false;trail.renderOrder=3;trail.visible=false;scene.add(trail);
  let previous='',originX=-1000,originZ=-1000,points=[],last=-1;
  function reset(){previous='';trail.visible=false}
  function tick(s,id,t,reduced=false){

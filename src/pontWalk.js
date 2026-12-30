@@ -20,31 +20,31 @@ function step(a,{x,z}){
  const change=(n,note)=>{
    (a.openAir??={}).pont={phase:n};return {note}
  };
- if(!k&&hour===1&&abs(x)<.68)return change(1,'En droppe föll. Min spegelbild vände sig om.');
- if(k===1&&abs(x-west)<.56)return change(2,'Två violetta blommor öppnade sig samtidigt.');
+ if(!k&&hour===1&&abs(x)<.68)return change(1,'A drop fell. My reflection turned round.');
+ if(k===1&&abs(x-west)<.56)return change(2,'Two violet flowers opened at once.');
  if((k===2&&hour===3&&x>=east-.37)||k===3){
-   if(x>=post-.43)return change(4,'Vassen håller kvar den andra. Min skugga är lång.');
-   if(k===2)return change(3,'Jag fortsätter. Den andra har fastnat i vassens skugga.');
-   if(hour===2)return change(2,'Skuggan krympte. Nu går vi lika långt igen.');
+   if(x>=post-.43)return change(4,'The reeds hold the other one back. My shadow is long.');
+   if(k===2)return change(3,'I go on. The other one is caught in the shadow of the reeds.');
+   if(hour===2)return change(2,'The shadow shrank. Now we walk equally far again.');
  }
- if(k===4&&hour===2)return change(6,'Vassen släppte. Nu har vi lika långt till blommorna.');
+ if(k===4&&hour===2)return change(6,'The reeds let go. Now we have equally far to the flowers.');
  if(k===6&&abs(x-east)<.55){
    delete a.openAir.pont;
    if(a.drafts)delete a.drafts.pont;
-   return {note:'Vi stannade vid varsin blomma. Hon tog ett steg till.',result:{trace:Math.round(100*x)/100}}
+   return {note:'We each stopped at a flower. She took one more step.',result:{trace:Math.round(100*x)/100}}
  }
 }
 
 function hint(a,n=1){
  const k=phase(a);
  const choices=[
-  ['Vems halsduk skymtar under bron?','Något glittrar under brons mitt i dagens första ljus.','Stanna vid brons mitt och välj gryningsdis.'],
-  ['Går vi verkligen åt samma håll?','En violett blomma på räcket. En till i dammen på andra sidan.','Gå åt vänster till den violetta rosen. Låt spegelbilden gå åt höger.'],
-  ['Hur kan jag gå längre än min spegelbild?','På kvällen faller vassens skugga över den andras väg.','Välj kvällsglöd och gå åt höger, förbi den röda rosen till den gyllene stolpen.'],
-  ['Den andra väntar på mig.','Bortom rosen glimmar något på räcket.','Fortsätt åt höger till den gyllene stolpen, förbi rosen.'],
-  ['Hur får man en skugga att försvinna?','När solen står högst försvinner nästan hela vassens skugga.','Välj middagsljus. Gå sedan tillbaka till den korallröda rosen.'],
-  ['Vi har redan mötts här.'],
-  ['Båda färgerna väntar.','Den andras blomma ligger i vattnet strax till höger om mitten.','Gå till den korallröda rosen på räcket till höger om mitten.']
+  ['Whose scarf shows under the bridge?','Something glitters under the middle of the bridge in the first light of day.','Stop in the middle of the bridge and choose dawn mist.'],
+  ['Are we really walking the same way?','A violet flower on the railing. Another in the pond on the other side.','Walk left to the violet rose. Let the reflection walk right.'],
+  ['How can I walk further than my reflection?','In the evening the shadow of the reeds falls across the other one’s path.','Choose evening glow and walk right, past the red rose to the golden post.'],
+  ['The other one is waiting for me.','Beyond the rose something glimmers on the railing.','Keep right to the golden post, past the rose.'],
+  ['How do you make a shadow disappear?','When the sun is highest, almost all the shadow of the reeds disappears.','Choose midday light. Then walk back to the coral-red rose.'],
+  ['We have already met here.'],
+  ['Both colours are waiting.','The other one’s flower lies in the water just right of the middle.','Go to the coral-red rose on the railing, right of the middle.']
  ][k]||[];
  return choices[clamp(n-1,0,choices.length-1)]
 }

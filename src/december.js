@@ -16,13 +16,13 @@ export function ringCourse(scene){
       const pt=k=>[x+(.51+.06*n)*Math.cos(.237*k),y+.009,z+(.51+.06*n)*Math.sin(.237*k)];
       p.dash(pt(j),pt(j+1),.018,0xffefb8,.006,0xfffbe6,[0,1,0]);
     }
-    const cut=p.mesh(scene,'Nästa skär på isen');
+    const cut=p.mesh(scene,'Next mark on the ice');
     const ink=new Paint();
     for(let j=0;j<16;j++){
       const q=t=>notch(i+t/16);
       ink.dash(q(j),q(j+1),.036,0xe5cc83,.023,0xfff0ae,[0,1,0]);
     }
-    marks.push([cut,ink.mesh(scene,'Spåret efter den röda kappan')]);
+    marks.push([cut,ink.mesh(scene,'The trail of the red coat')]);
   }
   return w=>{
     marks.forEach(([cut,ink],i)=>{
@@ -33,22 +33,22 @@ export function ringCourse(scene){
 }
 
 export const winterSites={
- moment:[4,-7.5,'Följ den röda kappan',3.24],
- pieter:[-7.7,14.4,'Tala med Pieter',2.48],
- hearth:[-5.8,9.21,'Sök i askan',2.24],
- child:[-15.6,4.2,'Se vad pojken ritar',2.64],
- supper:[-23,-8,'Knacka på vid bordet',2.86],
- wheel:[24.42,6.12,'Undersök hjulet',3.19],
- sluice:[22.1,9.12,'Lyft luckan',2.32],
- stock:[5,-24.5,'Se på spelet',3.28],
- horse:[19,-22.6,'Lyssna vid släden',2.95],
- church:[12,-30,'Lyssna vid kyrkan',2.39],
- hunters:[-2.65,5.69,'Stanna hos jägarna',2.21],
- mill:[6.9,21,'Se ut från kvarnen',3.25],
- ford:[-14.28,-25.86,'Undersök nätet',2.62],
- gate:[0,12.75,'Tillbaka till museet',1.72]
+ moment:[4,-7.5,'Follow the red coat',3.24],
+ pieter:[-7.7,14.4,'Talk to Pieter',2.48],
+ hearth:[-5.8,9.21,'Search the ashes',2.24],
+ child:[-15.6,4.2,'See what the boy is drawing',2.64],
+ supper:[-23,-8,'Knock at the table',2.86],
+ wheel:[24.42,6.12,'Examine the wheel',3.19],
+ sluice:[22.1,9.12,'Lift the hatch',2.32],
+ stock:[5,-24.5,'Watch the game',3.28],
+ horse:[19,-22.6,'Listen by the sledge',2.95],
+ church:[12,-30,'Listen by the church',2.39],
+ hunters:[-2.65,5.69,'Stay with the hunters',2.21],
+ mill:[6.9,21,'Look out from the mill',3.25],
+ ford:[-14.28,-25.86,'Examine the net',2.62],
+ gate:[0,12.75,'Back to the museum',1.72]
 };
-export const winterTitles={moment:'Övre dammen',pieter:'Pieter på höjden',hearth:'Elden vid värdshuset',child:'Pojkens ritbräda',supper:'Den tomma platsen',wheel:'Vattenhjulet',sluice:'Kvarnluckan',stock:'Nedre dammen',horse:'Vedsläden',church:'Kyrkan',hunters:'Jägarna',mill:'Väderkvarnen',ford:'Spången',gate:'Museet'};
+export const winterTitles={moment:'The upper pond',pieter:'Pieter on the hill',hearth:'The fire by the inn',child:'The boy’s drawing board',supper:'The empty place',wheel:'The water wheel',sluice:'The mill hatch',stock:'The lower pond',horse:'The wood sledge',church:'The church',hunters:'The hunters',mill:'The windmill',ford:'The footbridge',gate:'The museum'};
 export function winterGoal(s){
  const w=s.winter;
  if(!w)return s.discoveries?.[3]?'gate':'moment';
@@ -98,36 +98,36 @@ export function readWinter(old,found=false){
 }
 export function winterHint(s){
  const w=s.winter||{};
- if(w.skating)return 'Åk genom de ljusa skären. Två slingor delar samma mittpunkt.';
+ if(w.skating)return 'Skate through the bright marks. Two loops share the same centre.';
  return ({
-  ford:'Vid spången väster om nedre dammen sitter ett nät fast i tre vindor.',
-  church:w.branch==='hunt'?(w.minute<915||w.catchAt?'Följ Pieterkin med klockan. Vem får hans fångst?':'Fiskaren har lämnat spången för i dag. Kyrkan kan väcka morgonen igen.'):(w.branch==='pair'||w.branch==='toy')&&w.minute<990?'Följ en bybo med klockan. Vem kommer till stranden en halvtimme efter sista kastet?':w.minute>=night?'Vid kyrkan kan samma morgon börja om.':'Kyrkans slag flyttar människor genom dalen. Tryck på klockan för att se vem som är var.',
-  horse:'Kusken stannar vid släden före tio och två. På flaket finns både kluven ved och hela grenar.',
-  stock:'Vilken strand samlar spelarna? Se vem som följer dem och vem som står kvar.',
-  hunters:'Kvinnan med korgen kände igen den röda vanten vid jägarstigen.',
-  pieter:w.met?'Gå tillbaka till Pieter på höjden. Vem vill du visa honom?':'Se dig om på höjden bakom värdshuset. En man står och tecknar dalen.',
-  child:w.charcoal?'Följ spåren runt värdshuset med kolbiten.':'Gå runt värdshuset. Ett barn gömmer en ljus planka bakom huset.',
-  hearth:w.branch==='supper'?'Vid elden möts de som bär mjöl och ved. Tryck på klockan för att låta tiden gå.':'Det ligger svarta träbitar där elden brunnit ner, utanför värdshuset.',
-  moment:'En röd kappa rör sig annorlunda än de andra. Se vart skären leder på den övre dammen.',
-  wheel:'Kvarnen står still. Se vad som sitter fast mellan skovlarna vid bäcken i öster.',
-  sluice:'Hjulet är fritt. Följ bäcken mot stenbron och leta efter ett rött handtag.',
-  supper:'Väster om värdshuset väntar någon vid ett bord dukat för två.',
-  gate:'Dagen har gått vidare. Ramen på höjden leder till museet. Kyrkklockan kan kalla tillbaka morgonen.'
+  ford:'By the footbridge west of the lower pond, a net is caught on three winches.',
+  church:w.branch==='hunt'?(w.minute<915||w.catchAt?'Follow Pieterkin with the clock. Who gets his catch?':'The fisherman has left the footbridge for today. The church can wake the morning again.'):(w.branch==='pair'||w.branch==='toy')&&w.minute<990?'Follow a villager with the clock. Who comes to the shore half an hour after the last throw?':w.minute>=night?'At the church the same morning can begin again.':'The church bell moves people through the valley. Tap the clock to see who is where.',
+  horse:'The driver stops at the sledge before ten and two. He carries both split wood and whole branches.',
+  stock:'Which shore gathers the players? See who follows them, and who stays behind.',
+  hunters:'The woman with the basket knew the red mitten by the hunters’ path.',
+  pieter:w.met?'Go back to Pieter on the hill. Who do you want to show him?':'Look around on the hill behind the inn. A man is standing there, drawing the valley.',
+  child:w.charcoal?'Follow the tracks round the inn with the piece of charcoal.':'Walk round the inn. A child is hiding a pale plank behind the house.',
+  hearth:w.branch==='supper'?'Those who carry flour and wood meet at the fire. Tap the clock to let time pass.':'There are black bits of wood where the fire burned down, outside the inn.',
+  moment:'One red coat moves differently from the rest. See where the marks lead on the upper pond.',
+  wheel:'The mill stands still. See what is stuck between the paddles by the stream in the east.',
+  sluice:'The wheel is free. Follow the stream towards the stone bridge and look for a red handle.',
+  supper:'West of the inn somebody is waiting at a table laid for two.',
+  gate:'The day has moved on. The frame on the hill leads to the museum. The church bell can call the morning back.'
  })[winterGoal(s)];
 }
 export function winterLabel(w,id){
- if(w.skating)return 'Avbryt åket';
- if(w.end&&id&&id!=='church'&&id!=='gate'&&id!=='pieter')return 'Stanna upp';
- if(id==='moment'&&w.track===8)return 'Åk åttan igen';
- if(id==='pieter'&&w.end)return 'Läs det lösa bladet';
- if(id==='child'&&w.charcoal&&w.figureEight&&!w.coal)return 'Räck fram kolbiten';
- if(id==='supper'&&w.loaf==='supper'&&w.minute>=breadTime(w)&&!w.bread)return 'Dela brödet';
- if(id==='ford'&&w.repairedAt!=null)return 'Se efter flötena';
- if(id==='horse'&&slot(w)>=0)return 'Se på vedlasset';
- if(id==='stock')return w.minute<960?'Spela isstock':'Följ spåren';
- if(id==='hunters')return 'Se på den röda vanten';
- if(id==='wheel'&&w.cracks===7)return 'Se på hjulet';
- if(id==='sluice'&&w.mill)return 'Hör vattnet';
+ if(w.skating)return 'Stop skating';
+ if(w.end&&id&&id!=='church'&&id!=='gate'&&id!=='pieter')return 'Stop here';
+ if(id==='moment'&&w.track===8)return 'Skate the figure eight again';
+ if(id==='pieter'&&w.end)return 'Read the loose page';
+ if(id==='child'&&w.charcoal&&w.figureEight&&!w.coal)return 'Hold out the charcoal';
+ if(id==='supper'&&w.loaf==='supper'&&w.minute>=breadTime(w)&&!w.bread)return 'Share the bread';
+ if(id==='ford'&&w.repairedAt!=null)return 'Check the floats';
+ if(id==='horse'&&slot(w)>=0)return 'Look at the load of wood';
+ if(id==='stock')return w.minute<960?'Play ice stock':'Follow the tracks';
+ if(id==='hunters')return 'Look at the red mitten';
+ if(id==='wheel'&&w.cracks===7)return 'Look at the wheel';
+ if(id==='sluice'&&w.mill)return 'Hear the water';
  return winterSites[id]?.[2]||'';
 }
 export function skateStep(w,x,z){

@@ -221,8 +221,8 @@ export function lowlands({scene,height,g,smudge,road,hit,cottage,elm,tempera}){
   }
   const move=iceStock(scene,figures,tempera,iceY,tracks);
   g.restore();
-  glaze(wood.mesh(scene,'Bron vid bäcken'),tempera,3.55,1.13);
-  glaze(figures.mesh(scene,'På väg till kyrkbyn'),tempera,1.74,1.12);
+  glaze(wood.mesh(scene,'The bridge by the stream'),tempera,3.55,1.13);
+  glaze(figures.mesh(scene,'On the way to the church village'),tempera,1.74,1.12);
   return (t,s)=>{move(t,s.winter?.field,s.shot);journey(t,s.winter,s.reduced)};
 }
 
@@ -350,13 +350,13 @@ function sleigh(scene,wood,height,hit,smudge,line,tempera){
     if(j>=12)rod(P(2.59,h+.038,w),P(u-.15,h+.01,w),.031,cream,.014,4);
   }
   villager(cart,2.26,.461,0,1.32,-PI/2,0x713322,'shore',1);
-  const horse=glaze(mare.mesh(scene,'Stoet'),tempera,1.74,1.12);
-  const sled=glaze(cart.mesh(scene,'Släden vid bäcken'),tempera,2.23,1.13);
+  const horse=glaze(mare.mesh(scene,'The mare'),tempera,1.74,1.12);
+  const sled=glaze(cart.mesh(scene,'The sledge by the stream'),tempera,2.23,1.13);
   sled.geometry.translate(-3,0,0);
-  const tack=leather.mesh(scene,'Tömmarna');
+  const tack=leather.mesh(scene,'The reins');
   const frost=new Paint();
   for(let i=0;i<13;i++)frost.oval(rand(-.19,.13),rand(-.089,.084),rand(-.116,.124),rand(.065,.17),.085,.106,cream,5);
-  const breath=frost.mesh(horse,'I vinterkylan',{transparent:true,depthWrite:false,opacity:0});
+  const breath=frost.mesh(horse,'In the winter cold',{transparent:true,depthWrite:false,opacity:0});
   return drive(scene,height,horse,sled,tack,legs,breath);
 }
 
@@ -376,18 +376,18 @@ function iceStock(scene,figures,tempera,y,tracks){
     p.pole([0,.126,0],[0,.267,0],.024,nut,.041,6);
     p.oval(0,.273,0,.044,.023,.044,0xb88b4a,6);
     p.dash([.079,.004,-.027],[-.329,.004,.105],.141,0x293628,.068,0x344537,[0,1,0]);
-    return p.mesh(scene,'Isstock');
+    return p.mesh(scene,'Ice stock');
   }
   const left=stock(0xb84821),right=stock(0xcb9e51);
   const skating=[];
   for(const [i,rx,rz,r,speed,c] of [[1,9.43,3.56,1.55,.27,0x4c3529],[4,8.48,2.67,1.26,.251,0x35281d],[7,10.43,3.89,1.44,.27,0x8c4122]]){
     const p=new Paint();
     villager(p,0,0,0,r,0,c,'ice',i);
-    const m=glaze(p.mesh(scene,'Längs pilgrimsvägen'),tempera,2.16,1.12);
+    const m=glaze(p.mesh(scene,'Along the pilgrim road'),tempera,2.16,1.12);
     const shadow=new Paint();
     shadow.dash([0,.003,0],[-r*.58,.003,r*.18],.099,0x344a3c,.167,0x2a3e34,[0,1,0]);
     shadow.dash([-r*.55,.003,r*.16],[-r*.77,.003,r*.249],.181,0x2a3e34,.05,0x233d30,[0,1,0]);
-    const wash=shadow.mesh(scene,'Isens spegling',{transparent:true,opacity:.72,depthWrite:false});
+    const wash=shadow.mesh(scene,'The ice’s reflection',{transparent:true,opacity:.72,depthWrite:false});
     skating.push(t=>{
       const a=i*.89+t*speed;
       m.position.set(5+rx*cos(a),y+.014,-24.5+rz*sin(a));

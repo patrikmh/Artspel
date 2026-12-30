@@ -69,5 +69,5 @@ export function farms({scene,height,g,smudge,road,hit,cottage,elm,tempera}){
      smudge(X-.31,Z+.15,.89,.091,'#3a382e98',-.34);
    }
  }
- glaze(p.mesh(scene,'Vintergärden'),tempera,3.4,1.17);
+ glaze(p.mesh(scene,'The winter farm'),tempera,3.4,1.17);
 }

@@ -281,8 +281,8 @@ function shadow(g,srcX,srcY,endX,endY,r,t,sun,held,release,dx,dz){
  }
 }
 
-const opening='Där nere bär någon min halsduk.';
-const reply='Jag hör två par steg.';
+const opening='Down there somebody is wearing my scarf.';
+const reply='I can hear two pairs of steps.';
 const directions={KeyD:1,ArrowRight:1,KeyA:-1,ArrowLeft:-1};
 const reed=-.4;
 const rose=[-.6,.4],lily=[.6,.2];
@@ -326,26 +326,26 @@ export function pontJeu(ctx){
  // Only the explicit help key reveals the mechanics. No auto-hints on
  // failed attempts: changing exposure and watching is part of the study.
  function hint(level=1){
-   if(!k&&!dew)return level>=3?'Välj gryningsdis. Gå till mitten och sedan till vänstra rosen.':
-     level===2?'I gryningen hänger något ljust under brons mitt.':
-     'Vad skulle kunna bryta en perfekt spegling?';
-   if(!k)return level>=3?'Gå till vänstra rosen. Spegelbilden hittar sin egen blomma.':
-     level===2?'Vad händer om du går åt motsatt håll?':
-     'Vilken blomma söker din spegelbild?';
+   if(!k&&!dew)return level>=3?'Choose dawn mist. Walk to the middle and then to the left rose.':
+     level===2?'At dawn something bright hangs under the middle of the bridge.':
+     'What could break a perfect reflection?';
+   if(!k)return level>=3?'Go to the left rose. The reflection finds its own flower.':
+     level===2?'What happens if you walk the opposite way?':
+     'Which flower is your reflection looking for?';
    if(caught){
-     if(ready)return level>=3?'Välj middagsljus. Vänd sedan tillbaka till rosen på bron.':
-       level===2?'Vid vilken timme försvinner nästan hela skuggan?':
-       'Hur får du vassen att släppa taget?';
-     return level>=3?'Gå längst åt höger. Välj middagsljus. Gå tillbaka till rosen.':
-       level===2?'Räcker avståndet om du går förbi rosen åt höger?':
-       'Hur långt kan du gå när spegelbilden väntar?';
+     if(ready)return level>=3?'Choose midday light. Then turn back to the rose on the bridge.':
+       level===2?'At which hour does almost all the shadow disappear?':
+       'How do you make the reeds let go?';
+     return level>=3?'Go far right. Choose midday light. Walk back to the rose.':
+       level===2?'Is the distance enough if you walk past the rose to the right?':
+       'How far can you walk while the reflection waits?';
    }
-   if(ready)return level>=3?'Gå tillbaka till rosen på bron.':
-     level===2?'Pröva att gå mot rosen från höger sida.':
-     'Nu har båda lika långt till sin blomma.';
-   return level>=3?'Välj kvällsglöd och gå längst åt höger, förbi rosen.':
-     level===2?'Följ vassens skugga när solen står lågt i väster.':
-     'Vad kan hejda en av er utan att hejda den andra?';
+   if(ready)return level>=3?'Go back to the rose on the bridge.':
+     level===2?'Try walking to the rose from the right side.':
+     'Now you both have equally far to your flower.';
+   return level>=3?'Choose evening glow and go far right, past the rose.':
+     level===2?'Follow the shadow of the reeds when the sun is low in the west.':
+     'What can stop one of you without stopping the other?';
  }
  function advance(dt,range){
    if(shift>0){
@@ -421,7 +421,7 @@ export function pontJeu(ctx){
      shift=.001;x=aim=rose[k];wet=lily[k];facing=k?-1:1;echoFacing=-facing;
      if(!k&&ctx.draft)ctx.draft.phase=1;
      leg=echoLeg=0;ctx.tone(k?12:7);
-     ctx.progress(k?'Två blommor. Två viljor.':'Spegelbilden stannar upp och ser på dig.');
+     ctx.progress(k?'Two flowers. Two wills.':'The reflection stops and looks at you.');
    }
  }
  function draw(){

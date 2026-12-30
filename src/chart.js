@@ -52,9 +52,9 @@ const recognise=study(lines=>{
  }
  const next=edges.find(e=>!used.has(e));
  return {used,kind:next?undefined:'ink',ink:next?.ink,partial:used.size>0,
-  error:wrong?'Stjärnorna hör ihop. Se efter vilken färg skissen har.':
-   used.size?used.size+' av 9 förbindelser lyser. Du får lyfta penseln vid varje stjärna.':
-    'Skisserna är mindre än himlen. Leta efter samma avstånd och vinklar mellan ljusen.'}
+  error:wrong?'The stars belong together. See which colour the sketch has.':
+   used.size?used.size+' of 9 links are lit. You may lift the brush at every star.':
+    'The sketches are smaller than the sky. Look for the same distances and angles between the lights.'}
 });
 function example(){
  return patterns.map(({ink,nodes})=>nodes.slice(1).flatMap((id,k)=>{
@@ -108,9 +108,9 @@ function draw(g,paths,night,frame){
  g.restore()
 }
 export const chart={
- place:'Observatoriet · Elva ljus',prompt:'Hitta tre bilder bland stjärnorna',
- ink:2,colors:[0,2,4],give:'skicka ljuset till fönstret',ok:'Alla elva lyser',
- how:'Förena stjärnorna med skissernas färger. Det blå seglet sitter till vänster om månen. Den gröna grenen når ner mot Venus.',
+ place:'The observatory · Eleven lights',prompt:'Find three pictures among the stars',
+ ink:2,colors:[0,2,4],give:'send the light to the window',ok:'All eleven are lit',
+ how:'Join the stars in the colours of the sketches. The blue sail is to the left of the moon. The green branch reaches down towards Venus.',
  example,draw,check:lines=>{
   const {kind,error,ink,partial}=recognise(lines);
   return kind?{kind}:{error,ink,partial}

@@ -47,13 +47,13 @@ function badges(){
 }
 const pins=badges();
 
-const flags={gold:['gul','#e9a335'],blue:['blå','#326992']};
+const flags={gold:['yellow','#e9a335'],blue:['blue','#326992']};
 function pennants(w){
  if(!w.seen?.stock&&!w.field)return '';
  // The numbered pond is between the pennants. Fold the cloth outwards
  // so it can't cover the destination when it catches the wind.
  return Object.entries(flags).map(([id,[label,dye]])=>`<g pointer-events="none" transform="translate(${id==='gold'?1.96:8.04} -22.85) scale(${id==='gold'?-1:1} 1)" stroke="${coal}" stroke-width=".2">
-   <title>${label} vimpel${w.field===id?' · min isstock':''}</title>
+   <title>${label} pennant${w.field===id?' · my ice stock':''}</title>
    <path d="M0 0L.1-3.68M-1 0L1-.1"/><path d="M.12-3.5q1.6-.4 3.53.92L.08-1.7Z" fill="${dye}"/>
    ${w.field===id?`<circle r=".69" fill="${dye}"/>`:''}</g>`).join('')
 }
@@ -63,20 +63,20 @@ export function winterMap(state){
  const px=Number(state.x)||0,pz=Number(state.z)||0;
  // At a destination the ring should leave its number legible.
  const near=pins.some(({a,b})=>Math.hypot(a-px,b-pz)<2.78);
- const rows=pins.map(({id},i)=>`<button class="jb-row${next===id?' current':''}" data-id="${id}"${next===id?' aria-current="step"':''}><i>${i+1}</i>${winterTitles[id]}${w.seen?.[id]?'<small aria-label="Besökt">✓</small>':''}</button>`).join('');
+ const rows=pins.map(({id},i)=>`<button class="jb-row${next===id?' current':''}" data-id="${id}"${next===id?' aria-current="step"':''}><i>${i+1}</i>${winterTitles[id]}${w.seen?.[id]?'<small aria-label="Visited">✓</small>':''}</button>`).join('');
  const dots=pins.map(({id,x,z,a,b},i)=>`<g data-id="${id}" stroke-width=".26" stroke="${coal}">
    <title>${winterTitles[id]}</title>
    ${a===x&&b===z?'':`<path d="M${x} ${z}L${a} ${b}"/><circle cx="${x}" cy="${z}" r=".37" fill="${coal}"/>`}
    <circle cx="${a}" cy="${b}" r="2.64" fill="${id===next?red:paper}"/>
    <text x="${a}" y="${b+1.09}" fill="${id===next?paper:coal}" text-anchor="middle" stroke="none" style="font:bold 3.23px Georgia,serif">${i+1}</text>
   </g>`).join('');
- return `<div class="jb-map"><svg aria-label="Vinterbyn och de båda isarna" viewBox="-39 -41 78 72">
+ return `<div class="jb-map"><svg aria-label="The winter village and the two ponds" viewBox="-39 -41 78 72">
   ${atlas}${pennants(w)}${dots}<g transform="translate(${px} ${pz})" pointer-events="none">
    <circle stroke="#fff9e1" stroke-width=".61" r="1.77" opacity=".8"/><circle r="1.77" stroke="${red}" stroke-width=".33"/>
    ${near?'':`<circle r="1.12" stroke="none" fill="${red}"/>`}
   </g>
   </svg><div class="jb-index"><h3 style="font-size:22px">Vinterbyn · ${clock(dayState(w).minute)}</h3><div class="jb-legend">${rows}</div>
-  <p class="jb-caption">Den röda ringen visar var du är. Välj ett namn eller en siffra för att gå dit. Styr själv för att avbryta.</p></div></div>`
+  <p class="jb-caption">The red ring shows where you are. Choose a name or a number to walk there. Steer yourself to cancel.</p></div></div>`
 }
 
 // A graphite double line, with the second impression slightly off register.
@@ -120,9 +120,9 @@ function vignette(w){
 const dialMarks=Array.from({length:12},(_,i)=>`<path d="M0-15v${i%3?2:4}" transform="rotate(${i*30})"/>`).join('');
 function watch(w){
  const time=Math.floor(w.minute),next=nextBell(w);
- let line=next===night?'Kvällsklockan slår '+clock(night):'Nästa slag '+clock(next)+' · kväll '+clock(night);
- if(time>=night)line='Kyrkan har slagit kväll.';
- if(w.end)line='Pieter har lagt undan sitt block.';
+ let line=next===night?'The evening bell rings '+clock(night):'Next bell '+clock(next)+' · evening '+clock(night);
+ if(time>=night)line='The church has rung for evening.';
+ if(w.end)line='Pieter has put away his sketch pad.';
  return `<div style="display:flex;gap:12px;align-items:center">
   <svg aria-hidden="true" viewBox="-20 -20 40 40" style="width:44px;height:44px;stroke:${coal};fill:none;stroke-width:1.04;flex:none">
    <circle r="18"/><ellipse rx="17.4" ry="17" cx=".1" cy=".2"/>${dialMarks}
@@ -130,7 +130,7 @@ function watch(w){
    <path d="M0 3V-13" stroke="${red}" stroke-width="1.5" transform="rotate(${time*6})"/>
    <circle r="1.8" fill="${red}"/>
   </svg>
-  <div><div class="small">Dag ${Math.max(1,w.day|0)} · ${clock(time)}</div>
+  <div><div class="small">Day ${Math.max(1,w.day|0)} · ${clock(time)}</div>
    <em>${line}</em>
   </div></div>`
 }
@@ -142,32 +142,32 @@ function ledger(w){
  const entry=(m,line)=>rows.push([m,line]);
  const sled=w.seen?.horse||w.loads.some(Boolean);
  const game=w.seen?.stock||w.field;
- const side=key=>flags[key]?`<svg aria-hidden="true" viewBox="0 0 16 15" style="display:inline-block;width:16px;height:15px;vertical-align:-2px;stroke:${coal};stroke-width:.8"><path d="M2 14L3 1"/><path fill="${flags[key][1]}" d="M3 1Q7 0 15 6L2.5 9Z"/></svg> ${flags[key][0]} vimpel`:'inget kast';
+ const side=key=>flags[key]?`<svg aria-hidden="true" viewBox="0 0 16 15" style="display:inline-block;width:16px;height:15px;vertical-align:-2px;stroke:${coal};stroke-width:.8"><path d="M2 14L3 1"/><path fill="${flags[key][1]}" d="M3 1Q7 0 15 6L2.5 9Z"/></svg> ${flags[key][0]} pennant`:'no throw';
  for(const [i,m] of runs.entries()){
    if(sled){
-     const load=w.loads[i]==='wood'?'kluven ved':w.loads[i]==='lime'?'hel lindgren':'';
-     entry(m,w.minute>=m?(load?(w.loads[i]==='wood'?'Till ugnen · ':'Till Willem · ')+load:'Släden körde förbi'):(load?'Nästa lass · '+load:'Släden · inget valt'));
-     if(w.loads[i]==='wood')entry(m+45,w.minute>=m+45?'Veden är vid ugnen':'Framme vid ugnen');
+     const load=w.loads[i]==='wood'?'split wood':w.loads[i]==='lime'?'whole lime branch':'';
+     entry(m,w.minute>=m?(load?(w.loads[i]==='wood'?'To the oven · ':'To Willem · ')+load:'The sledge drove past'):(load?'Next load · '+load:'The sledge · nothing chosen'));
+     if(w.loads[i]==='wood')entry(m+45,w.minute>=m+45?'The wood is at the oven':'At the oven');
    }
    if(game){
      const done=w.minute>=m+120;
-     entry(m+120,(done?'Spelet · ':'Just nu · ')+side(done?w.played[i]:w.field));
+     entry(m+120,(done?'The game · ':'Right now · ')+side(done?w.played[i]:w.field));
    }
  }
  const net=w.seen?.ford||w.heard.includes('fisher');
  if(net){
-   for(const t of [570,915])entry(t,'Pieterkin · '+(w.minute<t?'spången':w.catchAt===t?'fångst':'ingen fångst'));
+   for(const t of [570,915])entry(t,'Pieterkin · '+(w.minute<t?'the footbridge':w.catchAt===t?'a catch':'no catch'));
    rows.sort((a,b)=>a[0]-b[0]);
  }
  if(!rows.length)return '';
- return `<div class="jb-note"><div class="small" style="margin-bottom:5px">${net?'Vid bäcken och isen':sled&&game?'Släden och isen':sled?'Vedsläden':'Nedre dammen'}</div>
+ return `<div class="jb-note"><div class="small" style="margin-bottom:5px">${net?'By the stream and the ice':sled&&game?'The sledge and the ice':sled?'The wood sledge':'The lower pond'}</div>
   ${rows.map(([t,label])=>`<p style="display:flex;gap:10px;align-items:baseline;line-height:1.4"><b style="color:${t>w.minute?red:ice};font-variant-numeric:tabular-nums">${clock(t)}</b><span>${label}</span></p>`).join('')}</div>`
 }
 
 function voices(w){
  const ids=w.heard;
  if(!ids.length)return '';
- return `<div class="jb-note"><div class="small">Röster i byn</div>
+ return `<div class="jb-note"><div class="small">Voices in the village</div>
   ${ids.map((id,i)=>`<details${i===0?' open':''}>
    <summary style="cursor:pointer;color:${red};padding:6px 0">${names[id]} · ${trades[id]}</summary>
    <p style="font-style:italic;line-height:1.35;padding:0 0 5px 13px">”${clues[id]}”</p>
@@ -175,49 +175,49 @@ function voices(w){
 }
 
 const recollections={
- child:'Jag kände igen fjädern i hatten först. Pieter böjde sig så nära att skägget nästan nuddade träet.',
- supper:'Brödet låg mellan skålarna. Hennes man hette Jan.',
- hunt:'Pieter torkade av stövlarna. Bakom dörren drog någon ut en stol.',
- pair:'Klockan slog. De stod kvar tills skuggorna vuxit ihop.',
- toy:'Lise stoppade hästen i fickan. Då hade hon en hand fri för sin pappa.'
+ child:'I knew the feather in the hat first. Pieter bent so close that his beard almost touched the wood.',
+ supper:'The bread lay between the bowls. Her husband’s name was Jan.',
+ hunt:'Pieter wiped his boots. Behind the door somebody pulled out a chair.',
+ pair:'The bell rang. They stood there until their shadows had grown together.',
+ toy:'Lise put the horse in her pocket. That left her a hand free for her father.'
 };
 function memories(w){
  if(!w.memories.length)return '';
- return `<div class="jb-note"><div class="small">Det Pieter och jag minns</div>
+ return `<div class="jb-note"><div class="small">What Pieter and I remember</div>
   ${w.memories.map(id=>`<details${id===w.end?' open':''}><summary style="cursor:pointer;color:${red};padding:6px 0">${chapters[id]}</summary>
    <p style="font-style:italic;line-height:1.35">${recollections[id]}</p></details>`).join('')}</div>`
 }
 
 function observations(w){
  const seen=w.seen||{},notes=[];
- if(w.skating)notes.push('Jag följer skären efter den röda kappan. '+(Number(w.track)||0)+' av 8 finns i min skiss.');
- else if(w.track===8)notes.push('Två gånger korsade jag mitt eget spår. Jag känner igen den röda kappan nu.');
- if(w.coal)notes.push('Kolstrecken leder till mannen på höjden.');
- else if(w.charcoal)notes.push('En liten kolbit. Den smular sig i handen.');
- else if(seen.child)notes.push(w.figureEight?'Pojken gnider en svart nagel mot träet.':'Pojken ritar två slingor i luften och pekar mot isen.');
+ if(w.skating)notes.push('I follow the marks of the red coat. '+(Number(w.track)||0)+' of 8 are in my sketch.');
+ else if(w.track===8)notes.push('Twice I crossed my own track. I know the red coat now.');
+ if(w.coal)notes.push('The charcoal lines lead to the man on the hill.');
+ else if(w.charcoal)notes.push('A little piece of charcoal. It crumbles in your hand.');
+ else if(seen.child)notes.push(w.figureEight?'The boy rubs a black fingernail on the wood.':'The boy draws two loops in the air and points at the ice.');
  if(w.mill){
    const arrival=breadTime(w);
-   if(w.minute>=arrival-120)notes.push(clock(arrival-120)+' · Katelijne tog emot mjölet vid elden.');
-   else if(w.minute>=arrival-150)notes.push(clock(arrival-150)+' · Maarten gav sig av med mjölet.');
-   else notes.push('Hjulet går sedan '+clock(w.groundAt)+'. Mjölnaren går med säcken en halvtimme efter släden.');
+   if(w.minute>=arrival-120)notes.push(clock(arrival-120)+' · Katelijne received the flour by the fire.');
+   else if(w.minute>=arrival-150)notes.push(clock(arrival-150)+' · Maarten set off with the flour.');
+   else notes.push('The wheel has been turning since '+clock(w.groundAt)+'. The miller leaves with his sack half an hour after the sledge.');
  }
- else if(w.cracks===7)notes.push('Hjulet är fritt. Luckan vid stenbron håller ännu kvar vattnet.');
- else if(seen.wheel||seen.sluice)notes.push(w.tries?'Isen föll tillbaka. Vilket fäste tynger hjulet mest?':'Isen griper om kvarnhjulet. Vattnet hörs fortfarande under bron.');
- if(seen.mill&&!w.mill)notes.push('Tre streck i räcket. Sedan två. Sist ett ensamt streck.');
- if(w.flag||seen.hunters)notes.push(w.flag?'Den röda vanten syns ända upp till ugnen.':'Stolpen vid jägarstigen står bar.');
- if(w.bread&&!w.end)notes.push('Brödet ligger mellan skålarna. Vem ska sitta på den tomma pallen?');
- else if(w.loaf==='supper'&&!w.bread)notes.push(w.minute>=breadTime(w)?'En limpa ligger på bordet i väster.':'Bagerskan går västerut med korgen.');
- else if(w.loaf==='hunt')notes.push(w.hunt?'Joos bär hem ett varmt bröd i jaktväskan.':'Bagerskan har vikt av mot jägarstigen.');
- else if(seen.supper&&!w.bread)notes.push('Två skålar, två skedar. Bara ett par händer.');
- if(w.toy)notes.push('Lise har fått en liten trähäst av sin far vid den gula vimpeln.');
- else if(w.minute>=toyTime(w)-60)notes.push(clock(toyTime(w)-60)+' · Willem tog med sig en liten häst ner till isen.');
- if(w.pair)notes.push('Anneke och fiskaren möttes vid den blå vimpeln.');
- if(w.repairedAt!=null)notes.push(clock(w.repairedAt)+' · Tre flöten lyfte ur isen vid spången.');
- else if(seen.ford||w.heard.includes('fisher'))notes.push('Mässingsbyglar på tre vindor. Pieterkin är där 09.30 och 15.15.');
- if(w.catchAt)notes.push(clock(w.catchAt)+' · '+(w.catchAt===570?'Pieterkin tog vägen mot lunden.':'Två fiskar i handen. Pieterkin skyndade mot värdshuset.'));
- if(w.catchAt&&w.hunt)notes.push((w.catchAt===570?'10.40':'16.35')+' · Två abborrar bytte ägare. Nu kan Joos gå hem.');
- if(w.catchAt===915&&w.played[1]==='blue'&&w.minute>=990)notes.push('16.30 · Anneke stod ensam vid den blå vimpeln. Hade han hunnit dit med en tidigare fångst?');
- if(!notes.length)notes.push(w.day>1?'Snön låg orörd över mina spår. Jag mindes vart de ledde.':'En fläck av rött rör sig över den närmaste isen. För ett ögonblick tappar jag bort den bland alla de andra.');
+ else if(w.cracks===7)notes.push('The wheel is free. The hatch by the stone bridge still holds the water back.');
+ else if(seen.wheel||seen.sluice)notes.push(w.tries?'The ice fell back. Which lump weighs most on the wheel?':'Ice grips the mill wheel. You can still hear the water under the bridge.');
+ if(seen.mill&&!w.mill)notes.push('Three lines in the rail. Then two. Last, a single line.');
+ if(w.flag||seen.hunters)notes.push(w.flag?'The red mitten can be seen all the way from the oven.':'The post by the hunters’ path stands bare.');
+ if(w.bread&&!w.end)notes.push('The bread lies between the bowls. Who will sit on the empty stool?');
+ else if(w.loaf==='supper'&&!w.bread)notes.push(w.minute>=breadTime(w)?'There is a loaf on the table in the west.':'The baker walks west with her basket.');
+ else if(w.loaf==='hunt')notes.push(w.hunt?'Joos carries a warm loaf home in his game bag.':'The baker has turned off towards the hunters’ path.');
+ else if(seen.supper&&!w.bread)notes.push('Two bowls, two spoons. Only one pair of hands.');
+ if(w.toy)notes.push('Lise was given a little wooden horse by her father at the yellow pennant.');
+ else if(w.minute>=toyTime(w)-60)notes.push(clock(toyTime(w)-60)+' · Willem took a little horse down to the ice.');
+ if(w.pair)notes.push('Anneke and the fisherman met at the blue pennant.');
+ if(w.repairedAt!=null)notes.push(clock(w.repairedAt)+' · Three floats rose out of the ice by the footbridge.');
+ else if(seen.ford||w.heard.includes('fisher'))notes.push('Brass loops on three winches. Pieterkin is there at 09.30 and 15.15.');
+ if(w.catchAt)notes.push(clock(w.catchAt)+' · '+(w.catchAt===570?'Pieterkin took the way towards the grove.':'Two fish in his hand. Pieterkin hurried to the inn.'));
+ if(w.catchAt&&w.hunt)notes.push((w.catchAt===570?'10.40':'16.35')+' · Two perch changed hands. Now Joos can go home.');
+ if(w.catchAt===915&&w.played[1]==='blue'&&w.minute>=990)notes.push('16.30 · Anneke stood alone at the blue pennant. Would he have made it with an earlier catch?');
+ if(!notes.length)notes.push(w.day>1?'The snow lay untouched over my tracks. I remembered where they led.':'A spot of red moves across the nearest ice. For a moment I lose it among all the others.');
  return notes.reverse().map(n=>'<p class="jb-note">'+n+'</p>').join('')
 }
 
@@ -226,26 +226,26 @@ export function winterNotes(state){
  // The newest observation is unfolded first. Restrict the names to the
  // village register even when loading an older, incomplete book.
  w.heard.sort((a,b)=>old.heard.indexOf(b)-old.heard.indexOf(a));
- let lead=w.met?'Pieter ser båda dammarna härifrån. Kan han se vem som är på väg hem?':'På så långt håll är en människa bara ett penseldrag.';
- if(w.end==='child')lead='Medan Pieter målade byn stod någon där nere och ritade av honom.';
- if(w.end==='supper')lead='I dag fick jag se Pieter från en annan sida av bordet.';
- if(w.end==='toy')lead='Willem tyckte att öronen blev för långa. Lise visste varför de behövdes.';
- if(w.end==='pair')lead='Hon ville lämna tillbaka halsduken. Den var till henne.';
- if(w.end==='hunt')lead='Joos väntade in Pieter innan han tog i dörren.';
+ let lead=w.met?'Pieter can see both ponds from here. Can he see who is on the way home?':'From this far away a person is only a brushstroke.';
+ if(w.end==='child')lead='While Pieter painted the village, somebody down there was drawing him.';
+ if(w.end==='supper')lead='Today I got to see Pieter from another side of the table.';
+ if(w.end==='toy')lead='Willem thought the ears had come out too long. Lise knew why they were needed.';
+ if(w.end==='pair')lead='She wanted to give the scarf back. It was meant for her.';
+ if(w.end==='hunt')lead='Joos waited for Pieter before he touched the door.';
  const offers=w.met&&!w.end?Object.keys(chapters).filter(key=>ready(w,key)):[];
  return `<div class="spread"><div class="paper" style="gap:12px">
-   <div class="small">Pieter Bruegel · Vinterbyn</div>
-   <h2>Jägarna i snön</h2>${vignette(w)}
+   <div class="small">Pieter Bruegel · The winter village</div>
+   <h2>The Hunters in the Snow</h2>${vignette(w)}
    <p class="jb-hand">${lead}</p>
    <div class="jb-rule"></div>
    ${offers.length?`<div><div class="small">Att visa Pieter</div><p>${offers.map(id=>chapters[id]).join(' · ')}</p></div>`:''}
    <p id="jb-hint">${winterHint({...state,winter:w})}</p>
-   <div class="row"><button class="thin" data-tab="1">Visa kartan</button><button class="thin" data-tab="2">Rita</button></div>
+   <div class="row"><button class="thin" data-tab="1">Show the map</button><button class="thin" data-tab="2">Draw</button></div>
   </div><div class="paper" style="gap:12px">
    ${watch(w)}
-   <p class="jb-caption">Stäng boken och tryck på klockan (T) för att följa en bybo${w.end||w.minute>=night?' eller börja om från morgonen':' eller vänta på nästa slag'}.</p>
+   <p class="jb-caption">Close the book and tap the clock (T) to follow a villager${w.end||w.minute>=night?' or start again from the morning':' or wait for the next bell'}.</p>
    ${w.end?memories(w):''}${ledger(w)}${voices(w)}${!w.end?memories(w):''}
-   <div class="small">Spår i snön</div>${observations(w)}
+   <div class="small">Tracks in the snow</div>${observations(w)}
    ${!w.end&&w.seen?.supper&&!w.bread?drawing(table):''}
   </div></div>`
 }

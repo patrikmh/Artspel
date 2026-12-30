@@ -74,7 +74,7 @@ export function skyWash(scene,base,cloud,zenith,summer=false){
   }
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
   const sky=new T.Mesh(new T.SphereGeometry(174,36,18),new T.MeshBasicMaterial({side:T.DoubleSide,map,depthWrite:false,fog:false}));
-  sky.renderOrder=-20;sky.name='Luft';sky.frustumCulled=false;scene.add(sky);
+  sky.renderOrder=-20;sky.name='Air';sky.frustumCulled=false;scene.add(sky);
 }
 // Each mark in a batch receives a continuous glaze in world coordinates.
 // The plane of projection follows the dominant face, including along the

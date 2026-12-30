@@ -1,23 +1,23 @@
 // The same colour / silhouette is used by the street, score and sketchbook.
 export const instruments=[null,
- {name:'Kontrabas',short:'Bas',hex:'#1749a4'},
+ {name:'Double bass',short:'Bass',hex:'#1749a4'},
  {name:'Piano',short:'Piano',hex:'#ffce12'},
- {name:'Trummor',short:'Trummor',hex:'#d63324'}
+ {name:'Drums',short:'Drums',hex:'#d63324'}
 ];
 export const cityBounds={x:48,top:-46,bottom:43};
 export const stationList=[
- {id:'moment',title:'Gula torget',x:0,z:-5,phrase:[2,1,2],pitch:[2,0,4],
+ {id:'moment',title:'The Yellow Square',x:0,z:-5,phrase:[2,1,2],pitch:[2,0,4],
   line:['I made the streets straight. Can you hear them?','Jag drog gatorna raka. Hör du dem?'],
-  task:'Spela samma tre toner från vänster. Tryck på en av Piets rutor för att höra den igen.'},
- {id:'bass',title:'Blå kvarteren',x:-28,z:-23,phrase:[1,2,1,3],pitch:[0,3,2,5],
+  task:'Play the same three notes from the left. Tap one of Piet’s squares to hear it again.'},
+ {id:'bass',title:'The Blue Blocks',x:-28,z:-23,phrase:[1,2,1,3],pitch:[0,3,2,5],
   line:['The bass used to hold this street together.','Förr höll basen ihop den här gatan.'],
-  task:'Dra en ruta till en annan i din rad, eller tryck på två rutor. Få din rad att låta som Piets.'},
- {id:'drums',title:'Röda kajen',x:29,z:-24,phrase:[3,3,2,1],pitch:[4,0,5,1],
+  task:'Drag one square to another in your row, or tap two squares. Make your row sound like Piet’s.'},
+ {id:'drums',title:'The Red Quay',x:29,z:-24,phrase:[3,3,2,1],pitch:[4,0,5,1],
   line:['I remember the river only by its reflection.','Av floden minns jag bara spegelbilden.'],
-  task:'Spegla frasen. Börja längst till höger i Piets rad och spela baklänges.'},
- {id:'duet',title:'Sista takten',x:0,z:26,phrase:[],pitch:[0,4,2,5],
+  task:'Mirror the phrase. Start at the far right of Piet’s row and play it backwards.'},
+ {id:'duet',title:'The last bar',x:0,z:26,phrase:[],pitch:[0,4,2,5],
   line:['What did the river look like? You lead.','Hur såg floden ut? Du får börja.'],
-  task:'Välj fyra egna toner. Piet svarar på de tre första och lämnar den sista åt dig.'}
+  task:'Choose four notes of your own. Piet answers the first three and leaves the last one to you.'}
 ];
 export const rates=[1,1.25,.75];
 export const validHue=n=>Number.isInteger(n)&&n>=1&&n<=3;
@@ -25,12 +25,12 @@ export const currentPhase=s=>s.score?.progress??(s.discoveries?.[4]?4:0);
 export const cityGoal=s=>stationList[currentPhase(s)]?.id??'gate';
 export const cityMap=Object.fromEntries([
  ...stationList.map(({id,x,z,title})=>[id,[x,z,title,2.55]]),
- ['gate',[0,4,'Tillbaka till museet',1.68]]
+ ['gate',[0,4,'Back to the museum',1.68]]
 ]);
 export function cityHint(s){
  const station=stationList[currentPhase(s)];
- return station?'Gå till '+station.title+' och spela med Piet. '+station.task:
- 'Er duett finns i skissboken. Fortsätt spela på gatorna eller gå till ramen vid Gula torget.'
+ return station?'Go to '+station.title+' and play with Piet. '+station.task:
+ 'Your duet is in the sketchbook. Keep playing in the streets, or go to the frame at the Yellow Square.'
 }
 export const initialRow=i=>i===1?[2,3,1,1]:[];
 // In the last movement Piet leaves the last space to the player.

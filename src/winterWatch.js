@@ -32,21 +32,21 @@ export function followCamera(cam,stage,a,memory,dt){
  memory.ready=true;
  cam.lookAt(a.x,h+focus,a.z);cam.updateMatrixWorld();
 }
-const actions={warm:'värmer händerna',sketch:'ritar i snön',wait:'väntar',give:'räcker fram handen',rest:'vilar',work:'arbetar',talk:'stannar till'};
+const actions={warm:'is warming her hands',sketch:'is drawing in the snow',wait:'is waiting',give:'holds out a hand',rest:'vilar',work:'arbetar',talk:'stops'};
 export function status(actor){
  if(actor.id==='coach')return actor.activity;
- if(actor.walking&&actor.parcel==='fish')return 'bär fångsten mot '+landmarks[actor.next];
+ if(actor.walking&&actor.parcel==='fish')return 'is carrying the catch to '+landmarks[actor.next];
  if(!actor.walking){
    const work={
-    'fisher-jetty':'vittjar nätet vid spången','baker-oven':actor.task==='warm'?'håller glöden vid liv':'knådar degen vid ugnen',
-    'widow-sill':'dukar för två','widow-grave':actor.carry?'står med järneken i handen':'dröjer vid Jans grav',
-    'hunter-grove':actor.parcel==='fish'?'tar emot två abborrar':'söker spår i lunden',
-    'daughter-shore':'ritar hästar i snön','weaver-yard':'lagar en blå schal','hunter-post':'stannar vid vantstolpen',
-    'carver-pine':actor.carry?'slipar de små hovarna':'täljer vid vedlassen','miller-wheel':'ser till kvarnhjulet'
+    'fisher-jetty':'is checking the net by the footbridge','baker-oven':actor.task==='warm'?'is keeping the embers alive':'is kneading dough by the oven',
+    'widow-sill':'is laying for two','widow-grave':actor.carry?'stands with the holly in hand':'lingers by Jan’s grave',
+    'hunter-grove':actor.parcel==='fish'?'takes two perch':'is looking for tracks in the grove',
+    'daughter-shore':'is drawing horses in the snow','weaver-yard':'is mending a blue shawl','hunter-post':'stops by the mitten post',
+    'carver-pine':actor.carry?'is sanding the little hooves':'is carving by the wood stack','miller-wheel':'is tending the mill wheel'
    };
    const job=work[actor.id+'-'+actor.site];if(job)return job;
  }
- return actor.walking?'på väg mot '+landmarks[actor.next]:actions[actor.task]+' vid '+landmarks[actor.site];
+ return actor.walking?'on the way to '+landmarks[actor.next]:actions[actor.task]+' by '+landmarks[actor.site];
 }
 // The observer can jump to an arrival or to a handoff without missing it.
 const events={widow:[590,688,780,1020],fisher:[570,640,915,990,995],hunter:[640,680,780,995,1020],carver:[600,750,840,990],baker:[645,660,720,780,885,900,960,1020],weaver:[690,960,990],daughter:[720,750,960,990],miller:[630,660,870,900],coach:[600,609,625,645,660,702,840,849,865,885,900,942]};
@@ -58,7 +58,7 @@ export function nextActivity(w,id){
 export function coach(w){
  const {x,z,yaw,run,away,age}=sleighPose(w.minute);
  const outbound=age<=45;
- const activity=!away?'väntar vid bommen':age<7?'spänner för':!outbound&&age<=51?'stannar vid ugnen':!outbound?'kör tillbaka till dammen':w.loads[run]==='wood'?'kör ved mot ugnen':'tar vägen förbi värdshuset';
+ const activity=!away?'is waiting by the gate':age<7?'is harnessing the horse':!outbound&&age<=51?'stops by the oven':!outbound?'is driving back to the pond':w.loads[run]==='wood'?'is driving wood to the oven':'takes the way past the inn';
  return {id:'coach',activity,x:x+1.36*Math.cos(yaw),z:z-1.36*Math.sin(yaw),yaw:-yaw-Math.PI/2};
 }
 export function winterWatch({s,panel,show,back,note,save,sound,people,reset}){
@@ -70,7 +70,7 @@ export function winterWatch({s,panel,show,back,note,save,sound,people,reset}){
  let announcementUntil=0;
  function tell(news){
    announcementUntil=news.length?s.winter.minute+8:0;
-   const text=news.at(-1)||(following==='coach'?'”Två lass om dagen. En hel gren eller kluven ved.”':'”'+testimony(s.winter,following)+'”');
+   const text=news.at(-1)||(following==='coach'?'“Two loads a day. A whole branch, or split wood.”':'”'+testimony(s.winter,following)+'”');
    if(quote.textContent!==text)quote.textContent=text;
  }
  function advance(to){
@@ -92,10 +92,10 @@ export function winterWatch({s,panel,show,back,note,save,sound,people,reset}){
    if(!following)return;
    const paused=w.minute>=night||!!w.end;
    if(fasterButton.hidden!==paused)fasterButton.hidden=skipButton.hidden=paused;
-   const a=get(following),text=(names[following]||'Släden')+' · '+stamp+' · '+status(a);
+   const a=get(following),text=(names[following]||'The sledge')+' · '+stamp+' · '+status(a);
    if(text!==observation){
      observation=text;heading.textContent=text;
-     if(!paused)skipButton.textContent='Till '+clock(nextActivity(w,following));
+     if(!paused)skipButton.textContent='To '+clock(nextActivity(w,following));
    }
  }
  function close(){
@@ -106,7 +106,7 @@ export function winterWatch({s,panel,show,back,note,save,sound,people,reset}){
    if(id!=='coach'){w.heard=w.heard.filter(other=>other!==id);w.heard.push(id)}
    save();following=id;memory={};observation='';rate=1;
    show('observe');bar.hidden=false;
-   fasterButton.textContent='Snabbare';
+   fasterButton.textContent='Faster';
    announcementUntil=0;tick(0);tell([]);
  }
  function wait(to){
@@ -116,7 +116,7 @@ export function winterWatch({s,panel,show,back,note,save,sound,people,reset}){
    if(watching){
      memory={};tick(0);
      tell(news);
-   }else note(clock(s.winter.minute)+' · '+(news.at(-1)||'Kyrkklockan hörs över hela dalen.'));
+   }else note(clock(s.winter.minute)+' · '+(news.at(-1)||'The church bell is heard across the whole valley.'));
  }
  function menu(){
    const w=s.winter;
@@ -124,24 +124,24 @@ export function winterWatch({s,panel,show,back,note,save,sound,people,reset}){
    const choices=[];
    if(!w.end&&w.minute<night){
      const next=nextBell(w);
-     choices.push(['Vänta till '+clock(next),()=>wait(next),'gold']);
+     choices.push(['Wait until '+clock(next),()=>wait(next),'gold']);
      const later=[570,600,645,720,750,840,915,960,990,1020,1140].filter(m=>m>next);
-     if(later.length)choices.push(['Välj en senare tid',()=>panel('Vänta i byn','<p>Folk fortsätter sina sysslor medan du väntar.</p>',later.map(m=>[clock(m),()=>wait(m)]),menu)]);
+     if(later.length)choices.push(['Choose a later time',()=>panel('Wait in the village','<p>People go on with their errands while you wait.</p>',later.map(m=>[clock(m),()=>wait(m)]),menu)]);
    }
-   choices.push(['Följ en bybo',roster],['Följ släden',()=>observe('coach')]);
-   if(w.minute>=night||w.end)choices.push(['Låt morgonen börja om',reset]);
-   choices.push(['Fortsätt gå',back]);
-   panel('Dag '+w.day+' · '+clock(w.minute),'<p>'+(w.end?'Pieter har lagt undan sitt block. Den här dagen finns kvar i skissboken.':w.minute>=night?'Fönstren lyser. Du kan ännu tala med Pieter eller kalla tillbaka morgonen.':'Tiden stannar när bilden blir en tavla. Följ någon för att se var deras dag tar vägen. Kusken kör två lass, 10.00 och 14.00.')+'</p>',choices);
+   choices.push(['Follow a villager',roster],['Follow the sledge',()=>observe('coach')]);
+   if(w.minute>=night||w.end)choices.push(['Let the morning start again',reset]);
+   choices.push(['Walk on',back]);
+   panel('Day '+w.day+' · '+clock(w.minute),'<p>'+(w.end?'Pieter has put away his sketch pad. This day is kept in the sketchbook.':w.minute>=night?'The windows are lit. You can still talk to Pieter, or call the morning back.':'Time stops when the view becomes a painting. Follow somebody to see where their day goes. The driver takes two loads, at 10.00 and 14.00.')+'</p>',choices);
  }
  function roster(){
    const buttons=people().map(a=>[names[a.id]+' · '+trades[a.id],()=>observe(a.id)]);
-   panel('Vem vill du följa?','<p>Du stannar kvar där du är. Blicken kan vandra till någon annan.</p>',buttons,menu);
+   panel('Who do you want to follow?','<p>You stay where you are. Your gaze can wander to somebody else.</p>',buttons,menu);
  }
  function quick(id){
    if(id&&names[id])observe(id);
  }
  const faster=()=>{
-   rate=rate===1?4:1;fasterButton.textContent=rate===1?'Snabbare':'Normal tid';
+   rate=rate===1?4:1;fasterButton.textContent=rate===1?'Faster':'Normal time';
  };
  function skip(){
    if(s.winter.minute>=night||s.winter.end)return;

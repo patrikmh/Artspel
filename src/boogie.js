@@ -307,7 +307,7 @@ export function makeBoogie(scene,art){
     geo.setAttribute('color',new T.Float32BufferAttribute(chunk.rgb,3));
     geo.setIndex(chunk.indices);
     const mesh=new T.Mesh(geo,stock);
-    mesh.frustumCulled=false;mesh.name=chunk.paper?'Duk':chunk.moving?'Stämmor':'Kvarter';
+    mesh.frustumCulled=false;mesh.name=chunk.paper?'Canvas':chunk.moving?'Voices':'Blocks';
     scene.add(mesh);chunk.mesh=mesh;chunk.attr=attr;
     if(!chunk.moving&&!chunk.paper){
       chunk.original=attr.array.slice();

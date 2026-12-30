@@ -10,7 +10,7 @@ assert.ok(wind.check([w1,east]).partial);
 assert.ok(wind.check([w1,w2.toReversed(),east]).error);
 assert.ok(wind.check([w1,dye(w2,1),east]).error);
 assert.ok(wind.check([west.slice(0,9),west.slice(37),east]).error);
-assert.match(wind.check([east.toReversed()]).error,/Vänd/);
+assert.match(wind.check([east.toReversed()]).error,/Turn/);
 
 // Draw four rays outwards from the ring in any order.
 const [a,b]=star.example();
@@ -19,7 +19,7 @@ assert.equal(star.check([rays[2],dye(rays[1],0),rays[3],rays[0]]).kind,'sun');
 assert.equal(star.check([a,b].map(l=>[l[0],l.at(-1)])).kind,'sun');
 assert.ok(star.check([...halves(a),dye(b,2)]).error);
 const miss=[a,b].map(l=>[l[0],[.5,.18,0],l.at(-1)]);
-assert.match(star.check(miss).error,/ringen/);
+assert.match(star.check(miss).error,/ring/);
 assert.equal(star.check([...miss,a,b]).kind,'sun');
 
 const [wave,gold,pearl]=pond.example();

@@ -100,23 +100,23 @@ function reaction(g,frame,scene,flags){
  return {time,ages}
 }
 export const wind={
- place:'Kyrkplatsen',ink:2,colors:[2,3],prompt:'Få båda vimplarna att fladdra',
- how:'Börja i virveln och måla blå vind till varje vimpel. Korta drag går att foga ihop.',
- ok:'Två vindar från samma himmel',give:'släppa vinden fri',
+ place:'The church square',ink:2,colors:[2,3],prompt:'Make both pennants fly',
+ how:'Start in the whirl and paint blue wind to each pennant. Short strokes can be joined.',
+ ok:'Two winds from the same sky',give:'set the wind free',
  example:()=>vanes.map(v=>path(spring,v,2,-.12)),
  check(lines){
   const done=winds(lines),last=lines.at(-1);
   if(done.every(Boolean))return win('wind');
   if(last&&blue(last)&&!near(last[0],spring)&&near(last.at(-1),spring))
-   return fail('Vänd på draget. Vinden ska ut från virveln.',done.some(Boolean));
+   return fail('Turn the stroke round. The wind should come out of the whirl.',done.some(Boolean));
   if(done.some(Boolean)){
-   const side=done[0]?'höger.':'vänster.';
+   const side=done[0]?'right.':'left.';
    if(blue(last)&&near(last[0],spring)&&!near(last.at(-1),vanes[done[0]?0:1]))
-    return fail('Fortsätt där du slutade, mot vimpeln till '+side,true);
-   return fail('Börja i virveln igen. Nå vimpeln till '+side,true)
+    return fail('Go on from where you stopped, to the pennant on the '+side,true);
+   return fail('Start in the whirl again. Reach the pennant on the '+side,true)
   }
-  if(lines.some(l=>blue(l)&&near(l[0],spring)))return fail('Fortsätt där det blå draget slutade. Nå en av vimplarna.');
-  return fail('Dra från virvelns mitt till en av vimplarna med blått.')
+  if(lines.some(l=>blue(l)&&near(l[0],spring)))return fail('Go on where the blue stroke ended. Reach one of the pennants.');
+  return fail('Draw from the middle of the whirl to one of the pennants in blue.')
  },
  draw(g,lines,night,frame){
   background(g,night,'wind');
@@ -181,17 +181,17 @@ function pennant(g,x,y,d,time,age){
  }
 }
 export const star={
- place:'Pojkens teckning',ink:1,colors:[0,1],prompt:'Låt strålarna mötas',
- how:'Måla ett ljust kryss genom ringen mellan de fyra ljusen. Pojken tecknar med dig.',
- ok:'Nu ser han sin stjärna',give:'tända stjärnan',
+ place:'The boy’s drawing',ink:1,colors:[0,1],prompt:'Let the rays meet',
+ how:'Paint a bright cross through the ring between the four lights. The boy draws with you.',
+ ok:'Now he sees his star',give:'light the star',
  example:()=>tips.map(([a,b])=>path(a,b,1)),
  check(lines){
   const [a,b,c]=starState(lines);
   if(c)return win('sun');
-  if(a&&b)return fail('Korsningen behöver hamna i den lilla ringen.',true);
-  if(a||b)return fail('Dra tvärs över det första strecket mellan de två andra ljusen.',true);
-  if(lines.some(l=>light(l)&&near(l.at(-1),[.5,.5])))return fail('Fortsätt från ringen till ljuset snett mittemot.');
-  return fail('Dra från ett ljus till det som ligger snett mitt emot.')
+  if(a&&b)return fail('The crossing needs to land inside the little ring.',true);
+  if(a||b)return fail('Draw across the first line between the two other lights.',true);
+  if(lines.some(l=>light(l)&&near(l.at(-1),[.5,.5])))return fail('Go on from the ring to the light diagonally opposite.');
+  return fail('Draw from one light to the one diagonally opposite.')
  },
  draw(g,lines,night,frame){
   background(g,night,'star');
@@ -258,16 +258,16 @@ function home(g,age){
  }
 }
 export const pond={
- place:'Kvarndammen  ·  Två händer',ink:2,colors:[0,1,2,3],prompt:'Bryt speglingen',
- how:'En guldtråd binder ihop ljusen. Bryt den med en blå krusning.',
- ok:'Var sin rörelse',give:'låta pojken välja',
+ place:'The mill pond  ·  Two hands',ink:2,colors:[0,1,2,3],prompt:'Break the reflection',
+ how:'A gold thread ties the lights together. Break it with a blue ripple.',
+ ok:'A movement each',give:'let the boy choose',
  example:()=>[path([.07,.515],[.47,.5],2,-.036),path(seeds[0],ends[0],0,.077),path(seeds[1],ends[1],1,-.078)],
  check(lines){
   const {split,done:[a,b]}=echoes(lines);
   if(a&&b)return win('ink');
-  if(split<0)return fail('Dra blått i sidled genom guldtråden vid vattenytan.',false,2);
-  if(!a)return fail('Led det övre ljuset till stjärnan med solgult.',true,0);
-  return fail('Led det nedre ljuset till näckrosen med pärlemor.',true,1)
+  if(split<0)return fail('Draw blue sideways through the gold thread at the surface.',false,2);
+  if(!a)return fail('Lead the upper light to the star in sun yellow.',true,0);
+  return fail('Lead the lower light to the water lily in mother-of-pearl.',true,1)
  },
  draw(g,lines,night,frame){
   const {split,done}=echoes(lines);

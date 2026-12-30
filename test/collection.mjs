@@ -66,7 +66,7 @@ for(const world of [2,3,4,5]){
    // Static blocks and painted streets reach past all four playable edges.
    const corners=new Set();
    for(const mesh of scene.children){
-     if(mesh.name!=='Kvarter')continue;
+     if(mesh.name!=='Blocks')continue;
      const a=mesh.geometry.attributes.position;
      for(let i=0;i<a.count;i++){
        const x=a.getX(i),z=a.getZ(i);
@@ -171,7 +171,7 @@ for(const world of [2,3,4,5]){
    }
    // Relight a completely frozen frame, with no simulation step between
    // hours. Returning to the first light must not accumulate dye or motion.
-   const sky=scene.getObjectByName('Luft'),waterSky=scene.getObjectByName('Reflet · Luft');
+   const sky=scene.getObjectByName('Air'),waterSky=scene.getObjectByName('Reflet · Luft');
    assert.equal(waterSky.geometry,sky.geometry);
    assert.equal(waterSky.layers.mask,16);
    const full=camera.userData.still;

@@ -307,7 +307,7 @@ console.log('All five paintings settle, retain distinct palettes and resume on i
   const s={star:true,art:[mark]};
   const shot=time=>sky(eye,time,true,false,s);
   shot(0);
-  assert.equal(skyScene.getObjectByName('Pojkens stjärna'),undefined);
+  assert.equal(skyScene.getObjectByName('The boy’s star'),undefined);
   const crowns=skyScene.getObjectByName('Stjärnornas kronor');
   const tones=crowns.geometry.attributes.color.array.slice();
   s.well=true;shot(1);
@@ -316,7 +316,7 @@ console.log('All five paintings settle, retain distinct palettes and resume on i
 
   s.dawn=true;shot(2);
   assert.ok(skyScene.userData.firstLight>0&&skyScene.userData.firstLight<1);
-  const child=skyScene.getObjectByName('Pojkens stjärna');
+  const child=skyScene.getObjectByName('The boy’s star');
   const map=child.material.map;
   for(let i=1;i<=16;i++)shot(2+i*.2);
   assert.equal(skyScene.userData.firstLight,1);
@@ -345,7 +345,7 @@ console.log('All five paintings settle, retain distinct palettes and resume on i
   const loaded=new T.Scene();
   starrySky(loaded,picture)(eye,0,true,true,{...s,dawn:false,finished:true});
   assert.equal(loaded.userData.firstLight,1);
-  assert.ok(loaded.getObjectByName('Pojkens stjärna').material.opacity>.9)
+  assert.ok(loaded.getObjectByName('The boy’s star').material.opacity>.9)
  }finally{
   if(query)globalThis.matchMedia=query;else delete globalThis.matchMedia
  }

@@ -1,18 +1,18 @@
 // The same garden is painted again at different hours. The order of visits
 // is free and the light studies remain available on a return to the painting.
 export const gardenBounds={x:30.5,top:-66.5,bottom:22.5};
-export const lightNames=['Förmiddag','Gryningsdis','Middagsljus','Kvällsglöd'];
+export const lightNames=['Forenoon','Dawn mist','Midday light','Evening glow'];
 // Keep the saved game IDs while presenting the four studies in solar order.
 export const hours=[1,0,2,3];
 export function nextLight(hour=0,direction=1){
  return hours[(hours.indexOf(hour)+direction+4)%4];
 }
 export const stops={
- moment:'Trollsländan',pont:'Japanska bron',roses:'Grande Allée',
- salon:'Rosa huset',west:'Västra rabatten',east:'Östra rabatten',table:'Ateljébordet',heron:'Hägern',gate:'Museet'
+ moment:'The dragonfly',pont:'The Japanese bridge',roses:'Grande Allée',
+ salon:'The pink house',west:'The west bed',east:'The east bed',table:'The studio table',heron:'The heron',gate:'The museum'
 };
 export const studies=['moment','pont','roses','table'];
-export const studyNames={moment:'Vingarna',pont:'Den som går först',roses:'Fjärilens minne',table:'Den andra stranden'};
+export const studyNames={moment:'The wings',pont:'The one who goes first',roses:'The butterfly’s memory',table:'The other shore'};
 // Separate a place being visited from a puzzle being solved. Saves from
 // the earlier walk retain their locations, opened lily and collected notes.
 // The original painting stays intact. The optional new visit is a separate
@@ -61,12 +61,12 @@ export function recordStudy(s,id,result,hour){
  return true
 }
 export const impressions={
- pont:'När jag vände om tog min spegelbild ett steg till. Vi hade var sin väg.',
- roses:'Ett enda kronblad lyfte. Sedan följde resten av allén efter.',
- salon:'När jag stod vid huset fick jag syn på morgonen igen, mitt i solnedgången.',
- west:'Även i den mörkaste skuggan hittade jag violett och blått.',
- east:'Ett gult penseldrag var en fjäril. Jag såg det först när den lyfte.',
- table:'På ateljébordet hittade jag bron igen. Färgen var våt där jag hade stått.'
+ pont:'When I turned round, my reflection took one more step. We each had our own way.',
+ roses:'A single petal lifted. Then the rest of the avenue followed.',
+ salon:'When I stood by the house I caught sight of the morning again, in the middle of the sunset.',
+ west:'Even in the darkest shadow I found violet and blue.',
+ east:'A yellow brushstroke was a butterfly. I only saw it when it lifted.',
+ table:'On the studio table I found the bridge again. The paint was wet where I had stood.'
 };
 export function bedViewpoint(id){
  if(id==='heron')return [7.94,6.14,'',.68];
@@ -76,13 +76,13 @@ export function bedViewpoint(id){
 export function gardenMap(s){
  const a=s.giverny||{};
  return {
-  pont:[0,-6,a.studies?.pont?(Math.abs(s.z+6)<1.17?'Kliv ned mot allén':'Stig in i speglingen'):'Möt din spegelbild',3.65],
-  roses:[0,-41,a.studies?.roses?'Måla rosorna igen':'Hjälp fjärilen',4],
-  salon:[0,-64.7,a.salon?'Byt ljus över trädgården':'Fånga kvällsljuset',3.65],
-  west:[-17,-48,pollen(a).includes('blå')?'Betrakta rosen':'Rör vid rosen',3.6],
-  east:[17,-48,pollen(a).includes('korall')?'Betrakta rosen':'Rör vid rosen',3.6],
-  table:[-14,-65.8,a.studies?.table?'Återvänd till tavlan':missingStudy(s)?'Undersök tavlan':'Fullborda tavlan',4.65],
-  heron:[6.3,4.25,a.flight?.liberated?'Betrakta hägern':'Följ speglingen',3.84]
+  pont:[0,-6,a.studies?.pont?(Math.abs(s.z+6)<1.17?'Step down to the avenue':'Step into the reflection'):'Meet your reflection',3.65],
+  roses:[0,-41,a.studies?.roses?'Paint the roses again':'Help the butterfly',4],
+  salon:[0,-64.7,a.salon?'Change the light over the garden':'Catch the evening light',3.65],
+  west:[-17,-48,pollen(a).includes('blå')?'Look at the rose':'Touch the rose',3.6],
+  east:[17,-48,pollen(a).includes('korall')?'Look at the rose':'Touch the rose',3.6],
+  table:[-14,-65.8,a.studies?.table?'Return to the painting':missingStudy(s)?'Look at the painting':'Finish the painting',4.65],
+  heron:[6.3,4.25,a.flight?.liberated?'Watch the heron':'Follow the reflection',3.84]
  }
 }
 export function gardenGoal(s){
@@ -92,14 +92,14 @@ export function gardenGoal(s){
 }
 export function gardenHint(s){
  return {
-  moment:'En trollslända sjunker mot dammen. I vattnet darrar ett andra par vingar.',
-  pont:'Under bron rör sig din spegelbild före dig. Vem följer vem?',
-  east:'I öster söker en fjäril efter den första solstrimman över rabatten.',
-  west:'I väster ligger en blå knopp i skugga nästan hela dagen.',
-  roses:'Två färger på vingarna. Två droppar på bladen. Rosen är ännu vit.',
-  table:'Regnet har lämnat en spegel framför ateljébordet. Tre minnen darrar i den.',
-  heron:'Öster om näckrosen syns en häger i vattnet. Ovanför den finns bara luft.',
-  gate:'Din målning står kvar vid huset. Stanna här en stund eller gå tillbaka genom ramen.'
+  moment:'A dragonfly sinks towards the pond. In the water another pair of wings trembles.',
+  pont:'Under the bridge your reflection moves before you do. Who is following whom?',
+  east:'In the east a butterfly is looking for the first streak of sun across the flower bed.',
+  west:'In the west a blue bud lies in shade almost all day.',
+  roses:'Two colours on the wings. Two drops on the leaves. The rose is still white.',
+  table:'The rain has left a mirror in front of the studio table. Three memories tremble in it.',
+  heron:'East of the water lily a heron shows in the water. Above it there is only air.',
+  gate:'Your painting is still by the house. Stay here a while, or go back through the frame.'
  }[gardenGoal(s)]
 }
 export function visit(s,id){

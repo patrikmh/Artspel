@@ -4,13 +4,13 @@ import {flock,flying} from './crossing.js';
 export const studies=['lake','obelisk','palace','iris'];
 export const coastStudies=[...studies,'sails'];
 export const studyPlaces={
- sails:[29.6,27.7,'Följ fjärilarna',3.65],
- lake:[-34,12.6,'Betrakta svanarna',3.65],
- obelisk:[32,14,'Fånga solen',3.75],
- palace:[6,31.8,'Pröva lådorna',3.66],
- iris:[-30,31,'Se genom ägget',3.66]
+ sails:[29.6,27.7,'Follow the butterflies',3.65],
+ lake:[-34,12.6,'Watch the swans',3.65],
+ obelisk:[32,14,'Catch the sun',3.75],
+ palace:[6,31.8,'Try the drawers',3.66],
+ iris:[-30,31,'Look through the egg',3.66]
 };
-export const studyNames={sails:'Fjärilsskeppet',lake:'Svansjön',obelisk:'Solbäraren',palace:'Minnespalatset',iris:'Det brustna ägget'};
+export const studyNames={sails:'The Butterfly Ship',lake:'Swan Lake',obelisk:'The Sun Bearer',palace:'The Palace of Memory',iris:'The Broken Egg'};
 export const prizes=['pond','tall','palace','awakened'];
 const n=(v,last,def=0)=>Number.isInteger(v)&&v>=0&&v<=last?v:def;
 export const fragments=q=>Number(!!q.pond)+Number(!!q.tall)+Number(!!q.palace);
@@ -76,16 +76,16 @@ export function focusEye(q){
 }
 export function nextStudy(q){return studies.find(id=>!completed(q,id))||'gate'}
 export const legend={
- sails:'Byt sida. Flyg ett steg framåt eller över en fjäril av motsatt färg.',
- lake:'En svan ska sova. De båda andra ska vaka över den.',
- obelisk:'Låt spetsen punktera solen. Dra elefanten uppåt eller nedåt. Rör vid solen för att hejda den.',
- palace:'Bara stjärnans låda ska stå öppen. Låsen sitter alltid längre ned.',
- iris:'Svep i sidled och på höjden tills ögat blir helt. Stanna där.'
+ sails:'Change sides. Fly one step forward, or over a butterfly of the opposite colour.',
+ lake:'One swan must sleep. The other two must watch over it.',
+ obelisk:'Let the spire pierce the sun. Drag the elephant up or down. Touch the sun to stop it.',
+ palace:'Only the star’s drawer should be open. The locks are always further down.',
+ iris:'Swipe sideways and up or down until the eye is whole. Stop there.'
 };
 export const prizeText={
- sails:'Skeppet lyfter. I sanden ligger skuggan kvar för ankar.',
- lake:'I vattnet vaknar tre elefanter. Du har funnit ögats spegling.',
- obelisk:'Ett hål i solen. Nu finns det ljus till en pupill.',
- palace:'Ett minne lossnar från stenen. Ögat har fått ett ögonlock.',
- iris:'Två koppar. En enda skugga. Gå tillbaka till porträttet.'
+ sails:'The ship lifts. In the sand its shadow stays behind as an anchor.',
+ lake:'Three elephants wake in the water. You have found the eye’s reflection.',
+ obelisk:'A hole in the sun. Now there is light for a pupil.',
+ palace:'A memory comes loose from the stone. The eye has been given an eyelid.',
+ iris:'Two cups. One single shadow. Go back to the portrait.'
 };

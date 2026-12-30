@@ -121,9 +121,9 @@ const show=initBook({state,step:()=>goal(state)});
 function checkBridge(painted){
  assert.equal(goal(state),painted?'pond':'bridge');
  show(0);
- assert.equal(host.innerHTML.includes('En båt med en liten lykta'),painted);
+ assert.equal(host.innerHTML.includes('A boat with a little lantern'),painted);
  show(2);
- assert.match(label.textContent,painted?/kvarndammen/:/stenbron/);
+ assert.match(label.textContent,painted?/mill pond/:/stone bridge/);
 }
 checkBridge(false);
 hang(state,{tag:'bridge'});checkBridge(true);
@@ -143,10 +143,10 @@ assert.equal(goal(former),'boy');talk(former,'boy');assert.equal(offered,'dawn')
 hang(former,{tag:'dawn',vision:'water'});assert.equal(former.finished,false);
 const reloaded=JSON.parse(JSON.stringify(former));
 assert.equal(nightStep(reloaded).key,'farewell');
-assert.match(hint(reloaded),/signerad/);
-showAfterReload(reloaded,/signerad/);
+assert.match(hint(reloaded),/signed/);
+showAfterReload(reloaded,/signed/);
 talk(reloaded,'boy');talk(reloaded,'boy');assert.equal(finish,1);
-showAfterReload(reloaded,/egen hand/);
+showAfterReload(reloaded,/own hand/);
 assert.ok(reloaded.finished);assert.equal(goal(reloaded),'gate');
 unhang(reloaded);assert.ok(reloaded.finished);assert.equal(goal(reloaded),'boy');
 assert.equal(nightStep(reloaded).key,'dawn');

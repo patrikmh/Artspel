@@ -40,7 +40,7 @@ for(const path of paths){
 for(const t of ['bggbbz',{},22,[],'.','bbbb',wins[0]+'b'])assert.equal(flock(t).wire,firstWire);
 const ending=readHour({track:wins[0],phase:5,necks:[2,1,0],drawers:4,noon:1,stride:2,gaze:3,level:1,awakened:true});
 assert.ok(conversation(ending).some(pair=>pair[1].includes('ship')));
-assert.equal(coastLabel({hour:ending},'sails'),'Se målningen igen');
+assert.equal(coastLabel({hour:ending},'sails'),'See the painting again');
 
 // Use actual camera gestures and keyboard dispatch, including cancellation.
 const noop=()=>{},ui={};

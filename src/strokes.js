@@ -83,7 +83,7 @@ export function neighbours(ground,k){
 }
 // What her boots do to the paint she walks on.
 export function makeStir(scene,stage){
-  const ink=makeStrokes(scene,'Virvel av färg',230,{fade:2.6});let n=0,x0,z0,rest=0;const ground=new T.Color(),c=new T.Color();
+  const ink=makeStrokes(scene,'Whirl of paint',230,{fade:2.6});let n=0,x0,z0,rest=0;const ground=new T.Color(),c=new T.Color();
   const r=()=>{n++;return abs(sin(n*12.9898)*43758.5453)%1};
   function dab(t,x,z,angle,length,width,bend,o={}){
     const s=slopeAt(stage,x,z);(stage.soil?.(x,z,ground))||ground.set(0x2b4a7c);
@@ -122,7 +122,7 @@ const families={warm:[[0xf2b226,0xfff0a8],[0xe08a2a,0xf7cf55],[0xffd968,0xc9d58a
   blue:[[0x2c63b4,0x9fd4ee],[0x5aa2d6,0xe2f4f2],[0x1f4a94,0x6bb0dc],[0x86b9d8,0xf3e7ac],[0x3c7fc0,0xb9dfe0]],
   cool:[[0x7f9dc0,0xf7e6b4],[0xc7d3b0,0x6f96b8],[0xf2dfa0,0xfff8dc],[0x5f86ae,0xc9d8d2],[0xe9c872,0x9fbcc8]]};
 export function makePaintedWay(scene,stage){
-  const ink=makeStrokes(scene,'Väg i olja',150,{fade:1.9,order:2}),A=new T.Color(),B=new T.Color(),soil=new T.Color();
+  const ink=makeStrokes(scene,'Path in oil',150,{fade:1.9,order:2}),A=new T.Color(),B=new T.Color(),soil=new T.Color();
   let path=[],total=0,done=0,laid=[],family='warm',seed=0;const at={x:0,z:0,dx:1,dz:0};
   const h=k=>abs(sin((k+seed)*78.233)*43758.5453)%1;
   function where(d){let j=1;while(j+1<path.length&&path[j].u<d)j++;const a=path[j-1],b=path[j],l=max(1e-5,b.u-a.u),u=(d-a.u)/l;at.dx=(b.x-a.x)/l;at.dz=(b.z-a.z)/l;at.x=a.x+(b.x-a.x)*u;at.z=a.z+(b.z-a.z)*u;return at}

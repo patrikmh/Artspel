@@ -71,7 +71,7 @@ export function makeFord(scene,height,tempera){
    lifted.oval(...pos(u,.15,-.97),.102,.088,.099,0xb93717);
    lifted.oval(...pos(u,.174,-.97),.104,.038,.102,snow);
  }
- const floats=ink(lifted,'Flöten i strömmen');
+ const floats=ink(lifted,'Floats in the current');
  for(let i=0;i<3;i++){
    const c=(i-1)*pitch,dial=new Paint(),match=new Paint();
    const polar=(a,r,v)=>pos(c+r*sin(a),v,-r*cos(a));
@@ -109,10 +109,10 @@ export function makeFord(scene,height,tempera){
    dial.pole([0,.19,0],[0,.3,0],.066,dark,.064,8);
    dial.oval(0,.307,0,.065,.024,.065,0xeac690,8);
    for(let k=0;k<=i;k++)rack.oval(...pos(c+(k-i*.5)*.1,.035,.61),.025,.016,.054,snow,5);
-   const reel=ink(dial,'Nätvinda '+(i+1));reel.position.set(axle(i),h,z);
-   wheels.push(reel);knots.push(ink(match,'Mässingslås '+(i+1)));
+   const reel=ink(dial,'Net winch '+(i+1));reel.position.set(axle(i),h,z);
+   wheels.push(reel);knots.push(ink(match,'Brass lock '+(i+1)));
  }
- ink(rack,'Pieterkin · Notbänk');
+ ink(rack,'Pieterkin · Net bench');
  let last=[0,0,0],from=[0,0,0],change=-1,day=0;
  return (t,w,reduced)=>{
    const d=w.dials;

@@ -289,11 +289,11 @@ export function makePatina({complete,leave,scrape}){
  root.setAttribute('aria-labelledby','knifeGoal');root.tabIndex=-1;
  root.innerHTML=`
  <canvas aria-hidden="true"></canvas>
- <canvas aria-label="En guldsöm går från koppens överkant snett nedåt åt vänster."></canvas>
- <header><div class="small">Palettkniven</div><h2 id="knifeGoal">Skrapa bort guldet</h2></header>
- <footer><p role="status">Dra kniven längs den gyllene sömmen.</p>
- <button class="assist" aria-label="Hjälp mig att följa sprickan"><span class="keys">Håll mellanslag för hjälp</span><span class="touch">Håll här för hjälp</span></button></footer>
- <button class="icon exit" aria-label="Lägg undan palettkniven"><svg><use href="#i-close"/></svg></button>`;
+ <canvas aria-label="A golden seam runs from the rim of the cup, slanting down to the left."></canvas>
+ <header><div class="small">The palette knife</div><h2 id="knifeGoal">Scrape the gold away</h2></header>
+ <footer><p role="status">Draw the knife along the golden seam.</p>
+ <button class="assist" aria-label="Help me follow the crack"><span class="keys">Hold space for help</span><span class="touch">Hold here for help</span></button></footer>
+ <button class="icon exit" aria-label="Put the palette knife away"><svg><use href="#i-close"/></svg></button>`;
  document.body.append(root);
  const [back,canvas]=root.querySelectorAll('canvas'),assist=root.querySelector('.assist');
  const exit=root.querySelector('.exit'),title=root.querySelector('h2'),status=root.querySelector('[role=status]');
@@ -330,9 +330,9 @@ export function makePatina({complete,leave,scrape}){
    if(count>=seam.length*.92){
      removed.fill(1);
      solved=clock||.001;interrupt();root.classList.add('done');
-     title.textContent='Sprickan är tillbaka';
-     status.textContent='Teet hittar tillbaka till koppen.'
-   }else if(count===Math.ceil(seam.length*.68))status.textContent='Följ det sista glittret.'
+     title.textContent='The crack is back';
+     status.textContent='The tea finds its way back to the cup.'
+   }else if(count===Math.ceil(seam.length*.68))status.textContent='Follow the last of the glitter.'
  }
  function cut(a,b){
    const [x,y]=a,dx=b[0]-x,dy=b[1]-y,len=dx*dx+dy*dy;
@@ -417,7 +417,7 @@ export function makePatina({complete,leave,scrape}){
    if(!root.hidden)return;
    root.hidden=false;root.classList.remove('done');root.focus({preventScroll:true});
    removed.fill(0);count=solved=clock=0;lastSound=-1;
-   title.textContent='Skrapa bort guldet';status.textContent='Dra kniven längs den gyllene sömmen.';
+   title.textContent='Scrape the gold away';status.textContent='Draw the knife along the golden seam.';
    flakes=[];interrupt();resize();
    window.addEventListener('keydown',key,true);window.addEventListener('keyup',key,true);
    window.addEventListener('blur',interrupt);window.addEventListener('resize',resize);

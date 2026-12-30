@@ -993,7 +993,7 @@ function makeArm(parent,mat,a,withBrush=false,satin=mat){
     brush=new Surface().tube([[-.019,-.181,.119],[-.019,-.032,-.137]],[.004,.008],leather)
       .tube([[-.019,-.032,-.137],[-.019,-.011,-.173]],.009,gold)
       .tube([[-.019,-.011,-.173],[-.019,.005,-.199],[-.019,.019,-.218]],[.009,.012,.001],0xffda4b).mesh(wrist,mat);
-    brush.name='Vincents pensel';brush.geometry.userData.pigment='brush'
+    brush.name='Vincent’s brush';brush.geometry.userData.pigment='brush'
   }
   return {arm,elbow,wrist,brush,grip,sleeve}
 }
@@ -1796,13 +1796,13 @@ export function makeFigure(){
       wind*cos(root.rotation.y),calm,swing);
     looks.move(t,world);
   }
-  tick(0,0);root.name='Vandraren';
+  tick(0,0);root.name='The wanderer';
   return {root,tick,style,feet:movement.feet,silhouette,footprints,acting:acting.state,
     get plant(){return movement.plant},get planted(){return movement.planted}}
 }
 export function makeVillager(){
   const root=group(), p=group(root), mat=oil(.92), c=new Surface();
-  root.name='Kvinnan vid brunnen';p.rotation.y=PI;p.scale.set(.98,.923,.98);
+  root.name='The woman by the well';p.rotation.y=PI;p.scale.set(.98,.923,.98);
   const folds=(a,k)=>[.018*(1-k)*cos(14*a+k),.012*(1-k)*sin(a*7),.97+.16*cos(14*a+1.6*k)];
   // Indigo skirts and a gathered linen apron.
   for(const a of [-1,1]) c.oval(.106*a,.06,-.071,.078,.062,.123,0x211920);
