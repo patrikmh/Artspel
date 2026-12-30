@@ -370,16 +370,18 @@ function reply(a){
 addEventListener('keydown',e=>{const list=mode==='dialogue'&&dialog[dpos]?.[3];if(list&&/^[1-4]$/.test(e.key)&&list[e.key-1]){e.preventDefault();$('answers').children[e.key-1]?.click()}});
 // How much of the morning has been painted. It comes once, after the last
 // picture with the boy, and stays for as long as one wants it to.
-let lightNow=null,reel=null;
+let lightNow=null,reel=null,dawnWait=0;
 function daylit(dt){
-  const goal=morning(s)?1:0;if(lightNow===null)lightNow=goal;
+  // Whoever finished the night before there was a morning gets to see it come, once.
+  const goal=morning(s)&&s.dawned?1:0;if(lightNow===null)lightNow=goal;
+  if(morning(s)&&!s.dawned&&!reel&&mode==='play'&&!travel&&!room){dawnWait+=dt;if(dawnWait>2.4)firstMorning()}else dawnWait=0;
   if(reel)lightNow=max(lightNow,film.light(reel.t));else lightNow+=Math.sign(goal-lightNow)*min(abs(goal-lightNow),dt/(goal?9:5));
   return lightNow;
 }
 // The film of the first morning: see sunrise.js for what happens when.
 function firstMorning(done){
   if(reel||s.world!==1){done?.();return}
-  s.nightAgain=false;if(!lens){back();note(film.card.text,7000);done?.();return}
+  s.nightAgain=false;s.dawned=true;dawnWait=0;save();if(!lens){back();note(film.card.text,7000);done?.();return}
   const wash=$('wash');wash.classList.add('on');show('transit');clearInput();
   setTimeout(()=>{
     teleport(...film.spot);lightNow=0;reel={t:0,cue:0,done};lean.on=true;lean.u=1;
@@ -609,7 +611,7 @@ function pause(){
  if(s.world===2&&s.giverny.flight?.liberated)repeat.push(['Follow the heron again',()=>{delete s.giverny.flight;point('heron')}]);
  if(s.world===2&&s.giverny.studies&&!s.firstGarden)repeat.push(['New walk in Giverny',()=>{beginVisit(s);back();point('moment')}]);
  if(s.world===2&&s.firstGarden)repeat.push(['Switch to the other walk',()=>{swapVisits(s);back();note(hint(s),3800)}]);
- panel('Rest','<p>'+hint(s)+'</p>',[['Continue',back,'gold'],...repeat,['Choose painting',choose],['Map',()=>book(1)],[s.keepMoving?'Turn still pictures on':'Turn still pictures off',()=>{s.keepMoving=!s.keepMoving;back()}],...(s.world===1&&s.finished&&s.stone?[[s.nightAgain?'Let it be morning':'Let it be night again',()=>{s.nightAgain=!s.nightAgain;back()}]]:[]),...(s.world===1?[[s.noGuide?'Show guidance':'Hide guidance',()=>{s.noGuide=!s.noGuide;back()}]]:[]),...(s.world===5?[[s.hideHours?'Show guidance':'Hide guidance',()=>{s.hideHours=!s.hideHours;back()}],['Replay the minute',coast.restart]]:[]),['How to play',instructions],[sound.enabled?'Turn sound off':'Turn sound on',()=>{toggleSound();pause()}],[s.world?'Back to the museum':'To the middle of the gallery',()=>{if(s.world){back();enter()}else{teleport(0,6.4,0);back()}}],...(s.world===4?[['Replay Broadway',restartCity]]:[]),['About the work',credits],['Start over',resetRequest,'text']])
+ panel('Rest','<p>'+hint(s)+'</p>',[['Continue',back,'gold'],...repeat,['Choose painting',choose],['Map',()=>book(1)],[s.keepMoving?'Turn still pictures on':'Turn still pictures off',()=>{s.keepMoving=!s.keepMoving;back()}],...(s.world===1&&s.finished&&s.stone?[[s.nightAgain?'Let it be morning':'Let it be night again',()=>{s.nightAgain=!s.nightAgain;back()}],...(morning(s)&&lens?[['See the sunrise again',()=>{back();firstMorning()}]]:[])]:[]),...(s.world===1?[[s.noGuide?'Show guidance':'Hide guidance',()=>{s.noGuide=!s.noGuide;back()}]]:[]),...(s.world===5?[[s.hideHours?'Show guidance':'Hide guidance',()=>{s.hideHours=!s.hideHours;back()}],['Replay the minute',coast.restart]]:[]),['How to play',instructions],[sound.enabled?'Turn sound off':'Turn sound on',()=>{toggleSound();pause()}],[s.world?'Back to the museum':'To the middle of the gallery',()=>{if(s.world){back();enter()}else{teleport(0,6.4,0);back()}}],...(s.world===4?[['Replay Broadway',restartCity]]:[]),['About the work',credits],['Start over',resetRequest,'text']])
 }
 function credits(){panel('About the work','<p>Five paintings. Five playable worlds. The meetings with Vincent, the villagers, Pieter, Piet and Dalí are fictional. Every line was written for the game.</p><p>The Starry Night and Self-Portrait by Vincent van Gogh. Water Lilies by Claude Monet. The Hunters in the Snow by Pieter Bruegel the Elder. Broadway Boogie Woogie by Piet Mondrian. The Persistence of Memory by Salvador Dalí. Reproductions from Wikimedia Commons. Dalí’s motif is shown as a rendering from the game. The worlds are free interpretations.</p><p>Typography · Cormorant Garamond<br>3D · Three.js</p>',[['Back',pause,'gold']],pause)}
 function restartCity(){
@@ -1679,7 +1681,7 @@ function frame(now){
  settleIn(dt);const stageNow=room?house.scene:scene;
  if(reel)playReel(dt);
  if(countAt&&mode==='play'&&!reel&&(countAt-=dt)<.2)tellCount();
- const today=s.world===1?daylit(dt):0;cam.userData.day=room?0:today;if(s.world===1){villageScene.userData.day=lens?today:0;town.morning=today>.5}if(!reel&&objTick)objTick.mouth.dawn=morning(s)?1:0;
+ const today=s.world===1?daylit(dt):0;cam.userData.day=room?0:today;if(s.world===1){villageScene.userData.day=lens?today:0;town.morning=today>.5}if(!reel&&objTick)objTick.mouth.dawn=morning(s)&&s.dawned?1:0;
  if(lens)lens(stageNow,cam,s.world,mode==='dialogue');
  else renderer.render(stageNow,cam);
  if(s.world===2&&still===1)oilPrint.finish(renderer.domElement,scene.userData.hour);
