@@ -55,6 +55,7 @@ export function comb(p,i,x,y,z,mode){
  p[i+1]=y+tail*(fall*.42-(mode===5?.011:.004))-(mode===1?.022:.068)*height;
  p[i+2]=z*gather+.011*tail;
 }
+const blend=(a,b,t)=>[16,8,0].reduce((o,k)=>o|Math.round((a>>k&255)*(1-t)+(b>>k&255)*t)<<k,0);
 export function portrait(base,mode,Surface,rgb){
  const s=new Surface(),colors=palette[mode],paints=colors.map(rgb);
  const [shade,skin,sun,rose,ink,iris,lip,lid]=colors;
@@ -177,8 +178,9 @@ export function portrait(base,mode,Surface,rgb){
          const y=.092+i*.00165+.004*cos(i*4.363);
          const u=.009+.005*sin(4*i);
          const dy=pond?.003*cos(i*2):.004+.005*sin(.23*i);
+         // In oil they are broad and close in colour, or they look like scratches.
          line([[x-.004,y-.003],[x+.003,y],[x+u,y+dy]],
-           [.0001,.0011,.0002],[lid,skin,rose,skin,skin,sun,rose][i%7]);
+           oil?[.0006,.0030,.0008]:[.0001,.0011,.0002],oil?[skin,blend(skin,rose,.30),blend(skin,rose,.45),skin,blend(skin,sun,.5),blend(skin,sun,.3),blend(skin,rose,.2)][i%7]:[lid,skin,rose,skin,skin,sun,rose][i%7]);
        }
        if(oil) {
          // Small contour strokes turn at the jaw and brow, with a vein
@@ -187,12 +189,12 @@ export function portrait(base,mode,Surface,rgb){
          for(let j=0;j<9;j++){
            const x=.019+.0042*j, y=.046+.0029*j;
            line([[x-.009,y-.003],[x,y],[x+.004,y+.006]],
-             [.0001,.0013,.0002],j%4===0?edge:j%3===0?rose:skin);
+             [.0004,.0024,.0005],j%4===0?blend(skin,edge,.38):j%3===0?blend(skin,rose,.35):skin);
            const h=.172+sin(j*.37)*.006;
            line([[x-.007,h-.001],[x,h],[x+.012,h-.004]],
-             [.0001,.0016,.0001],j%3===0?edge:j%4===0?sun:skin);
+             [.0004,.0024,.0004],j%3===0?blend(skin,edge,.35):j%4===0?blend(skin,sun,.6):skin);
          }
-         line([[.052,.128],[.066,.12],[.067,.105]],[.0001,.0011,.0002],edge)
+         line([[.052,.128],[.066,.12],[.067,.105]],[.0004,.0020,.0004],blend(skin,edge,.4))
        }
      }
    }

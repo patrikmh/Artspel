@@ -1,10 +1,10 @@
 // Keepsakes never enter the critical path. Text in the indigo margin is
 // historical, unlike dialogue. Each source is listed in docs/Stjarnenatt.md.
 export const margins={
- ear:{x:-31,z:10,title:'An ear of clay',date:'Arles · december 1888',
+ ear:{x:-31,z:10,title:'An ear of clay',date:'Arles · December 1888',
    clue:'A potter has shaped an ear in blue glaze. On the back is a piece of white cloth.',
    fact:'During a severe crisis in Arles, Vincent cut off his left ear. He was cared for at the hospital in the town. Afterwards he painted himself with a bandage.'},
- window:{x:-18,z:-61,title:'The window without a village',date:'Saint-Rémy · juni 1889',
+ window:{x:-18,z:-61,title:'The window without a village',date:'Saint-Rémy · June 1889',
    clue:'You hold the little window frame up to the sky. Between the bars the whole village disappears.',
    fact:'From May 1889 to May 1890 Vincent was cared for at Saint-Paul-de-Mausole in Saint-Rémy. The view inspired The Starry Night. The village could not be seen from his window.'},
  birth:{x:52,z:55,title:'A cradle in a nutshell',date:'Saint-Rémy · 1890',

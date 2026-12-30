@@ -1,6 +1,8 @@
 import {extra,heroLines,farewells} from './conversations.js';
 import {theirs,ours} from './talks.js';
 import {spoken} from './kinship.js';
+import {laterAnswers,laterQuestions} from './talks.js';
+import {mornings,greeting,sunrise,roofs} from './mornings.js';
 // What people call out in passing: [spoken English, Swedish bubble].
 export const phrases={
  anselm:{hum:[['There. One more.','Så. En till.'],['Burn gently now.','Brinn lugnt nu.'],['Blue, blue, blue…','Blått, blått, blått …']],greet:[['Good evening. Mind the dark, it is still wet.','God kväll. Akta mörkret, det är inte torrt.'],['Ah. A visitor.','Åh. En besökare.']],stained:[['You carry yellow on your boots. Good.','Du har gult på stövlarna. Bra.']]},
@@ -32,7 +34,7 @@ const fresh=id=>{const old=new Set([...farewells,...(id==='hero'?[...heroLines()
 // Every line a person has, in recording order.
 export function script(id,talk=[]){
  const p=phrases[id]||{};
- return [...(roles[id]||[]),...talk.flat().map(l=>l[0]),...['hum','greet','stained','chat','stuck','later'].flatMap(k=>(p[k]||[]).map(l=>l[0])),...(id==='hero'?[...heroLines(),...ours()]:[...extra(id),...theirs(id)]),...(['vincent','boy','hero'].includes(id)?fresh(id):[])];
+ return [...(roles[id]||[]),...talk.flat().map(l=>l[0]),...['hum','greet','stained','chat','stuck','later'].flatMap(k=>(p[k]||[]).map(l=>l[0])),...(id==='hero'?[...heroLines(),...ours()]:[...extra(id),...theirs(id)]),...(['vincent','boy','hero'].includes(id)?fresh(id):[]),...(id==='hero'?[...laterQuestions(),greeting,roofs]:[...laterAnswers(id),...(mornings[id]||[]),...(id==='vincent'?sunrise:[])])];
 }
 
 // A remark may arrive as a pair or as its Swedish half: give back both.

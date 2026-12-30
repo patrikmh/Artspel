@@ -3,6 +3,17 @@ import * as T from 'three';
 // ribbon with bristles in it, a ridge of paint along one edge and torn ends.
 const {sin,cos,PI,floor,hypot,max,min,abs}=Math,TAU=2*PI;
 export const rand=(seed=1)=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+// A picture is not there from the beginning. First bare linen, then a few lines
+// of pencil, and then the paint, outwards from whoever is standing in it. The
+// far things follow the near ones, because it all happens on one flat canvas.
+const canvas=`
+uniform vec3 birth;
+float hash(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+float ahead(vec3 w){
+ vec2 p=mix(cameraPosition.xy,w.xy,cameraPosition.z/max(.5,cameraPosition.z-w.z));
+ return length((p-birth.xy)*vec2(1.,1.15))+2.1*(noise(p*.55+3.)-.5)-birth.z;
+}`;
 const vertex=`
 attribute vec3 tint;attribute vec4 mark;
 uniform float clock,sway;
@@ -16,8 +27,7 @@ void main(){
 const fragment=`
 uniform float clock,ghost,reveal,lampPower,lampReach,night,heat;uniform vec3 lamp,mist,warm;uniform vec2 deep,span;
 varying vec3 vTint,vWorld;varying vec4 vMark;varying vec2 vLocal;varying float vDeep;
-float hash(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+${canvas}
 void main(){
  float u=vMark.x,v=vMark.y,s=vMark.z,glow=vMark.w;
  float grain=noise(vec2(u*5.5+s*31.,v*3.2+s*17.)),fine=noise(vec2(u*17.+s*53.,v*5.+s*9.));
@@ -26,6 +36,21 @@ void main(){
  if(ends<0.||abs(u)>.80+.24*noise(vec2(v*7.+s*20.,sign(u)*3.+s*11.)))discard;
  if(v>.7&&fine<(v-.7)*1.5)discard;
  if(reveal<.999&&(vLocal.x-span.x)/max(.01,span.y)>reveal*1.25-.12*fine)discard;
+ float wet=0.;
+ if(birth.z<90.){
+  float to=ahead(vWorld)+1.5*s+.5*(fine-.5),lead=2.6+.24*birth.z;
+  if(to>lead)discard;
+  if(to>0.){
+   // One line for every stroke to come: along its edge, sometimes back again.
+   float edge=abs(u-(.52+.16*sin(v*5.+s*9.))),back=abs(u+.50+.14*sin(v*6.+s*5.)),thin=.11+.05*s;
+   float line=max(step(edge,thin),step(back,thin*.8)*step(.55,s));
+   if(line<.5||fract(s*7.31)<to/lead||v<.06||v>.80+.15*s||fine<.14)discard;
+   gl_FragColor=vec4(mix(vec3(.075,.070,.115),vec3(.24,.12,.07),step(.82,s))*(.8+.7*fine),1.);
+   #include <colorspace_fragment>
+   return;
+  }
+  wet=smoothstep(-1.3,0.,to);
+ }
  // Not here yet: only the pencil that went before the paint.
  float sketch=0.;
  if(ghost>.001){sketch=smoothstep(.25,.95,ghost);float line=step(.52,abs(u))*step(abs(u),.86)*step(fract(v*3.+s*7.),.62)*step(.28,fine);if(hash(floor(gl_FragCoord.xy/2.)+s)<ghost*1.02&&line<.5)discard;}
@@ -45,14 +70,30 @@ void main(){
  c=mix(c,c*.35+vTint*.55+vec3(.10),sketch);
  c=mix(c,mist*(lampPower>=0.?max(.25,min(1.,night*2.2)):1.),smoothstep(deep.x,deep.y,vDeep)*.86);
  c+=heat*vec3(1.,.72,.30)*.22;
+ c=mix(c,c*1.18+vec3(.05,.045,.035),wet*.7);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
 }`;
+// The thin first layer, under everything.
+const washVertex=`
+attribute vec3 color;uniform vec3 tone;varying vec3 vTone,vWorld;
+void main(){vTone=mix(tone,color,step(tone.r,-.5));vec4 w=modelMatrix*vec4(position,1.);vWorld=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const washFragment=`
+varying vec3 vTone,vWorld;
+${canvas}
+void main(){
+ if(birth.z<90.&&ahead(vWorld)+1.1*noise(vWorld.xy*2.7)>-.35)discard;
+ gl_FragColor=vec4(vTone,1.);
+ #include <colorspace_fragment>
+}`;
+export const linen=0xe6d8ba;
 export function makeStudio(){
-  const shared={clock:{value:0},lamp:{value:new T.Vector3()},lampPower:{value:-1},lampReach:{value:6},night:{value:.1},warm:{value:new T.Color(1,.62,.22)},mist:{value:new T.Color(0x23406e)},deep:{value:new T.Vector2(18,70)},heat:{value:0}};
+  const shared={clock:{value:0},lamp:{value:new T.Vector3()},lampPower:{value:-1},lampReach:{value:6},night:{value:.1},warm:{value:new T.Color(1,.62,.22)},mist:{value:new T.Color(0x23406e)},deep:{value:new T.Vector2(18,70)},heat:{value:0},birth:{value:new T.Vector3(0,0,1e4)}};
   // The sky is never lost in the haze.
   const paint=(sway=0,clear=false)=>new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide,uniforms:{...shared,...(clear?{deep:{value:new T.Vector2(4000,5000)}}:{}),sway:{value:sway},ghost:{value:0},reveal:{value:1},span:{value:new T.Vector2(0,1)}}});
-  return {shared,paint};
+  // One colour, or the colours of the corners when none is given.
+  const wash=color=>new T.ShaderMaterial({vertexShader:washVertex,fragmentShader:washFragment,uniforms:{birth:shared.birth,tone:{value:color===undefined?new T.Color(-1,0,0):new T.Color(color)}}});
+  return {shared,paint,wash};
 }
 const C=new T.Color(),hsl={h:0,s:0,l:0};
 export function palette(...list){return list}

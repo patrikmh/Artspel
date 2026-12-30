@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {Paste,pasteMaterial,dice,wander} from './pastose.js';
 // Faces after his own: a modelled head, and over it a few thousand short
 // touches that follow the form. Green in the shadows, pale chrome in the
 // light, contours in red-brown and Prussian blue, and eyes that look at you.
@@ -61,6 +62,33 @@ const across=a=>.5+.5*Math.sign(a)*(abs(a)/PI)**.74,back=u=>{const q=2*u-1;retur
 const yOf=v=>-.024+v*.296,vOf=y=>(y+.024)/.296;
 const rgb=h=>[h>>16&255,h>>8&255,h&255],tint=(a,b,t)=>a.map((q,i)=>q+(b[i]-q)*t),css=(c,o=1)=>`rgba(${c.map(q=>max(0,min(255,q))|0).join(',')},${o})`;
 
+// Which way the brush goes: round the eyes, down the nose and the cheeks,
+// slantwise over the forehead, along the jaw towards the chin.
+function way(a,y){
+  const x=row(y,1)*sin(a),X=abs(x),s=x<0?-1:1;let vx=.34*s+.25,vy=1;
+  if(y>.17){vx=.55+.9*sin(a);vy=1.05}
+  const dx=(X-eyeX)/.024,dy=(y-eyeY)/.017,e=exp(-(dx*dx+dy*dy)*.42);vx=mix(vx,-dy*s*1.2,e*1.15);vy=mix(vy,dx*1.1+.01,e*1.15);
+  if(X<.013&&y>.092&&y<.155){vx=.1*s;vy=1}
+  if(y<.09){const j=smooth((.09-y)/.06)*smooth((X-.018)/.03);vx=mix(vx,-1.05*s,j);vy=mix(vy,.75,j);const m=bell(x,.03)*bell(y-lipY,.02);vx=mix(vx,1.2,m);vy=mix(vy,-.35*s*X/.02,m)}
+  return atan2(-vy,vx);
+}
+// The same face once more, in paint one could touch. The colours are read off
+// the picture of it, the eyes, the brows and the mouth are left alone.
+function relief(def,canvas,P,wide){
+  const n=canvas.width,d=canvas.getContext('2d').getImageData?.(0,0,n,n)?.data;if(!d)return null;
+  const r=dice([...def.id].reduce((q,c)=>q*37+c.charCodeAt(0)>>>0,11)),out=new Paste(r()*1e6|0),c=new T.Color(),own=!!def.build.own;out.r=r;
+  const read=(a,y,out)=>{const i=min(n-3,max(2,across(a)*n|0)),j=min(n-3,max(2,(1-vOf(y))*n|0));let R=0,G=0,B=0;for(const [p,q] of [[0,0],[2,1],[-2,-1],[1,-2],[-1,2]]){const k=((j+q)*n+i+p)*4;R+=d[k];G+=d[k+1];B+=d[k+2]}return out.setRGB(R/1275,G/1275,B/1275,T.SRGBColorSpace)};
+  const out_=(a,y)=>{const e=.03,f=.003,p=P(a,y),q=P(a+e,y),s=P(a,min(.266,y+f)),u=q.map((v,i)=>v-p[i]),w=s.map((v,i)=>v-p[i]),m=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=hypot(...m)||1,z=m[0]*sin(a)+m[2]*cos(a)<0?-1:1;return m.map(v=>v*z/l)};
+  for(let i=0;i<1050;i++){
+    const a=(r()+r()-1)*2.0,y=-.012+.262*r(),W=row(y,1)*wide,X=abs(W*sin(a));if(cos(a)<-.35)continue;
+    if(((X-eyeX)/.0245)**2+((y-eyeY-.001)/.0135)**2<1||X<.029&&abs(y-lipY)<.0105||X>.006&&X<.062&&abs(y-.1625)<.0075||X<.021&&abs(y-.0935)<.0085)continue;
+    const flat=way(a,y)+(r()-.5)*.5,L=(.018+.018*r())*(y>.17||X>.05?1.25:1),half=(.0030+.0026*r())*(y>.17||X>.055?1.2:1),p=[],q=[],bow=(r()-.5)*.5;
+    for(let k=0;k<3;k++){const v=k/2-.5,D=flat+bow*v,A=a+cos(D)*L*v/max(.02,W),Y=min(.262,max(-.018,y-sin(D)*L*v)),m=out_(A,Y),s=P(A,Y),up=.0006+.0011*(i/1050);p.push(s.map((v,j)=>v+m[j]*up));q.push(m)}
+    read(a,y,c);const kind=r()<.13?1:0;wander(c,r,own?.55:.45,c);if(kind)c.lerp(new T.Color(1,.93,.72),.22);out.touch(p,q,half*(kind?.6:1),c,{temper:kind*.8,seed:r()});
+  }
+  return out.geometry();
+}
+
 export function paintFace(def,size=768){
   const b=def.build,c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d'),P=sculpt(b);
   let seed=[...def.id].reduce((q,ch)=>q*31+ch.charCodeAt(0)>>>0,7);const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -85,16 +113,6 @@ export function paintFace(def,size=768){
     if(load)draw(.55*S,1.1*S,w,tint(col,[34,30,44],.42),.5);
     draw(0,0,w,col,.94);
     if(load){draw(-.22*w*sin(dir),-.22*w*abs(cos(dir))-.3*S,w*.28,tint(col,[255,248,214],.42),.62);draw(.24*w*sin(dir),.26*w*abs(cos(dir)),w*.16,tint(col,[60,44,40],.4),.45)}
-  }
-  // Which way the brush goes: round the eyes, down the nose and the cheeks,
-  // slantwise over the forehead, along the jaw towards the chin.
-  function way(a,y){
-    const x=row(y,1)*sin(a),X=abs(x),s=x<0?-1:1;let vx=.34*s+.25,vy=1;
-    if(y>.17){vx=.55+.9*sin(a);vy=1.05}
-    const dx=(X-eyeX)/.024,dy=(y-eyeY)/.017,e=exp(-(dx*dx+dy*dy)*.42);vx=mix(vx,-dy*s*1.2,e*1.15);vy=mix(vy,dx*1.1+.01,e*1.15);
-    if(X<.013&&y>.092&&y<.155){vx=.1*s;vy=1}
-    if(y<.09){const j=smooth((.09-y)/.06)*smooth((X-.018)/.03);vx=mix(vx,-1.05*s,j);vy=mix(vy,.75,j);const m=bell(x,.03)*bell(y-lipY,.02);vx=mix(vx,1.2,m);vy=mix(vy,-.35*s*X/.02,m)}
-    return atan2(-vy,vx);
   }
   for(const [n,len,w,wild] of [[1500,30,9.5,.16],[2300,21,5.4,.13],[1700,14,3.3,.1]])for(let i=0;i<n;i++){
     const u=.5+(rand()+rand()+rand()-1.5)*.62;if(u<0||u>1)continue;const a=back(u),y=-.018+rand()*.28,t=light(a,y);
@@ -169,7 +187,7 @@ function irisTexture(color){
 }
 
 // The head with its paint, its ears and two eyes that can move.
-export function makeFace(def){
+export function makeFace(def,night=null){
   const b=def.build,P=sculpt(b),kid=b.age===0,n=56,m=50,pos=[],uv=[],ids=[];
   for(let j=0;j<=m;j++){const v=j/m,y=-.021+.289*(v<.5?v*.96:1-(1-v)*1.04);for(let i=0;i<=n;i++){const u=i/n,q=2*u-1,a=Math.sign(q)*abs(q)**1.32*PI;pos.push(...P(a,min(.268,y)));uv.push(across(a),vOf(min(.268,y)));if(i&&j){const k=j*(n+1)+i;ids.push(k-n-2,k-n-1,k,k-n-2,k,k-1)}}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ids);
@@ -188,7 +206,7 @@ export function makeFace(def){
   const skins=[];
   // Skin, beard and brows all hang on the same muscles.
   const attach=(geometry,hair=true)=>{const a=geometry.attributes.position;a.setUsage(T.DynamicDrawUsage);const v=a.array,list=[];
-    for(let i=0;i<v.length;i+=3){if(v[i+2]<.03)continue;const [x,y]=unplace(b,v[i],v[i+1]),w=weigh(x,y,hair);if(w)list.push([i,v[i],v[i+1],v[i+2],...w,y])}skins.push([a,list])};
+    for(let i=0;i<v.length;i+=3){if(v[i+2]<.03)continue;const [x,y]=unplace(b,v[i],v[i+1]),w=weigh(x,y,hair);if(w)list.push([i,v[i],v[i+1],v[i+2],...w,y])}skins.push([a,list,geometry])};
   attach(g,false);
   // Behind the lips: a dark, a row of teeth and a tongue, cut to whatever
   // shape the mouth has at the moment.
@@ -215,8 +233,9 @@ export function makeFace(def){
   crease('press',bend(7,q=>[(2*q-1)*.013,.0425+.0022*sin(q*PI)]),.0013,0x5f3a2c,1);
   const lineGeo=new T.BufferGeometry(),tone=new T.BufferAttribute(new Float32Array(lc),4).setUsage(T.DynamicDrawUsage);lineGeo.setAttribute('position',new T.Float32BufferAttribute(lp,3));lineGeo.setAttribute('color',tone);lineGeo.setIndex(li);
   const lines=new T.Mesh(lineGeo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}));lines.renderOrder=1;eyes.add(lines);
-  let painted=false,shown='';
-  const paint=()=>{if(painted||typeof document==='undefined')return;painted=true;const t=new T.CanvasTexture(paintFace(def,globalThis.matchMedia?.('(pointer:coarse)')?.matches?512:768));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;material.map=t;material.color.setHex(0xffffff);material.needsUpdate=true};
+  let painted=false,shown='',coat=null;
+  const paint=()=>{if(painted||typeof document==='undefined')return;painted=true;const t=new T.CanvasTexture(paintFace(def,globalThis.matchMedia?.('(pointer:coarse)')?.matches?512:768));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;material.map=t;material.color.setHex(0xffffff);material.needsUpdate=true;
+    if(night){const g=relief(def,t.image,P,kid?1.09:1);if(g){coat=new T.Mesh(g,pasteMaterial(night,{fringe:.25,how:.72,near:3,lod:11}));coat.name='Färg';coat.scale.copy(head.scale);attach(g);eyes.parent?.add(coat);shown=''}}};
   // Each muscle pulls its own patch of skin. One side can go without the other.
   function act({blink=0,open=0,brow=0,smile=0,lookX=0,lookY=0,frown=0,inner=0,knit=0,wide=0,squint=0,lids=0,sad=0,purse=0,stretch=0,press=0,sneer=0,cheek:puff=0,asym=0,side=1}){
     knit=max(knit,frown);if(b.own){knit=min(1.1,knit+.30*(1-smile)*(1-wide));lids=max(lids,.26*(1-wide))}const heavy=min(1,blink+(1-blink)*max(0,lids*.62-wide*.4)+.16*squint*(1-blink)),shut=blink;
@@ -224,7 +243,7 @@ export function makeFace(def){
     for(const e of balls){e.position.copy(e.userData.home);e.position.x+=lookX*.0052;e.position.y+=lookY*.0024-.001*blink;e.position.z-=abs(lookX)*.0006;e.scale.y=max(.02,(1-heavy*1.12-.10*squint)*(1+.16*wide));e.scale.x=1+.05*wide;e.position.y-=.0016*heavy;e.visible=shut<.8}
     if(key===shown)return;shown=key;const M=b.own?1.5:1.35;
     const L=[0,0];for(const k of [0,1])L[k]=(k?1:-1)*side>0?asym:-.35*asym;
-    for(const [at,list] of skins){const q=at.array;for(const [i,x,Y0,z,jaw,up,lid,low,b_,corner,cheek,s,in_,out_,lips,nose,fold,y] of list){
+    for(const [at,list,g_] of skins){if(coat&&g_===coat.geometry&&!coat.visible)continue;const q=at.array;for(const [i,x,Y0,z,jaw,up,lid,low,b_,corner,cheek,s,in_,out_,lips,nose,fold,y] of list){
       const one=L[s>0?1:0],lift=brow+.95*one,grin=smile*(1+.4*one)+.3*max(0,one);
       q[i]=x+M*(s*corner*(.0082*grin+.0072*stretch-.0030*open-.0100*purse-.0010*sad)-s*in_*(.0034*knit+.0008*inner)-x*lips*.22*purse+s*cheek*.0012*puff+s*fold*.0022*grin);
       q[i+1]=Y0-jaw*(open*.0205)+up*(open*.0036+.0026*sneer-.0014*press)-lid*heavy*(y-eyeY+.0038)*.96+lid*wide*.0034*(1-shut)+low*(shut*.0012+squint*.0052+smile*.0011-.0011*wide)
@@ -244,7 +263,7 @@ export function makeFace(def){
     for(const [m,from,n,gain] of strokes){const v=min(.66,max(0,now[m]*.95-.12)*gain);for(let i=0;i<n;i++)tone.array[(from+i)*4+3]=v}
     tone.needsUpdate=true;
   }
-  return {head,eyes,paint,act,attach,surface:P,width:y=>max(.002,row(y,1))*(kid?1.09:1)*(1-sat((1-b.w)*5)*.05*bell(y-.06,.05))};
+  return {head,eyes,paint,act,attach,get coat(){return coat},surface:P,width:y=>max(.002,row(y,1))*(kid?1.09:1)*(1-sat((1-b.w)*5)*.05*bell(y-.06,.05))};
 }
 
 // Cloth and hair of his own: grey touches that take the colour of the garment.

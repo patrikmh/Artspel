@@ -125,12 +125,12 @@ export function winterThrow({s,cam,show,back,note,save,sound,height}){
    misses=0;aim(0,3.25);pointer=null;show('stock');host.hidden=false;
    field.textContent='Bounce off the board and stop inside a ring. Drag and release, or use the arrow keys and the space bar.';
  }
- function release(){if(shot&&!shot.moving){pointer=null;shot.moving=true;sound.rustle()}}
+ function release(){if(shot&&!shot.moving){pointer=null;shot.moving=true;(sound.glide||sound.rustle)()}}
  function close(){pointer=null;shot=null;host.hidden=true;back()}
  function tick(dt){
    if(!shot?.moving)return;
    const before=shot.elapsed;shot.elapsed+=dt;
-   if((shot.bank||shot.blocked)&&before<shot.impact&&shot.elapsed>=shot.impact)sound.rustle();
+   if((shot.bank||shot.blocked)&&before<shot.impact&&shot.elapsed>=shot.impact)(sound.knock||sound.rustle)();
    if(shot.elapsed<shot.duration+.36)return;
    if(shot.landing){
      const key=shot.landing,w=s.winter;

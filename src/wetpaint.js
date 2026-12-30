@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {stuckLines} from './cast.js';
 import {mixPigment} from './strokes.js';
+import {Paste,pasteMaterial,wander} from './pastose.js';
 // Places where the picture has not dried. Thick, glossy pigment that slows the
 // traveller, takes hold of a boot once, and is carried on as coloured steps.
 const {sin,cos,min,max,hypot,exp,PI,abs}=Math,TAU=2*PI;
@@ -13,7 +14,7 @@ export const pools=[
 ];
 export function makeWetPaint(scene,land,{sound,say}={}){
   const gloss=new T.MeshPhongMaterial({vertexColors:true,shininess:95,specular:0xfff3d0,side:T.DoubleSide,emissive:0x1a1a1a});
-  const c=new T.Color(),k=new T.Color();
+  const c=new T.Color(),k=new T.Color(),wet_=land.night&&pasteMaterial(land.night,{near:12,lod:40,fringe:0,gloss:.42});
   const free=(x,z)=>!land.colliders.some(b=>abs(b.x-x)<b.w/2+.5&&abs(b.z-z)<b.d/2+.5);
   const beds=pools.map((p,n)=>{
     // Ridges wind inward like the stars above, left by one full brush.
@@ -29,6 +30,23 @@ export function makeWetPaint(scene,land,{sound,say}={}){
       if(i&&j){const b=j*(N+1)+i;ix.push(b-N-2,b-N-1,b,b-N-2,b,b-1)}
     }
     g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(ix);g.computeVertexNormals();
+    if(wet_){
+      // Every ridge is one loaded touch, chasing the one in front of it round
+      // and in, the way he left the light round his stars.
+      const out=new Paste(n*977+5),r=out.r,at=(a,q)=>{const e=p.r*q*(1+.13*sin(3*a+n)+.08*sin(7*a+2*n)+.05*sin(13*a)),x=p.x+cos(a)*e,z=p.z+sin(a)*e;return [x,land.height(x,z),z]},A=new T.Color(p.a),B=new T.Color(p.b),D=new T.Color(p.c),N=g.attributes.normal.array;
+      for(let i=0;i<v.length/3;i++){const s=N[i*3+1]<0?-1:1;c.setHex(p.a).lerp(D,.62);out.point([v[i*3],v[i*3+1]-.022,v[i*3+2]],[N[i*3]*s*.4,abs(N[i*3+1]),N[i*3+2]*s*.4],c)}out.face(...ix);
+      for(let ring=0;ring<13;ring++){
+        const q0=.97-ring*.073,around=TAU*p.r*q0,count=max(3,Math.round(around/.26));
+        for(let i=0;i<count;i++)for(let two=0;two<2;two++){
+          const a0=(i+r()*.7+two*.5)/count*TAU+ring*.6,L=(.30+.26*r())/max(.22,p.r*q0),q1=q0+(r()-.5)*.05,h=.030+.020*smooth((1-q0)*5)+.016*r()+two*.007,P=[],Q=[];
+          for(let e=0;e<5;e++){const f=e/4,a=a0+L*f,m=at(a,max(.02,q1-.055*f*L*1.2));m[1]+=h+.012*sin(PI*f);P.push(m);const tilt=.22;Q.push([cos(a)*tilt*(two?1:-1)*.6,.96,sin(a)*tilt*(two?1:-1)*.6])}
+          const w=r(),kind=two&&w<.55?1:w>.86?-1:0,col=wander(kind>0?B:kind<0?D:c.copy(A).lerp(B,.35*r()),r,.6);if(w>.80&&w<.83)col.setHex(n%2?0xffd24a:0x2f6fc4);
+          out.touch(P,Q,p.r*.034*(kind?.62:1.05)*(.8+.5*r()),col,{temper:kind*.55});
+        }
+      }
+      const wet=out.geometry({ranked:true}),m=new T.Mesh(wet,wet_);m.name='Våt färg';scene.add(m);
+      return {...p,mesh:m,rest:wet.attributes.position.array.slice(),cool:0,dirty:false,dents:[]};
+    }
     const m=new T.Mesh(g,gloss);m.name='Våt färg';scene.add(m);
     return {...p,mesh:m,rest:g.attributes.position.array.slice(),cool:0,dirty:false,dents:[]};
   });
@@ -65,7 +83,7 @@ export function makeWetPaint(scene,land,{sound,say}={}){
   // She carries the last colour into the next pool, and leaves some of it there.
   function smear(b,x,z,colour){
     const a=b.mesh.geometry.attributes.color,p=b.rest;
-    for(let i=0;i<a.count;i++){const e=hypot(p[3*i]-x,p[3*i+2]-z);if(e>.5)continue;const k=.75*(1-e/.5)*(.6+.4*sin(p[3*i]*31+p[3*i+2]*23));if(k>.02){c.fromArray(a.array,3*i);mixPigment(c,colour,min(.85,max(0,k)),c).toArray(a.array,3*i)}}
+    for(let i=0;i<a.count;i++){const e=hypot(p[3*i]-x,p[3*i+2]-z);if(e>.5)continue;const k=.75*(1-e/.5)*(.6+.4*sin(p[3*i]*31+p[3*i+2]*23));if(k>.02){const q=wet_?2:1;c.setRGB(a.getX(i)**q,a.getY(i)**q,a.getZ(i)**q);mixPigment(c,colour,min(.85,max(0,k)),c);a.setXYZ(i,c.r**(1/q),c.g**(1/q),c.b**(1/q))}}
     a.needsUpdate=true;
   }
   function tick(t,{x,z,speed,trying,brush},hero){
@@ -81,7 +99,7 @@ export function makeWetPaint(scene,land,{sound,say}={}){
         // Pressed marks fill in slowly. Paint has a long memory.
         const a=b.mesh.geometry.attributes.position;for(const q of b.dents)q.t+=dt;b.dents=b.dents.filter(q=>q.t<14);
         for(let i=0;i<a.count;i++){let y=b.rest[3*i+1];for(const q of b.dents){const e=hypot(b.rest[3*i]-q.x,b.rest[3*i+2]-q.z),l=1-q.t/14;y+=l*(-.055*exp(-((e/.1)**2))+.035*exp(-(((e-.17)/.06)**2)))}a.array[3*i+1]=max(y,b.rest[3*i+1]-.06)}
-        a.needsUpdate=true;b.shade=(b.shade||0)+dt;if(b.shade>.12){b.mesh.geometry.computeVertexNormals();b.shade=0}
+        a.needsUpdate=true;b.shade=(b.shade||0)+dt;if(b.shade>.12){if(!wet_)b.mesh.geometry.computeVertexNormals();b.shade=0}
         if(!b.dents.length)b.dirty=false;
       }
     }

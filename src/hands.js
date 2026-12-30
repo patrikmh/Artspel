@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {brush} from './villagers.js';
+import {outward} from './pastose.js';
 import {drift} from './performance.js';
 // A hand that can say something. Four fingers of three joints and a thumb, one
 // skin over all of it. Fingers never arrive together: the little one leads
@@ -19,7 +20,7 @@ const thumbs=[
 ],fat=[.020,.0185,.0145,.0125,.0105,.002];
 // side: -1 right, 1 left. hang: fingers point down the arm (-y) instead of along z.
 export function makeHand(material,side,{skin=0xffc887,pale=0xffdda7,hang=false,scale=1,stains=false}={}){
-  const plain=material.clone();plain.map=null;const k=brush(plain,false,.041),chart=[];let from=0;
+  const lit=!!material.userData?.lit,plain=lit?material:material.clone();plain.map=null;const k=brush(plain,false,.041),chart=[];let from=0;
   const note=(kind,rows,sides,extra)=>{chart.push({kind,from,rows,sides,...extra});from=k.count()};
   // The palm: heel, ball of the thumb and four knuckles.
   k.dab(side*.004,.002,-.006,.0185,.046,.050,skin,0,12);k.dab(-side*.007,.020,-.018,.016,.022,.030,skin,0,9);k.dab(side*.003,-.018,-.016,.017,.022,.032,skin,0,9);
@@ -32,6 +33,7 @@ export function makeHand(material,side,{skin=0xffc887,pale=0xffdda7,hang=false,s
   for(const c of chart){c.off=new Float32Array(c.rows*(c.sides+1)*3);for(let i=0;i<c.rows;i++)for(let j=0;j<=c.sides;j++){const v=c.from+i*(c.sides+1)+j,o=(i*(c.sides+1)+j)*3,b=c.kind==='finger'?[side*.003,c.y,.022+steps[i]*c.l]:[side*thumbs[1][i][0],thumbs[1][i][1],thumbs[1][i][2]];for(let a=0;a<3;a++)c.off[o+a]=home[v*3+a]-b[a]}}
   const now=[...shapes.rest],vel=[0,0,0,0,0,0];
   const put=(v,x,y,z)=>{if(hang){q[v*3]=x*scale;q[v*3+1]=-z*scale;q[v*3+2]=y*scale}else{q[v*3]=x*scale;q[v*3+1]=y*scale;q[v*3+2]=z*scale}};
+  if(lit){outward(mesh.geometry,k);if(hang){const n=mesh.geometry.attributes.normal.array;for(let i=0;i<n.length;i+=3){const y=n[i+1];n[i+1]=-n[i+2];n[i+2]=y}}}
   if(hang||scale!==1)for(let i=0;i<home.length/3;i++)put(i,home[i*3],home[i*3+1],home[i*3+2]);
   function lay(p){
     for(const c of chart){

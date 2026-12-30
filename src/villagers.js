@@ -42,19 +42,20 @@ export function studies(){
 
 // Swept sections carry their own lit and shadow edges, even in software.
 // Each group of brush marks stays in the same indexed batch as its sitter.
-export function brush(material,far,swatch=1){
- const v=[],colors=[],uv=[],ids=[];
+// bare: only the colours of the cloth, for paint that takes its light as it goes.
+export function brush(material,far,swatch=1,bare=false){
+ const v=[],colors=[],uv=[],ids=[],grids=[];
  function sweep(n,m,color,point,face=false){
   if(far)n=Math.max(3,Math.floor(n/3));
-  const first=v.length/3,ink=new T.Color();
+  const first=v.length/3,ink=new T.Color();grids.push({first,n,m});
   for(let i=0;i<=m;i++){
    for(let j=0;j<=n;j++){
     const u=j/n,t=i/m,a=(u-.5)*turn;
     const [x,y,z,shade=1,tone=color,U=u,V=t,soft=false]=point(a,t,i,j);
     const q=.69+.28*cos(a-.78)+.14*cos(9*a+3*t)+.06*sin(15*a-8*t);
     v.push(x,y,z);
-    const light=face?.81+.23*cos(a-.56):soft||swatch<.08?.75+.3*cos(a-.78):q;
-    ink.setHex(tone).multiplyScalar(shade*light);
+    const light=bare?1:face?.81+.23*cos(a-.56):soft||swatch<.08?.75+.3*cos(a-.78):q;
+    ink.setHex(tone).multiplyScalar((bare?.45+.55*shade:shade)*light);
     colors.push(ink.r,ink.g,ink.b);
     if(face)uv.push(U,V);
     else if(swatch===1)uv.push(.012+U*.97,.031+V*.419);
@@ -106,5 +107,5 @@ export function brush(material,far,swatch=1){
   g.setIndex(ids);
   return new T.Mesh(g,material)
  }
- return {sweep,profile,dab,rope,finish,count:()=>v.length/3}
+ return {sweep,profile,dab,rope,finish,count:()=>v.length/3,raw:{v,colors,uv,ids,grids}}
 }

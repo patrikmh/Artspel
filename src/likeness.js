@@ -159,7 +159,7 @@ function hair(s){
   s.net(40,16,(u,v)=>{
     const a=TAU*u,k=cos(a),front=sat((-k-.25)*1.6),end=mix(.035,.2,front);
     const [rad,y]=skull(v,.302,end),low=1-.3*sat((.12-y)*12);
-    return [sin(a)*rad*.099*low,y,cos(a)*rad*.104*low+.012+.004*k,0x26140f,u*3,v*.4,.9];
+    return [sin(a)*rad*.099*low,y,cos(a)*rad*.104*low+.012+.004*k,0x3b2118,u*3,v*.4,.8];
   });
   for(let i=0;i<41*17;i++){flow.push(0,-1,0);flow.sway.push(0)}
   const lock=(path,w,flat,tint,seed)=>{
@@ -182,7 +182,8 @@ function hair(s){
     for(const [j,[,,t]] of axes.entries())for(let i=0;i<=sides;i++){flow.push(...t);flow.sway.push(sat((.3-path[j][1])*2.6)*(j/(n-1))**1.7)}
   };
   // [count, lift from the scalp, length, breadth, wave]
-  const layers=[[26,.0,1.0,.0215,.8],[25,.009,.9,.0185,1],[17,.017,.7,.0155,1.25]];
+  // Broad tresses first, then finer ones between them, then single wisps on top.
+  const layers=[[38,.003,1.0,.0215,.45],[36,.009,.97,.0150,.62],[34,.015,.86,.0105,.75],[26,.021,.72,.0070,.9],[22,.026,.93,.0030,1.0]];
   let seed=0;
   for(const [count,lift,length,breadth,curl] of layers)for(let i=0;i<count;i++){
     seed++;
@@ -193,25 +194,26 @@ function hair(s){
     const path=[],w=[];
     for(let j=0;j<=22;j++){
       const u=j/22,[rad,level]=skull(u,.311+lift*.9,end),y=level+.004*sin(9*u+phase)*u;
-      const wavy=curl*u*(.075*sin(u*8.5+phase)+.03*sin(u*15+phase*2));
+      // Hair falls in company: neighbours share a wave and only the tips part.
+      const wavy=curl*u*(.075*sin(u*6.4+2.2*sin(a*1.5)+.35*phase)+.030*u*sin(u*11+phase*2));
       const dir=a+wavy+sweep*u*u*.62+.16*sin(phase)*u;
-      const puff=1+.05*sin(phase+7*u)*curl+.05*max(0,k)*u-(front?.02:0)-.13*u**5*(1-front);
+      const puff=1+.030*sin(1.7*a+5*u)*curl+.055*sin(PI*min(1,u*1.05))*(.4+max(0,k))-.03*u*u-(front?.02:0)-.13*u**5*(1-front);
       const R=rad*puff+lift*7*rad;
       path.push([part*(1-rad)+sin(dir)*R*.108,y,.006+cos(dir)*R*.115+.012*k*u+.004]);
-      w.push(breadth*(.42+.72*sin(min(1,u*1.18+.16)*PI*.82))*(1-.985*u**5)*(.84+.32*r2));
+      w.push(breadth*(.42+.72*sin(min(1,u*1.18+.16)*PI*.82))*(1-.985*u**(2.6+1.6*r3))*(.80+.40*r2));
     }
-    lock(path,w,.38,tints[Math.floor(r3*tints.length)],seed);
+    lock(path,w,breadth<.004?.8:.30,tints[Math.floor(r3*tints.length)],seed);
   }
   // Curls that turn out over the collar at the nape and in front of the ears.
-  for(let i=0;i<15;i++){
-    seed++;const r=wave(seed),a=(i/14*2-1)*1.86,d=sin(a),z=cos(a),path=[],w=[];
+  for(let i=0;i<30;i++){
+    seed++;const r=wave(seed),a=(i/29*2-1)*1.90+.05*(r-.5),d=sin(a),z=cos(a),path=[],w=[];
     for(let j=0;j<=18;j++){
       const u=j/18,coil=.012*u*u;
-      path.push([d*(.103+.017*sin(u*PI*.9)+.008*u)+coil*sin(9*u+r*6),.196-(.142+.03*r)*u+.012*u**4*4*(r>.4?1:.2),
+      path.push([d*(.103+.017*sin(u*PI*.9)+.008*u)+coil*sin(9*u+r*6),.205-(.135+.055*r)*u+.012*u**4*4*(r>.4?1:.2),
         .01+z*(.112+.018*sin(u*PI)+.012*u)+coil*cos(9*u+r*6)]);
-      w.push((.0045+.0095*sin(min(1,u*1.25)*PI*.8))*(1-.98*u**4));
+      w.push((.0020+.0066*sin(min(1,u*1.1+.12)*PI*.8))*(.7+.6*r)*(1-.98*u**2.4));
     }
-    lock(path,w,.55,tints[(i*3)%tints.length],seed);
+    lock(path,w,.36,tints[(i*3)%tints.length],seed);
   }
   return flow;
 }

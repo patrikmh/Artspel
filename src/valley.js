@@ -2,6 +2,11 @@ import {alpilles,foothills} from './alpilles.js';
 import {makeFleurs} from './fleurs.js';
 import {treePaint} from './arbres.js';
 import {makeNightLight} from './nightlight.js';
+import {makeNight} from './pastose.js';
+import {makeTurf} from './turf.js';
+import {waterMaterial,streamGeometry,lakeGeometry} from './nightwater.js';
+import {makeStonework} from './stonework.js';
+import {makeFoliage} from './foliage.js';
 import * as T from 'three';
 import {paintSoil} from './ground.js';
 
@@ -19,6 +24,8 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
   const smear=(a,b)=>a+(b-a)*variation();
   const dab=colors=>colors[Math.floor(variation()*colors.length)];
   const colliders=[], hit=(x,z,w,d)=>colliders.push({x,z,w,d});
+  // The light everything near is painted in. Its lamps are lit further down.
+  const night=software?null:makeNight(),turf=night&&makeTurf(night);
   const riverZ=z=>exp(-((z+35)**2)/54);
   const riverX=z=>26+riverZ(z)*5.5+1.85*sin((z+13)*.27)+1.2*sin((z+13)*.14);
   const riverW=z=>1.73+.33*cos(z*.31)+4.35*riverZ(z);
@@ -425,10 +432,12 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     k.fillStyle=g;k.fillRect(0,0,64,64);
   }
   const glowTex=new T.CanvasTexture(blob);
+  // Whatever glows at night, and how much. In the morning it hardly does.
+  const glows=[];
   function motes(coords,color,size,opacity,add=true){
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(coords,3));
     const o=new T.Points(g,new T.PointsMaterial({color,map:glowTex,transparent:true,opacity,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending,size,sizeAttenuation:true}));
-    o.frustumCulled=false;scene.add(o);return g.attributes.position;
+    o.frustumCulled=false;scene.add(o);if(add)glows.push([o.material,opacity]);return g.attributes.position;
   }
   const golden=[],smokepipes=[],residents=new Batch(),gestures=[];
   // Broad strokes over a small, breath-like arc. The moving piece is cut to
@@ -562,10 +571,19 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     batch.pt(c,hi,u(X),v(Y));batch.pt(d,hi,u(x),v(Y));
     batch.ids.push(first,first+1,first+2,first,first+2,first+3)
   }
+  // With a graphics card every one of these marks is a real touch, that takes
+  // the light of the lamp outside. warp: how the house it belongs to leans.
+  const hands=night&&makeStonework(night,{height:soil,turf});let warp=null;
+  const facing=(F,u,v,l)=>{const a=F(u,v,l),b=F(u,v,l+.1),n=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],q=hypot(...n)||1;return n.map(e=>e/q)};
   function loaded(F,u,v,du,dv,r,l,c,bend=0,steps=4){
     const k=r/(hypot(du,dv)||1),dx=-dv*k,dy=du*k;
     const P=(f,b,t)=>F(u+du*f+dx*b,v+dv*f+dy*b,l+t);
     const X=jitter(0,.35),Y=jitter(.08,.81),W=jitter(.17,.61),H=min(.11,r*.86);
+    if(hands){
+      for(let i=0;i<=steps;i++)jitter(0,1);
+      const n=min(6,max(4,steps+1)),path=Array.from({length:n},(_,i)=>{const f=i/(n-1),p=P(f,4*f*(1-f)*bend,-l*.45);return warp?warp(p):p});
+      hands.mark(path,facing(F,u+du*.5,v+dv*.5,l),r*.56,scale(c,1.26));return;
+    }
     const depth=min(r*.18,.015);
     // Simplify narrow strokes and software meshes to a single face.
     // The relief still follows the same path and consumes the same seed.
@@ -623,7 +641,9 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
   // where tall houses lean in towards the street. Paint is stored in world space.
   function crooked(x,y,z,lean,height,slant){
     const first=paint.v.length,oilStart=oils.v.length,crestStart=crests.v.length,second=ink.v.length,blobs=golden.length,shadows=residents.v.length,flues=smokepipes.length;
+    warp=p=>{const dx=p[0]-x,dy=p[1]-y,dz=p[2]-z;return [p[0]+dy*lean,y+dy*height+slant*dx+dz*lean*.32,p[2]-dy*lean*.35]};
     return ()=>{
+      warp=null;
       for(let i=flues;i<smokepipes.length;i++){
         const p=smokepipes[i],dx=p[0]-x,dy=p[1]-y,dz=p[2]-z;
         p[0]+=dy*lean;
@@ -644,6 +664,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
   function sweep(F,u,v,du,dv,r,l,c,normal){
     const n=hypot(du,dv)||1,ox=-dv/n,oy=du/n;
     const P=(f,w,t=0)=>F(u+f*du+r*ox*w,v+f*dv+r*oy*w,l+t);
+    if(hands){const path=[0,.33,.67,1].map((f,i)=>{const p=P(f,[-.10,.04,.05,-.02][i],-l*.35);return warp?warp(p):p});hands.mark(path,facing(F,u+du*.5,v+dv*.5,l),r*.50,scale(c,.95));return}
     ink.quad(P(0,.3),P(.96,.5),P(1,-.13),P(.1,-.56),c,1,1,scale(c,.83));
     ink.quad(P(.05,.4,.004),P(.69,.46,.004),P(.96,.39,.004),P(.18,.22,.004),scale(c,1.81));
   }
@@ -654,6 +675,8 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
   }
   function panel(F,u,v,w,h,l,c,B=ink,ct=c){
     B.quad(F(u-w/2,v,l),F(u+w/2,v,l),F(u+w/2,v+h,l),F(u-w/2,v+h,l),c,.6,.79,ct);
+    // Bars and boards have been painted by hand as well.
+    if(hands&&max(w,h)>.35&&min(w,h)<.13){const up=h>w,N=facing(F,u,v,l),path=[0,1,2,3].map(k=>{const p=up?F(u,v+h*k/3,l+.004):F(u-w/2+w*k/3,v+h/2,l+.004);return warp?warp(p):p});hands.mark(path,N,min(w,h)*.62,scale(c,1.5))}
   }
   // Oil caught in the grooves of the mortar, built from short lines
   // placed along the direction of the reflected pool of lamplight.
@@ -781,6 +804,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
         let e=i*W;
         ink.quad(P(e,-.185,sign*D),P(e,r-.18,off),P(e,r+.046,off),P(e,.04,sign*D),0x101020);
         ink.quad(P(e,.042,sign*D),P(e,r+.047,off),P(e,r+.107,off),P(e,.11,sign*D),i<0?0x506285:0x85867d);
+        if(hands)for(const [v,q,c] of [[-.10,.075,0x1a2556],[-.02,.05,0x2c4480],[.06,.036,i<0?0x6f8cc4:0xa5a58c]]){const path=[0,1,2,3].map(k=>{const f=k/3,p=P(e+i*.012,mix(v,r+v-.02,f),mix(sign*D,off,f));return warp?warp(p):p});hands.mark(path,flip?[0,0,i]:[i,0,0],q,tone(c))}
       }
       const c=scale(roof,i>0?1.09:.74);
       for(let m=0;m<9;m++){
@@ -831,6 +855,8 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
         oilQuad(6,P(l,-.23,D*i),P(q,-.23,D*i),P(q,.05,D*i),P(l,.05,D*i),0x101534,0x273c6b,.11,.44,.74,.66);
         loaded((u,v,t)=>P(u,v,(D+t)*i),l,-.159,q-l,.03,.066,.016,j%2?0x6889bc:0x6a6c85,jitter(-.28,.34),3)
       }
+      // The edge of the roof, three hands high, in blue-black and violet.
+      if(hands)for(const [v,t,q,c] of [[-.10,.020,.075,0x1a2556],[-.17,.018,.055,0x0d1533],[-.02,.024,.052,0x33508f],[.045,.022,.036,0x7a86a8]]){const path=[0,1,2,3].map(k=>{const p=P(-W+2*W*k/3,v,(D+t)*i);return warp?warp(p):p});hands.mark(path,flip?[i,0,0]:[0,0,i],q,tone(c))}
       for(let j=-W;j<W;){
         const end=min(j+smear(.47,2),W);
         ink.quad(P(j,-.07,(D+.012)*i),P(end,-.11,(D+.012)*i),P(end,.04,(D+.012)*i),P(j,.015,(D+.012)*i),dab([0x0c0d19,0x151423,0x38467a]));
@@ -1267,29 +1293,32 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
   for(const p of [[-8.67,-15.06],[-16.35,-20.3],[1.84,-18.7],[19.1,-11],[-28,-14.4],[32.5,-11],[13.88,-15.75],[-33.8,-7.45],[-19.8,-34.96]])streetLamp(...p);
 
   // The river is a moving layer of horizontal strokes, with still broken moonlight reflected by its banks.
-  const wcol=0xb6dbef;
+  // Where there is a graphics card to do it the water is painted afresh for
+  // every place one stands, and the reeds are touches of their own.
+  const wcol=0xb6dbef,loose=turf?new Batch():ink;
   for(let i=-72;i<57;i+=.75){
     const a=riverX(i),b=riverX(i+.75),r=riverW(i)+1.2,q=riverW(i+.75)+1.2;
     water.quad([a-r,.027,i],[a+r,.027,i],[b+q,.027,i+.75],[b-q,.027,i+.75],wcol,r*.34,.26,wcol,(i+72)*.021);
     for(let j=0;j<7;j++){
       let x=a+R(-r+.87,r-.91);
       let c=pick([0x4c788e,0x77bbc1,0x3c748e,0x699ec0,0x275596,0x9bbaae,0x4787a8]);
-      stick([x,.049,i+j*.11],[x+R(.12,.79),.049,i+j*.11+R(-.12,.12)],R(.012,.065),c,[0,1,0],.004);
+      stick([x,.049,i+j*.11],[x+R(.12,.79),.049,i+j*.11+R(-.12,.12)],R(.012,.065),c,[0,1,0],.004,loose);
     }
     if(i>30||i<-53||abs(i+13)<2.9)continue;
     for(let side of [-1,1]){
       const x=a+side*(r-.59);
-      if(rand()<.24)rect(x,.015,i,R(.18,.61),R(.06,.3),R(.24,.57),pick(rock),rand());
+      if(rand()<.24){const o=[R(.18,.61),R(.06,.3),R(.24,.57),pick(rock),rand()];if(hands)hands.boulder(x,.0,i,o[0],o[1]*.9+.05,o[2],o[3]);else rect(x,.015,i,...o)}
       for(let j=0;j<5;j++){
         const X=x+R(-.41,.4),Z=i+R(0,.65),y=soil(X,Z);
         const b=R(.3,.96);
-        stick([X,y,Z],[X+R(-.28,.25),y+b,Z+R(-.24,.24)],.044,pick([0x48735b,0x887b46,0x9d8b36,0x356057,0x6d9759]),[1,0,1],.008);
+        stick([X,y,Z],[X+R(-.28,.25),y+b,Z+R(-.24,.24)],.044,pick([0x48735b,0x887b46,0x9d8b36,0x356057,0x6d9759]),[1,0,1],.008,loose);
+        if(turf&&j%2===0)turf.reeds(X,Z,.42+b*.72,{y:y-.05,lean:.10,toward:side>0?PI:0});
       }
     }
   }
   // The long lake is one projected surface. Shorter horizontal dabs of
   // cadmium and green refract a pale moon along the western edge.
-  const mirrors=new Batch(pigment),ripples=new Batch(current);
+  let shores=null;const mirrors=new Batch(pigment),ripples=new Batch(current);
   for(let z=-90;z< -4;z+=2){
     for(let i=0;i<6;i++){
       const x=80+i*8,c=sample([0x59a1c2,0x459ad5,0x7db0c9,0x86b9c9,0x7495c4]);
@@ -1310,13 +1339,20 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     const z=wild(-87,-6.6);
     if(abs(z+41)<4.86)continue;
     const x=shore(z)-wild(.12,1.52),y=soil(x,z);
-    if(i%7===1)rect(x,y-.07,z,wild(.21,.54),wild(.12,.45),wild(.23,.56),sample(rock),wild(-.43,.38));
+    if(i%7===1){const o=[wild(.21,.54),wild(.12,.45),wild(.23,.56),sample(rock),wild(-.43,.38)];if(hands)hands.boulder(x,y-.05,z,...o);else rect(x,y-.07,z,...o)}
     const h=wild(.14,.81),d=wild(.03,.46),c=sample([0xb6b26a,0x4c715f,0x5a813d,0xc3983c,0x204c57,0x4a976c]);
+    if(turf){if(i%2)turf.reeds(x,z,.45+h*.8,{y:y-.05,lean:d*.3,toward:0});continue}
     mirrors.tri([x,y-.076,z-.06],[x+.024,y-.076,z+.06],[x+d,y+h,z-.08],0x14394a,c);
     mirrors.tri([x-.05,y-.073,z],[x+.08,y-.073,z],[x-d*.32,y+h*.76,z-.24],c,scale(c,1.4))
   }
-  tile(mirrors.finish('Moon glints'),48,101);
-  ripples.finish('The lake');
+  if(turf){
+    const lakeG=lakeGeometry({x0:80,x1:128,z0:-90,z1:-4,shore}),town=Array.from({length:6},(_,i)=>new T.Vector4(124,1.95,-80+i*12.6+3*sin(i*2.3),.5)),sea=new T.Mesh(lakeG,waterMaterial(night,{size:[1.9,.36],calm:1.25,speed:.10,lamps:{value:town},reach:2600,aside:.42,tight:620}));
+    // The gas lamps on the far side, and the two on the jetty.
+    town.push(new T.Vector4(81.6,2.95,-42.6,.8),new T.Vector4(89.3,1.9,-39.85,.8));shores=lit=>town.forEach((q,i)=>{const k=i<6?.45+.75*lit:.75;q.w+=(k-q.w)*.02});sea.name='The lake';scene.add(sea);
+    const brook=new T.Mesh(streamGeometry({middle:riverX,width:z=>riverW(z)+1.2,from:-72,to:57}),waterMaterial(night));brook.name='Stream and mill pond';scene.add(brook);
+    // The sky is hung up after the ground is laid.
+    scene.userData.mirrored=t=>{night.shared.heavens.value=t};
+  }else{tile(mirrors.finish('Moon glints'),48,101);ripples.finish('The lake')}
   const deck=paint.tail(),archRidges=ink.tail();
   for(let i=0;i<24;i++){
     const x=20+.5*i,a=bridge(x)-.02,b=bridge(x+.5)-.02;
@@ -1350,6 +1386,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
       ink.quad([x,a+.007,z],[x,a+.007,z-side*R(.25,.8)],[x+.17,mix(a,b,.34)+.009,z-side*.3],[x+.17,mix(a,b,.34)+.009,z],0x495574);
     }
   }
+  if(hands){const t_=t=>-.55+1.41*Math.sqrt(max(0,1-(t-26)**2/18.5));hands.arch({x0:20,x1:32,z:-13,half:1.93,deck:x=>bridge(x)-.02,under:t_})}
   const masonryArch=deck('The painted arch'),strokes=archRidges('Paint on the stone bridge');
   // Abutments from the painting are visible even when the span is gone.
   for(const x of [22.65,29.35])for(const z of [-14.62,-11.38]){
@@ -1382,16 +1419,18 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     for(let j=0;j<n;j++){
       let x=mix(x1,x2,(j+.5)/n),z=mix(z1,z2,(j+.5)/n),y=soil(x,z);
       for(let h=0;h<3;h++){
-        let o=h===1?.26:0;
-        rect(x+o*cos(a),y-.26+.255*h,z-o*sin(a),.78,h===0?.37:.265,.46,pick(rock),a+R(-.11,.11));
+        let o=h===1?.26:0;const c=pick(rock),t=a+R(-.11,.11);
+        if(!hands)rect(x+o*cos(a),y-.26+.255*h,z-o*sin(a),.78,h===0?.37:.265,.46,c,t);
       }
-      rect(x,y+.498,z,.79,.092,.52,0xa0a28c,a);
+      if(!hands)rect(x,y+.498,z,.79,.092,.52,0xa0a28c,a);
       shade(x,z+.22,1,.65);
     }
+    hands?.wall(x1,z1,x2,z2,.50);
     hit((x1+x2)*.5,(z1+z2)*.5,abs(x2-x1)+.35,abs(z2-z1)+.35);
   }
   for(const p of [[-8,20,-4.5,20],[4.5,19,10,19],[-6.3,9,-2.36,9],[7.2,8,11,8],[-18,-9,-14,-9],[6,-8.51,12,-8.51],[-25,-19,-25,-14],[-16,-32,-12,-32],[8,-21.6,14,-21.6],[-24,-1,-24,2.3],[35,-26,39,-26],[-16,-24,-12,-24]])wallRun(...p);
   // A cypress is built from flame-shaped fluted lobes, not stacked cones.
+  const fire=night&&makeFoliage(night,{height:soil,turf});
   const grove=new Batch(pigment), branchHeight=[], needles=new Batch(treePaint(swatch(true),true)), needleHeights=[];
   function cypress(x,z,H,r,hero=false,outer=false){
     const y=soil(x,z), start=grove.v.length,needleStart=needles.v.length;
@@ -1436,6 +1475,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
         const flame=hero&&j>0?(.18*t*t*sin(4*t+j*.83)+.1*t*cos(7*t+j*.83))*r:0;
         return [x+r*(dx*arc+.13*sin(8*t+a)-.05*sin(t*17)+shift*t+lash+tilt)+d*cos(T)+flame+(hero?(j===4?-.24:j===2?.22:0)*r*t:0),y-.21+(h+.21)*t,z+r*(dz*arc+.09*sin(11*t+a))+d*sin(T)];
       }
+      fire?.flame(pt,{x,y,z,H,r,n,count:hero?64:distant?17:H>6?34:26,share:distant?.5:1,foot:j===0&&!outer});
       // The paint is carried up the whole tree in one continuous field.
       // Broader strokes at the base, finer strands near the point. Keep the
       // blue-violet edges of the shadow separate from the moonlit sage.
@@ -1595,6 +1635,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
       const u=m*cos(v),k=sin(v)*m;
       return [x+dx*(u*cos(a)+k*direction),y+dy*k,z+dz*u*sin(a)];
     }
+    fire?.crown(P,{x,z,r,phase,count:far?34:150});
     const N=far?10:24,S=far?5:12;
     for(let i=0;i<=N;i++)for(let j=0;j<=S;j++){
       const a=i*TAU/N,v=j*PI/S-PI*.5;
@@ -1686,7 +1727,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     const k=j*(size+1)+i, A=elevation[k],B=elevation[k+1],C=elevation[k+size+1],D=elevation[k+size+2];
     return a+b<=1?A+(B-A)*a+(C-A)*b:D+(C-D)*(1-a)+(B-D)*(1-b)
   }
-  const flora=makeFleurs({canvas,texture,paintLevel,tint,scale,software});
+  const flora=turf||makeFleurs({canvas,texture,paintLevel,tint,scale,software});turf?.on(paintLevel);
   const meadow=new Batch(flora.map),tips=[];
   // Stalks, petals and leaves have the same elasticity at the same height.
   function sway(mesh,heights){
@@ -1860,10 +1901,12 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
         const y=soil(X,Z);
         shade(X,Z,.61,.68);light(X,Z,2.13,2.21);
         const c=sample([0xffc64a,0xffd66a,0xffca33]);
+        if(hands)hands.lantern(X,y,Z,t);else{
         rect(X,y-.14,Z,.14,1.12,.13,0x151d31,t);
         rect(X,y+.95,Z,.29,.097,.3,0x162237,t);
         rect(X,y+1.041,Z,.238,.295,.25,c,t,ink);
         rect(X,y+1.31,Z,.33,.13,.35,0x182637,t);
+        }
         for(let l=0;l<4;l++){
           const a=t+TAU*(l+.5)/4;
           golden.push(X+.177*sin(a),y+1.19,Z+.177*cos(a))
@@ -1900,6 +1943,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
         const dye=wild(0,1);
         if(grain(x,z))flora.ear(margin,top,x,dir,c,false);
         else if(i%12===0)flora.flower(margin,top,z,.139,dye<.45?0:dye<.75?2:1,false);
+        else if(turf)turf.fleck(top,c,tip);
         else margin.quad(plus(top,-.07,-.04,0),plus(top,.01,-.074,.07),plus(top,.12,.08,0),plus(top,-.02,.087,-.048),
           c,1,.5,tip);
       }
@@ -1970,6 +2014,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     C.restore();
   }
   tile(sway(margin.finish('Grass outside the village'),grasses),29,39);
+  turf?.finish(scene);hands?.finish(scene);fire?.finish(scene);
   const grass=sway(meadow.finish('Wind over the field'),tips);
   // Build terrain last, once the projected footprints and indirect lighting are painted in.
   const tex=texture(C),n=size,g=new T.PlaneGeometry(size,size,n,n);g.rotateX(-PI*.5);
@@ -2076,7 +2121,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
   // Cull subpixel relief independently from the painted walls and roofs.
   tile(crests.finish('Raised edges'),14,software?17:31);
   tile(paint.finish('Saint-Rémy'),32,126);tile(ink.finish('Brushstroke'),26,93);
-  water.finish('Stream and mill pond');
+  if(!turf)water.finish('Stream and mill pond');
   // Water used to be walkable even with no visible path. The pass through
   // these bank colliders is also the pass used by the route planner.
   for(let z=-49.5;z<33;z++){
@@ -2092,10 +2137,14 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     if(open===built&&previous.length)return;
     for(const b of previous)colliders.splice(colliders.indexOf(b),1);
     previous=open?parapets:banks;colliders.push(...previous);
-    built=open;masonryArch.visible=strokes.visible=open
+    built=open;masonryArch.visible=open;strokes.visible=open&&!hands;hands?.standing(open)
   }
   crossing(false);
   const catchLight=makeNightLight(scene,golden,height);
+  // Every lamp and lit window, for whatever is painted in its light.
+  // The candles he worked by, so that he can be seen from the gate.
+  night?.lamp(-1.7,height(-3,15)+1.9,16.6,.55);
+  if(night)for(const p of catchLight.pools)night.lamp(p.x,p.y,p.z,p.count>1?(p.count===4?.8:1):.46,catchLight.special(p)?q=>q?.light?1:0:null);
   motes(golden,0xffab35,4.7,.41);
   // Light feathered along the line of the shutters. The neighbouring
   // windows flicker out of phase and the silhouette remains readable.
@@ -2147,7 +2196,9 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
         m.visible=frustum.intersectsBox(box)&&(m.userData.reach===Infinity||box.distanceToPoint(camera.position)<m.userData.reach);
       }
     }
-    catchLight(t,state,camera);
+    shores?.(state?.art?.some(a=>a.tag==='quay')?1:0);
+    catchLight(t,state,camera);if(camera){turf?.tick(camera.position,frustum);hands?.tick(camera.position,frustum);fire?.tick(camera.position,frustum)}
+    if(night){const at=globalThis.innerHeight||900,s=state||{};night.shared.gale.value=breeze.value;night.shared.tread.value=tread.value;night.tick(t,camera,{day:scene.userData.day||0,state:s,height:at*min(1.7,globalThis.devicePixelRatio||1)})}
     wake(t);
     for(let i=0;i<golden.length;i+=3){
       const q=t*.67+i*4.74;
@@ -2157,8 +2208,9 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     if(state&&t)pushAside(state.x??1e4,state.z??1e4,t);
     seconds.value=t;breeze.value+=(Number(!!state?.wind)-breeze.value)*.045;
     oilLight.value=state?.light?1:0;
-    pane.visible=!!state?.light;pane.material.opacity=.55+.018*cos(4.5*t);
-    lamp.visible=!!state?.light;lamp.material.opacity=.84+.053*cos(t*5);
+    const dusk=1-.94*(scene.userData.day||0);for(const [m,k] of glows)m.opacity=k*dusk;
+    pane.visible=!!state?.light;pane.material.opacity=(.55+.018*cos(4.5*t))*dusk;
+    lamp.visible=!!state?.light;lamp.material.opacity=(.84+.053*cos(t*5))*dusk;
     const delta=max(0,min(.1,t-(lastTick??t)));lastTick=t;
     if(state?.mill&&!reduced)wheelTime+=delta*.35;
     if(!state?.mill)wheelTime=0;
@@ -2181,5 +2233,5 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     if(!sampled)return null;const n=sampled.n,i=Math.floor((x-X0)/size*n),j=Math.floor((z-Z0)/size*n);if(i<0||j<0||i>=n||j>=n)return null;
     const q=(i+j*n)*4;return out.setRGB(sampled.d[q]/255,sampled.d[q+1]/255,sampled.d[q+2]/255,T.SRGBColorSpace);
   }
-  tick(0);return {soil:groundColour,height,colliders,tick,pigment,masonry,riverX,crossing};
+  tick(0);return {night,soil:groundColour,height,colliders,tick,pigment,masonry,riverX,crossing};
 }

@@ -195,8 +195,10 @@ export function details(scene,land,portrait){
   chimney.geometry=s.light?embers:unlit;
   doors[0].rotation.y=-open*2.85;doors[1].rotation.y=open*2.85;haze.visible=!!s.light;
  
-  glass.color.setHex(s.light?0xfffacc:0x5c76a9);beam.visible=!!s.light;lightRef.intensity=s.light?15+Math.sin(t*5):0;
-  seeds.position.set(Math.sin(t*.47)*(s.wind?2.4:.3),Math.cos(t*.56)*.27,Math.sin(t*.4)*.79);seeds.material.opacity=.77+.14*Math.cos(t);
+  // In the morning Anselm puts out the lamp in the square.
+  const dusk=1-(scene.userData.day||0);
+  glass.color.setHex(s.light&&dusk>.3?0xfffacc:0x5c76a9);beam.visible=!!s.light&&dusk>.02;beam.material.opacity=.6*dusk;lightRef.intensity=s.light?(15+Math.sin(t*5))*dusk:0;seeds.visible=dusk>.02;
+  seeds.position.set(Math.sin(t*.47)*(s.wind?2.4:.3),Math.cos(t*.56)*.27,Math.sin(t*.4)*.79);seeds.material.opacity=(.77+.14*Math.cos(t))*dusk;
  }
 }
 // Cross sections of loaded bristles, a chisel edge and a fingertip.

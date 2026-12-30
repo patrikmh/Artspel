@@ -63,9 +63,10 @@ export function makeNightLight(scene,lamps,terrain){
  const warm=Array.from({length:2},()=>{const l=new T.PointLight(0xffbb4a,0,4.7,1.6);scene.add(l);return l});
  const view=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3();
  let lit,previous;
- return (t,s,cam)=>{
+ const update=(t,s,cam)=>{
    if(!cam||!s)return;
    const dt=previous===undefined?1:min(.15,max(0,t-previous));previous=t;
+   const dusk=1-.94*(scene.userData.day||0);mesh.material.opacity=.58*dusk;
    lit??=Number(!!s.light);lit+=((s.light?1:0)-lit)*(1-exp(-2.5*dt));
    const c=cam.position;
    view.setFromMatrixColumn(cam.matrixWorld,2);right.setFromMatrixColumn(cam.matrixWorld,0);up.setFromMatrixColumn(cam.matrixWorld,1);
@@ -113,5 +114,6 @@ export function makeNightLight(scene,lamps,terrain){
     const fade=min(1,max(0,(4.3-distance)/2.2));
     l.intensity=(p===home?lit:1)*(p.count>1?4.8:2.84)*fade*(.96+.04*cos(t*2.7+i))
    }
- }
+ };
+ update.pools=pools;update.special=p=>p===lantern||p===home;return update;
 }

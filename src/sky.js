@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {makeStellation,laySky} from './stellation.js';
+import {foldOut} from './nightwater.js';
 const {sin,cos,abs,min,max,exp,PI}=Math;
 
 // The tree in the source painting is now in front of the player in real space.
@@ -102,7 +103,9 @@ function locate(lon,lat){
  return [x,y]
 }
 export function starrySky(scene,art,night){
- const map=backdrop(art,night),N=192,L=84,geo=new T.SphereGeometry(495,N,L);
+ const map=backdrop(art,night);
+ if(scene.userData.mirrored)scene.userData.mirrored(foldOut(map.image,(lon,lat)=>{const [x,y]=locate(lon,lat);return [.5+(x-.5)*1568/4096,clamp((1241*y-254)/1700)]}));
+ const N=192,L=84,geo=new T.SphereGeometry(495,N,L);
  const tau=PI*2,count=(N+1)*(L/2+6);
  const a=geo.attributes.position,uv=geo.attributes.uv,colors=new Float32Array(a.count*3),values=new Float32Array(count*7);
  for(let i=0;i<a.count;i++){
