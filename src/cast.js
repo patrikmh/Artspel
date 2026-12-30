@@ -101,3 +101,12 @@ export const voices={Vincent:{pitch:116,tract:.93,rate:4.9,rough:.34,lilt:.24},'
 export const wellkeeper={id:'woman',name:'The woman by the well',short:'The woman by the well',fixed:true,yaw:.38,build:{h:.96,w:1.02,age:.3,skin:0xf0b27c,hair:0x6d2c1a,hat:'none',bun:true,coat:0xc9592c,trim:0xf3c65a,skirt:0x2f5c9e,apron:true},
  walk:{speed:.8,stride:.22,bounce:.012,sway:.03,lean:.04,swing:.3,hunch:.04},prop:'jug',voice:voices['The woman by the well'],
  plan:[[-4.2,-11,'bucket',7],[-4.2,-11,'rub',5],[-4.2,-11,'hark',6],[-4.2,-11,'idle',8],[-4.2,-11,'call',5],[-4.2,-11,'gaze',8],[-4.2,-11,'heart',5]],talk:[],hum:[]};
+
+// The orange picker and the girl by the lamp. They have one orange between
+// them and all night to play with it.
+export const pickers=[
+ {id:'picker',name:'The orange picker',short:'The orange picker',fixed:true,duet:'him',yaw:.975,build:{h:1.02,w:1.08,age:.45,skin:0xe09a5e,hair:0x4a2a1a,beard:'moustache',hat:'straw',coat:0x3f7f8f,trim:0xf0b84a,trousers:0x5a4630,crate:true},
+  walk:{speed:.9,stride:.25,bounce:.02,sway:.04,lean:.03,swing:.4,hunch:.03},voice:voices.Vincent,plan:[[-10.75,-15.58,'play',9]],talk:[],hum:[]},
+ {id:'sunflower',name:'The sunflower',short:'The sunflower',fixed:true,duet:'her',yaw:-2.166,build:{h:.68,w:.94,age:0,skin:0xf5bd88,hair:0x9a5a24,hat:'ribbon',coat:0xe9b23a,trim:0xfff0c0,skirt:0xd98a2c,apron:true,flower:true},
+  walk:{speed:1.6,stride:.25,bounce:.04,sway:.05,lean:.03,swing:.6,hunch:0},voice:voices['The boy'],plan:[[-9.57,-14.78,'play',9]],talk:[],hum:[]}
+];

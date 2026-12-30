@@ -3,13 +3,15 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {makePainter} from '../src/painter.js';
+import {makeHand} from '../src/hands.js';
 import {makeNotice} from '../src/notice.js';
 const g=(p,x=0,y=0,z=0)=>{const o=new T.Group();o.position.set(x,y,z);p?.add(o);return o};
 const root=g(),rig=g(root),body=g(rig,0,.86,0),head=g(body,0,.598,.018);
 const arm=s=>{const shoulder=g(body,s*.204,.443,0),elbow=g(shoulder,0,-.319,0),hand=g(elbow,0,-.301,0);return {shoulder,elbow,hand}};
 const right=arm(-1),left=arm(1),tool=g(right.hand,0,0,.031),tip=g(tool,0,.276,0);
 const legs=new T.Mesh(new T.BoxGeometry(.4,.86,.3,4,12,2).translate(0,.437,0));
-const painter=makePainter({rig,body,head,right,left,tool,legs});
+const free=makeHand(new T.MeshBasicMaterial({vertexColors:true}),-1);right.hand.add(free.mesh);
+const painter=makePainter({rig,body,head,right,left,tool,legs,free});
 const lines=['I can hear him drawing. No, look at the sky, the village down there!','Perhaps you should hold the brush and paint something big.','Quiet, a moment. Do you hear that scratching?','I have ruined better evenings than this one. Go on.'];
 const joints={shoulder:right.shoulder,elbow:right.elbow,hand:right.hand,other:left.shoulder,head,body},old={},peak={},acts=new Set(),p=new T.Vector3(),q=new T.Vector3();
 const rest=legs.geometry.attributes.position.array.slice();let palette=9,sky=-9,slide=0,feet;
@@ -29,7 +31,7 @@ for(let i=0;i<60*600;i++){
 }
 if(process.env.REPORT)console.log(peak,{palette,sky,slide},[...acts]);
 assert.ok(palette<.09,'the brush never reaches the palette');assert.ok(sky>1.7,'nor the sky');
-assert.ok(acts.size>=11,'too few things to do');assert.ok(slide<.002,'a planted shoe slides');
+assert.ok(acts.size>=24,'too few things to do');assert.ok(slide<.002,'a planted shoe slides');
 for(const [k,v] of Object.entries(peak))assert.ok(v<(k==='hand'?26:k==='shoulder'||k==='elbow'?16:9),k+' snaps: '+v.toFixed(1));
 // Attention moves on: with two things in sight neither is stared at.
 const look=makeNotice(),times={};
@@ -49,4 +51,4 @@ for(const id of ['vincent','boy','woman',...cast.map(c=>c.id)])for(const line of
 assert.ok(used.size>=15&&signs.size>=14&&mute<total*.25,[used.size,signs.size,mute,total].join());
 const faces=Object.keys(moods).map(m=>{const soul=makeSoul('x',5);let o;for(let i=0;i<90;i++)o=soul.tick(i/30,1/30,{doing:m});return muscles.map(k=>o.face[k])});
 for(let i=0;i<faces.length;i++)for(let j=0;j<i;j++)assert.ok(Math.hypot(...faces[i].map((v,k)=>v-faces[j][k]))>.22,Object.keys(moods)[i]+' looks like '+Object.keys(moods)[j]);
-console.log('Vincent: palette, sky, sixteen habits, '+used.size+' moods, '+signs.size+' gestures, planted shoes and no snap in ten minutes.');
+console.log('Vincent: palette, sky, '+acts.size+' habits, '+used.size+' moods, '+signs.size+' gestures, planted shoes and no snap in ten minutes.');

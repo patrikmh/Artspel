@@ -98,6 +98,8 @@ Spelet är på engelska. När du talar med någon zoomar bilden in, bakgrunden b
 
 Vincents huvud är mätt efter självporträttet från september 1889 (`src/faces.js`), och skägget, mustaschen och ögonbrynen sitter fast i samma muskler som huden. `src/hands.js` är en hand med tre leder per finger som alla delar. När Vincent pratar flyttar han över penseln till paletthanden så att den andra blir fri.
 
+`src/acts.js` är ett bibliotek med 35 vanor som byborna delar ut åt sig själva, plus bollspelet mellan apelsinplockaren och flickan. Armarna räknas ut från den punkt handen ska nå (`src/reach.js`). Katten i `src/strokecat.js` har tio beteenden och Vincent 25.
+
 ### Ljud
 
 Rösterna och effekterna är inspelade med ElevenLabs. `src/phrases.js` innehåller manus och `src/soundbank.js` anger var varje replik börjar. `src/soundscape.js` väljer musik efter plats och händelse. Musiken skrivs av `python3 scripts/score.py <mapp>`.

@@ -1,6 +1,6 @@
 import {sketch,nightReader} from './portraits.js';
 import * as T from 'three';
-import {neighbours,studies} from './villagers.js';
+import {studies} from './villagers.js';
 import {makeNocturne} from './nocturne.js';
 const TAU=Math.PI*2;
 export const clamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
@@ -46,7 +46,7 @@ export function details(scene,land,portrait){
  const cool=oil(0x637dc5),edging=oil(0x182446),copper=oil(0xeda64d),grain=oil(0xc28852);
  const paintStudy=studies();
  const mouth={};
- const villagers=neighbours(at,land,shadow,paintStudy,mouth);
+
  const sitters=makeNocturne({mouth,at,land,oil:paintStudy,portraitMap:portrait,paper:texture(canvas(512,600,sketch)),
    shadow,shine,plank,grain,copper,edging,cool});
  const post=at(2,-4);
@@ -162,7 +162,6 @@ export function details(scene,land,portrait){
  tick.oil=paintStudy;tick.mouth=mouth;
  return tick;
  function tick(t,s,waterPage=-1,cam,conversation=null,reduced=false){
-  villagers(t,s,cam,conversation,reduced);
   sitters(t,s,cam,conversation,reduced);
   drift(t,s);
   // If the return frame sits directly between the traveller and camera, look past it.

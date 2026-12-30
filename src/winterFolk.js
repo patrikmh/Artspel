@@ -557,7 +557,7 @@ function step(fraction){
 }
 function pose(r,state,t,height,reduced){
  const {id,x,z,yaw,walking,task,carry}=state;
- const {body,mesh,head,tool,cargo,limbs}=r;
+ const {body,mesh,head,tool,cargo,limbs}=r,ease=r.last>=0&&t>r.last&&t-r.last<.5&&!reduced?t-r.last:0;if(!ease)r.known=false;
  const [scale,,,,,,width,hem]=dress[id],child=id==='daughter';
  const polearm=(id==='hunter'||id==='fisher')&&!state.parcel,catchInHand=state.parcel==='fish';
  const c=cos(yaw),s=sin(yaw),y=height(x,z);
@@ -571,27 +571,31 @@ function pose(r,state,t,height,reduced){
  const sway=walking?sin(cycle):.16*sin(clock*1.87);
  const turn=walking?cos(cycle):.17*sin(clock*1.42);
  const working=task==='work',giving=task==='give',warm=task==='warm',talk=task==='talk',sketch=task==='sketch';
+ // Nobody stands still in that cold. Every six or seven seconds, something.
+ const beat=clock/6.4+id.length*.37,nth=Math.floor(beat),ub=(beat-nth)*6.4,h0=sin(nth*91.7+id.charCodeAt(0)*7.3)*43758.5453,h=h0-Math.floor(h0),soft=x=>{x=max(0,min(1,x));return x*x*(3-2*x)},mix=(p,q,w)=>p+(q-p)*w;
+ const fidget=reduced||walking?0:soft((ub-.6)/.7)*soft((5-ub)/.8),stamp=!walking&&h>.85?fidget:0;
  const effort=sin(clock*(id==='carver'?5.2:id==='baker'?1.86:3.13));
  const bend=working?.17+.061*effort:warm||giving?.166:task==='rest'?.091:sketch?.126:.007;
  const weight=carry&&id==='miller';
  const stoop=id==='widow'?.134:id==='hunter'?.058:id==='carver'?.029:child?-.021:0;
- const lean=bend+(walking?.048:0)+(weight?.075:0)+stoop;
+ const S=r.slow??={bend,hip:0,look:0},kS=ease?1-Math.exp(-ease*5):1;S.bend+=(bend-S.bend)*kS;S.hip+=((walking||reduced?0:.034*Math.sign(sin(clock*.43+id.length)))-S.hip)*(ease?1-Math.exp(-ease*2.2):1);S.look+=((walking||reduced?0:.5*(h-.5)*fidget)-S.look)*kS;
+ const lean=S.bend+(walking?.048:0)+(weight?.075:0)+stoop;
  const bob=walking?-.018*cos(cycle*2):.004*sin(clock*1.84);
  // Pivot about the belt, with a slight countertwist against the legs.
- body.position.set(.03*sway,bob-.17*bend,.91*lean);
- body.rotation.set(-lean,-.114*turn,.026*sway);
+ body.position.set(.03*sway+S.hip,bob-.17*bend,.91*lean);
+ body.rotation.set(-lean,-.114*turn+.35*S.look,.026*sway-S.hip*1.1);
  const attach=(v,u,h,d)=>v.set(u,h,d).applyQuaternion(body.quaternion).add(body.position);
  attach(head.position,0,1.539,-.068);
  const glance=sketch?-.39:working?-.16-.082*effort:talk?.077*sin(4*clock):warm?-.182:-.048;
  const gaze=child?(talk?.396:.13):id==='carver'&&giving?-.263:0;
  head.rotation.set(-lean*.48+gaze+glance,
-   -.07*turn+(talk||working?.092:.261)*sin(clock*1.14)+.073*cos(1.97*clock),
-   (talk?.087:.029)*sin(clock*1.4)+(sketch?.137:0));
+   S.look*1.3-.07*turn+(talk||working?.092:.261)*sin(clock*1.14)+.073*cos(1.97*clock),
+   S.hip*1.6+(talk?.087:.029)*sin(clock*1.4)+(sketch?.137:0));
  const support=(side,d)=>clamp((height(x+(side*c-d*s)*scale,z+(side*s+d*c)*scale)-y)/scale,-.45,.45);
  for(let i=0;i<2;i++){
    const k=sides[i],arm=limbs[i];
    const u=walking?(phase+.5*i)%1:0;
-   const lift=walking&&u>.5?sin(pitch*(u-.5)):0;
+   const lift=walking&&u>.5?sin(pitch*(u-.5)):stamp*max(0,k*sin(clock*6.5))*.85;
    const side=k*(walking?.104:.139)*width;
    const d=walking?step(u)*(id==='widow'?.76:1):.078*k;
    const slope=clamp((support(side,d+.05)-support(side,d-.15))*5,-.74,.74);
@@ -600,7 +604,7 @@ function pose(r,state,t,height,reduced){
    const knee=sqrt(max(.001,.379**2-.25*(stepHeight**2+d*d)));
    b.set(side,ankle,d);
    j.set(side,.5*(ankle+.826+bob-.17*bend)-.36*knee*d,.42*d-knee);
-   a.set(k*.108+.02*sway,.826+bob-.17*bend,0);
+   a.set(k*.108+.02*sway+S.hip,.826+bob-.17*bend,0);
    bone(arm.thigh,a,j);bone(arm.shin,j,b);
    arm.boot.position.copy(b);
    arm.boot.rotation.set(-Math.atan(slope)+lift*.18,-.086*k,0);
@@ -621,6 +625,7 @@ function pose(r,state,t,height,reduced){
    item.scale.setScalar(state.parcel===name?1:0);
  }
  const spread=catchInHand?.122:weight?.186:id==='baker'?.22:id==='weaver'?.16:id==='widow'?.049:child?.103:.078;
+ const haste=!ease||r.reach===undefined?1:1-Math.exp(-ease*(walking?11:7.5));r.reach??=[new T.Vector3(),new T.Vector3()];
  for(let i=0;i<2;i++){
    const k=sides[i],arm=limbs[i];
    attach(a,k*.217*width,1.242,-.026);
@@ -637,9 +642,15 @@ function pose(r,state,t,height,reduced){
    else if(sketch)b.set(k>0?.068+.063*effort:-.112,1.11+(k>0?.063*cos(6*clock):.01),-.489-.014*sin(5*clock));
    else if(working||giving)b.set(k*.14,.981+.084*k*effort,-.451-towards+.05*k*effort);
    else if(talk&&k>0)b.set(k*(.199+.09*effort),1.032+.13*effort,-.412);
-   else if(!walking&&task!=='rest')b.set(k*.064,.975+k*.02,-.251);
+   else if(!walking&&fidget>.02&&h<.2){const m=sin(clock*9)*fidget;b.set(k*(.055+.02*m),mix(.975,1.16+.03*k*m,fidget),mix(-.251,-.33-.02*m*k,fidget))}   // rub them warm
+   else if(!walking&&fidget>.02&&h<.4)b.set(k*mix(.064,.13,fidget),mix(.975,1.13+.05*k*sin(clock*7)*fidget,fidget),mix(-.251,-.225,fidget));   // beat them on the coat
+   else if(!walking&&fidget>.02&&h<.55&&k>0)b.set(mix(.064,.045,fidget),mix(.975,1.47,fidget),mix(-.251,-.27,fidget));   // blow in the fist
+   else if(!walking&&fidget>.02&&h<.72&&k>0)b.set(mix(.064,.19+.03*sin(clock*2),fidget),mix(.975,1.60,fidget),mix(-.251,-.30,fidget));   // shade the eyes
+   else if(!walking&&fidget>.02&&h<.85)b.set(k*mix(.064,.27,fidget),mix(.975,.93,fidget),mix(-.251,-.06,fidget));   // hands on the hips
+   else if(!walking&&task!=='rest')b.set(k*.064,.975+k*.02+.012*sin(clock*1.3+k),-.251);
    else if(task==='rest'&&k<0&&!walking)b.set(-.212,.924,-.078);
    else b.set(k*.326,bob+.728+.043*turn*turn,-.055+(walking?.192*k*turn:0));
+   if(free){r.reach[i].lerp(b,r.known?haste:1);b.copy(r.reach[i])}else r.reach[i].copy(b);
    // Fold the elbow outwards and down as the hands draw in.
    const fold=sqrt(max(.002,.307**2-.25*a.distanceToSquared(b)));
    j.lerpVectors(a,b,.49);
@@ -650,6 +661,7 @@ function pose(r,state,t,height,reduced){
      (warm?.65:.21)*k,talk?.418*k*effort:.077*effort);
  }
  const blink=reduced?0:max(0,1-12*Math.abs(sin(clock*(child?1.27:.887))));
+ r.known=true;
  r.update((hem<.39?1.43:1.04)*lean,(walking?.069+.091*Math.abs(sin(cycle)):0)+(hem<.39?.012:0),blink);
 }
 

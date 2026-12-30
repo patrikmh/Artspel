@@ -1605,6 +1605,8 @@ export function makeFigure(){
     body.position.y=motion*(.004+pulse*mix(-.024,.050,run))-.007*writing;
     body.position.y*=mix(.67,1,calm)*(1-.38*water-.17*deck);
     body.position.y-=act.dip+.335*stoop;body.position.z=.075*stoop;
+    // Humming moves the hips, the cold bends the knees. Before the feet are set.
+    {const k=world===4?0:act.act,h=act.habit;if(h==='hum'){body.position.x+=.028*k*sin(3.1*t);body.position.y-=.008*k*abs(sin(3.1*t))}else if(h==='warm')body.position.y-=.016*k;else if(h==='heel')body.position.y-=.010*k*(1-sin(2.4*t));else if(h==='dust')body.position.y-=.022*k}
     // Caught in wet paint: heave, lose balance, find it again.
     const tug=yank.to(env?.stuck?.pull||0,dt),held=env?.stuck?.stuck>0?1:0,heel=env?.stuck?.foot??1,lean=heel*2-1;
     movement.tug=max(0,tug);movement.tugFoot=heel;gazeDown=ease(gazeDown,held);
@@ -1654,10 +1656,12 @@ export function makeFigure(){
     upper.position.y+=.005*breath;
     const habit=name=>act.habit===name?act.act*(world===4?0:1):0;
     const flip=act.flip,glance=habit('glance')*flip,ground=habit('ground'),stretch=habit('stretch'),hip=habit('hip'),hands=habit('hands'),
-      brow=habit('hair'),strap=habit('strap'),neck=habit('neck'),tidy=habit('scarf')*(1-gift),roll=habit('shoulders'),sky=habit('sky');
+      brow=habit('hair'),strap=habit('strap'),neck=habit('neck'),tidy=habit('scarf')*(1-gift),roll=habit('shoulders'),sky=habit('sky'),
+      yawning=habit('yawn'),dust=habit('dust'),tiptoe=habit('tiptoe'),warm=habit('warm'),hum=habit('hum'),chin=habit('chin'),shade=habit('shade'),rocks=habit('heel');
+    const tune=sin(3.1*t),lookout=sin(1.25*t);
     upper.rotation.y+=.17*glance+.17*look+.08*flip*ground+.1*hip*flip;
     upper.rotation.x+=.05*sky+.03*roll+.13*stretch-.05*hands-.06*ground+.014*calm*drift(.36*t,22)*quiet;
-    upper.rotation.z+=.05*hip-.04*neck;
+    upper.rotation.z+=.05*hip-.04*neck+.05*hum*tune;upper.rotation.x+=.10*yawning-.11*dust+.04*tiptoe-.08*warm+.03*shade+.05*rocks*sin(2.4*t);upper.rotation.y+=.10*hum*sin(1.55*t)+.17*shade*lookout-.12*dust+.10*tiptoe*lookout;
     node.rotation.set(.03*calm*drift(.62*t,23)*(.45+.55*quiet)+.14*looking-.128*writing-.074*eyes+.205*run+.034*motion
         -.053*listen-.018*motion*pulse-.167*offer-.29*watch-.066*water*motion+.092*grade
         -.18*looking*max(offer,watch)+still*(world===1?.035:world===3?-.081:-.044)+nod
@@ -1666,12 +1670,13 @@ export function makeFigure(){
         -.23*offer-.09*watch*cos(.69*t)-.079*drive*turn+1.55*lead+.77*attention,
       -.074*listen+.035*calm*drift(.53*t,25)+.048*weightShift+.054*watch+.047*offer
         +still*(world===2?.067:world===3?-.054:.039)-.054*turn-.07*act.bank+.10*settle+.09*tidy+.13*neck+.07*brow-.09*look);
+    node.rotation.x+=.26*yawning-.30*dust+.10*tiptoe-.10*warm+.07*hum*abs(tune)-.02*chin+.10*rocks;node.rotation.y+=.10*yawning+.20*dust+.42*tiptoe*lookout+.16*hum*sin(1.55*t)+.24*chin*sin(.9*t)+.46*shade*lookout+.40*rocks*sin(.7*t);node.rotation.z+=.11*yawning+.13*hum*sin(1.55*t+.5)+.12*chin+.04*warm;
     // The chin follows a turn in a shallow arc and dips as it passes the middle.
     node.rotation.y+=.76*seenX;node.rotation.x+=.86*seenY-.10*abs(aim-seenX)-.12*stoop;node.rotation.z+=-.10*seenX+.07*stoop*sin(1.1*t)-.06*wave;
     node.rotation.x-=.5*gazeDown-.2*tug;node.rotation.y-=.16*lean*gazeDown;
     node.rotation.y=mix(node.rotation.y,-.73,gift);
     node.rotation.x=mix(node.rotation.x,-.32,gift);
-    const closed=max(eyes,act.closed);
+    const closed=max(eyes,act.closed,.95*smoothstep((yawning-.45)*3));
     gaze.scale.y=max(.02,1-closed);
     gaze.position.x=T.MathUtils.clamp(act.gazeX*(1-.7*noticing)-.003*(desired-attention)-.0052*(aim-seenX)-.0016*glance-.0022*T.MathUtils.clamp(3*(act.look?look-lastLook:0)/max(.01,frame),-1,1),-.0034,.0034);
     gaze.position.y=.136+.0022*T.MathUtils.clamp(raise-seenY,-.5,.5)+act.gazeY+.0011*sky-.0011*tidy;
@@ -1727,14 +1732,14 @@ export function makeFigure(){
       // At speed the elbows lead and the hands cross slightly in front.
       elbow.rotation.z-=side*.11*run*plus(-back);
       const pose=poses[act.habit];
-      if(pose&&(!i||(act.habit==='hands'&&!holding))&&act.act>0){
+      if(pose&&(!i||((act.habit==='hands'||act.habit==='warm')&&!holding))&&act.act>0){
         // Work, not a held pose: the hand tugs, strokes or rubs while there.
         const busy=sat(act.last*2-1),m=i?-1:1,k=act.habit;
         const stroke=sin(5.6*t+(i?PI:0))*busy,slow=sin(2.7*t)*busy;
         const [ax,ay,az,ex,ez,wx]=pose,u=act.act*(1-gift),e=act.late*(1-gift),w=act.last*(1-gift);
         arm.rotation.set(mix(arm.rotation.x,ax+(k==='hair'?.09*slow:k==='hands'?.02*stroke:.03*stroke),u),
           mix(arm.rotation.y,m*(ay+(k==='hair'?.16*slow:.02*slow)),u),mix(arm.rotation.z,m*az,u));
-        elbow.rotation.x=mix(elbow.rotation.x,ex+(k==='hands'?.07*stroke:k==='hair'?.1*slow:-.04*stroke),e);
+        elbow.rotation.x=mix(elbow.rotation.x,ex+(k==='hands'||k==='warm'?.07*stroke:k==='hair'?.1*slow:-.04*stroke),e);
         elbow.rotation.z=mix(elbow.rotation.z,m*ez,e);
         wrist.rotation.x=mix(wrist.rotation.x,wx+(k==='neck'?.14*stroke:.05*slow),w);
       }

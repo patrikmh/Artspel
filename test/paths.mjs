@@ -57,20 +57,6 @@ for (const [t, light] of [[0, false], [1, true], [2, false]]) {
     }
   }
 }
-// Each neighbour must return to the detailed model after stepping away.
-for (const name of ['The orange picker', 'The sunflower']) {
-  const root = scene.getObjectByName(name);
-  const study = distance => {
-    camera.position.copy(root.position);
-    camera.position.z += distance;
-    updateObjects(1, { world:1, x:4, z:-6.5, art:[] }, -1, camera);
-    return root.children[0].geometry.attributes.position.count;
-  };
-  const full = study(2), far = study(22);
-  assert.ok(full > far && far > 0, name);
-  assert.equal(study(17), far);
-  assert.equal(study(14), full);
-}
 // The reflected arch releases a boat. Undo removes just that boat.
 const boat=scene.getObjectByName('Lyktan på vattnet');
 const onBridge={world:1,x:26,z:-13,art:[{tag:'bridge'}]};

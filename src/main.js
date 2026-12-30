@@ -49,7 +49,7 @@ import {edge} from './soundscape.js';
 import {makeTownsfolk,syllables} from './townsfolk.js';
 import {makeWetPaint} from './wetpaint.js';
 import {makeStrokeCat} from './strokecat.js';
-import {voices,cast,wellkeeper} from './cast.js';
+import {voices,cast,wellkeeper,pickers} from './cast.js';
 import {replies,farewells,tones} from './conversations.js';
 import {makeReverie,makeRelics,relics} from './reveries.js';
 import {makeYellowHouse,makeGoldenEdge} from './yellowhouse.js';
@@ -1602,7 +1602,7 @@ async function init(){
  valley=makeValley(villageScene,masonry,!!renderer.software,mountains);sky=starrySky(villageScene,art,night);valley.brushed=!renderer.software;objTick=details(villageScene,valley,portrait);
  const heroSay=line=>{const [text,under]=bilingual(line);heroSays={key:'hero',text,under,age:0,life:2.4+text.length*.045};if(town){sound.scape.quiet();town.director.claim(sound.scape.seconds(voices.hero,text)||2,7)}sound.speak(voices.hero,text,.9)};
  wet=makeWetPaint(villageScene,valley,{sound,say:heroSay});unfinished=makeUnfinished(villageScene,valley,{say:heroSay});golden=makeGoldenEdge(villageScene,valley);lost=makeRelics(villageScene,valley,{shine});cat=makeStrokeCat(villageScene,valley,{sound,say:heroSay});
- town=makeTownsfolk(villageScene,valley,objTick.oil,{extras:[wellkeeper],stained:()=>wet.state.recent>0,voice:(v,text,volume)=>{
+ town=makeTownsfolk(villageScene,valley,objTick.oil,{extras:[wellkeeper,...pickers],stained:()=>wet.state.recent>0,voice:(v,text,volume)=>{
    const p=town?.people.find(p=>p.def.voice===v),d=0;if(p)p.loud=volume;if(town?.talking)return sound.speak(v,text,volume);const at=p?hearing(p.x,p.z):[1,0];return sound.speak(v,text,volume*at[0],at[1])},
    level:v=>sound.scape.level(v),seconds:(v,text)=>sound.scape.seconds(v,text)});
  valley.crossing(hasStudy(s,'bridge'));landmarks=makeLandmarks(villageScene,valley);guide=makeGuide(villageScene,valley);

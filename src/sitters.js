@@ -2,7 +2,7 @@ import * as T from 'three';
 import {brush} from './villagers.js';
 import {makePainter,overlay} from './painter.js';
 import {makeSoul,score} from './acting.js';
-import {makeHand} from './hands.js';
+import {makeHand,speaks} from './hands.js';
 import {makeFace,weave,dress,bearded} from './faces.js';
 import {drift} from './performance.js';
 
@@ -418,19 +418,19 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
    if(child){hands.left=left.hand;hands.right=right.hand}
    const paletteMesh=child?null:fit(left.hand,far=>palette(oil,far));
    paletteMesh?.position.set(.11,-.006,.082);
-   const grip=right.hand.children[0],free=child?null:makeHand(oil,-1,{stains:true}),relaxed=free?.mesh;if(relaxed)right.hand.add(relaxed);
+   const grip=right.hand.children[0],free=makeHand(oil,-1,child?{scale:.94}:{stains:true}),other=child?makeHand(oil,1,{scale:.94}):null,relaxed=free?.mesh;if(relaxed)right.hand.add(relaxed);if(other){grip.visible=false;left.hand.children[0].visible=false;left.hand.add(other.mesh);relaxed.visible=true}
    const tool=fit(right.hand,far=>implement(oil,child,far));
    tool.position.set(0,0,.031);
    const glow=child?null:shine(tool,.004,.26,0,.28);
    const painter=child?null:makePainter({rig,body,head,right,left,tool,legs,coat,free});
    let sketching=0,sketchAt=0,pauseFor=0,pageX=0,wander=0,jolt=0;
    // The whole face, from whoever is behind it.
-   const wear=(felt,extra={})=>{const F=felt.face;painted.act({...F,blink:max(felt.blink,extra.wink*.55||0),open:min(1,F.jaw),smile:min(1,F.smile+(extra.smile||0)),side:felt.side,lookX:gazeX,lookY:gazeY,cheek:F.cheek})};
+   const wear=(felt,extra={})=>{const F=felt.face;painted.act({...F,purse:max(F.purse,felt.puff||0),blink:max(felt.blink,extra.wink*.55||0,felt.doze||0),open:min(1,F.jaw),smile:min(1,F.smile+(extra.smile||0)),side:felt.side,lookX:gazeX,lookY:gazeY,cheek:F.cheek})};
    const kid=child?makeSoul('boy',3):null;let doing='draw',doingAt=0,doingFor=4,turnNo=0,seenFor=0,waved=-99;
    // What a boy does between two lines.
-   const habits=['draw','chew','draw','peek','erase','draw','compare','shake','draw','giggle','tongue','draw','yawn','blow','draw','fidget'];
-   const feelings={draw:'calm',chew:'doubt',peek:'awe',erase:'annoyed',compare:'doubt',shake:'weary',giggle:'laugh',tongue:'intent',yawn:'yawn',blow:'intent',fidget:'mischief',wave:'joy'};
-   const lasts={draw:5.5,chew:4.4,peek:4.8,erase:3,compare:4.2,shake:3.2,giggle:3.4,tongue:5,yawn:3.4,blow:2.4,fidget:3.6,wave:2.2};
+   const habits=['draw','chew','draw','peek','erase','draw','compare','shake','draw','giggle','tongue','draw','yawn','blow','draw','fidget','measure','draw','sway','itch','draw','sneeze','mimic','draw','dream','tap'];
+   const feelings={draw:'calm',chew:'doubt',peek:'awe',erase:'annoyed',compare:'doubt',shake:'weary',giggle:'laugh',tongue:'intent',yawn:'yawn',blow:'intent',fidget:'mischief',wave:'joy',measure:'intent',sway:'joy',itch:'doubt',sneeze:'surprise',mimic:'proud',dream:'tender',tap:'curious'};
+   const lasts={draw:5.5,chew:4.4,peek:4.8,erase:3,compare:4.2,shake:3.2,giggle:3.4,tongue:5,yawn:3.4,blow:2.4,fidget:3.6,wave:2.2,measure:4.6,sway:6,itch:3.2,sneeze:3.4,mimic:4.8,dream:6.5,tap:3.8};
    const place=[-.1,.3,.3],point=[0,1,.3];let armIn=0,leftIn=0;
    let stay=0,far=false,then,offer=0,look=0,previous=-1,onset=0,focus=0,raise,empty;
    return (t,s,cam,conversation,reduced)=>{
@@ -449,7 +449,7 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
      if(child)hands.raise=raise;
      if(past)s={...s,vincent:false,star:false};
      tool.visible=child?!finished:!s.vincent;
-     if(relaxed){grip.visible=tool.visible&&painter.holding;relaxed.visible=!grip.visible}
+     if(!child){grip.visible=tool.visible&&painter.holding;relaxed.visible=!grip.visible}
      root.visible=dist<54*54;
      if(!root.visible)return;
      if(far?dist<14*14:dist>17*17){
@@ -532,20 +532,25 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
        for(let i=0;i<3;i++){place[i]+=(spot[i]-place[i])*(1-exp(-13*dt));point[i]+=(spot[i+3]-point[i])*(1-exp(-13*dt))}
        if(b.kind==='big'||b.kind==='shrug')wantLeft=want;
      }else if(!talking){
-       const s1=sin(t*17),spot={chew:[-.022,.60+.006*sin(t*7),.215,.92,.12,.3],shake:[-.27,.40+.055*s1,.33+.02*sin(t*21),-.3,.6+.4*s1,.6],giggle:[-.03,.60,.215,.3,.9,.1],yawn:[-.02,.60,.225,.5,.85,.1],fidget:[-.10,.42+.02*sin(t*6),.34,sin(t*6),.7,.4],wave:[-.29+.05*sin(t*12),.80,.24,-.3*sin(t*12)-.1,1,.1],peek:[-.19,.12,.38,-.2,.4,.8]}[doing];
+       const s1=sin(t*17),spot={chew:[-.022,.60+.006*sin(t*7),.215,.92,.12,.3],shake:[-.27,.40+.055*s1,.33+.02*sin(t*21),-.3,.6+.4*s1,.6],giggle:[-.03,.60,.215,.3,.9,.1],yawn:[-.02,.60,.225,.5,.85,.1],fidget:[-.10,.42+.02*sin(t*6),.34,sin(t*6),.7,.4],wave:[-.29+.05*sin(t*12),.80,.24,-.3*sin(t*12)-.1,1,.1],peek:[-.19,.12,.38,-.2,.4,.8],measure:[-.10,.62+.03*sin(u*2.1),.47,0,1,.1],itch:[-.09,.83+.012*sin(t*17),.06,-.3,.6,-.6],sneeze:[-.03,.60,.20,.4,.9,.1],mimic:[-.16+.17*cos(u*2.9),.66+.13*sin(u*2.9),.38,-.3*sin(u*2.9),.8,.5],dream:[-.10,.555,.215,.5,.8,.2],tap:[-.06,.545+.02*max(0,sin(t*11)),.22,.95,.3,.2]}[doing];
        if(spot){want=on*busy;for(let i=0;i<3;i++){place[i]+=(spot[i]-place[i])*(1-exp(-15*dt));point[i]+=(spot[i+3]-point[i])*(1-exp(-15*dt))}}
      }
      armIn+=(want-armIn)*(1-exp(-9*dt));leftIn+=(wantLeft-leftIn)*(1-exp(-9*dt));
      const alone=(1-focus)*(talking?0:1)*on*busy,j=heart.laugh;
-     body.rotation.x+=B.lean*1.3+.012*j+alone*(doing==='compare'?-.17:doing==='peek'?-.10:doing==='blow'?.16:doing==='tongue'?.13:doing==='erase'?.06:0);body.rotation.y+=.5*B.turn+alone*(doing==='peek'?-.24:0);
+     body.rotation.x+=B.lean*1.3+.012*j+alone*(doing==='compare'?-.17:doing==='peek'?-.10:doing==='blow'?.16:doing==='tongue'?.13:doing==='erase'?.06:doing==='measure'?-.09:doing==='sneeze'?-.14*ease((u-.3)/.7)*(1-ease((u-1.25)/.08))+.40*ease((u-1.25)/.09)*exp(-max(0,u-1.35)*2.4):doing==='mimic'?-.12+.03*sin(u*2.9):doing==='dream'?.09:0);if(doing==='sway'){body.rotation.z+=.10*sin(u*2.6)*alone;head.rotation.z+=.14*sin(u*2.6-.5)*alone}if(doing==='mimic')body.rotation.z+=.06*cos(u*2.9)*alone;body.rotation.y+=.5*B.turn+alone*(doing==='peek'?-.24:0);
      body.position.y+=B.rise+.006*j;
-     head.rotation.x+=B.chin+heart.nod+.03*j+alone*(doing==='peek'?-.46:doing==='compare'?.10+.0*u:doing==='blow'?.16:doing==='tongue'?.14:doing==='chew'?-.30:0);
-     head.rotation.y+=heart.shake+B.turn+alone*(doing==='peek'?-.30+.12*sin(u*1.1):doing==='chew'?.26*sin(u*1.3):doing==='compare'?.10*sin(u*1.7):0);head.rotation.z+=B.tilt+alone*(doing==='compare'?.24*sin(u*1.7+.6):doing==='tongue'?-.12:0);
+     head.rotation.x+=B.chin+heart.nod+.03*j+alone*(doing==='peek'?-.46:doing==='compare'?.10+.0*u:doing==='blow'?.16:doing==='tongue'?.14:doing==='chew'?-.30:doing==='measure'?-.40:doing==='sneeze'?-.30*ease((u-.3)/.7)*(1-ease((u-1.25)/.08))+.25*ease((u-1.25)/.09)*exp(-max(0,u-1.35)*2.4):doing==='mimic'?-.45:doing==='dream'?-.22+.03*sin(u):doing==='itch'?.10:doing==='sway'?-.16:doing==='tap'?-.18:0);
+     head.rotation.y+=heart.shake+B.turn+alone*(doing==='peek'?-.30+.12*sin(u*1.1):doing==='chew'?.26*sin(u*1.3):doing==='compare'?.10*sin(u*1.7):0);head.rotation.z+=B.tilt+alone*(doing==='dream'?.24:doing==='itch'?.18:doing==='measure'?.12:doing==='tap'?.10*sin(u*2):doing==='compare'?.24*sin(u*1.7+.6):doing==='tongue'?-.12:0);
      if(talking&&b){const g=b.k;if(b.kind==='sky')head.rotation.x-=.32*g;if(b.kind==='down'||b.kind==='hand'||b.kind==='small')head.rotation.x+=.18*g;if(b.kind==='far')head.rotation.y-=.4*g*ease((1.4-b.u)*2);if(b.kind==='listen')head.rotation.z+=.18*g}
      if(doing==='erase'&&alone>.01){right.shoulder.rotation.z+=.10*sin(t*24)*alone;right.elbow.rotation.z+=.12*sin(t*24+.6)*alone}
      for(const [a,side] of [[right,-1],[left,1]])a.shoulder.position.y=.443+B.shoulders*1.2+.006*j;
      overlay(right,place,point,-1,armIn);if(leftIn>.01&&raise<.1)overlay(left,[.38,.4,.3],[.8,.5,.4],1,leftIn);
-     if(!far&&dist<14*14)wear(heart);
+     if(!far&&dist<14*14){
+       const g=talking&&b&&b.k>.25?speaks[b.kind]:null,still=tool.visible,drawing=doing==='draw'||doing==='erase'||doing==='compare'||doing==='tongue';
+       free.tick(t,reduced?0:dt,still?(g==='point'||g==='one'?[.12,.9,.96,1,0,.1]:drawing||g?[.78,.80,.88,.95,0,.12]:doing==='itch'?'hook':doing==='sneeze'||doing==='yawn'||doing==='giggle'?'cup':[.72,.76,.86,.94,.1,.2]):g||({wave:'open',itch:'hook',dream:'cup',mimic:'point'}[doing]||'rest'),{seed:11,life:drawing&&still?.5:1});
+       other.tick(t,reduced?0:dt,raise>.3?'hook':wantLeft>.2?'open':doing==='fidget'?['fist','open','cup'][Math.floor(u*2.4)%3]:doing==='tap'?'flat':'cup',{seed:19});
+       wear(heart,{wink:doing==='measure'?1.6*alone:0});
+     }
    }
  }
  if(memory)return sitter(false,true);

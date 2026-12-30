@@ -1,6 +1,7 @@
 import {makeSoul,score} from './acting.js';
 import * as T from 'three';
 import {makeHand,speaks} from './hands.js';
+import {habits,makeHabits,perform,duet,orangeAt,suits} from './acts.js';
 import {brush,studies} from './villagers.js';
 import {makeFace,weave,dress} from './faces.js';
 import {makeRoute} from './path.js';
@@ -93,6 +94,8 @@ function person(oil,def){
     if(b.hat==='bicorne')for(let i=0;i<5;i++)rope([[-.2,.19,.02-i*.01,.004],[-.1,.25+i*.018,.04-i*.02,.034],[0,.29+i*.02,.05-i*.022,.04],[.1,.25+i*.018,.04-i*.02,.034],[.2,.19,.02-i*.01,.004]],i===4?b.trim:ink,6);
     if(b.hat==='ribbon'){for(const e of [-1,1]){rope([[e*.08,.17,-.03,.02],[e*.13,.12,-.04,.022],[e*.125,.03,-.02,.004]],h,6);dab(e*.1,.175,-.03,.025,.02,.016,0xe2483a,0,6)}}
   },.31);
+  if(b.flower)part(head,({dab,rope})=>{for(let i=0;i<11;i++){const a=i*TAU/11;rope([[.118,.222,.03,.008],[.125,.222+.030*sin(a),.03+.030*cos(a),.0125],[.128,.222+.055*sin(a),.03+.055*cos(a),.002]],i%2?0xffc92e:0xf2a21e,5)}dab(.124,.222,.03,.012,.022,.022,0x6d3a1c,0,8)},.07);
+  if(b.crate)part(root,({rope,dab})=>{for(let k=0;k<3;k++)for(const s of [-1,1]){rope([[-.62,.05+k*.075,s*.13+.02,.018],[-.24,.05+k*.075,s*.13+.02,.018]],k%2?0xa8723a:0x8a5a2c,4);rope([[-.43+s*.19,.05+k*.075,-.11,.018],[-.43+s*.19,.05+k*.075,.15,.018]],k%2?0x8a5a2c:0xb98346,4)}for(let i=0;i<13;i++)dab(-.43+.055*((i%4)-1.5)*1.9,.20+.045*(i>8?1:0),.02+.07*(floor(i/4)%3-1),.05,.05,.05,i%3?0xf08f26:0xffb347,0,7)},.07);
   head.scale.setScalar(kid?1.3:1.17);
   const arms=[-1,1].map(s=>{
     const shoulder=group(spine,s*.195*W,.44,0),elbow=group(shoulder,0,-.27,0),wrist=group(elbow,0,-.24,0);
@@ -192,16 +195,6 @@ function pose(p,t,out){
   if(act==='salute'){const c=(n%4.4)/4.4,up=smooth(c*16)*smooth((.62-c)*13);A(0,mix(-.05,-1.5,up),0,mix(-.1,-.75,up),mix(-.2,-2.2,up),.55*up,0);out[0]=-.02-.08*up;out[3]=-.06*up;out[4]=.2*(1-up)*sin(n*1.4);out[2]*=.2;out[19]*=.25;out[21]=.012*up}
   if(act==='spy'){const c=smooth(sin(n*.42)*5+3);A(0,mix(-.5,-1.55,c),0,mix(-.1,.02,c),mix(-.9,-1.35,c),.3*c,mix(0,.9,c));A(1,mix(-.6,-1.6,c),0,mix(.05,-.05,c),mix(-1.3,-1.0,c),-.35,0);out[3]-=.38*c;out[0]-=.06*c-.1*(1-c);out[1]+=.3*sin(n*.21);out[4]=.3*sin(n*.21)+.12*(1-c)*sin(n*2.3);out[3]+=.28*(1-c);out[20]=.15*sin(n*.21)}
   if(act==='wave'){A(0,-2.5,0,-.35,-.55+.35*sin(n*9),.3*sin(n*9),0);out[2]+=.07;out[1]-=.12;out[5]+=.08;out[21]=.012;out[23]=1;out[6]=.6}
-  if(act==='idle'){
-    // Nobody does nothing. Every few seconds the hands find something small.
-    const c=p.clock+p.index*3.1,k=floor(c/5.2),u=(c/5.2-k)*5.2,g=(k*7+p.index*3)%6,e=smooth(u/.7)*smooth((4.3-u)/.8),s=sin(u*6.2);
-    if(g===0){A(0,mix(-.05,-2.05,e),0,mix(-.1,.12,e),mix(-.28,-2.2+.09*s,e),.25*e,.2*s*e);out[3]+=.14*e;out[5]+=.14*e}
-    if(g===1){A(0,mix(-.05,.42,e),0,mix(-.1,-.55,e),mix(-.28,-1.35,e),1.05*e,0);A(1,mix(-.05,.42,e),0,mix(.1,.55,e),mix(-.28,-1.35,e),-1.05*e,0);out[0]-=.05*e;out[3]-=.1*e;out[4]+=.35*sin(u*.9)*e}
-    if(g===2){A(0,mix(-.05,-.62+.05*s,e),0,mix(-.1,.05,e),mix(-.28,-1.5-.08*s,e),.62*e,.15*s*e);A(1,mix(-.05,-.62-.05*s,e),0,mix(.1,-.05,e),mix(-.28,-1.5+.08*s,e),-.62*e,-.15*s*e);out[3]+=.16*e}
-    if(g===3){out[4]+=.75*sin(u*1.15)*e;out[1]+=.2*sin(u*1.15-.35)*e;out[6]=.4*e}
-    if(g===4){const y=smooth((u-.5)/1.2)*smooth((3.6-u)/.7);A(0,mix(-.05,-.75,y),0,mix(-.1,-.9,y),mix(-.28,-.7,y),0,0);A(1,mix(-.05,-.75,y),0,mix(.1,.9,y),mix(-.28,-.7,y),0,0);out[0]-=.16*y;out[3]-=.3*y;out[21]=.012*y}
-    if(g===5){out[0]+=.12*e;out[3]+=.42*e;out[4]+=.2*e;out[20]=.22*e}
-  }
   if(act==='talk'){
     // The hand that is free answers the word that is being said.
     const b=p.felt?.gesture,F=p.felt?.frame,busy=['pole','cane','mug','spyglass','fiddle'].includes(p.def.prop),two=!['basket','book','knitting','lantern'].includes(p.def.prop)&&!busy,arm=busy?1:p.def.prop?0:(p.beat+(b?.kind.length||0))%2,big=.6+.4*(F?.size||.8);
@@ -228,6 +221,10 @@ function pose(p,t,out){
   if(act==='rub'){const k=sin(n*8);A(0,-.62+.07*k,0,.05,-1.5-.1*k,.60,.2*k);A(1,-.62-.07*k,0,-.05,-1.5+.1*k,-.60,-.2*k);out[3]+=.24;out[0]+=.05;out[25]=.5;out[20]=.1*sin(n*1.2)}
   if(act==='call'){const k=smooth(sin(n*.9)*4-.4);A(0,mix(-.6,-1.6,k),0,mix(-.05,.12,k),mix(-1.4,-2.15,k),.5,0);A(1,mix(-.6,-1.6,k),0,mix(.05,-.12,k),mix(-1.4,-2.15,k),-.5,0);out[0]+=.14+.16*k;out[3]+=.12*k;out[4]+=.3;out[21]=.012*k}
   if(act==='jug'){const t=smooth(sin(n*.5)*5-2.4);A(1,-.95-.15*t,0,-.16,-1.35-.25*t,-.42,.35);A(0,-.95-.15*t,0,.16,-1.35-.25*t,.42,.35);out[0]-=.04;out[3]+=.26+.1*t;out[5]+=.09*sin(n*.6);out[2]+=.05*sin(n*.6);out[23]=.4}
+  // A habit of their own, laid over whatever they are doing.
+  p.doing=null;
+  if(p.def.duet)p.doing=duet(p.def.duet,p.duetClock||0,out,{width:q.w,small:q.age===0,seed:p.index});
+  else if(p.habit&&p.habitK>.01){const H=holding[p.def.prop]||[0,0];p.doing=perform(p.habit.name,p.clock-p.habit.at,out,{side:p.habit.side,width:q.w,seed:p.index,strength:p.habitK,able:[H[0]<.5,H[1]<.5],small:q.age===0})}
   if(p.def.prop==='basket'&&act!=='offer')A(1,-.42,0,.16,-1.25,0,.25);
   if(p.def.prop==='lantern'&&act!=='inspect')A(1,-.4,0,.12,-.75,0,1.1);
   if(p.def.prop==='cane'&&act!=='argue'&&act!=='talk')A(0,-.28,0,-.14,-.35,0,.55);
@@ -253,6 +250,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
   });
   const byId=Object.fromEntries(people.map(p=>[p.def.id,p]));
   let conversation=null,last,hello=0;
+  const H0=p=>{const h=holding[p.def.prop]||[0,0];return h[0]>.5?1:h[1]>.5?-1:rand()<.7?-1:1};
   function plant(p){const c=cos(p.yaw),s=sin(p.yaw),h=p.def.build.h;p.feet.forEach((f,i)=>{const x=(i*2-1)*.1*p.def.build.w*h;f.x=p.x+c*x;f.z=p.z-s*x;f.a=p.yaw;f.go=-1})}
   // A voice needs a mouth: both read the same list of syllables.
   function speak(p,text,volume=1){
@@ -305,6 +303,29 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     p.breath+=dt*(1.7+1.6*p.motion);p.greet-=dt;
     const anchored=p.def.fixed,talking=conversation?.p===p||!!anchored&&s.talk?.site===p.def.id,eye=anchored&&talking&&cam?cam.position:s;
     const dx=eye.x-p.x,dz=eye.z-p.z,away=hypot(s.x-p.x,s.z-p.z);p.talking=talking;p.met??=0;p.jug=anchored?!!s.well:0;
+    // Small habits, dealt out one at a time, and dropped as soon as something
+    // more important turns up.
+    if(!p.def.duet){
+      const quiet=!talking&&!p.speak&&!p.about&&!(p.waving>0),stroll=p.motion>.5,A=p.act;
+      const gap={idle:[.3,1.3],gaze:[2.4,5],heart:[4,5],argue:[3.5,6],drink:[4,6],inspect:[4,6],hang:[9,8],dance:[1.2,2.5],walk:[4.5,9],go:[4.5,9],hark:[6,6],spy:[8,8],offer:[7,8],salute:[8,8]}[A];
+      p.deck??=makeHabits(p.index+3,p.def.build,2-Math.round((holding[p.def.prop]||[0,0]).reduce((a,b)=>a+(b>.5?1:0),0)));
+      if(p.habit){
+        const over=p.clock-p.habit.at>habits[p.habit.name].len,moved=stroll&&!habits[p.habit.name].stroll&&!(p.def.build.age===0&&p.habit.name==='plane');
+        if(!quiet&&!habits[p.habit.name].meet||moved)p.habitK-=dt*3.4;else p.habitK=min(1,p.habitK+dt*4);
+        if(over||p.habitK<=0){p.habit=null;p.habitK=0;p.habitAt=p.clock+(gap?gap[0]+gap[1]*rand():3)}
+      }else if(gap&&quiet&&!reduced){
+        p.habitAt??=p.clock+1+3*rand();
+        if(p.clock>p.habitAt){const k=stroll&&p.def.build.age===0&&rand()<.4?'plane':p.deck.next(stroll);p.habitAt=p.clock+3;if(k){p.habit={name:k,at:p.clock,side:H0(p)};p.habitK=.02}}
+      }
+      // Neighbours who pass each other say so, with a hat or a hand.
+      p.passed??={};
+      if(quiet&&p.mode!=='home'&&!reduced)for(const o of people){
+        if(o===p||o.hidden||o.def.duet||o.index<p.index||o.def.group&&o.def.group===p.def.group||o.speak||o.about)continue;
+        const ax=o.x-p.x,az=o.z-p.z,far=hypot(ax,az);if(far>3.2||p.clock-(p.passed[o.index]??-99)<45)continue;
+        const to=atan2(ax,az);if(abs(wrap(to-p.yaw))>1.5||abs(wrap(to+PI-o.yaw))>1.5)continue;
+        p.passed[o.index]=p.clock;for(const [a,b,wait] of [[p,o,0],[o,p,.45]]){const k=a.deck?.meet(a.motion>.5);if(k){a.habit={name:k,at:a.clock+wait,side:H0(a)};a.habitK=1}a.regard={who:b,till:a.clock+2.6+wait}}
+      }
+    }
     // Errands.
     let goal=0,want=p.yaw;
     const others=people.find(o=>o!==p&&!o.hidden&&o.mode==='go'&&hypot(o.x-p.x,o.z-p.z)<.75&&(o.index<p.index));
@@ -329,7 +350,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
       if(p.face!==undefined)want=p.face;
       const mate=p.def.group&&p.act==='argue'&&people.find(o=>o!==p&&o.def.group===p.def.group);
       if(mate&&hypot(mate.x-p.x,mate.z-p.z)<3)want=atan2(mate.x-p.x,mate.z-p.z);
-      if(anchored){want=mix(p.def.yaw,p.def.yaw+max(-.9,min(.9,wrap(atan2(dx,dz)-p.def.yaw))),away<3.4?.75:0);if(s.well&&p.act!=='idle')p.act='jug';if(p.left<0){p.step=(p.step+1)%p.def.plan.length;p.left=p.def.plan[p.step][3]*(.8+.5*rand())}}
+      if(p.def.duet)want=p.def.yaw;else if(anchored){want=mix(p.def.yaw,p.def.yaw+max(-.9,min(.9,wrap(atan2(dx,dz)-p.def.yaw))),away<3.4?.75:0);if(s.well&&p.act!=='idle')p.act='jug';if(p.left<0){p.step=(p.step+1)%p.def.plan.length;p.left=p.def.plan[p.step][3]*(.8+.5*rand())}}
       else if(p.left<0)next(p);
     }
     // The traveller is noticed: first the eyes, then perhaps a word. A greeting
@@ -342,7 +363,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
         if(line)director.propose({who:p.def.id,line,kind,key,d:away,reach,play:()=>{then?.();return prepare(p,line,kind)}})};
       if(p.met>.45&&p.greet<0){
         const stained=options.stained?.()&&L.stained;
-        say('greet',p.def.id+(stained?'!':'?'),stained||L.greet,3.2,stained?120:150,()=>{p.greet=75;hello++;if(p.act!=='fiddle'&&p.act!=='hang')p.waving=1.9});
+        say('greet',p.def.id+(stained?'!':'?'),stained||L.greet,3.2,stained?120:150,()=>{p.greet=75;hello++;if(p.act!=='fiddle'&&p.act!=='hang'){const k=p.deck?.meet(p.motion>.5);if(k&&rand()<.7){p.habit={name:k,at:p.clock,side:H0(p)};p.habitK=1}else p.waving=1.9}});
       }
       const own=moments[p.def.id]?.[p.act];
       if(own&&!p.told&&p.since>own[1]&&!hidden(p,s,away>6)){
@@ -385,8 +406,9 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     p.mouth+=(open-p.mouth)*(1-exp(-dt*26));p.energy+=((p.speak?1:0)-p.energy)*(1-exp(-dt*5));
     if(p.say){p.sayAt+=dt;if(p.sayAt>p.sayFor)p.say=''}
     const attend=(talking||seen)&&p.act!=='fiddle'?1:0;
-    p.lookY+=((attend?max(-1.05,min(1.05,wrap(atan2(dx,dz)-p.yaw))):0)-p.lookY)*(1-exp(-dt*5));
-    p.attend=(p.attend||0)+(attend-(p.attend||0))*(1-exp(-dt*4));
+    const R=!talking&&p.regard&&p.clock<p.regard.till?p.regard.who:null;
+    p.lookY+=((R?max(-1.05,min(1.05,wrap(atan2(R.x-p.x,R.z-p.z)-p.yaw))):attend&&!p.def.duet?max(-1.05,min(1.05,wrap(atan2(dx,dz)-p.yaw))):0)-p.lookY)*(1-exp(-dt*5));
+    p.attend=(p.attend||0)+((R?.8:p.def.duet?.0:p.habit?attend*.45:attend)-(p.attend||0))*(1-exp(-dt*4));
     return away;
   }
   // Cloth lies outside the legs: a knee pushes the hem, and it swings back late.
@@ -458,9 +480,9 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     // What goes on inside, before anything of it shows.
     const T_=p.stage||{},own=p.def.fixed?p.talking&&T_.text&&!T_.mine?score(T_.text,T_.seconds||0,p.def.id):null:p.speak||p.talking&&p.script?p.script:null;
     p.felt=p.soul.tick(p.clock,dt,{speech:p.talking&&T_.mine?null:own,age:p.def.fixed?T_.age:p.clock-(p.scriptAt||0),level:p.mouth,listening:p.talking&&(T_.mine||T_.waiting)?1:0,tone:T_.tone,heard:T_.heard,
-      doing:p.talking?'curious':(p.attend||0)>.6&&!hard.includes(p.act)?p.tone==='bold'?'mischief':'tender':p.def.id==='elise'&&p.act==='gaze'?'sad':feelings[p.act]||'calm',strength:p.talking?1:.85,reduced});
-    pose(p,p.clock,p.goal);
-    const {goal,now,vel}=p,k=p.act==='dance'?15:p.act==='fiddle'?17:9.5,n=max(1,Math.ceil(dt*60)),d=dt/n;
+      doing:p.talking?'curious':(p.attend||0)>.6&&!hard.includes(p.act)?p.tone==='bold'?'mischief':'tender':p.def.id==='elise'&&p.act==='gaze'?'sad':p.doing&&(p.def.duet||p.habitK>.4)?p.doing.mood:feelings[p.act]||'calm',strength:p.talking?1:.85,reduced});
+    p.duetClock=(p.duetClock||0)+dt*(reduced?0:1);pose(p,p.clock,p.goal);
+    const {goal,now,vel}=p,k=p.def.duet?15:p.act==='dance'?15:p.act==='fiddle'?17:p.habit?11:9.5,n=max(1,Math.ceil(dt*60)),d=dt/n;
     const aims=p.aims??=goal.slice(),haste=k>16?1:1-exp(-dt*13);for(let i=0;i<joints;i++)aims[i]+=(goal[i]-aims[i])*haste;
     for(let i=0;i<joints;i++){let x=now[i],v=vel[i];const q=k*pace[i],c=k>12?1.75:loose[i];for(let j=0;j<n;j++){v+=d*(q*q*(aims[i]-x)-c*q*v);x+=d*v}now[i]=x;vel[i]=v}
     // Stride. In support the sole travels exactly as fast as the ground.
@@ -473,7 +495,9 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     const sway=m*w.sway*-cos(load),list=m*(.05+w.sway*.6)*cos(load+.3);
     rig.frame.position.y=0;
     const hipY=.9+bob-.012*m-.5*abs(now[19])*.3;
-    rig.hips.position.set(sway+now[19]+now[20]*.12,hipY,0);
+    // Bending down, the hips go back so that nobody falls on their nose.
+    const seat=-.30*max(0,now[0]-.17)*(1-m);p.seat=(p.seat||0)+(seat-(p.seat||0))*(1-exp(-dt*12));
+    rig.hips.position.set(sway+now[19]+now[20]*.12,hipY,p.seat);
     rig.hips.rotation.set(m*.03*cos(2*a+.5),m*.15*sin(a)*(1-run*.3)+now[20]*.25,list+now[19]*1.25);
     if(w.march)rig.hips.rotation.y*=.4;
     rig.spine.rotation.set(now[0]+m*(w.lean+.02*cos(2*a)),now[1]-m*(.27+.06*drift(p.clock*.3,p.index*5+70))*sin(a),now[2]-list*1.7-now[19]*2.1-m*(w.drunk?.12*sin(p.clock*1.4):0),'YXZ');
@@ -490,13 +514,14 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
       shoulder.rotation.set(now[o]+.62*back,now[o+1],now[o+2]+s*(.03+m*.05),'XYZ');
       elbow.rotation.set(now[o+3]-m*(run?.95:.18)*holds-.26*soft(-m*w.swing*cos(a+i*PI-.62)*holds),0,now[o+4]);
       const H=p.hands??=[{t:.15,v:0},{t:.15,v:0}],g=p.talking||p.speak?p.felt.gesture:null,mine=p.act==='talk'&&(i===p.arm||p.two&&g&&signs[g.kind][6]),full=(p.jug&&p.def.fixed&&p.act==='jug')?1:holding[p.def.prop]?.[i]||0;
-      const turnTo=full?0:mine&&g?mix(.35,turned[g.kind],g.k):p.act==='talk'&&i===p.arm?.35+.5*sin(p.beat*2.4):({wave:-1,call:-.4,offer:1,dance:-.6,salute:-.9,argue:.7,rub:0}[p.act]??.12)*(1-m*.6);
+      const do_=p.doing&&p.doing.e>.25&&p.doing.fingers[i]?p.doing:null,turnTo=do_?do_.turns[i]:full?0:mine&&g?mix(.35,turned[g.kind],g.k):p.act==='talk'&&i===p.arm?.35+.5*sin(p.beat*2.4):({wave:-1,call:-.4,offer:1,dance:-.6,salute:-.9,argue:.7,rub:0}[p.act]??.12)*(1-m*.6);
       H[i].v+=dt*(120*(turnTo-H[i].t)-15*H[i].v);H[i].t+=dt*H[i].v;
       wrist.rotation.set(now[o+5]-max(-.6,min(.6,vel[o]*.045+vel[o+3]*.03))*(1-.7*full)+.1*back,full?0:s*1.25*H[i].t,full?0:max(-.35,min(.35,-vel[o+2]*.05)),'YXZ');
-      if(away<13)rig.arms[i].palm.tick(p.clock+i*7,dt,full>.9?'fist':full?'hook':mine&&g&&g.k>.2?(g.kind==='count'?(g.u<.45?'one':g.u<.9?'two':'three'):speaks[g.kind]):p.act==='talk'&&p.energy>.3?['soft','open','pinch','soft','cup'][(p.beat+i*2)%5]:(busyHands[p.act]||['rest','rest'])[i],{seed:p.index*3+i,squeeze:p.stress*.7,life:full?.25:1});
+      if(away<13)rig.arms[i].palm.tick(p.clock+i*7,dt,full>.9?'fist':do_?do_.fingers[i]:full?'hook':mine&&g&&g.k>.2?(g.kind==='count'?(g.u<.45?'one':g.u<.9?'two':'three'):speaks[g.kind]):p.act==='talk'&&p.energy>.3?['soft','open','pinch','soft','cup'][(p.beat+i*2)%5]:(busyHands[p.act]||['rest','rest'])[i],{seed:p.index*3+i,squeeze:p.stress*.7,life:full?.25:1});
     }
     // Legs reach for the ground through a two-bone solution.
     const c=cos(p.yaw),sn=sin(p.yaw);
+    for(let i=0;i<2;i++){const l=(p.liftBy??=[0,0]);l[i]+=((p.doing?p.doing.feet[i]+p.doing.jump:0)-l[i])*(1-exp(-dt*24))}
     for(let i=0;i<2;i++){
       const side=i*2-1,ph=(p.phase+i*.5)%1,down=ph<stance,u=down?ph/stance:(ph-stance)/(1-stance),f=p.feet[i];
       const back=-2*(1-stance)/stance,push=.42+.14*run,strike=run?.12:.3;
@@ -511,7 +536,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
           if(f.go<0&&other.go<0&&hypot(f.x-rx,f.z-rz)+.2*abs(wrap(f.a-out))>.075){f.go=0;f.fx=f.x;f.fz=f.z;f.fa=f.a}
           if(f.go>=0){f.go=min(1,f.go+dt/.3);const q=smooth(f.go);f.x=mix(f.fx,rx,q);f.z=mix(f.fz,rz,q);f.a=f.fa+wrap(out-f.fa)*q}
           const r=1-quint((m-.06)/.8),ax=((f.x-p.x)*c-(f.z-p.z)*sn)/h,az=((f.x-p.x)*sn+(f.z-p.z)*c)/h,up=f.go>=0?hump(f.go)*.05:0;
-          x=mix(x*1,ax,r);z=mix(z*m,az,r);lift=mix(lift*m,up,r);toe=mix(toe*m,0,r);
+          x=mix(x*1,ax,r);z=mix(z*m,az,r);lift=mix(lift*m,up,r)+(p.liftBy??=[0,0])[i];toe=mix(toe*m,0,r);
           if(f.go>=1)f.go=-1;
         }
         if(p.act==='dance')lift+=.06*max(0,sin(p.clock*7+i*PI));
@@ -523,18 +548,20 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     }
     // The pelvis sinks into a long step instead of snapping the knee straight.
     let room=9;
-    for(let i=0;i<2;i++){const g=p.feet[i],top=g.fy+Math.sqrt(max(.2,.803*.803-g.Z*g.Z-(g.X-g.hx)**2))+.02;const d=abs(room-top);room=min(room,top)-(d<.3?.014*Math.log(1+exp(-d/.014)):0)}
+    for(let i=0;i<2;i++){const g=p.feet[i],top=g.fy+Math.sqrt(max(.2,.803*.803-(g.Z-p.seat)**2-(g.X-g.hx)**2))+.02;const d=abs(room-top);room=min(room,top)-(d<.3?.014*Math.log(1+exp(-d/.014)):0)}
     const low=min(hipY,room);p.sunk=p.sunk===undefined?hipY-low:p.sunk+((hipY-low)-p.sunk)*(1-exp(-dt*30));
     const d0=hipY-room,pelvis=hipY-max(p.sunk,.5*(d0+Math.sqrt(d0*d0+.0004)));rig.hips.position.y=pelvis;
     for(let i=0;i<2;i++){
       const side=i*2-1,g=p.feet[i],{hip,knee,ankle}=rig.legs[i],hx=g.hx,hy=pelvis-.02;
-      hip.position.set(hx,hy,0);
-      const dy=hy-g.fy,D=hypot(dy,g.X-hx),dist=min(.8185,hypot(D,g.Z)),bend=acos(sat(dist/.82));
-      hip.rotation.set(-(atan2(g.Z,D)+bend),0,atan2(g.X-hx,dy));knee.rotation.x=2*bend;
+      hip.position.set(hx,hy,p.seat);
+      const dy=hy-g.fy,D=hypot(dy,g.X-hx),dist=min(.8185,hypot(D,g.Z-p.seat)),bend=acos(sat(dist/.82));
+      hip.rotation.set(-(atan2(g.Z-p.seat,D)+bend),0,atan2(g.X-hx,dy));knee.rotation.x=2*bend;
       ankle.rotation.x=-(hip.rotation.x+knee.rotation.x)-g.toe;
       const yaw=m<.86?max(-.7,min(.7,wrap(p.feet[i].a-p.yaw)))*(1-m):0;hip.rotation.y=.35*yaw;ankle.rotation.y=.65*yaw;
-      g.ky=hy-.41*cos(hip.rotation.x);g.kz=.41*sin(-hip.rotation.x);
+      g.ky=hy-.41*cos(hip.rotation.x);g.kz=p.seat+.41*sin(-hip.rotation.x);
     }
+    // A shin shows when the hem flies, never through the cloth of someone standing.
+    if(p.def.build.skirt)for(const {knee} of rig.legs)for(const o of knee.children)if(o.isMesh)o.visible=m>.4;
     if(rig.skirt&&away<58)drape(p,pelvis,dt);
     carry(p,dt,m,a,y);
     // Face.
@@ -545,7 +572,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
       const at=p.attend||0,k=1-exp(-dt*34);
       p.eyeX=(p.eyeX||0)+(mix((p.dart||0)*.75,(p.lookX||0)+(p.dart||0)*.14,at)-(p.eyeX||0))*k;p.eyeY=(p.eyeY||0)+(mix((p.dartY||0)*.4,.12+(p.dartY||0)*.12,at)-(p.eyeY||0))*k;
       const f=p.felt,v=f.face;
-      rig.face.act({...v,blink:max(f.blink,p.act==='heart'&&!p.talking?.55:0),open:min(1,max(v.jaw,p.mouth*.55)),smile:min(1,v.smile+.35*now[23]*(p.talking?.3:1)),side:f.side,lookX:max(-1,min(1,p.eyeX)),lookY:max(-1,min(1,p.eyeY))});
+      rig.face.act({...v,blink:max(f.blink,p.act==='heart'&&!p.talking?.55:0),open:min(1,max(v.jaw,p.mouth*.55,p.doing?.mouth||0)),smile:min(1,v.smile+.35*now[23]*(p.talking?.3:1)),side:f.side,lookX:max(-1,min(1,p.eyeX)),lookY:max(-1,min(1,p.eyeY))});
     }
     if(rig.yarn){
       const g=rig.yarn.geometry.attributes.position,tr=rig.yarn.userData.trail,hx=p.x+sn*.3*h,hz=p.z+c*.3*h;
@@ -581,6 +608,16 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
       p.rig.root.visible=p.shade.visible=show;if(p.rig.yarn)p.rig.yarn.visible=show;
       if(show)draw(p,dt,away,reduced);
     }
+    orange();
+  }
+  // The orange goes from hand to hand, and through the air in between.
+  let fruit=null;
+  function orange(){
+    const him=people.find(p=>p.def.duet==='him'),her=people.find(p=>p.def.duet==='her');if(!him||!her)return;
+    if(!fruit){fruit=new T.Mesh(new T.IcosahedronGeometry(.052,2),new T.MeshBasicMaterial({vertexColors:true}));const at=fruit.geometry.attributes.position,c=new Float32Array(at.count*3),k=new T.Color();for(let i=0;i<at.count;i++){const l=.5+.5*(at.getY(i)-.5*at.getX(i)+.6*at.getZ(i))/.075,n=sin(i*7.3)*.09;k.setHex(l+n>.78?0xffd070:l+n>.45?0xf59a2a:l+n>.2?0xd96a18:0x8f3a1c).toArray(c,i*3)}fruit.geometry.setAttribute('color',new T.BufferAttribute(c,3));fruit.name='The orange';scene.add(fruit)}
+    fruit.visible=him.rig.root.visible;if(!fruit.visible)return;
+    const spot=(who,v)=>{const p=who==='her'?her:him;p.rig.root.updateWorldMatrix(true,true);if(who==='hat')return p.rig.head.localToWorld(v.set(0,.36,0));const L=p.rig.arms[0].palm.mesh;return L.localToWorld(v.set(.052,-.050,.0))};
+    const o=orangeAt(him.duetClock||0);if(o.who)spot(o.who,fruit.position);else{spot(o.from,V);spot(o.to,V2);const u=o.u;fruit.position.lerpVectors(V,V2,u);fruit.position.y+=4*o.arc*u*(1-u);fruit.rotation.x+=.16;fruit.rotation.z+=.09}
   }
   // Two thirds over the traveller's shoulder, at the height of the speaker's eyes.
   function frame(cam){
