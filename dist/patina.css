@@ -148,3 +148,8 @@ body.recalling #vignette{opacity:.3!important}
 @keyframes memCard{from{transform:translateY(-14px) rotate(2deg);opacity:0}}
 @media (max-width:560px){#memCard{top:calc(var(--t) + 150px)}}
 @media (prefers-reduced-motion:reduce){#memCard{animation:none}}
+/* The first morning: the same page as the memories, with everything put away but the words. */
+#memory.film #memPause,#memory.film #memPad,#memory.film #memKeys,#memory.film #memTip,#memory.film #memTitle{display:none!important}
+#memory.film #memSay{top:auto;bottom:calc(var(--b) + 10px)}
+#memory.film #memCard{right:auto;left:var(--l);top:var(--t)}#memory.film #memCard i:empty{display:none}
+@media (max-width:560px){#memory.film #memSay{bottom:calc(var(--b) + 34px)}#memory.film #memCard{top:auto;bottom:calc(var(--b) + 26px);left:16px;right:16px;width:auto}}

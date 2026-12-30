@@ -51,7 +51,9 @@ import {makeWetPaint} from './wetpaint.js';
 import {makeStrokeCat} from './strokecat.js';
 import {voices,cast,wellkeeper,pickers} from './cast.js';
 import {replies,farewells,tones} from './conversations.js';
-import {talks,partings} from './talks.js';
+import {talks,partings,askable} from './talks.js';
+import {mornings,greeting,roofs,awake,everybody,nightly} from './mornings.js';
+import * as film from './sunrise.js';
 import {makeReverie,makeRelics,relics} from './reveries.js';
 import {makeMemory} from './memory.js';
 import {asides,scenes,memories,drawings} from './kinship.js';
@@ -61,7 +63,7 @@ import {starrySky,shadow,shine,clamp,artObject,details,texture,canvas} from './o
 import {studio} from './practice.js';
 import {initPainting} from './paint.js';
 import {initBook} from './journal.js';
-import {goal,hint,story,near,signed,here,places,trips,hasStudy,hang,unhang,missing,complete} from './story.js';
+import {goal,hint,story,near,signed,here,places,trips,hasStudy,hang,unhang,missing,complete,morning} from './story.js';
 const $=id=>document.getElementById(id);
 const {abs,min,max,sin,cos,hypot,PI,atan2,exp}=Math, TAU=2*PI;
 const interactiveTouch=matchMedia('(pointer:coarse)').matches;
@@ -303,7 +305,7 @@ function show(m){
  for(const n of ['cover','dialogue','art','panel','journal'])$(n).hidden=n!==m&&!(n==='cover'&&m==='panel'&&!started);
  $('cover').inert=m==='panel'&&!started;
  $('loupe').hidden=$('daylight').hidden=s.world!==2;
- $('memory').hidden=m!=='memory';document.body.classList.toggle('recalling',!!recall);$('hud').hidden=m!=='play';$('paint').hidden=s.world!==1||!s.vincent;if(s.world===4)sound.boogiePause(m!=='play'&&m!=='transit');
+ $('memory').hidden=m!=='memory'&&m!=='sunrise';$('memory').classList.toggle('film',m==='sunrise');document.body.classList.toggle('recalling',!!recall);$('hud').hidden=m!=='play';$('paint').hidden=s.world!==1||!s.vincent;if(s.world===4)sound.boogiePause(m!=='play'&&m!=='transit');
  if(m!=='play'){clearInput();note('');if(m!=='transit'){closed=0;fx.clearRect(0,0,veil.width,veil.height)}}
  if(m!=='dialogue')sound.scape.quiet();
  prompt='';$('act').hidden=true
@@ -328,7 +330,7 @@ const askBack=(id,name,on)=>[name,talks[id].then[0],'',talks[id].then[1].map(([t
 // And then the traveller asks: two questions at a time, each of them once.
 // more is what the villagers have on their own minds.
 function ask(id,name,more){
-  const m=folk(id),again=()=>ask(id,name,more),left=talks[id].topics.map((q,i)=>[...q,i]).filter(q=>!m.asked?.includes(q[2])).slice(0,2),story=more?.();
+  const m=folk(id),again=()=>ask(id,name,more),left=askable(id,s).filter(q=>!m.asked?.includes(q[2])).slice(0,2),story=more?.();
   if(!left.length&&!story)return undefined;
   const list=left.map(([text,reply,i])=>({text,tone:'curious',pages:()=>[[name,reply,'',again()]],pick(){(m.asked??=[]).push(i);save()}}));
   if(story)list.push({text:farewells[0],tone:'warm',pages(){const p=story();p[p.length-1][3]=again();return p}});
@@ -365,6 +367,45 @@ function reply(a){
   dialog.splice(dpos+1,0,['You',a.text,''],...(typeof a.pages==='function'?a.pages():a.pages||[]));next(true);
 }
 addEventListener('keydown',e=>{const list=mode==='dialogue'&&dialog[dpos]?.[3];if(list&&/^[1-4]$/.test(e.key)&&list[e.key-1]){e.preventDefault();$('answers').children[e.key-1]?.click()}});
+// How much of the morning has been painted. It comes once, after the last
+// picture with the boy, and stays for as long as one wants it to.
+let lightNow=null,reel=null;
+function daylit(dt){
+  const goal=morning(s)?1:0;if(lightNow===null)lightNow=goal;
+  if(reel)lightNow=max(lightNow,film.light(reel.t));else lightNow+=Math.sign(goal-lightNow)*min(abs(goal-lightNow),dt/(goal?9:5));
+  return lightNow;
+}
+// The film of the first morning: see sunrise.js for what happens when.
+function firstMorning(done){
+  if(reel||s.world!==1){done?.();return}
+  const wash=$('wash');wash.classList.add('on');show('transit');clearInput();
+  setTimeout(()=>{
+    teleport(...film.spot);lightNow=0;reel={t:0,cue:0,done};lean.on=true;lean.u=1;
+    $('memSay').hidden=$('memTip').hidden=$('memCard').hidden=$('memSkip').hidden=true;$('memSkip').textContent='Skip';
+    show('sunrise');setTimeout(()=>wash.classList.remove('on'),160);
+  },820);
+}
+function playReel(dt){
+  const R=reel,q=objTick.mouth,him=film.himself(R.t+=dt);
+  q.act=him.act;q.mood=him.mood;q.dawn=him.turn;q.glee=film.glee(R.t);
+  const cue=film.cues[R.cue];
+  if(cue&&R.t>=cue[0]){
+    R.cue++;const [,who,text]=cue;vincentSpeech={who,t:0,line:sound.speak(voices[who],text,1)};
+    R.until=R.t+max(2.6,(sound.scape.seconds(voices[who],text)||1+text.length*.06)+1.1);
+    $('memSay').children[0].textContent=who;$('memSay').children[1].textContent=text;$('memSay').hidden=false;
+  }
+  if(R.until&&R.t>R.until){R.until=0;$('memSay').hidden=true}
+  if(R.t>5.2&&!R.cock){R.cock=1;sound.scape.hit('rooster',{volume:.42,pan:-.45})}
+  if(R.t>film.cuts[3]+3.6&&R.cock<2){R.cock=2;sound.scape.hit('rooster',{volume:.2,pan:.5,rate:1.08,tone:2600})}
+  if(R.t>3)$('memSkip').hidden=false;
+  if(R.t>film.card.at&&!R.card){R.card=true;const c=$('memCard').children;c[0].textContent=film.card.title;c[1].textContent=film.card.text;c[2].textContent='';$('memCard').hidden=false}
+  if(R.t>film.length)cutReel();
+}
+function cutReel(){
+  if(!reel)return;const {done}=reel;reel=null;lightNow=1;const q=objTick.mouth;q.act=q.mood=undefined;q.glee=0;
+  show('play');canvasRest.wake(4);save();done?.();
+  setTimeout(()=>{if(mode==='play'&&s.world===1){heroSay(roofs);$('caption').classList.add('on')}},1500);
+}
 // The room behind the painting. It is built the first time somebody goes there.
 // The picture boils while you walk into it and holds its breath when you reach
 // the man who paints it. If you have met him already it settles by itself.
@@ -407,7 +448,7 @@ function enterMemory(id,done,again=false){
     recall={id,m,done,again,queue:[],line:null,t:0,since:0,at:m.state.check,rate:1,n:0,sum:0,out:0};
     cam.userData.still=cam.userData.portrait=cam.userData.arrive=0;detailView.reset();contact.visible=false;
     $('memTitle').children[0].textContent=memories[id].title;$('memTitle').children[1].textContent=memories[id].place;$('memTitle').classList.add('on');setTimeout(()=>$('memTitle').classList.remove('on'),3400);
-    $('memAct').hidden=id!=='coal';$('memAct').textContent='Lamp';$('memSkip').hidden=true;$('memSay').hidden=$('memTip').hidden=$('memCard').hidden=true;
+    $('memAct').hidden=id!=='coal';$('memAct').textContent='Lamp';$('memSkip').hidden=true;$('memSkip').textContent='Skip this part';$('memSay').hidden=$('memTip').hidden=$('memCard').hidden=true;
     show('memory');last=performance.now();setTimeout(()=>$('wash').classList.remove('on'),120);
   },780);
 }
@@ -421,13 +462,13 @@ function memoryPause(){
 }
 function skipPart(){const m=recall.m;m.skip();recall.since=0;$('memSkip').hidden=true;keepPlace()}
 function keepPlace(){recall.at=recall.m.state.check;recall.since=0;if(!recall.again){s.recall[recall.id]=recall.at;save()}}
-$('memPause').onclick=memoryPause;$('memSkip').onclick=skipPart;
+$('memPause').onclick=memoryPause;$('memSkip').onclick=()=>reel?cutReel():skipPart();
 const leap=on=>{pads.jump=on;if(on)memInput.press=true;$('memJump').classList.toggle('on',on)};
 $('memJump').onpointerdown=e=>{e.preventDefault();$('memJump').setPointerCapture(e.pointerId);leap(true)};$('memJump').onlostpointercapture=()=>leap(false);
 $('memAct').onpointerdown=e=>{e.preventDefault();memInput.act=true};
 // The left thumb may land anywhere on its own half, and the right one too.
 $('memory').onpointerdown=e=>{
-  if(e.target.closest('button'))return;
+  if(e.target.closest('button')||!recall)return;
   if(e.clientX<innerWidth*.5){pads.id=e.pointerId;pads.x0=e.clientX;pads.x=0;$('memory').setPointerCapture(e.pointerId)}
   else{leap(true);pads.right=e.pointerId;$('memory').setPointerCapture(e.pointerId)}
 };
@@ -490,11 +531,22 @@ const throughTheGold=()=>reverie(()=>bedroom??=makeYellowHouse({shine,shadow}),'
 const findLost=id=>reverie(()=>Object.assign(makeReverie(id,{shine}),{passing:true}),cast.find(c=>c.id===id).short,replies[id],()=>{folk(id).found??=1;facing=yaw+=PI});
 // A chat with a neighbour: something they have on their mind, three ways to
 // answer it, and next time they know who is standing there.
+// One more who has seen the light. When everybody has, the bell says so.
+let countAt=null;
+function greeted(){countAt=1}
+function tellCount(){
+  countAt=null;const n=awake(s);if(!morning(s))return;
+  if(n<everybody){note(n+' of '+everybody+' good mornings',3200);return}
+  if(s.allAwake)return;s.allAwake=true;save();sound.scape.sting('signed',.8);for(let i=0;i<5;i++)sound.scape.hit('bell',{volume:.5-.05*i,delay:.6+1.9*i,vary:.012});
+  note('Everybody is awake. Brother Matthieu rings the bell for it.',7500);
+}
 function chat(id){
   town.talk(id,s.x,s.z);
   const who=cast.find(c=>c.id===id),m=folk(id),R=replies[id],set=n=>who.talk[n%who.talk.length].map(([en])=>[who.short,en,'']);
   const rest=()=>ask(id,who.short,()=>m.n<who.talk.length&&(()=>{const p=set(m.n++);save();return p}))||farewells.slice(1).map((text,i)=>({text,tone:'warm',leave:!!i,pages:[]}));
   const pages=[];
+  // The first time in daylight they have something else to say.
+  if(morning(s)&&!m.morning){m.morning=true;pages.push(['You',greeting,''],...mornings[id].map(t=>[who.short,t,'']));const more=rest();pages[pages.length-1][3]=more;greeted(id);save();lines(pages,()=>town.release(),'Goodbye');return}
   if(m.found===1){m.found=2;pages.push([who.short,R.found[0],''])}
   let clue='';const topic=m.n%who.talk.length;
   if(id==='gaspard'&&topic===1&&!m.gold){m.gold=true;clue='Gaspard walked straight west until he hit gold. Perhaps it is still there.'}
@@ -536,7 +588,7 @@ function pause(){
  if(s.world===2&&s.giverny.flight?.liberated)repeat.push(['Follow the heron again',()=>{delete s.giverny.flight;point('heron')}]);
  if(s.world===2&&s.giverny.studies&&!s.firstGarden)repeat.push(['New walk in Giverny',()=>{beginVisit(s);back();point('moment')}]);
  if(s.world===2&&s.firstGarden)repeat.push(['Switch to the other walk',()=>{swapVisits(s);back();note(hint(s),3800)}]);
- panel('Rest','<p>'+hint(s)+'</p>',[['Continue',back,'gold'],...repeat,['Choose painting',choose],['Map',()=>book(1)],[s.keepMoving?'Turn still pictures on':'Turn still pictures off',()=>{s.keepMoving=!s.keepMoving;back()}],...(s.world===1?[[s.noGuide?'Show guidance':'Hide guidance',()=>{s.noGuide=!s.noGuide;back()}]]:[]),...(s.world===5?[[s.hideHours?'Show guidance':'Hide guidance',()=>{s.hideHours=!s.hideHours;back()}],['Replay the minute',coast.restart]]:[]),['How to play',instructions],[sound.enabled?'Turn sound off':'Turn sound on',()=>{toggleSound();pause()}],[s.world?'Back to the museum':'To the middle of the gallery',()=>{if(s.world){back();enter()}else{teleport(0,6.4,0);back()}}],...(s.world===4?[['Replay Broadway',restartCity]]:[]),['About the work',credits],['Start over',resetRequest,'text']])
+ panel('Rest','<p>'+hint(s)+'</p>',[['Continue',back,'gold'],...repeat,['Choose painting',choose],['Map',()=>book(1)],[s.keepMoving?'Turn still pictures on':'Turn still pictures off',()=>{s.keepMoving=!s.keepMoving;back()}],...(s.world===1&&s.finished&&s.stone?[[s.nightAgain?'Let it be morning':'Let it be night again',()=>{s.nightAgain=!s.nightAgain;back()}]]:[]),...(s.world===1?[[s.noGuide?'Show guidance':'Hide guidance',()=>{s.noGuide=!s.noGuide;back()}]]:[]),...(s.world===5?[[s.hideHours?'Show guidance':'Hide guidance',()=>{s.hideHours=!s.hideHours;back()}],['Replay the minute',coast.restart]]:[]),['How to play',instructions],[sound.enabled?'Turn sound off':'Turn sound on',()=>{toggleSound();pause()}],[s.world?'Back to the museum':'To the middle of the gallery',()=>{if(s.world){back();enter()}else{teleport(0,6.4,0);back()}}],...(s.world===4?[['Replay Broadway',restartCity]]:[]),['About the work',credits],['Start over',resetRequest,'text']])
 }
 function credits(){panel('About the work','<p>Five paintings. Five playable worlds. The meetings with Vincent, the villagers, Pieter, Piet and Dalí are fictional. Every line was written for the game.</p><p>The Starry Night and Self-Portrait by Vincent van Gogh. Water Lilies by Claude Monet. The Hunters in the Snow by Pieter Bruegel the Elder. Broadway Boogie Woogie by Piet Mondrian. The Persistence of Memory by Salvador Dalí. Reproductions from Wikimedia Commons. Dalí’s motif is shown as a rendering from the game. The worlds are free interpretations.</p><p>Typography · Cormorant Garamond<br>3D · Three.js</p>',[['Back',pause,'gold']],pause)}
 function restartCity(){
@@ -554,12 +606,8 @@ function resetRequest(){
    location.reload()
  }]],go)
 }
-function ending(){
- const next=Object.keys(margins).find(k=>!s.finds?.[k]);
- const flower=s.art.some(a=>a.tag==='dawn'&&a.vision==='flower');
- panel('Morning in the window','<p>'+(flower?'A sunflower leans out towards the light.':'A second sun trembles in the water.')+' Under the picture are two names. One is Vincent. The other is your mark.</p><p>From the hill you can see your brushstrokes in the sky. The four other paintings are waiting in the museum.</p>',[
-  ['See the sky from the hill',()=>{teleport(0,22,.012);back();canvasRest.wake(3)},'gold'],['Stay in the valley',back],...(next?[[places[next][2],()=>point(next)]]:[]),['Return to the museum',()=>{back();enter()}]])
-}
+// No page to read at the end. It gets light.
+function ending(){if(morning(s))firstMorning();else{back();note(hint(s),5200)}}
 function toggleSound(){const on=sound.toggle();document.querySelectorAll('.sound').forEach(e=>{e.classList.toggle('off',!on);e.setAttribute('aria-label',on?'Turn sound off':'Turn sound on')})}
 document.querySelector('.sound').onclick=toggleSound;$('introHelp').onclick=instructions;$('menu').onclick=pause;$('new').onclick=resetRequest;
 function book(page=0){
@@ -959,6 +1007,7 @@ function keyboard(e){
  if(e.altKey||e.ctrlKey||e.metaKey)return;
  const k=e.code;if(e.target.nodeName==='TEXTAREA'||e.target.nodeName==='INPUT')return;
  if(mode==='memory')return memoryKey(e);
+ if(mode==='sunrise'){if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();if(!e.repeat&&reel?.t>3&&['Escape','Space','Enter'].includes(k)&&e.target.nodeName!=='BUTTON')cutReel();return}
  if(mode==='study')return sight.keyboard(e);
  if(mode==='fold')return;
  if(coast.reading&&k==='Escape'){e.preventDefault();dialogueDone=null;coast.keepLetter();return}
@@ -1234,6 +1283,8 @@ function move(dt){
 // surroundings lose their edges on the way, and afterwards it glides back out.
 const lean={on:false,u:1,k:0,pos:new T.Vector3(),turn:new T.Quaternion(),was:new T.Vector3(),wasTurn:new T.Quaternion()};
 function approach(dt){
+  if(reel){lean.was.copy(cam.position);lean.wasTurn.copy(cam.quaternion);const n=film.shotAt(reel.t);cam.userData.portrait=n===1||n===2?.55:0;cam.userData.tripod=1;return}
+  cam.userData.tripod=0;
   const on=s.world===1&&mode==='dialogue'&&(!!town?.talking||$('dialogue').classList.contains('conversation'));
   if(s.world!==1||reduced.matches){lean.on=on;lean.u=1;lean.k=on?1:0}
   else{
@@ -1250,6 +1301,10 @@ function approach(dt){
   lean.was.copy(cam.position);lean.wasTurn.copy(cam.quaternion);cam.userData.portrait=lean.k<.004?0:lean.k;
 }
 function moveCam(dt,bob,nearGate){
+ if(reel){
+   const {eye,look,hero:seen}=film.camera(reel.t,cam.aspect<.87,valley.height);
+   cam.position.set(...eye);cam.lookAt(...look);cam.userData.focus=cam.position.distanceTo(hero.root.position);hero.root.visible=seen;cam.updateMatrixWorld();return
+ }
  if(s.world===3&&mode==='observe'){hero.root.visible=false;december.watch.camera(cam,stage,dt);return}
  if(s.world===3&&mode==='stock'){hero.root.visible=false;throwCamera(cam,stage.height);return}
  // Retain the framing for a fraction of a second as the traveller sets off.
@@ -1485,7 +1540,7 @@ function frame(now){
  const zoom=detailView.tick(dt,reduced.matches);
  const flying=outlook==='heron'&&sceneTime-flightAt<9.78;
  $('hud').classList.toggle('takingFlight',flying);
- const busy=flying||s.keepMoving||mode!=='play'&&mode!=='study'||!!travel||eye||closed>.008||speed>.008||!!walkTo||stick.id!==null||
+ const busy=flying||s.keepMoving||lightNow>0&&lightNow<1||mode!=='play'&&mode!=='study'||!!travel||eye||closed>.008||speed>.008||!!walkTo||stick.id!==null||
    (drag.id!==null&&!drag.compare)||sight.dragging||detailView.active||keys.size>0||abs(zoom-(cam.userData.closeView||0))>.0001||music.active();
  const still=canvasRest.tick(raw,s.world,busy,reduced.matches);
  const frozen=still===1 && cam.userData.still===1;
@@ -1511,7 +1566,7 @@ function frame(now){
  // The deck arches across X. Keep the contact shade flat against its planks.
  contact.rotation.z=s.world===2&&stage.onPont(s.x,s.z)?Math.atan((stage.height(s.x+gradient,s.z)-stage.height(s.x-gradient,s.z))/(gradient*2)):0;
  const phase=travel?mix(+!!travel.from,+!!travel.to,clamp((travel.t-.15)/1.52)):+!!s.world;
- const gesture=eye?'eyes':mode==='art'?'paint':travel||nearGate>.74||touching?'touch':mode==='dialogue'?'listen':speed>.22?'walk':hot?'look':'idle';
+ const gesture=eye?'eyes':mode==='art'?'paint':travel||nearGate>.74||touching?'touch':mode==='dialogue'?'listen':speed>.22?'walk':hot&&!reel?'look':'idle';
  let landings;
  if(s.world===2){
    if(!frozen)landings=walkGarden(hero,stage,{x:s.x,z:s.z,facing,speed,phase,gesture,t:sceneTime,elapsed,dt,reachStarted,reduced:reduced.matches});
@@ -1556,7 +1611,7 @@ function frame(now){
   if(mode==='play'&&!heroSays&&!vincentSpeech&&dv>2.6&&work.watching<.5&&work.work!==mutteredAt){
     const own=mutters[work.work];
     if(own&&work.since>own[1]&&work.since<own[1]+2.5){
-      const line=town.director.draw('vincent'+work.work,own[0].map(i=>phrases.vincent.hum[i]),160);
+      const own2=own[0].map(i=>phrases.vincent.hum[i]).filter(l=>!morning(s)||!nightly.test(l[0])),line=own2.length&&town.director.draw('vincent'+work.work,own2,160);
       if(line)town.director.propose({who:'vincent',line,kind:'act',key:'vincent'+work.work,d:dv,reach:10.5,play:()=>{
         mutteredAt=work.work;const [text]=line,length=sound.scape.seconds(voices.Vincent,text)||2.5;
         const at=hearing(-3,15);vincentSpeech={who:'Vincent',t:0,line:sound.speak(voices.Vincent,text,.8*at[0],at[1])};return length;
@@ -1601,6 +1656,9 @@ function frame(now){
    renderer.setPixelRatio(pixelDensity()*(highDetail?1:motionScale()));
  }
  settleIn(dt);const stageNow=room?house.scene:scene;
+ if(reel)playReel(dt);
+ if(countAt&&mode==='play'&&!reel&&(countAt-=dt)<.2)tellCount();
+ const today=s.world===1?daylit(dt):0;cam.userData.day=room?0:today;if(s.world===1){villageScene.userData.day=lens?today:0;town.morning=today>.5}if(!reel&&objTick)objTick.mouth.dawn=morning(s)?1:0;
  if(lens)lens(stageNow,cam,s.world,mode==='dialogue');
  else renderer.render(stageNow,cam);
  if(s.world===2&&still===1)oilPrint.finish(renderer.domElement,scene.userData.hour);
@@ -1620,8 +1678,10 @@ function petting(){
   if(s.world!==1||!cat||cat.cat.mode!=='purr'||speed>.05||mode!=='play'||eye||walkTo)return false;
   facing=atan2(cat.cat.x-s.x,-(cat.cat.z-s.z));return true;
 }
+const theSun=[0,0,0,1];
 function surroundings(){
   nearby.length=0;
+  if(reel){theSun[0]=s.x+33;theSun[1]=s.z-95;theSun[2]=15;return theSun}
   if(mode!=='play'&&mode!=='observe'||eye||travel||cam.userData.still>.2)return null;
   if(s.world===1&&town){
     for(const p of town.people)if(!p.hidden)nearby.push({id:p.def.id,x:p.x,z:p.z,y:valley.height(p.x,p.z)+1.62*p.def.build.h,pull:p.speak?1:.62,reach:p.speak?7:5,live:true});
@@ -1653,7 +1713,7 @@ const surfaceAt=()=>{
 };
 const soundState=()=>{
   const player=town?.place('sylvain');
-  return {s,mode,started,yaw,surface:surfaceAt(),speaker:mode==='dialogue'?dialog[dpos]?.[0]:'',study:paintingNow,effort:hero.acting?.effort||0,
+  return {s,mode,started,yaw,day:s.world===1&&!room?lightNow||0:0,surface:surfaceAt(),speaker:mode==='dialogue'?dialog[dpos]?.[0]:'',study:paintingNow,effort:hero.acting?.effort||0,
     lamps:museum.lamps,fiddlePan:player?clamp(((player.x-s.x)*cos(yaw)+(player.z-s.z)*sin(yaw))/8,-.8,.8):0};
 };
 let paintingNow='';
@@ -1681,6 +1741,7 @@ function awaken(){
  if(s.world!==4&&(s.world!==1||s.noGuide))note(haveSave?hint(s):interactiveTouch?'Your left thumb walks. Swipe on the right to look around.':'Walk with WASD or the arrow keys. Drag to look around.',5000);
  last=performance.now();requestAnimationFrame(frame)
 }
+function heroSay(line){const [text,under]=bilingual(line);heroSays={key:'hero',text,under,age:0,life:2.4+text.length*.045};if(town){sound.scape.quiet();town.director.claim(sound.scape.seconds(voices.hero,text)||2,7)}sound.speak(voices.hero,text,.9)}
 async function init(){
  const loader=new T.TextureLoader();
  const [art,monet,hunt,portrait,boogie,dream,night,masonry,salvador,creus,mountains,mirage]=await Promise.all(['night','nymph','hunters','portrait','boogie','dream','firmament','maison','salvador','creus','alpilles','mirage'].map(async name=>{
@@ -1715,7 +1776,6 @@ async function init(){
  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,10)));
  masonry.wrapS=masonry.wrapT=T.RepeatWrapping;
  valley=makeValley(villageScene,masonry,!!renderer.software,mountains);sky=starrySky(villageScene,art,night);valley.brushed=!renderer.software;objTick=details(villageScene,valley,portrait);
- const heroSay=line=>{const [text,under]=bilingual(line);heroSays={key:'hero',text,under,age:0,life:2.4+text.length*.045};if(town){sound.scape.quiet();town.director.claim(sound.scape.seconds(voices.hero,text)||2,7)}sound.speak(voices.hero,text,.9)};
  wet=makeWetPaint(villageScene,valley,{sound,say:heroSay});unfinished=makeUnfinished(villageScene,valley,{say:heroSay});golden=makeGoldenEdge(villageScene,valley);lost=makeRelics(villageScene,valley,{shine});cat=makeStrokeCat(villageScene,valley,{sound,say:heroSay});
  town=makeTownsfolk(villageScene,valley,objTick.oil,{extras:[wellkeeper,...pickers],stained:()=>wet.state.recent>0,voice:(v,text,volume)=>{
    const p=town?.people.find(p=>p.def.voice===v),d=0;if(p)p.loud=volume;if(town?.talking)return sound.speak(v,text,volume);const at=p?hearing(p.x,p.z):[1,0];return sound.speak(v,text,volume*at[0],at[1])},
@@ -1728,7 +1788,7 @@ async function init(){
    startDuet:(...args)=>playPrint(s.score,sound,...args)});
  draw=initPainting({state:s,night:art.image,onFinish:painted,onCancel:back,bristle:sound.bristle});
  $('studyLink').onclick=studio({draw,show,panel,back,night:art.image,sound});
- act=story({s,lines,paint,enter,book,ending,save,change:updateEcho,memory:enterMemory});
+ act=story({s,lines,paint,enter,book,ending,save,change:updateEcho,memory:enterMemory,greeted,dawn:firstMorning});
  switchScene();
  // Keep progress when a prop added in a later version covers a saved position.
  if(haveSave&&blocked(s.x,s.z)){

@@ -1,5 +1,5 @@
 import {assetURL} from './assets.js';
-import {hits,loops,music,lines} from './soundbank.js';
+import {hits,echoes,loops,music,lines} from './soundbank.js';
 import {cast,voices} from './cast.js';
 import {phrases,script} from './phrases.js';
 // The recorded world: voices, foley, places that sound from where they stand,
@@ -25,6 +25,7 @@ export const isRecorded=voice=>who.has(voice);
 // Which piece belongs to a moment. Pure, so the choices can be tested.
 export function chooseCue({mode='play',started=true,world=0,x=0,z=0,speaker='',study='',s={},fiddle=0,eyes=0}){
   if(!started)return ['theme',.8];
+  if(mode==='sunrise')return ['dawn',.95];
   if(mode==='memory')return study==='coal'?['tension',.5]:study==='chairs'?['tender',.6]:study==='sun'?['dawn',.85]:['night',.7];
   if(world===4)return [null,0];
   if(world>1)return [null,0];
@@ -32,7 +33,7 @@ export function chooseCue({mode='play',started=true,world=0,x=0,z=0,speaker='',s
   if(mode==='art')return study==='dawn'?['dawn',.8]:study==='crows'||study==='wind'||study==='orbit'?['tension',.62]:['tender',.55];
   if(mode==='dialogue'&&/^(Vincent|The boy)$/.test(speaker))return ['tender',.62];
   if(edge(x,z)>.35)return ['canvas',.75];
-  if(s.finished)return ['dawn',.62];
+  if(s.finished&&!s.nightAgain)return ['dawn',.62];
   const storm=hypot(x+79,z+16)<34&&!s.crows,dry=hypot(x-49,z+106)<26&&!s.mill;
   if(storm||dry)return ['tension',.6];
   if(fiddle>.3)return ['village',.12];
@@ -87,10 +88,11 @@ export function makeSoundscape(){
     if(ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=max(-1,min(1,pan||0));end.connect(p);p.connect(target);g.panner=p}else end.connect(target);
     return g;
   }
-  // One take out of a family, never the same twice in a row.
-  const last={};
+  // One take out of a family, never the same twice in a row. The sounds of the
+  // memories have a file of their own, fetched the first time one is needed.
+  const last={},family=name=>hits[name]?['s-foley',hits[name]]:['s-memories',echoes[name]];
   function hit(name,{volume=1,pan=0,rate=1,vary=.06,delay=0,take,tone}={}){
-    const b=ctx&&have('s-foley'),set=hits[name];if(!b||!set||volume<.01)return 0;
+    const [file,set]=family(name),b=ctx&&set&&have(file);if(ctx&&set&&!b)load(file).catch(()=>{});if(!b||volume<.01)return 0;
     let i=take??floor(random()*set.length);if(take===undefined&&set.length>1&&i===last[name])i=(i+1)%set.length;last[name]=i;
     const [at,length]=set[i%set.length],src=ctx.createBufferSource(),r=rate*(1+(random()*2-1)*vary);
     src.buffer=b;src.playbackRate.value=r;src.connect(chain(sfx,pan,volume,tone));src.start(ctx.currentTime+delay,at,length);return length/r;
@@ -165,7 +167,8 @@ export function makeSoundscape(){
     const dx=x-s.x,dz=z-s.z,d=hypot(dx,dz),pan=d<.6?0:(dx*cos(yaw)+dz*sin(yaw))/d*min(1,d/5)*.75;
     return [sat(1-d/r)**1.7,pan];
   };
-  let cawAt=8,bellAt=24,creakAt=11,winded=0,stepCount=0,shut=false;
+  const distant=['mine','snowfield','arles','heights','cage','updraft','gas'],silence=[0,0];
+  let cawAt=8,cockAt=20,bellAt=24,creakAt=11,winded=0,stepCount=0,shut=false;
   function tick(dt,q){
     if(!ctx)return;const {s,mode,yaw=0,eyes=0,speed=0,effort=0,fiddle=0,flock=false}=q,t=ctx.currentTime;
     if(s.world!==world){world=s.world;for(const [k,l] of layers){bed(k,0);l.src?.stop(ctx.currentTime+2.5);layers.delete(k)}if(world===1)for(const id of reels.keys())packed('v-'+id).catch(()=>{})}
@@ -183,13 +186,18 @@ export function makeSoundscape(){
       const [h,hp]=near(s,80,-43,30,yaw),[w,wp]=near(s,-79,-16,42,yaw),[m,mp]=near(s,49,-106,40,yaw),[f,fp]=near(s,2,-4,8,yaw),[l,lp]=near(s,14.4,-1.2,10,yaw),out=edge(s.x,s.z);
       bed('harbour',h*.9*inside,hp);bed('wheat',w*.9*inside,wp*.5);bed('mill',s.mill||hypot(s.x-49,s.z+106)<14?m*.85*inside:0,mp);
       bed('flame',s.light?f*.5*inside:0,fp);bed('linen',l*.5*inside,lp);
-      bed('night',(.5-.32*w-.3*out)*inside);bed('fiddle',fiddle*.8*inside,q.fiddlePan||0,fiddle<.45?2400:0);
-      if(mode==='play'||mode==='dialogue'){
+      // The night has its own air, the first morning has another.
+      const morning=q.day||0,away=!!q.place;
+      bed('night',away?0:(.5-.32*w-.3*out)*inside*(1-morning));bed('birds',away?0:(.62-.2*w-.35*out)*inside*morning,.35*sin(t*.045));bed('fiddle',fiddle*.8*inside,q.fiddlePan||0,fiddle<.45?2400:0);
+      if(!away&&morning>.6&&mode==='play'){cockAt-=dt;if(cockAt<0){cockAt=55+60*random();const [k,kp]=near(s,-24,-16,80,yaw);hit('rooster',{volume:.05+.4*k,pan:kp,vary:.04,tone:k<.5?2600:0})}}
+      if(!away&&(mode==='play'||mode==='dialogue')){
         cawAt-=dt;if(cawAt<0&&w>.05){cawAt=3.5+8*random()*(1.5-w);hit('caw',{volume:.18+.5*w,pan:max(-1,min(1,wp+random()*.9-.45)),vary:.1})}
         const [b,bp]=near(s,5,-18,95,yaw);bellAt-=dt;if(bellAt<0){bellAt=70+45*random();hit('bell',{volume:.12+.5*b,pan:bp,vary:.01,tone:b<.6?1900:0})}
         const [v,vp]=near(s,-4.2,-11,9,yaw);creakAt-=dt;if(creakAt<0){creakAt=16+17*random();if(v>.1)hit(s.well||!s.light?'bucket':'well',{volume:.4*v,pan:vp})}
       }
     }
+    // Inside a memory only what belongs to it is heard.
+    for(const name of distant){const [v,p]=q.place?.[name]||silence;bed(name,v,p)}
     // Out of breath after a run, once, close to the listener.
     if(speed>2.5)winded=max(winded,effort);else if(speed<.12&&winded>.5&&mode==='play'){hit('breath',{volume:.22*winded,vary:.02});winded=0}else winded=max(0,winded-dt*.12);
     // Eyes closed: the picture goes away, and so does nearly everything else.
@@ -200,8 +208,8 @@ export function makeSoundscape(){
   }
   // Heel, cloth and bag. The ground decides the family.
   function footstep({surface,force=1,pan=0,delay=0,run=0}){
-    const b=ctx&&have('s-foley');if(!b||!hits[surface])return false;stepCount++;
-    const base={marble:.5,carpet:.62,grass:.42,cobble:.55,wood:.6,goo:.6,canvas:.7}[surface]??.5;
+    const [file,set]=family(surface);if(!ctx||!set)return false;if(!have(file)){load(file).catch(()=>{});return false}stepCount++;
+    const base={marble:.5,carpet:.62,grass:.42,cobble:.55,wood:.6,goo:.6,canvas:.7,snow:.62,tile:.5}[surface]??.5;
     hit(surface,{volume:base*(.72+.3*force),pan,delay,rate:1+.05*run,vary:.07});
     if(stepCount%2===0)hit('bag',{volume:.055+.10*run,pan:.2,delay:delay+.05,vary:.1});
     if(stepCount%3===1)hit('cloth',{volume:.05+.08*run,pan:-pan,delay,vary:.12});

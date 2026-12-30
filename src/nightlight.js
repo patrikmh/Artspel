@@ -66,6 +66,7 @@ export function makeNightLight(scene,lamps,terrain){
  return (t,s,cam)=>{
    if(!cam||!s)return;
    const dt=previous===undefined?1:min(.15,max(0,t-previous));previous=t;
+   const dusk=1-.94*(scene.userData.day||0);mesh.material.opacity=.58*dusk;
    lit??=Number(!!s.light);lit+=((s.light?1:0)-lit)*(1-exp(-2.5*dt));
    const c=cam.position;
    view.setFromMatrixColumn(cam.matrixWorld,2);right.setFromMatrixColumn(cam.matrixWorld,0);up.setFromMatrixColumn(cam.matrixWorld,1);

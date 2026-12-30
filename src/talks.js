@@ -11,7 +11,16 @@ export const talks={
    ['Who do you paint for?','For my brother, first. He is the only one who writes back. Then for somebody I have not met. You, perhaps.'],
    ['Are you ever afraid?','Yes. So I look at the stars. They make me dream, as simply as the black dots on a map make me dream of towns.'],
    ['What is your favourite colour?','Yellow. No, wait. Blue, next to yellow. Neither of them can sing alone.'],
-   ['Will anyone remember this night?','I sold almost nothing, you know. But look at you. You came all this way to stand in it.']]},
+   ['Will anyone remember this night?','I sold almost nothing, you know. But look at you. You came all this way to stand in it.']],
+  // Unlocked as he lets more of it out: [question, answer, what has to have happened].
+  later:[['How did you begin to draw?','I walked for a week to see a painter I admired. I saw his brick wall. I didn’t dare to knock. So I went home and drew.','confide'],
+   ['Is that why you paint stars?','Down there the daylight was a star. Up here the stars are daylight. I have never quite got it sorted out.','confide'],
+   ['Did Gauguin like your sunflowers?','He said they were better than Monet’s. He was wrong, of course. I have thought about it every day since.','doubt'],
+   ['What did you live on?','Coffee and bread. Once for four days, and the coffee was on credit. But the pictures ate well.','doubt'],
+   ['Did you ever sell a picture?','One, in Brussels. A red vineyard, four hundred francs. The buyer was a painter too, so she knew what she was doing.','theo'],
+   ['What do you remember from home?','Every path in the garden. And in the churchyard a tall acacia, with a magpies’ nest right at the top.','theo'],
+   ['How does it feel, letting go?','Like putting down a bucket I had forgotten I was carrying. My arm still thinks it is there.','stone'],
+   ['What will you paint next?','There is a field outside my window, with a wall around it. In the morning the sun comes up right over it.','stone']]},
  boy:{then:['Do you draw things as they are, or as you want them?',[
     ['As I want them.','Me too! My mother says the dog has too many legs. He was running!'],
     ['Is there a difference?','Hm. I will have to ask the dog.'],
@@ -19,7 +28,11 @@ export const talks={
   topics:[['What do you want to be when you grow up?','He is what I grow up to be. I have seen his boots. I hope he eats more by then.'],
    ['Aren’t you tired?','I am waiting for the sun. If I sleep it comes without me, and then I have to believe the others.'],
    ['What is in your pocket?','A beetle, a nail and a bird’s egg. The egg is empty. I keep it because it is a room.'],
-   ['Does he scare you?','Only when he is quiet. When he swears at the canvas I know everything is all right.']]},
+   ['Does he scare you?','Only when he is quiet. When he swears at the canvas I know everything is all right.']],
+  later:[['Do you have brothers?','Theo. He’s four. He follows me everywhere, so I show him the nests. He’s not allowed to tell.','boy'],
+   ['Do you ever dream?','Of a yellow carriage on a wet road. Mother and Father are in it, and I’m not. It hasn’t happened yet.','doubt'],
+   ['What is it like in the churchyard?','There’s an acacia with a magpies’ nest on top. He remembers it too! So that one we can keep.','stone'],
+   ['Will you remember me?','I’ll draw you. Then I don’t have to remember, I can just look.','finished']]},
  woman:{then:['You have kind hands. What do you carry in that bag?',[
     ['A book. It’s for you, if you like.','For me? I will hold it. You must read it, my hands are wet.'],
     ['Why do you ask?','Because you hold on to it when you are frightened. I do the same with the rope.'],
@@ -131,3 +144,7 @@ export const partings=['I should let you get on.','Goodnight. Take care.'];
 // In recording order.
 export const theirs=id=>{const t=talks[id];return t?[t.then[0],...t.then[1].map(a=>a[1]),...t.topics.map(a=>a[1])]:[]};
 export const ours=()=>[...Object.values(talks).flatMap(t=>[...t.then[1].map(a=>a[0]),...t.topics.map(a=>a[0])]),...partings];
+// Everything somebody can be asked right now, the newest first.
+export const askable=(id,s)=>{const t=talks[id],all=[...t.topics.map((q,i)=>[...q.slice(0,2),i]),...(t.later||[]).map((q,i)=>[...q.slice(0,2),t.topics.length+i,q[2]])];return [...all.filter(q=>q[3]&&s[q[3]]).reverse(),...all.filter(q=>!q[3])]};
+export const laterAnswers=id=>(talks[id]?.later||[]).map(q=>q[1]);
+export const laterQuestions=()=>Object.values(talks).flatMap(t=>(t.later||[]).map(q=>q[0]));

@@ -9,6 +9,7 @@ import {drift} from './performance.js';
 import {phrases,bilingual} from './phrases.js';
 import {makeDirector,moments} from './director.js';
 import {cast,chatter} from './cast.js';
+import {nightly} from './mornings.js';
 // Fourteen neighbours with errands of their own. They walk on planted feet,
 // carry their weight differently and notice each other and the traveller.
 const {sin,cos,min,max,abs,hypot,atan2,acos,exp,floor,PI}=Math,TAU=2*PI;
@@ -261,6 +262,8 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     const [text,under]=bilingual(words),d=speak(p,text,volume);p.say=text;p.under=under;p.sayFor=max(2.1,d+.9);p.sayAt=0;
   }
   const director=options.director||makeDirector(rand);
+  // Set from outside: it is light now, and people talk about other things.
+  const api={morning:false};
   const loudness={greet:.8,act:.62,chat:.72,answer:.72};
   function prepare(p,line,kind){
     p.about={line,kind,loud:loudness[kind]??.7,wait:.42};p.breath=PI*1.5;
@@ -368,7 +371,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     p.met=seen&&away<2.9&&pace<3.6&&towards<1.15?(p.met||0)+dt:max(0,(p.met||0)-dt*2);
     if(p.act!==p.was){p.was=p.act;p.since=0;p.told=false}p.since+=dt;
     if(!conversation&&!p.about&&!anchored){
-      const L=phrases[p.def.id],say=(kind,key,list,reach,again,then)=>{const line=director.draw(key,list,again);
+      const L=phrases[p.def.id],say=(kind,key,every,reach,again,then)=>{const list=api.morning?every.filter(l=>!nightly.test(l[0])):every;if(!list.length)return;const line=director.draw(key+(api.morning?'*':''),list,again);
         if(line)director.propose({who:p.def.id,line,kind,key,d:away,reach,play:()=>{then?.();return prepare(p,line,kind)}})};
       if(p.met>.45&&p.greet<0){
         const stained=options.stained?.()&&L.stained;
@@ -601,6 +604,8 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     // Pairs in the square share a line of thought.
     if(!options.only)for(const id of Object.keys(chatter)){
       const pair=people.filter(p=>p.def.group===id),st=pair.st||(chatter[id].st??={i:0,k:-1,wait:0}),lines=chatter[id][st.i%chatter[id].length];
+      // Nobody goes on about the stars when they are gone.
+      if(api.morning&&st.k<0&&lines.some(l=>nightly.test(bilingual(l)[0]))){st.i++;if(rand()<.5)continue}
       const [one,two]=pair,h=min(hypot(one.x-s.x,one.z-s.z),hypot(two.x-s.x,two.z-s.z));
       if(st.k<0){if(conversation||one.hidden||two.hidden||h>7.5||hypot(one.x-two.x,one.z-two.z)>2.6||pair.some(p=>p.speak||p.motion>.5||p.about)||director.age('pair '+id+st.i%chatter[id].length)<240)continue}
       else if(conversation||h>12){st.k=-1;st.i++;director.end();continue}
@@ -640,7 +645,8 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
   // Faces take a tenth of a second each. Do them one at a time, early, while
   // nobody is waiting, instead of when somebody walks up.
   if(typeof window!=='undefined'&&!options.lazy){let k=0;const one=()=>{if(k<people.length){people[k++].rig.face.paint();window.setTimeout(one,k<4?120:420)}};window.setTimeout(one,900)}
-  return {director,get hello(){return hello},tick,near,talk,line,release,frame,people,get talking(){return !!conversation},name:id=>byId[id]?.def.short,place:id=>byId[id]};
+  Object.assign(api,{director,tick,near,talk,line,release,frame,people,name:id=>byId[id]?.def.short,place:id=>byId[id]});
+  Object.defineProperties(api,{hello:{get:()=>hello},talking:{get:()=>!!conversation}});return api;
 }
 // Text becomes sounds: one syllable per group of vowels, wide for a, round for o.
 export function syllables(text,rate=5.6){

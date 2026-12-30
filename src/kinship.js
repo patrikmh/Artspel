@@ -84,7 +84,21 @@ export const asides={
  sky6:[B,'Is that why he never lets go of my hand?'],
  sky7:[B,'The rest isn’t drawn yet. Stand still. No, really still. Don’t help me.'],
  sky8:[V,'Look. I’m not holding anything.'],
- sky9:[B,'It’s dry enough! Come on!']
+ sky9:[B,'It’s dry enough! Come on!'],
+ // Recorded later, so they stand last.
+ coal1b:['You','It’s very dark.'],
+ coal1c:[V,'Give it a minute. Your eyes have to believe in it first.'],
+ coalgas:[V,'Firedamp. Keep the flame covered, or the whole gallery goes.'],
+ coal4b:['You','What did you see?'],
+ coal4c:[V,'Children, loading coal by lamplight. And old horses, who lived down there.'],
+ coal4d:[V,'And when I looked up, the daylight. It was no bigger than a star.'],
+ chairs1b:['You','Then I’d better look where I’m going.'],
+ chairs7:[B,'Look! Now I do it backwards!'],
+ chairs8:[B,'I’m too far away! Walk me into the wall.'],
+ chairs6b:['You','We’ll stay as long as you like.'],
+ sky2b:['You','I looked down.'],
+ sky2c:[B,'Everybody does.'],
+ sky6b:[V,'Yes.']
 };
 // What the hidden drawings are of. Printed, not spoken.
 export const drawings={
@@ -101,7 +115,7 @@ export const drawings={
 export const memories={coal:{title:'The black country',place:'The Borinage, 1879',flag:'confide',then:'coaldust'},chairs:{title:'The yellow house',place:'Arles, 1888',flag:'doubt',then:'chairsleft'},sky:{title:'Two names',place:'Nowhere yet',flag:'stone'}};
 // For the recording studio: each line once, in order.
 export function spoken(id){
-  const who={vincent:V,boy:B}[id],out=[];
+  const who={vincent:V,boy:B,hero:'You'}[id],out=[];
   const walk=pages=>{for(const p of pages){if(p[0]===who)out.push(p[1]);for(const a of p[3]||[]){if(id==='hero')out.push(a.text);walk(a.pages)}}};
   Object.values(scenes).forEach(walk);for(const [n,t] of Object.values(asides))if(n===who)out.push(t);
   return [...new Set(out)];

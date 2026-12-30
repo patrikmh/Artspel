@@ -425,10 +425,12 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     k.fillStyle=g;k.fillRect(0,0,64,64);
   }
   const glowTex=new T.CanvasTexture(blob);
+  // Whatever glows at night, and how much. In the morning it hardly does.
+  const glows=[];
   function motes(coords,color,size,opacity,add=true){
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(coords,3));
     const o=new T.Points(g,new T.PointsMaterial({color,map:glowTex,transparent:true,opacity,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending,size,sizeAttenuation:true}));
-    o.frustumCulled=false;scene.add(o);return g.attributes.position;
+    o.frustumCulled=false;scene.add(o);if(add)glows.push([o.material,opacity]);return g.attributes.position;
   }
   const golden=[],smokepipes=[],residents=new Batch(),gestures=[];
   // Broad strokes over a small, breath-like arc. The moving piece is cut to
@@ -2157,8 +2159,9 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     if(state&&t)pushAside(state.x??1e4,state.z??1e4,t);
     seconds.value=t;breeze.value+=(Number(!!state?.wind)-breeze.value)*.045;
     oilLight.value=state?.light?1:0;
-    pane.visible=!!state?.light;pane.material.opacity=.55+.018*cos(4.5*t);
-    lamp.visible=!!state?.light;lamp.material.opacity=.84+.053*cos(t*5);
+    const dusk=1-.94*(scene.userData.day||0);for(const [m,k] of glows)m.opacity=k*dusk;
+    pane.visible=!!state?.light;pane.material.opacity=(.55+.018*cos(4.5*t))*dusk;
+    lamp.visible=!!state?.light;lamp.material.opacity=(.84+.053*cos(t*5))*dusk;
     const delta=max(0,min(.1,t-(lastTick??t)));lastTick=t;
     if(state?.mill&&!reduced)wheelTime+=delta*.35;
     if(!state?.mill)wheelTime=0;

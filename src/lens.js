@@ -1,6 +1,7 @@
 import {otherStudies} from './studies.js';
 import {impasto} from './impasto.js';
 import * as T from 'three';
+import {makeDaybreak} from './daybreak.js';
 const vertexShader=`
 varying vec2 v;
 void main(){
@@ -36,7 +37,7 @@ void main(){
 const finishShader=`
 uniform sampler2D beauty,field,zMap;
 uniform vec2 pixel;
-uniform float painting,focus,still,plain;
+uniform float painting,focus,still,plain,day;
 uniform vec3 winterAir;
 uniform vec3 study;
 uniform float breezeClock,nearGlaze,arrive;
@@ -216,7 +217,7 @@ void main(){
   oil+=land*blue*vec3(-.004,.008,.045)*smoothstep(.018,.26,l);
   oil+=land*ochre*vec3(.09,.046,-.016)*smoothstep(.05,.54,l);
   oil*=1.-nearPaint*.06*(1.-smoothstep(.008,.142,l));
-  oil+=glow*vec3(.27,.20,.086);
+  oil+=glow*vec3(.27,.20,.086)*(1.-.8*day);
   vec2 paper=p/width;
   float grain=sin(2.1*paper.x+.5*sin(paper.y*.27))+sin(2.348*paper.y+sin(.41*paper.x));
   c=oil*(1.+(grain*.022+rand*.057)*(1.-.7*travel));
@@ -231,7 +232,7 @@ void main(){
      wash+=w*q;total+=w;axis=mat2(-.73737,.67549,-.67549,-.73737)*axis;
     }
     wash/=total;wash=mix(vec3(luma(wash)),wash,1.12)*(1.-.16*coc);
-    c=mix(c,wash+glow*vec3(.2,.15,.06),smoothstep(0.,.22,coc)*step(.001,total));
+    c=mix(c,wash+glow*vec3(.2,.15,.06)*(1.-.8*day),smoothstep(0.,.22,coc)*step(.001,total));
    }
   }
   }else if(painting<2.5){
@@ -360,9 +361,10 @@ export function makeLens(renderer){
  const target=new T.WebGLRenderTarget(1,1,{samples,colorSpace:T.SRGBColorSpace,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)});
  const A=new T.WebGLRenderTarget(1,1,{depthBuffer:false}),B=A.clone();
  const u={winterAir:{value:new T.Vector3(1,1,1)},beauty:{value:target.texture},zMap:{value:target.depthTexture},field:{value:A.texture},
-   arrive:{value:0},plain:{value:0},keep:{value:0},fresh:{value:null},past:{value:null},travel:{value:0},portrait:{value:0},shutter:{value:0},before:{value:new T.Matrix4()},figure:{value:new T.Vector4(.5,.5,.3,5)},breezeClock:{value:0},pan:{value:new T.Vector2()},nearGlaze:{value:0},study:{value:new T.Vector3()},painting:{value:0},still:{value:0},pixel:{value:new T.Vector2()},strideUV:{value:new T.Vector2()},focus:{value:5}};
+   arrive:{value:0},plain:{value:0},day:{value:0},keep:{value:0},fresh:{value:null},past:{value:null},travel:{value:0},portrait:{value:0},shutter:{value:0},before:{value:new T.Matrix4()},figure:{value:new T.Vector4(.5,.5,.3,5)},breezeClock:{value:0},pan:{value:new T.Vector2()},nearGlaze:{value:0},study:{value:new T.Vector3()},painting:{value:0},still:{value:0},pixel:{value:new T.Vector2()},strideUV:{value:new T.Vector2()},focus:{value:5}};
  const mat=fragmentShader=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,depthWrite:false,depthTest:false});
  const collect=mat(lightShader),blur=mat(blurShader),finish=mat(finishShader),settle=mat(settleShader),showing=mat(showShader);
+ const dawn=makeDaybreak(u);
  const roll=[0,1,2].map(()=>new T.WebGLRenderTarget(1,1,{depthBuffer:false,colorSpace:T.SRGBColorSpace}));let turnOf=0,rolled=false;
  const quad=new T.Mesh(geometry,collect);quad.frustumCulled=false;screen.add(quad);
  const size=new T.Vector2();
@@ -423,11 +425,14 @@ export function makeLens(renderer){
    if(world===3&&scene.userData.winterAir)u.winterAir.value.copy(scene.userData.winterAir);
    u.still.value=world?(cam.userData.still??0):0;u.painting.value=world;u.focus.value=close&&world!==1?3.3:cam.userData.focus??4.25;
    if(world===1){
-     u.breezeClock.value=scene.userData.clock||0;u.portrait.value=cam.userData.portrait||0;follow(scene,cam);if(u.portrait.value>.01)u.travel.value*=1-u.portrait.value;u.plain.value=scene.userData.steady?1:0;if(scene.userData.steady)u.travel.value=0;
+     u.breezeClock.value=scene.userData.clock||0;u.portrait.value=cam.userData.portrait||0;follow(scene,cam);if(u.portrait.value>.01)u.travel.value*=1-u.portrait.value;if(cam.userData.tripod)u.travel.value*=1-.92*cam.userData.tripod;u.plain.value=scene.userData.steady?1:0;if(scene.userData.steady)u.travel.value=0;
      const e=cam.matrixWorld?.elements,f=h*.5/Math.tan((cam.fov||55)*Math.PI/360)*(cam.zoom||1);
      if(e)u.pan.value.set(-Math.atan2(e[8],e[10])*f,-Math.asin(Math.max(-1,Math.min(1,e[9])))*f);
    }
    renderer.setRenderTarget(target);renderer.render(scene,cam);
+   // After the ending the picture is painted over, before the brush gets it.
+   u.day.value=world===1&&renderer.isWebGLRenderer&&!scene.userData.steady?cam.userData.day||0:0;u.beauty.value=target.texture;
+   if(u.day.value>.001)u.beauty.value=dawn(pass,target.texture,cam,u.day.value,w,h);
    pass(A,collect);
    u.strideUV.value.set(.82/A.width,0);u.field.value=A.texture;pass(B,blur);
    u.strideUV.value.set(0,.82/A.height);u.field.value=B.texture;pass(A,blur);
@@ -436,7 +441,7 @@ export function makeLens(renderer){
    if(world!==1||!renderer.isWebGLRenderer||cam.userData.still===1){rolled=false;pass(null,finish);return}
    for(const r of roll)if(r.width!==w||r.height!==h){r.setSize(w,h);rolled=false}
    const next=roll[turnOf],last=roll[1-turnOf];turnOf=1-turnOf;
-   u.keep.value=rolled&&!scene.userData.steady&&u.shutter.value>0?Math.exp(-(.066/u.shutter.value)/.45)*(1-Math.min(1,u.arrive.value*1.6))*(1-.4*u.portrait.value):0;
+   u.keep.value=rolled&&!scene.userData.steady&&u.shutter.value>0?Math.exp(-(.066/u.shutter.value)/.45)*(1-Math.min(1,u.arrive.value*1.6))*(1-.4*u.portrait.value)*(1-.75*(cam.userData.tripod||0)):0;
    u.fresh.value=null;u.past.value=null;pass(roll[2],finish);
    u.fresh.value=roll[2].texture;u.past.value=last.texture;pass(next,settle);
    u.past.value=null;u.fresh.value=next.texture;pass(null,showing);u.fresh.value=null;rolled=true

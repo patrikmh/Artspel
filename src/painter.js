@@ -81,10 +81,13 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat,free}){
   const feet=[-1,1].map(()=>({x:0,z:0,fx:0,fz:0,tx:0,tz:0,go:1,lift:0}));
   const list={true:['paint','measure','hum','paint','ponder','sweep','pipe','back','wipe','curse','paint','brow','stars','village','sweep','hair','step','paint','ear','kiss','measure','laugh','paint','blow','moon','stretch','nap'],
     false:['beard','pipe','trace','gaze','hum','village','rub','hair','stars','ear','brow','moon','trace','laugh','blow','ponder','nap','stretch','kiss','back','step']};
+  // In the morning there are no stars to point at, and nothing he has to finish.
+  list.morning=['morning','beard','village','hum','morning','pipe','gaze','laugh','rub','morning','hair','stretch','kiss','village','trace'];
+  let shuffle=0,shuffleAt=-9,shuffles=0;
   // What he feels about what he is doing.
   const feels={paint:'intent',measure:'intent',ponder:'doubt',sweep:'awe',back:'doubt',wipe:'weary',curse:'annoyed',brow:'weary',village:'tender',ear:'pain',laugh:'laugh',stretch:'yawn',pipe:'calm',hum:'joy',hair:'intent',stars:'awe',moon:'mischief',blow:'weary',nap:'weary',kiss:'proud',step:'intent',beard:'doubt',trace:'tender',gaze:'awe',rub:'weary'};
   // For these he needs his hand, so the brush goes under the thumb first.
-  const loose=new Set(['pipe','hum','hair','stars','moon','blow','nap','kiss','ear','village','laugh','beard','trace']);
+  const loose=new Set(['morning','pipe','hum','hair','stars','moon','blow','nap','kiss','ear','village','laugh','beard','trace']);
   // Smoke as he would have done it: one stroke that rolls itself up.
   const curl=i=>{const p=[],ix=[],n=30;for(let k=0;k<=n;k++){const u=k/n,a=u*(8.2+i)+i*1.7,r=.004+.052*u,w=.0085*sin(PI*min(1,u*1.05+.06))+.0015;for(const e of [-1,1])p.push((r+e*w)*cos(a),(r+e*w)*sin(a)*.82,0);if(k){const j=k*2;ix.push(j-2,j-1,j,j-1,j+1,j)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);return g};
   // A clay pipe and four small clouds.
@@ -136,7 +139,7 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat,free}){
     brushAt(px,py,pz,.1-along*sin(a0),.55+along*cos(a0),.8);
     return [px,py,press];
   }
-  let puffing=0,dozing=0;
+  let puffing=0,dozing=0,kept2=false;
   function perform(u,brush){
     puffing=dozing=tapping=0;if(pipe&&act!=='pipe')pipe.visible=false;
     const breathe=sin(clock*1.5);
@@ -210,6 +213,14 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat,free}){
     if(act==='gaze'){
       const k=smooth(u/1.2)*smooth((6-u)/1);
       put(0,mix(-.27,-.235,k),mix(-.06,.005,k),mix(.17,.13,k),.5,.7,.4);G[15]=.45*sin(u*.62)*k;G[16]=-.36*k;G[12]=-.07*k;G[18]=-.05*k;G[23]=.6*k;return 6.5;
+    }
+    if(act==='morning'){
+      // Nothing left to do with his hands. He shuts his eyes, lets the light
+      // have his face, and looks again to see whether it is still there.
+      const k=smooth(u/1.5)*(kept2?1:smooth((9.6-u)/1.2)),shut=smooth((u-3)/.6)*smooth((5.4-u)/.6);
+      put(0,mix(-.27,-.262,k),mix(-.06,-.115,k),mix(.17,.115,k),.1,-.75,.5);
+      G[15]=(.13*sin(u*.45)-.05)*k*(1-shut);G[16]=(-.13-.13*shut)*k;G[17]=.05*shut;G[12]=(-.045+.012*sin(u*1.05))*k;G[19]=.007*k*(1+shut);G[21]=G[22]=-.006*k;G[23]=.45*k*(1-shut);
+      feels.morning=u<2.6?'awe':u<6.5?'tender':'joy';dozing=shut;return 9.9;
     }
     if(act==='rub'){
       // Paint in the lines of the thumb.
@@ -389,7 +400,7 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat,free}){
     get holding(){return holding},get hand(){return hand_},
     get since(){return clock-began},
     get wink(){return winked},get brow(){return P[23]},get act(){return act},get felt(){return felt},
-    tick(t,dt,{talking,level=0,brush,attend=0,yaw=0,offer=0,reduced,near=1,speech=null,age=0,listening=0,tone,heard=9}){
+    tick(t,dt,{talking,level=0,brush,attend=0,yaw=0,offer=0,reduced,near=1,speech=null,age=0,listening=0,tone,heard=9,spin=0,morning=false,act:told=null,mood=null}){
       clock=t;winked=0;
       const saying=typeof speech==='string'?score(speech.replace(/\s+$/,''),level?.seconds||0,'vincent'):speech;
       if(reduced){put(0,...(brush?rest:[-.275,-.115,.12,-.05,.75,.7]));put(6,...rest.slice(6),.014,0,0,yaw*.6,-.03,0,0,0,0,0,0,0);felt=soul.tick(t,0,{speech:saying,age,level,reduced:true});converse(0,0,brush,yaw,offer);if(!holding){holding=true;trade=0;right.hand.add(tool)}P.set(G);V.fill(0)}
@@ -399,11 +410,15 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat,free}){
           if(!wasTalking){gesture=0;quiet=2;kick=t-1;for(const i of [0,1])step(i,0,0)}
           felt=soul.tick(t,dt,{speech:listening>.5?null:saying,age,level,listening,tone,heard});if(brush&&free)wants(offer>.02,t);converse(dt,level,brush,yaw,holding?offer:0);carry(1.8);if(trade)G[12]+=.03;began=t-99;
         }else{
-          if(first||t-began>length){const l=list[!!brush];if(!first){turn++;if(wasTalking)turn+=2}act=l[turn%l.length];began=t;length=99}
+          kept2=!!told;if(told&&act!==told){act=told;began=t;length=99}
+          // Turning on the spot is done with the feet, one after the other.
+          if(abs(spin)>.12&&t-shuffleAt>.30){shuffleAt=t;shuffle=1-shuffle;step(shuffle,shuffles%2?.018:-.018,.012+.03*(shuffles%3));shuffles++}
+          else if(abs(spin)<=.12&&shuffles&&t-shuffleAt>.34){shuffleAt=t;shuffle=1-shuffle;step(shuffle,0,0);if(++shuffles%2)shuffles=0}
+          if(!told&&(first||t-began>length)){const l=morning?list.morning:list[!!brush];if(!first){turn++;if(wasTalking)turn+=2}act=l[turn%l.length];began=t;length=99}
           if(free&&brush){const it=!loose.has(act);if(it!==holding){wants(it,t);began=t}}
-          length=perform(t-began,brush);hand_=trade?'pinch':{trace:'point',beard:'cup',rub:'hook',gaze:'rest',village:'flat',brow:'flat',ear:'soft',laugh:'soft',stretch:'open',ponder:'cup',back:'rest',pipe:'pinch',hum:'two',hair:'open',stars:'point',moon:t-began>3.3?'open':'flat',blow:'cup',nap:'rest',kiss:t-began<1.2?'pinch':'open',step:'rest'}[act]||'rest';
+          length=perform(t-began,brush);hand_=trade?'pinch':{trace:'point',beard:'cup',rub:'hook',gaze:'rest',morning:'rest',village:'flat',brow:'flat',ear:'soft',laugh:'soft',stretch:'open',ponder:'cup',back:'rest',pipe:'pinch',hum:'two',hair:'open',stars:'point',moon:t-began>3.3?'open':'flat',blow:'cup',nap:'rest',kiss:t-began<1.2?'pinch':'open',step:'rest'}[act]||'rest';
           if(trade){put(0,P[6]-.035,P[7]+.055,P[8]+.03,.75,.62,.2);put(6,.155,.20,.35);G[16]=.3;G[15]=.22}
-          felt=soul.tick(t,dt,{doing:attend>.55?(turned2+=dt)<1.4?'surprise':'tender':(turned2=0,feels[act]||'calm'),level,strength:attend>.55?.62:.85});carry(attend>.55?.5:.35);
+          felt=soul.tick(t,dt,{doing:mood||(attend>.55?(turned2+=dt)<1.4?'surprise':'tender':(turned2=0,feels[act]||'calm')),level,strength:attend>.55?.62:.85});carry(attend>.55?.5:.35);
           // Somebody comes close: the work slows down and he turns to see who.
           if(attend>.01){
             const calm=brush?rest:[-.255,-.02,.2,-.2,.8,.4];
