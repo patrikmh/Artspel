@@ -60,7 +60,7 @@ float herself(vec2 uv,float z){
 vec4 passing(vec2 uv,float z){
  vec4 old=before*vec4(uv*2.-1.,texture2D(zMap,uv).r*2.-1.,1.);
  vec2 way=(uv-(old.xy/old.w*.5+.5))*shutter;
- float longest=.034,l=length(way*vec2(pixel.y/pixel.x,1.));
+ float longest=.026,l=length(way*vec2(pixel.y/pixel.x,1.));
  way*=min(1.,longest/max(l,.00001));l=min(l,longest);
  float grain=noise(floor(gl_FragCoord.xy*.5))-.5;
  vec3 sum=at(uv);float total=1.;

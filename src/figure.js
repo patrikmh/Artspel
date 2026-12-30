@@ -1600,9 +1600,9 @@ export function makeFigure(){
     // At a walk the hip rises over the planted sole. At a run the knee
     // compresses on landing and the highest point is in the flight phase.
     const weightShift=-cos(load)*motion,pulse=-cos(2*load);
-    body.position.x=(.032-.013*run+.018*water)*weightShift+.033*offer
-      +.046*settle+.009*calm*drift(.55*t,20)*quiet-.034*act.bank;
-    body.position.y=motion*(.002+pulse*mix(-.019,.047,run))-.007*writing;
+    body.position.x=(.040-.018*run+.018*water)*weightShift+.033*offer
+      +.074*settle+.009*calm*drift(.55*t,20)*quiet-.034*act.bank;
+    body.position.y=motion*(.004+pulse*mix(-.024,.050,run))-.007*writing;
     body.position.y*=mix(.67,1,calm)*(1-.38*water-.17*deck);
     body.position.y-=act.dip+.335*stoop;body.position.z=.075*stoop;
     // Caught in wet paint: heave, lose balance, find it again.
@@ -1642,12 +1642,12 @@ export function makeFigure(){
     const still=world?quiet*(1-writing)*(1-reaching)*(1-listen)*(1-looking):0;
     const lead=still*(world===1?.26:world===2?-.21:world===3?.19:-.24);
     const nod=listen*calm*(.058*sin(3.83*t)*sat(sin(1.37*t)+.18)+.017*breath);
-    const chest=(.186+.07*run)*strut*cos(swing+.09+.5*act.lag[0]);
+    const chest=(.232+.06*run)*strut*cos(swing+.09+.5*act.lag[0]);
     const look=act.look*(1-gift)*(1-.85*noticing);
     upper.rotation.set(-.215*run-.052*motion-.05*(writing+reaching)-.043*listen+.016*motion*pulse
         -.33*offer-.124*watch+act.pitch-.03*act.effort*quiet-.16*motion*grade-.044*water*motion-.008*breath,
       chest+.094*writing-.091*turn+.21*offer+.053*watch*sin(.73*t)-.59*lead+.23*attention,
-      -.047*weightShift+.07*turn+.115*act.bank+.014*calm*drift(.47*t,21)*(.4+.6*quiet)-.058*settle+.039*offer+.013*wind+.147*lead);
+      -.066*weightShift+.07*turn+.115*act.bank+.016*calm*drift(.47*t,21)*(.4+.6*quiet)-.125*settle+.039*offer+.013*wind+.147*lead);
     upper.rotation.y+=.24*seenX-.05*wave;upper.rotation.z+=.035*wave;upper.rotation.x-=.40*stoop+.02*wave;
     upper.rotation.x-=.30*tug;upper.rotation.z+=.13*lean*tug;upper.rotation.y+=.16*lean*tug;
     upper.position.copy(waist).applyEuler(upper.rotation).negate().add(waist);
@@ -1664,8 +1664,8 @@ export function makeFigure(){
         -.62*act.pitch+.24*sky-.13*tidy-.05*roll-.27*hands-.36*ground-.13*strap-.2*neck-.1*brow+.13*stretch-.05*abs(look)+.012*act.effort*breath,
       -.81*chest+.31*turn+.52*act.head-.17*writing+.44*glance-.27*sky*flip+.83*look+.2*flip*ground+.24*hip*flip+.12*brow+.17*drift(.41*t,24)*quiet*(1-listen)*calm
         -.23*offer-.09*watch*cos(.69*t)-.079*drive*turn+1.55*lead+.77*attention,
-      -.074*listen+.035*calm*drift(.53*t,25)+.034*weightShift+.054*watch+.047*offer
-        +still*(world===2?.067:world===3?-.054:.039)-.054*turn-.07*act.bank+.045*settle+.09*tidy+.13*neck+.07*brow-.09*look);
+      -.074*listen+.035*calm*drift(.53*t,25)+.048*weightShift+.054*watch+.047*offer
+        +still*(world===2?.067:world===3?-.054:.039)-.054*turn-.07*act.bank+.10*settle+.09*tidy+.13*neck+.07*brow-.09*look);
     // The chin follows a turn in a shallow arc and dips as it passes the middle.
     node.rotation.y+=.76*seenX;node.rotation.x+=.86*seenY-.10*abs(aim-seenX)-.12*stoop;node.rotation.z+=-.10*seenX+.07*stoop*sin(1.1*t)-.06*wave;
     node.rotation.x-=.5*gazeDown-.2*tug;node.rotation.y-=.16*lean*gazeDown;
@@ -1713,8 +1713,8 @@ export function makeFigure(){
       const elbowOut=(i?.167:.052)*plus(back);
       arm.rotation.set(mix(-.157-.48*bendArm-(.60+.09*run)*back-.081*run-.032*listen+.05*calm*drift(.51*t,30+i)*(.4+.6*quiet)
             +.065*carry+.052*drive,1.16+.135*writing*sin(3.2*t),reach),
-        -.072*side+.13*reach+.063*turn,side*(.142+.082*motion+.144*reach+.013*breath+.063*still+elbowOut+.076*carry));
-      elbow.rotation.set(mix(.34+.09*drift(.38*t,33+i)*calm+1.48*bendArm+.98*run+.10*motion*(1-run)-(.285+.17*run)*motion*cos(a-.52)+.22*carry,.40+.23*writing*cos(2*t),reach),
+        -.072*side+.13*reach+.063*turn,side*(.142-.034*quiet*(side*settle>0?1:.35)*(1-reach)+.074*motion+.144*reach+.013*breath+.063*still+elbowOut+.076*carry));
+      elbow.rotation.set(mix(.34+.17*quiet*max(0,-side*settle)+.09*drift(.38*t,33+i)*calm+1.48*bendArm+.98*run+.10*motion*(1-run)-(.285+.17*run)*motion*cos(a-.52)+.22*carry,.40+.23*writing*cos(2*t),reach),
         -.084*side*motion,-side*(.08+.54*bendArm+.27*plus(-back)));
       wrist.rotation.set(.084*motion*sin(a-.33)-.37*reach+.12*writing*sin(4*t)+.12*carry,
         .072*side-.17*writing-.52*carry,side*(.057+.04*motion*sin(a-.57)));

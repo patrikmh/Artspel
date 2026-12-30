@@ -203,18 +203,24 @@ function field(parent,{height,pigment}){
     flock.push({b,wing,e:feather.p.length/3,x,y,z,size,a:R(0,turn),freq:R(.42,.79)});
   }
   const birds=animated(feather.mesh(parent,'Crows over the field'));
-  return (t,q,cam,d)=>{
+  // Wheat parts for somebody walking through and closes slowly after her.
+  const lean=new Float32Array(corn.length*2);
+  return (t,q,cam,d,dt,reduced,who)=>{
     if(t>lastWave&&t-lastWave<(d>32?.09:.022))return;
-    lastWave=t;
+    const gone=min(.1,max(0,t-lastWave)),wx=who?who.x-parent.position.x:1e4,wz=who?who.z-parent.position.z:1e4,near=d<22;
+    lastWave=t;let row=0;
     const dst=stalks.pos.array,old=stalks.basis;
     for(const [b,e,x,z,y,k] of corn){
       const wave=sin(1.94*t+x*.82+z*.51)+.45*cos(2.65*t+x*.76-z*1.07);
       const wind=wave*(.089+.12*q);
+      let ex=0,ez=0;
+      if(near){const X=x-wx,Z=z-wz,l=hypot(X,Z),w=l<1.2?1-smooth((l-.15)/1.05):0,k=1-Math.exp(-gone*(w?13:1.7)),o=row*2;lean[o]+=(w*X/max(l,.1)-lean[o])*k;lean[o+1]+=(w*Z/max(l,.1)-lean[o+1])*k;ex=lean[o]*.62;ez=lean[o+1]*.62}
+      row++;const drop=.5*(ex*ex+ez*ez);
       for(let i=b*3;i<e*3;i+=3){
         const f=sat((old[i+1]-y)/k);
-        dst[i]=old[i]+f*wind;
-        dst[i+1]=old[i+1]-f*wind*.19;
-        dst[i+2]=old[i+2]+f*wave*.068
+        dst[i]=old[i]+f*(wind+ex);
+        dst[i+1]=old[i+1]-f*(wind*.19+drop);
+        dst[i+2]=old[i+2]+f*(wave*.068+ez)
       }
     }
     stalks.pos.needsUpdate=true;
@@ -851,7 +857,7 @@ export function makeLandmarks(scene,stage){
         o.amount=+!!state[o.key]
       }
       o.amount+=((+!!state[o.key])-o.amount)*(1-Math.exp(-dt*1.55));
-      o.run(t,smooth(o.amount),cam,d,dt,reduced)
+      o.run(t,smooth(o.amount),cam,d,dt,reduced,state)
     }
   }
 }
