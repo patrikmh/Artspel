@@ -92,6 +92,12 @@ Fjorton bybor har egna ärenden, röster och åsikter om himlen. Ställ dig inti
 
 Spelet är på engelska. När du talar med någon zoomar bilden in, bakgrunden blir oskarp och du väljer mellan tre svar. Byborna minns hur du svarade. Fyra av dem saknar något: Anselm en lykta, Élise en man som aldrig blev ritad, Théodule en stjärna och Gaspard en guldkant. Hittar du det öppnas en annan av Vincents tavlor, och i den sista får du se honom med bandage i Gula huset i Arles. I dalen är örat läkt.
 
+### Den andre Vincent
+
+Huvudberättelsen handlar om målaren på kullen och pojken vid fönstret. Vincent får besök fyra gånger under natten och berättar varje gång lite mer om sitt liv. Tre av samtalen leder in i ett minne som ses från sidan och måste tas igenom: det svarta landet (en lykta som visar olika avsatser när den täcks), det gula huset (pojken på taket gör allt du gör och måste hjälpas till rätt platta) och himlen (pojken ritar vägen, och på slutet hjälper bara att stå still). `src/kinship.js` innehåller manus. Uppgifterna om hans liv är hämtade ur brev och biografi, replikerna är påhittade.
+
+`src/leap.js` är reglerna och banorna utan bild. `test/leap.mjs` spelar igenom varje sträcka och stoppar bygget om någon bana inte går att klara. `src/memory.js` målar platserna och `src/daubs.js` är penseln: varje streck är ett band med borstspår, en kant av tjock färg och sönderrivna ändar. Tangenter: A och D eller pilarna, mellanslag för att hoppa, E för lyktan, Esc för paus. På pekskärm styr vänster tumme och höger hoppar. Efter tre fall går det att hoppa över en sträcka. I varje minne ligger tre teckningar gömda vid sidan av vägen, var och en med en uppgift om den riktiga bilden.
+
 ### Skådespeleri
 
 `src/acting.js` läser varje replik: varje mening får en sinnesstämning, varje viktigt ord en gest och varje stavelse en munform. Ansiktet har femton muskler, tänder, tunga och rynkor som målas dit när de behövs. Samma lager driver Vincent, pojken, kvinnan vid brunnen och alla bybor, också när de lyssnar på ditt svar.
@@ -99,6 +105,8 @@ Spelet är på engelska. När du talar med någon zoomar bilden in, bakgrunden b
 Vincents huvud är mätt efter självporträttet från september 1889 (`src/faces.js`), och skägget, mustaschen och ögonbrynen sitter fast i samma muskler som huden. `src/hands.js` är en hand med tre leder per finger som alla delar. När Vincent pratar flyttar han över penseln till paletthanden så att den andra blir fri.
 
 `src/acts.js` är ett bibliotek med 35 vanor som byborna delar ut åt sig själva, plus bollspelet mellan apelsinplockaren och flickan. Armarna räknas ut från den punkt handen ska nå (`src/reach.js`). Katten i `src/strokecat.js` har tio beteenden och Vincent 25.
+
+`src/talks.js` innehåller de längre samtalen: var och en ställer en fråga tillbaka och svarar sedan på dina frågor, en i taget. Spelet minns vad du redan har frågat.
 
 ### Ljud
 

@@ -51,7 +51,10 @@ import {makeWetPaint} from './wetpaint.js';
 import {makeStrokeCat} from './strokecat.js';
 import {voices,cast,wellkeeper,pickers} from './cast.js';
 import {replies,farewells,tones} from './conversations.js';
+import {talks,partings} from './talks.js';
 import {makeReverie,makeRelics,relics} from './reveries.js';
+import {makeMemory} from './memory.js';
+import {asides,scenes,memories,drawings} from './kinship.js';
 import {makeYellowHouse,makeGoldenEdge} from './yellowhouse.js';
 import {makeSound} from './audio.js';
 import {starrySky,shadow,shine,clamp,artObject,details,texture,canvas} from './objects.js';
@@ -300,7 +303,7 @@ function show(m){
  for(const n of ['cover','dialogue','art','panel','journal'])$(n).hidden=n!==m&&!(n==='cover'&&m==='panel'&&!started);
  $('cover').inert=m==='panel'&&!started;
  $('loupe').hidden=$('daylight').hidden=s.world!==2;
- $('hud').hidden=m!=='play';$('paint').hidden=s.world!==1||!s.vincent;if(s.world===4)sound.boogiePause(m!=='play'&&m!=='transit');
+ $('memory').hidden=m!=='memory';document.body.classList.toggle('recalling',!!recall);$('hud').hidden=m!=='play';$('paint').hidden=s.world!==1||!s.vincent;if(s.world===4)sound.boogiePause(m!=='play'&&m!=='transit');
  if(m!=='play'){clearInput();note('');if(m!=='transit'){closed=0;fx.clearRect(0,0,veil.width,veil.height)}}
  if(m!=='dialogue')sound.scape.quiet();
  prompt='';$('act').hidden=true
@@ -309,7 +312,7 @@ function back(){sound.scape.quiet();show(started?'play':'cover');if(started)save
 function lines(pages,done=null,endText='Continue'){
  if(!pages.length)return;
  $('dialogue').classList.toggle('conversation',s.world===1&&(!!room||town?.talking||['vincent','boy','woman'].includes(near(s))));
- dialog=answerable(pages);dpos=0;dialogueDone=done;show('dialogue');
+ dialog=answerable(done||room?pages:lingering(pages));dpos=0;dialogueDone=done;show('dialogue');
  $('next').dataset.last=endText;
  renderLine()
 }
@@ -319,11 +322,31 @@ const folk=id=>(s.folk??={})[id]??={n:0};
 function answerable(pages){
   return pages.map(p=>{const id=s.world===1&&!p[3]&&openings[p[1]];return id&&!folk(id).tone?[...p.slice(0,3),asked(id,replies[id].ask,p[0])]:p});
 }
-const asked=(id,list,name)=>list.map(([text,reply],i)=>({text,pages:[[name,reply,'']],pick(){folk(id).tone=tones[i];save()}}));
+const asked=(id,list,name,on)=>list.map(([text,reply],i)=>({text,pages:()=>[[name,reply,''],askBack(id,name,on)],pick(){folk(id).tone=tones[i];save()}}));
+// Then they want to know something about the traveller.
+const askBack=(id,name,on)=>[name,talks[id].then[0],'',talks[id].then[1].map(([text,reply],i)=>({text,tone:tones[i],pages:()=>[[name,reply,'',on?.()]],pick(){folk(id).then=i+1;save()}}))];
+// And then the traveller asks: two questions at a time, each of them once.
+// more is what the villagers have on their own minds.
+function ask(id,name,more){
+  const m=folk(id),again=()=>ask(id,name,more),left=talks[id].topics.map((q,i)=>[...q,i]).filter(q=>!m.asked?.includes(q[2])).slice(0,2),story=more?.();
+  if(!left.length&&!story)return undefined;
+  const list=left.map(([text,reply,i])=>({text,tone:'curious',pages:()=>[[name,reply,'',again()]],pick(){(m.asked??=[]).push(i);save()}}));
+  if(story)list.push({text:farewells[0],tone:'warm',pages(){const p=story();p[p.length-1][3]=again();return p}});
+  list.push({text:[farewells[2],...partings][((m.asked?.length||0)+(m.n||0))%3],tone:'warm',leave:true,pages:[]});
+  return list;
+}
+// Vincent, the boy and the woman have time between the steps of the story too.
+const settled={Vincent:'vincent','The boy':'boy','The woman by the well':'woman'};
+function lingering(pages){
+  const end=pages[pages.length-1],id=s.world===1&&!town?.talking&&settled[end[0]],m=id&&folk(id);
+  if(!id||end[3]||openings[end[1]]&&!m.tone)return pages;
+  if(!m.then)return [...pages,askBack(id,end[0],()=>ask(id,end[0]))];
+  const list=ask(id,end[0]);return list?[...pages.slice(0,-1),[...end.slice(0,3),list]]:pages;
+}
 let advance=0;
 function renderLine(){
-  const [name,english,translation,answers]=dialog[dpos],mine=name==='You';clearTimeout(advance);lineAt=elapsed;
-  $('speaker').innerText=mine?'':name;$('quote').innerText=english;$('translation').innerText=english?'':translation;
+  const [name,english,translation,answers]=dialog[dpos],mine=name==='You',box=$('answers');clearTimeout(advance);lineAt=elapsed;
+  $('speaker').innerText=mine?'You':name;box.dataset.count=answers?.length||0;$('quote').innerText=english;$('translation').innerText=english?'':translation;
   $('dialogue').classList.toggle('mine',mine);
   $('lines').scrollTop=0;
   if(s.world===1&&english){
@@ -332,16 +355,16 @@ function renderLine(){
     else if(room){const who=cast.find(c=>c.short===name);if(who)sound.speak(who.voice,english)}
   }
   coast.page(dpos===dialog.length-1);
-  const box=$('answers');box.replaceChildren();box.hidden=!answers;$('next').hidden=!!answers||mine;
+  box.replaceChildren();box.hidden=!answers;$('next').hidden=!!answers||mine;
   if(!english&&dialog[dpos][4]){$('next').hidden=true;advance=setTimeout(()=>mode==='dialogue'&&next(),dialog[dpos][4])}
-  if(answers)for(const a of answers){const b=document.createElement('button');b.textContent=a.text;b.onclick=e=>{e.stopPropagation();lastTone=tones[answers.indexOf(a)];answeredAt=elapsed;reply(a)};box.append(b)}
+  if(answers)for(const a of answers){const b=document.createElement('button');b.innerHTML='<i></i><span></span>';b.firstChild.textContent=answers.indexOf(a)+1;b.lastChild.textContent=a.text;if(a.leave)b.className='leave';b.onclick=e=>{e.stopPropagation();lastTone=a.tone||tones[answers.indexOf(a)];answeredAt=elapsed;reply(a)};box.append(b)}
   $('next').innerText=dpos===dialog.length-1?$('next').dataset.last:'Next';
 }
 function reply(a){
   if(mode!=='dialogue'||!a)return;a.pick?.();
   dialog.splice(dpos+1,0,['You',a.text,''],...(typeof a.pages==='function'?a.pages():a.pages||[]));next(true);
 }
-addEventListener('keydown',e=>{const list=mode==='dialogue'&&dialog[dpos]?.[3];if(list&&/^[1-3]$/.test(e.key)){e.preventDefault();reply(list[e.key-1])}});
+addEventListener('keydown',e=>{const list=mode==='dialogue'&&dialog[dpos]?.[3];if(list&&/^[1-4]$/.test(e.key)&&list[e.key-1]){e.preventDefault();$('answers').children[e.key-1]?.click()}});
 // The room behind the painting. It is built the first time somebody goes there.
 // The picture boils while you walk into it and holds its breath when you reach
 // the man who paints it. If you have met him already it settles by itself.
@@ -370,6 +393,96 @@ function reverie(build,name,R,back){
     setTimeout(()=>wash.classList.remove('on'),120);
   },780);
 }
+// ——— The memories. A picture seen from the side, that has to be walked through.
+let recall=null;const pads={id:null,x:0,x0:0,jump:false};
+const memInput={x:0,jump:false,press:false,act:false};
+const say4=touch=>({move:touch?'Slide your left thumb to run.':'Run with A and D, or the arrow keys.',jump:touch?'Hold Jump longer to jump higher.':'Jump with space. Hold it longer to jump higher.',
+  cover:touch?'Blue stairs only show in the dark. Tap Lamp to cover the flame.':'Blue stairs only show in the dark. Press E to cover the lamp.',uncover:touch?'Yellow planks need light. Tap Lamp again.':'Yellow planks need light. Press E to uncover the lamp.',
+  twin:'The boy copies every step you take.',plate:'A blue plate opens the door at the end of its thread. Doors stop him, but not you.',draft:'Step into the whirl. It carries you up.',still:'Let go of everything. Stand still.'});
+function enterMemory(id,done,again=false){
+  if(recall)return;$('wash').classList.add('on');show('transit');clearInput();sound.portal();sound.scape.sting('dread',.5);
+  setTimeout(()=>{
+    s.recall??={};const m=makeMemory(id,{hero,shine,shadow,check:again?0:s.recall[id]||0,reduced:reduced.matches});
+    m.know(again?[]:s.drawings?.[id]||[]);
+    recall={id,m,done,again,queue:[],line:null,t:0,since:0,at:m.state.check,rate:1,n:0,sum:0,out:0};
+    cam.userData.still=cam.userData.portrait=cam.userData.arrive=0;detailView.reset();contact.visible=false;
+    $('memTitle').children[0].textContent=memories[id].title;$('memTitle').children[1].textContent=memories[id].place;$('memTitle').classList.add('on');setTimeout(()=>$('memTitle').classList.remove('on'),3400);
+    $('memAct').hidden=id!=='coal';$('memAct').textContent='Lamp';$('memSkip').hidden=true;$('memSay').hidden=$('memTip').hidden=$('memCard').hidden=true;
+    show('memory');last=performance.now();setTimeout(()=>$('wash').classList.remove('on'),120);
+  },780);
+}
+function wakeUp(done){
+  if(!recall||recall.out)return;recall.out=1;$('wash').classList.add('on');show('transit');sound.portal();
+  setTimeout(()=>{const {m}=recall;m.dispose();recall=null;scene.add(hero.root);hero.root.rotation.y=-facing;cam.userData.portrait=0;resize();show('play');lean.on=false;lean.u=1;save();$('wash').classList.remove('on');done?.()},820);
+}
+function memoryPause(){
+  save();panel('Rest','<p>'+memories[recall.id].title+'. '+memories[recall.id].place+'.</p>',[['Continue',()=>show('memory'),'gold'],
+    ['Skip this part',()=>{show('memory');skipPart()}],['Leave the memory',()=>wakeUp()]],()=>show('memory'));
+}
+function skipPart(){const m=recall.m;m.skip();recall.since=0;$('memSkip').hidden=true;keepPlace()}
+function keepPlace(){recall.at=recall.m.state.check;recall.since=0;if(!recall.again){s.recall[recall.id]=recall.at;save()}}
+$('memPause').onclick=memoryPause;$('memSkip').onclick=skipPart;
+const leap=on=>{pads.jump=on;if(on)memInput.press=true;$('memJump').classList.toggle('on',on)};
+$('memJump').onpointerdown=e=>{e.preventDefault();$('memJump').setPointerCapture(e.pointerId);leap(true)};$('memJump').onlostpointercapture=()=>leap(false);
+$('memAct').onpointerdown=e=>{e.preventDefault();memInput.act=true};
+// The left thumb may land anywhere on its own half, and the right one too.
+$('memory').onpointerdown=e=>{
+  if(e.target.closest('button'))return;
+  if(e.clientX<innerWidth*.5){pads.id=e.pointerId;pads.x0=e.clientX;pads.x=0;$('memory').setPointerCapture(e.pointerId)}
+  else{leap(true);pads.right=e.pointerId;$('memory').setPointerCapture(e.pointerId)}
+};
+$('memory').onpointermove=e=>{if(e.pointerId!==pads.id)return;const d=e.clientX-pads.x0;pads.x=clamp(d/30,-1,1);if(abs(d)>46)pads.x0=e.clientX-Math.sign(d)*46;$('memPad').firstElementChild.style.transform='translateX('+pads.x*38+'px)'};
+$('memory').onlostpointercapture=e=>{if(e.pointerId===pads.id){pads.id=null;pads.x=0;$('memPad').firstElementChild.style.transform=''}if(e.pointerId===pads.right){pads.right=null;leap(false)}};
+function memoryKey(e){
+  const k=e.code;if(e.target.nodeName==='BUTTON'&&(k==='Enter'||k==='Space')&&e.target.matches(':focus-visible'))return;
+  if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;
+  if(k==='Escape')return memoryPause();
+  if(['Space','ArrowUp','KeyW'].includes(k))memInput.press=true;
+  if(['KeyE','KeyF','Enter','ShiftLeft','ArrowDown','KeyS'].includes(k))memInput.act=true;
+  keys.add(k);
+}
+function memoryFrame(dt,raw){
+  const R=recall,{m}=R,talking=mode==='dialogue';if(R.out&&mode!=='transit')return;
+  elapsed+=dt;sceneTime+=dt;R.t+=dt;
+  const down=(...l)=>l.some(k=>keys.has(k)),free=mode==='memory';
+  memInput.x=free?clamp((down('KeyD','ArrowRight')?1:0)-(down('KeyA','ArrowLeft')?1:0)+(abs(pads.x)>.25?Math.sign(pads.x):0),-1,1):0;memInput.jump=free&&(pads.jump||down('Space','ArrowUp','KeyW'));
+  if(!free)memInput.press=memInput.act=false;
+  const w=m.state;m.mouth.Vincent=sound.scape.level(voices.Vincent)||0;m.mouth['The boy']=sound.scape.level(voices['The boy'])||0;
+  if(talking){const [who,text]=dialog[dpos]||[];m.line={...stageLine('memory'),who:who==='You'?'':who,text};m.close=who==='The boy'?[133.5,24.62,3.4]:who==='Vincent'?[136.7,25.12,3.5]:[134.4,24.8,7.2]}
+  const events=m.tick(dt,memInput,cam,elapsed);memInput.press=memInput.act=false;
+  // ——— what is heard
+  const hit=(n,o)=>sound.scape.hit(n,o),floor=R.id==='coal'?w.p.x>80?'canvas':'wood':R.id==='chairs'?'cobble':'grass';
+  for(const f of hero.footprints)if(w.p.on>=0&&abs(w.p.vx)>.3)sound.scape.footstep({surface:floor,force:.8,pan:f.side?.14:-.14,run:clamp((abs(w.p.vx)-1.8)/2.5)});
+  for(const e of events){
+    if(e==='j'){hit('cloth',{volume:.3});hit(floor,{volume:.3,rate:1.1})}
+    else if(e==='l'){sound.scape.footstep({surface:floor,force:.6+1.1*w.p.land});}
+    else if(e==='b')hit('pop',{volume:.5,rate:.8});else if(e==='c')hit(w.covered?'cloth':'ignite',{volume:.5});
+    else if(e==='k'){hit('star',{volume:.35});keepPlace()}
+    else if(e==='f'){hit('goo',{volume:.5});R.since++;if(R.since>=3)$('memSkip').hidden=false}
+    else if(e==='s'){sound.scape.sting('signed',.7);R.queue.push('sky8','sky9')}
+    else if(e==='end')R.ending=R.t;
+    else if(e[0]==='found'){const [name,fact]=drawings[e[1]],all=(s.drawings??={})[R.id]??=[];if(!all.includes(e[1]))all.push(e[1]);save();sound.scape.sting('found',.6);R.card={until:R.t+8.5};$('memCard').children[0].textContent=name;$('memCard').children[1].textContent=fact;$('memCard').children[2].textContent=all.length+' of 3 drawings';$('memCard').hidden=false}
+    else if(Array.isArray(e))R.queue.push(...e.slice(1));
+  }
+  if(m.state.check!==R.at)keepPlace();
+  if(R.card&&(R.t>R.card.until||talking)){R.card=null;$('memCard').hidden=true}
+  if(R.line)R.line.age+=dt;
+  // One voice at a time, and nobody talks over the ending.
+  if(!talking){
+    if(R.line&&R.t>R.line.until){R.line=null;m.line=null;$('memSay').hidden=true}
+    if(!R.line&&R.queue.length&&R.t>1.1){const [who,text]=asides[R.queue.shift()];sound.speak(voices[who],text,1);const long=sound.scape.seconds(voices[who],text)||1+text.length*.062;R.line={who,text,seconds:long,age:0,until:R.t+long+.5};m.line=R.line;$('memSay').children[0].textContent=who;$('memSay').children[1].textContent=text;$('memSay').hidden=false}
+  }
+  const hintNow=free&&R.t>3.6&&!R.ending?say4(interactiveTouch)[m.tip]||'':'';if(hintNow!==R.tip){R.tip=hintNow;$('memTip').textContent=hintNow;$('memTip').hidden=!hintNow}
+  if(R.ending&&!R.closed&&R.t>R.ending+(R.id==='sky'?1.2:3.4)&&!R.line&&!R.queue.length){
+    R.closed=true;const finish=()=>wakeUp(()=>{if(!R.again)delete s.recall[R.id];if(!R.again)R.done();save()});
+    if(R.id==='sky'){m.talkTo=1.8;lines(scenes.ending,finish,'Let the morning come')}else finish();
+  }
+  sound.update(dt,1,0,0,0,0,null,[],{...soundState(),s:{...s,x:300,z:300},mode:talking?'dialogue':'memory',study:R.id==='sky'&&w.still>.3?'sun':R.id});
+  // Smooth first. The paint can be a little coarser on a slow machine.
+  if(!renderer.software&&raw<.4&&free){R.n++;R.sum+=raw;if(R.n>=50){const f=R.sum/R.n;if(f>.024&&R.rate>.6){R.rate=max(.6,R.rate*.86);renderer.setPixelRatio(pixelDensity()*R.rate)}R.n=R.sum=0}}
+  cam.userData.portrait=talking?.35:0;cam.userData.still=0;
+  if(lens)lens(m.scene,cam,1,false);else renderer.render(m.scene,cam);
+}
 // A visited picture gives its canvases back to the machine.
 function release(world){world.traverse(o=>{o.geometry?.dispose();const m=o.material;if(m){m.map?.dispose();m.dispose()}})}
 let bedroom=null;
@@ -380,10 +493,7 @@ const findLost=id=>reverie(()=>Object.assign(makeReverie(id,{shine}),{passing:tr
 function chat(id){
   town.talk(id,s.x,s.z);
   const who=cast.find(c=>c.id===id),m=folk(id),R=replies[id],set=n=>who.talk[n%who.talk.length].map(([en])=>[who.short,en,'']);
-  const rest=()=>farewells.map((text,i)=>({text,pages:()=>{
-    if(i===1)m.tone='warm';if(i||m.n>=who.talk.length*2)return [];
-    const p=set(m.n++);save();if(m.n<who.talk.length)p[p.length-1][3]=rest();return p;
-  }}));
+  const rest=()=>ask(id,who.short,()=>m.n<who.talk.length&&(()=>{const p=set(m.n++);save();return p}))||farewells.slice(1).map((text,i)=>({text,tone:'warm',leave:!!i,pages:[]}));
   const pages=[];
   if(m.found===1){m.found=2;pages.push([who.short,R.found[0],''])}
   let clue='';const topic=m.n%who.talk.length;
@@ -391,7 +501,8 @@ function chat(id){
   if(relics[id]?.from===topic&&!m.quest&&!m.found){m.quest=true;clue=relics[id].clue}
   if(m.tone&&!m.known){m.known=true;pages.push([who.short,R.again[m.tone==='bold'?1:0],''])}
   pages.push(...set(m.n++));
-  pages[pages.length-1][3]=m.tone?rest():asked(id,R.ask,who.short);
+  pages[pages.length-1][3]=!m.tone?asked(id,R.ask,who.short,rest):!m.then?undefined:rest();
+  if(m.tone&&!m.then)pages.push(askBack(id,who.short,rest));
   save();lines(pages,()=>{town.release();if(clue)note(clue,6500)},'Goodbye');
 }
 function next(forced){
@@ -414,6 +525,8 @@ function instructions(){
 function pause(){
  save();
  const repeat=[];
+ const walked=Object.entries(memories).filter(([,m])=>s.world===1&&s[m.flag]);
+ if(walked.length)repeat.push(['Walk through a memory again',()=>panel('Memories','<p>They stay where he left them.</p>',[...walked.map(([id,m])=>[m.title+' · '+(s.drawings?.[id]?.length||0)+' of 3 drawings',()=>enterMemory(id,()=>{},true)]),['Back',pause,'gold']],pause)]);
  if(s.world===2){
    const id=outlook||studies.find(k=>stage.walks[k].inside(s.x,s.z))||near(s);
    if(studies.includes(id)&&(s.giverny.studies?.[id]||s.giverny.openAir?.[id]||s.giverny.drafts?.[id])){
@@ -845,6 +958,7 @@ function keyboard(e){
  if(s.world===3&&s.winter.skating&&mode==='play'&&e.code==='Escape'){december.stopSkating();return}
  if(e.altKey||e.ctrlKey||e.metaKey)return;
  const k=e.code;if(e.target.nodeName==='TEXTAREA'||e.target.nodeName==='INPUT')return;
+ if(mode==='memory')return memoryKey(e);
  if(mode==='study')return sight.keyboard(e);
  if(mode==='fold')return;
  if(coast.reading&&k==='Escape'){e.preventDefault();dialogueDone=null;coast.keepLetter();return}
@@ -1353,6 +1467,7 @@ function frame(now){
  }
  const sluggish=landscapeMotion&&landscapeLag>=3;
  let dt=clamp(raw,.001,renderer.software?.55:sluggish?.24:.085);
+ if(recall)return memoryFrame(min(dt,.085),raw);
  if(mode==='play'){
    if(cam.userData.still!==1){frames++;avg+=raw}
    if(!renderer.software&&frames>=60){if(avg>2.42&&motionScale()>.64){
@@ -1613,7 +1728,7 @@ async function init(){
    startDuet:(...args)=>playPrint(s.score,sound,...args)});
  draw=initPainting({state:s,night:art.image,onFinish:painted,onCancel:back,bristle:sound.bristle});
  $('studyLink').onclick=studio({draw,show,panel,back,night:art.image,sound});
- act=story({s,lines,paint,enter,book,ending,save,change:updateEcho});
+ act=story({s,lines,paint,enter,book,ending,save,change:updateEcho,memory:enterMemory});
  switchScene();
  // Keep progress when a prop added in a later version covers a saved position.
  if(haveSave&&blocked(s.x,s.z)){

@@ -4,6 +4,7 @@ import {gardenGoal} from './giverny.js';
 import {winterGoal} from './december.js';
 import {coastGoal} from './hours.js';
 import {cityGoal} from './score.js';
+import {scenes} from './kinship.js';
 import {works,slots,slotWorld,miniMap,miniHint} from './works.js';
 export const museumPlaces={
  gate:[0,-11,'The Starry Night',4.9],
@@ -65,45 +66,54 @@ export function goal(s){
 export const night=[
  ['vincent','vincent','Talk to Vincent','On the hill stands a man with a brush in his hand.'],
  ['light','light','Give the lamp light','Below the slope stands an unlit lamp. Try what the brush can do with the spark.'],
+ ['confide','vincent','Bring Vincent the light','The lamp is burning. The man on the hill would like to see what you did with his spark.'],
  ['woman','woman','Who is calling by the well?','Follow the voice to the well, left of the lamp.'],
+ ['boy','boy','Look in on the boy','West of the church somebody is still awake. Vincent asked you to look in on him.'],
  ['bridge','bridge','A way across the water','The road east disappears into the stream. The footings are still there on both banks.'],
  ['quay','quay','Sailcloth from the harbour','At the quay a boat is waiting for three lights. What do they look like below the waterline?'],
  ['wind','wind','Read the wind at the church','Two pennants are waiting for the same gust above the church roof.'],
  ['crows','crows','Where is the flock flying?','In the west a storm is tearing a flock apart. One of the crows is carrying a thread.'],
  ['mill','mill','Catch the wind in the sails','On the ridge in the north-east the windmill stands still. Look at the one whole sail.'],
  ['well','woman','Help at the well','Now there is rope. How must it run to carry a full bucket?'],
+ ['doubt','vincent','Twelve chairs','The well sings again. Up on the hill Vincent has stopped painting. Go and see him.'],
  ['almond','almond','Water the almond tree','The woman gave you a jug of water. Look for the dry branches in the south-east.'],
  ['grove','grove','What shows between the trees?','An empty bowl, or two people? Look into the gap between the cypresses.'],
  ['letter','letter','A letter to Theo','The blue post box stands on the hill in the south-west. The letter has stamps from the whole valley.'],
+ ['theo','vincent','Who was the first Vincent?','You have read the letter. There is something Vincent did not write in it.'],
  ['orbit','orbit','Follow the morning star','A circle of brass high above the village. Can the light find its way out?'],
  ['chart','orbit','Eleven lights over the valley','Stop at the observatory. Three small sketches in the lid show how the stars belong together.'],
  ['star','boy','A hand in the window','West of the church a boy is sitting up. Four small lights tremble on his sheet.'],
  ['returned','vincent','Show Vincent the sketch','Take the boy’s drawing to Vincent on the hill. Who recognises the sun?'],
  ['linked','book','Two drawings','In the sketchbook are a sun and an easel. Can one single line touch both?'],
  ['pond','pond','Who guides the hand?','Look down into the mill pond. What is it that ties the two hands together?'],
+ ['stone','boy','A name on a stone','The hands have let go. The boy has a question he does not want to ask alone.'],
  ['dawn','boy','Paint with young Vincent','Take the sketch to the window again. What does a star look like in daylight?']
 ].map(([key,site,title,clue])=>({key,site,title,clue}));
 const home={key:'gate',site:'gate',title:'Dawn in the valley',clue:'The frame on the hill leads to the museum. There are also four small memories to find in the valley.'};
 const farewell={key:'farewell',site:'boy',title:'Talk to young Vincent',clue:'The picture is signed. The boy at the window wants to ask you one last thing.'};
-const flags=['vincent','woman','light','wind','star','returned','linked'];
+const flags=['vincent','woman','light','wind','star','returned','linked','confide','boy','doubt','theo','stone'];
+// A night that was finished before Vincent told all of this stays finished,
+// but he has more to say, and the way goes back to him until it is said.
+const told=['confide','boy','doubt','theo','stone'];
 export function complete(s,key){
+ if((s.finished||s.known)&&told.includes(key))return true;
  return flags.includes(key)?!!s[key]:hasStudy(s,key)
 }
 export function nightStep(s){
- if(s.finished&&hasStudy(s,'dawn'))return home;
+ if(s.finished&&hasStudy(s,'dawn'))return night.find(({key})=>told.includes(key)&&!s[key])??home;
  return night.find(({key})=>!complete(s,key))??farewell
 }
 const requires={
  light:[],bridge:['woman'],quay:['bridge'],wind:['woman'],crows:['wind'],
- mill:['quay','crows'],well:['mill'],almond:['well'],grove:['well'],
- letter:['almond','grove'],orbit:['letter'],chart:['orbit'],star:['chart'],pond:['star','linked'],dawn:['pond']
+ mill:['quay','crows'],well:['mill'],almond:['well','doubt'],grove:['well','doubt'],
+ letter:['almond','grove'],orbit:['letter','theo'],chart:['orbit'],star:['chart'],pond:['star','linked'],stone:['pond'],dawn:['stone']
 };
 export function missing(s,key){
  if(!s.vincent)return night[0];
  // Revisit previous saves without losing works or treating a visit as a solve.
  if(s.finished&&key!=='dawn')return null;
  const n=night.findIndex(it=>it.key===key);
- if(key==='dawn'||key==='pond')return night.slice(0,n).find(it=>!complete(s,it.key));
+ if(key==='dawn'||key==='stone'||key==='pond')return night.slice(0,n).find(it=>!complete(s,it.key));
  const need=requires[key]??[];
  return night.find(it=>need.includes(it.key)&&!complete(s,it.key))
 }
@@ -112,7 +122,7 @@ export function hint(s){
  if(!s.world)return s.finished?'My signature is still in the valley. The frame is still open.':'Walk straight into one of the five paintings in the gallery. The Starry Night hangs at the front.';
  return nightStep(s).clue
 }
-export function story({s,lines,paint,enter,book,ending,save,change}){
+export function story({s,lines,paint,enter,book,ending,save,change,memory=(id,then)=>then()}){
  const speak=(who,...list)=>list.map(([en,sv])=>[who,en,sv]);
  const note=(...texts)=>texts.map(t=>['',t,'']);
  const voice=(...list)=>speak('Vincent',...list);
@@ -149,10 +159,16 @@ export function story({s,lines,paint,enter,book,ending,save,change}){
      ['Here. There’s a spark left in the lamp. See if you can keep it warm.','Här. Det finns en gnista kvar i lyktan. Se om du kan hålla den varm.']),
      ()=>set('vincent'),'Take the brush');return
    }
+   // Four times he puts the brush down. Each time a little more comes out.
+   const over=s.finished&&hasStudy(s,'dawn'),owes=k=>over?!s[k]:!complete(s,k);
+   if((over||s.light)&&owes('confide')){lines(scenes.confide,()=>memory('coal',()=>{set('confide');lines(scenes.coaldust,()=>{},'Down to the village')}),'Step into the dark');return}
+   if((over||hasStudy(s,'well'))&&owes('doubt')){lines(scenes.doubt,()=>memory('chairs',()=>{set('doubt');lines(scenes.chairsleft,()=>{},'Look for the almond tree')}),'Knock on the yellow door');return}
+   if((over||hasStudy(s,'letter'))&&owes('theo')){lines(scenes.theo,()=>set('theo'),'Leave him in peace');return}
+   if(over&&!s.epilogue&&s.stone){lines(scenes.epilogue,()=>set('epilogue'),'Good morning, Vincent');return}
    if(s.star&&!s.returned&&!s.finished){
     lines(voice(['That little sun. I drew it on the wall under the stairs.','Den där lilla solen. Jag ritade den på väggen under trappan.'],
      ['My mother put a chair in front of it. I used to crawl underneath to see the sunrise.','Mor ställde en stol framför den. Jag kröp in under stolen för att se solen gå upp.'],
-     ['I thought I was teaching him. I’ve been holding his hand too tightly.','Jag trodde att jag lärde honom. Jag har hållit för hårt i hans hand.']),
+     ['I thought I was teaching him. I’ve been holding his hand too tightly.','Jag trodde att jag lärde honom. Jag har hållit för hårt i hans hand.']).concat(scenes.returned),
      ()=>{set('returned');book(2)},'Open the sketches');return
    }
    lines(voice(s.finished?['He left the window open. I can hear him drawing.','Han lät fönstret stå öppet. Jag hör honom rita.']:
@@ -161,18 +177,23 @@ export function story({s,lines,paint,enter,book,ending,save,change}){
     ['Can you see the village? From my other window, there’s only wheat.','Ser du byn? Från mitt andra fönster ser jag bara vete.']));return
   }
   if(id==='boy'){
+   if(s.finished&&hasStudy(s,'dawn')&&!s.stone&&nightStep(s).site==='boy'){
+    if(!s.boy){lines(scenes.meet,()=>set('boy'),'Back to Vincent');return}
+    lines(scenes.stone,()=>memory('sky',()=>set('stone')),'Climb into the sky');return
+   }
    if(s.finished&&hasStudy(s,'dawn')){lines(boy(['I kept the paper. Tomorrow I might draw a pear.','Jag sparade pappret. I morgon kanske jag ritar ett päron.']));return}
    if(hasStudy(s,'dawn')&&!missing(s,'dawn'))return finale();
+   if(!complete(s,'stone')&&!missing(s,'stone')&&s.boy){lines(scenes.stone,()=>memory('sky',()=>set('stone')),'Climb into the sky');return}
    if(!missing(s,'dawn')){
     lines(boy(['You got the knot out! I can move my fingers.','Du fick upp knuten! Jag kan röra på fingrarna.'],
       ['Will you paint the sky while I draw the morning? Leave me a little room.','Målar du himlen medan jag ritar morgonen? Lämna lite plats åt mig.']),
       ()=>paint('dawn'),'Paint together');return
    }
-   if(!s.boy)set('boy');
+   const first=!s.boy&&complete(s,'woman');if(first||s.finished)set('boy');
    if(s.star&&nightStep(s).key!=='pond'){lines(note(hint(s)));return}
    if(s.star){lines(boy(['His hand is still here. Look at the water.','Hans hand är kvar här. Titta i vattnet.']),null,'Close');return}
    if(missing(s,'star')){
-    lines([...boy(['I’m trying to draw the morning. All I get is his night.','Jag försöker rita morgonen. Det blir bara hans natt.']),...note(hint(s))]);return
+    lines([...(first?scenes.meet:[]),...boy(['I’m trying to draw the morning. All I get is his night.','Jag försöker rita morgonen. Det blir bara hans natt.']),...note(hint(s))]);return
    }
    lines(boy(['My name is Vincent too. Watch his hand when I do this.','Jag heter också Vincent. Titta på hans hand när jag gör så här.'],
     ['See? Even when he shuts his eyes. Can you draw between the lights?','Ser du? Till och med när han blundar. Kan du rita mellan ljusen?']),
@@ -231,6 +252,7 @@ export function hang(s,work){
  const tag=work.tag;
  if(trips.includes(tag)||tag==='grove')work.wasAwake=!!s[tag];
  work.wasFinished=!!s.finished;
+ if(s.finished)s.known=!s.stone;
  if(tag==='dawn')s.finished=false;
  s.art.push(work);s.mark=work.mark;
  if(tag!=='free')s[tag]=true;

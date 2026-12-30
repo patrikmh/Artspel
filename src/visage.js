@@ -123,6 +123,9 @@ export function portrait(base,mode,Surface,rgb){
      const root=sat((y-.166+sin(69*x)*.008)*24);
      const shadow=sat(.29+3.89*x+(.093+z)*3.18+.49*orbit+.32*throat+.47*root
        +.18*temple+.24*jaw+.28*nose+.33*mouth+.15*facet-.29*bridge-.24*chin);
+     // Night only tints the cheek. Most of the blue gathers under the jaw,
+     // along the hairline and in the socket; the rest of the skin stays skin.
+     const cast=oil?shadow*(.30+.26*throat+.22*root+.16*orbit+.12*jaw):shadow;
      const lit=sat(.139-2.41*x+.65*bridge+.14*blush+.25*brow+.23*chin
        +.24*patch((x+.043)/.019,(y-.119-.29*(a-.04))/.008));
      const heat=blush*(frost?.88:.73)+.5*patch(x/.013,(y-.102)/.006)+.24*orbit;
@@ -130,7 +133,7 @@ export function portrait(base,mode,Surface,rgb){
        pond?.075*sin(517*y+73*x+.91*cos(283*x)):frost?.029*cos(y*417+63*x):0;
      for(const [k,axis] of ['r','g','b'].entries()){
        const colour=lerp(paints[1][axis],paints[3][axis],heat);
-       const value=lerp(lerp(colour,paints[0][axis],shadow),paints[2][axis],lit*(1-shadow));
+       const value=lerp(lerp(colour,paints[0][axis],cast),paints[2][axis],lit*(1-shadow));
        s.c[j+k]=value*(1+impasto)
      }
    }

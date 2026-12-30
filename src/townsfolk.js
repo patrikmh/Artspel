@@ -239,7 +239,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
   if(options.extras)for(const d of options.extras)colliders.push({x:d.plan[0][0],z:d.plan[0][1],w:.52,d:.54,low:true});
   const free=(x,z,r=.3)=>!colliders.some(b=>abs(b.x-x)<b.w/2+r&&abs(b.z-z)<b.d/2+r);
   const dot=new T.CircleGeometry(.5,18),dark=new T.MeshBasicMaterial({color:0x0c1430,transparent:true,opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
-  [...cast,...(options.extras||[])].forEach((def,index)=>{
+  (options.only||[...cast,...(options.extras||[])]).forEach((def,index)=>{
     const rig=person(oil,def),plan=def.plan,s0=index*37%plan.length,at=plan[s0];
     const shade=new T.Mesh(dot,dark);shade.rotation.x=-PI/2;shade.scale.set(.85*def.build.w,.62,1);shade.renderOrder=1;
     scene.add(rig.root,shade);if(rig.yarn)scene.add(rig.yarn);
@@ -295,7 +295,16 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
   }
   function line(text){if(conversation)speak(conversation.p,text)}
   function release(){if(conversation){director.hold(false);conversation.p.held=false;conversation.p.left=max(conversation.p.left,1.5);conversation.p.energy=0;conversation=null}}
+  // Somebody else decides where a puppet is. It still walks on its own feet.
+  function lead(p,dt){
+    const q=p.puppet;p.clock+=dt;p.beatClock=(p.beatClock??p.clock)+dt;p.breath+=dt*(1.7+1.6*p.motion);p.jug=0;p.talking=!!q.talking;
+    p.x=q.x;p.z=q.z;const turn=wrap(q.yaw-p.yaw);p.spin=(p.spin||0)+dt*(70*turn-16*(p.spin||0));p.yaw+=p.spin*dt;p.v+=(q.speed-p.v)*(1-exp(-dt*12));
+    p.motion+=((p.v>.06?sat(p.v/(p.def.walk.speed*.6)):0)-p.motion)*(1-exp(-dt*9));p.act=q.act||(p.motion>.4?'walk':'idle');p.habit=null;p.habitK=0;
+    if(q.habit){p.habit={name:q.habit,at:q.habitAt??(q.habitAt=p.clock),side:-1};p.habitK=1;if(p.clock-q.habitAt>habits[q.habit].len){q.habitAt=p.clock}}else q.habitAt=undefined;
+    p.mouth+=((q.level||0)-p.mouth)*(1-exp(-dt*26));p.energy+=((q.level>0?1:0)-p.energy)*(1-exp(-dt*5));p.stress=0;p.lookY+=((q.look||0)-p.lookY)*(1-exp(-dt*6));p.attend=0;return 1;
+  }
   function step(p,dt,s,cam,reduced){
+    if(p.puppet)return lead(p,dt);
     const w=p.def.walk,h=p.def.build.h;
     p.clock+=dt;
     // Nobody keeps time like a machine: the pulse runs ahead and hangs back.
@@ -476,10 +485,10 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
   function draw(p,dt,away,reduced){
     const {rig}=p,w=p.def.walk,h=p.def.build.h,m=p.motion,y=land.height(p.x,p.z);
     rig.root.position.set(p.x,y,p.z);rig.root.rotation.y=p.yaw;
-    p.shade.position.set(p.x,y+.035,p.z);
+    p.shade.position.set(p.x,y+.035,p.z);if(p.puppet?.air)p.shade.position.y=-999;
     // What goes on inside, before anything of it shows.
-    const T_=p.stage||{},own=p.def.fixed?p.talking&&T_.text&&!T_.mine?score(T_.text,T_.seconds||0,p.def.id):null:p.speak||p.talking&&p.script?p.script:null;
-    p.felt=p.soul.tick(p.clock,dt,{speech:p.talking&&T_.mine?null:own,age:p.def.fixed?T_.age:p.clock-(p.scriptAt||0),level:p.mouth,listening:p.talking&&(T_.mine||T_.waiting)?1:0,tone:T_.tone,heard:T_.heard,
+    const T_=p.stage||{},own=p.puppet?(p.puppet.talking&&T_.text?score(T_.text,T_.seconds||0,p.def.id):null):p.def.fixed?p.talking&&T_.text&&!T_.mine?score(T_.text,T_.seconds||0,p.def.id):null:p.speak||p.talking&&p.script?p.script:null;
+    p.felt=p.soul.tick(p.clock,dt,{speech:p.talking&&T_.mine?null:own,age:p.def.fixed||p.puppet?T_.age:p.clock-(p.scriptAt||0),level:p.mouth,listening:p.talking&&(T_.mine||T_.waiting)?1:0,tone:T_.tone,heard:T_.heard,
       doing:p.talking?'curious':(p.attend||0)>.6&&!hard.includes(p.act)?p.tone==='bold'?'mischief':'tender':p.def.id==='elise'&&p.act==='gaze'?'sad':p.doing&&(p.def.duet||p.habitK>.4)?p.doing.mood:feelings[p.act]||'calm',strength:p.talking?1:.85,reduced});
     p.duetClock=(p.duetClock||0)+dt*(reduced?0:1);pose(p,p.clock,p.goal);
     const {goal,now,vel}=p,k=p.def.duet?15:p.act==='dance'?15:p.act==='fiddle'?17:p.habit?11:9.5,n=max(1,Math.ceil(dt*60)),d=dt/n;
@@ -590,7 +599,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
   function tick(t,s,cam,reduced=false){
     const dt=last===undefined||t<last?0:min(.25,t-last);last=t;
     // Pairs in the square share a line of thought.
-    for(const id of Object.keys(chatter)){
+    if(!options.only)for(const id of Object.keys(chatter)){
       const pair=people.filter(p=>p.def.group===id),st=pair.st||(chatter[id].st??={i:0,k:-1,wait:0}),lines=chatter[id][st.i%chatter[id].length];
       const [one,two]=pair,h=min(hypot(one.x-s.x,one.z-s.z),hypot(two.x-s.x,two.z-s.z));
       if(st.k<0){if(conversation||one.hidden||two.hidden||h>7.5||hypot(one.x-two.x,one.z-two.z)>2.6||pair.some(p=>p.speak||p.motion>.5||p.about)||director.age('pair '+id+st.i%chatter[id].length)<240)continue}

@@ -25,6 +25,7 @@ export const isRecorded=voice=>who.has(voice);
 // Which piece belongs to a moment. Pure, so the choices can be tested.
 export function chooseCue({mode='play',started=true,world=0,x=0,z=0,speaker='',study='',s={},fiddle=0,eyes=0}){
   if(!started)return ['theme',.8];
+  if(mode==='memory')return study==='coal'?['tension',.5]:study==='chairs'?['tender',.6]:study==='sun'?['dawn',.85]:['night',.7];
   if(world===4)return [null,0];
   if(world>1)return [null,0];
   if(!world)return s.finished?['theme',.5]:['museum',.62];
