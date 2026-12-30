@@ -70,6 +70,18 @@ Det som står nära målas av enskilda, laddade penseldrag (`src/pastose.js`). S
 
 Pekskärmar får färre och något bredare drag. Utan grafikkort används den äldre ytan. Kontroll: `node test/pastose.mjs`.
 
+## Halsduken och museet
+
+`src/scarf.js` är tygfysik. Två remsor löses i världens rum: vikt, luftmotstånd mot tygets yta, längd, skjuvning och veck. De ligger mot rygg, rock, armar, väska och hår. Luften är nästan stilla i museet och olika i varje målning. `figure.js` ritar stickningen genom det glesa nätet och låter varje frans pendla för sig. Kontroll: `node test/scarf.mjs`.
+
+`src/grandeur.js` används bara när det finns ett grafikkort.
+
+- Golvet speglar salen på riktigt, i halv upplösning. Varje platta lutar en aning och är olika sliten. Om bilden går trögt (`userData.frugal`) används den målade speglingen.
+- Guld, glasyr, marmor och tavlor speglar rummet från en kubkarta som tas en gång.
+- Marmorn får ådror, sammeten och sidendamasten lyster. Draperier och blad rör sig i draget.
+
+Kapitäl, baser, räfflor, lagerkransar, lamphuvar och blad är geometri i `museum.js` och finns även utan grafikkort.
+
 ## Källor till Vincents minnen
 
 Samtalen är påhittade, men det han berättar om sitt liv ska gå att belägga. Breven citeras efter nummer i Van Gogh Museums utgåva.

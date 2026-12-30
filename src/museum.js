@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {refine} from './grandeur.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const PI=Math.PI, TAU=2*PI;
@@ -563,13 +564,13 @@ function stoneFloor(painting,rnd){
   // Intersection of the reflected eye ray with the canvas and its gilded rim.
   // This avoids drawing the whole scene a second time on phones.
   const mat=new T.ShaderMaterial({
-    uniforms:{visitor:{value:null},floorTex:{value:pavement(rnd)},art:{value:painting}},
+    uniforms:{hall:{value:null},hallMatrix:{value:new T.Matrix4()},real:{value:0},stone:{value:null},visitor:{value:null},floorTex:{value:pavement(rnd)},art:{value:painting}},
     vertexShader:`
     varying vec4 clip; varying vec3 p;
     void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);clip=gl_Position;}`,
     fragmentShader:`
     varying vec3 p;
-    varying vec4 clip; uniform sampler2D floorTex,art,visitor;
+    varying vec4 clip; uniform sampler2D floorTex,art,visitor,hall,stone;uniform mat4 hallMatrix;uniform float real;
     ${floorShift}
     void main(){
       vec2 uv=vec2((p.x+13.)/26.,1.-(laid(p.z)+12.)/28.);
@@ -585,6 +586,27 @@ function stoneFloor(painting,rnd){
       // Hairline variation in the polish softens the reflected glass and brass.
       vec3 grain=texture2D(floorTex,uv+vec2(.00067,.00059)).rgb-base;
       v.xz+=clamp(grain.rg,vec2(-.18),vec2(.18))*.092;
+      if(real>.5){
+        // Every slab was laid by hand: it leans a hair, and its polish is worn
+        // differently. Reflections break at the joints and blur with distance.
+        vec2 slab=floor(tile),lean=vec2(sin(dot(slab,vec2(127.1,311.7))),sin(dot(slab,vec2(269.5,183.3))));
+        vec3 vein=texture2D(stone,p.xz*.21+lean*.31).rgb,fine=texture2D(stone,p.xz*1.3).rgb;
+        base*=(.84+.30*vein.r)*mix(vec3(1.),vec3(.46,.42,.44),vein.g*.75)+vein.b*vec3(.10,.09,.075);
+        vec3 from=normalize(cameraPosition-p);float graze=pow(1.-clamp(from.y,0.,1.),4.2);
+        float wear=clamp(.30+.95*vein.r-.35*smoothstep(1.3,3.2,abs(p.x))+.25*fine.r,0.,1.);
+        vec4 there=hallMatrix*vec4(p.x+lean.x*.012+(fine.r-.5)*.030,0.,p.z+lean.y*.012+(fine.g-.2)*.02,1.);vec2 at=there.xy/there.w;
+        float far=clamp(length(cameraPosition-p)*.09,0.,1.),lod=.4+2.3*wear*(1.-.45*far);
+        // Polish drags the picture out along the line of sight.
+        vec2 along=vec2(0.,.0055+.010*wear);vec3 m=.40*textureLod(hall,at,lod).rgb+.22*(textureLod(hall,at+along,lod).rgb+textureLod(hall,at-along*.8,lod).rgb)+.16*textureLod(hall,at+along*2.4,lod+1.).rgb;
+        float mirrorly=(.115+.60*graze)*sheen*(1.-.30*wear);
+        col=base*vec3(.96,.97,1.)*(1.-.45*mirrorly)+m*vec3(1.,.97,.93)*mirrorly;
+        float seam=(1.-smoothstep(.004,.023,e))*(1.-smoothstep(.015,.083,max(fwidth(tile.x),fwidth(tile.y))));
+        // One bevelled edge of every joint catches the windows.
+        col*=1.-.60*seam;col+=vec3(.20,.17,.12)*seam*smoothstep(0.,.5,fract(tile.x)-.5)*graze;
+        gl_FragColor=vec4(col,1.);
+        #include <colorspace_fragment>
+        return;
+      }
       if(v.z<-.01){
         float depth=(-11.-p.z)/v.z;
         vec2 st=(p.xy+v.xy*depth-vec2(0.,2.7))/vec2(6.316,5.);
@@ -749,6 +771,18 @@ export function makeMuseum(scene,painting,extra=[],more=[]) {
   const cuboid=new T.BoxGeometry(1,1,1), flat=new T.PlaneGeometry(1,1),round=new T.CylinderGeometry(1,1,1,24);
   const smallRound=new T.CylinderGeometry(1,1,1,9),pin=new T.CylinderGeometry(1,1,1,6,1,true);
   const ball=new T.SphereGeometry(1,8,6),cut=new T.SphereGeometry(1,5,3);
+  // Carved work. An acanthus leaf climbs the bell of the capital and curls over
+  // at the tip; a bay leaf lies along a garland; a volute ends in its own eye.
+  const carve=(nx,ny,fn)=>{const g=new T.PlaneGeometry(1,1,nx,ny),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setXYZ(i,...fn(p.getX(i)*2,p.getY(i)+.5));g.computeVertexNormals();return g};
+  const acanthus=carve(6,9,(q,u)=>{
+    const lobe=1+.20*Math.abs(Math.sin(u*PI*3.4)),w=.5*Math.sin(PI*(.17+.80*u))**.75*lobe,curl=Math.max(0,u-.70)/.30;
+    // The rib stands out, the sides fall back and the lobes ripple.
+    return [q*w,u<.7?u:.70+.30*Math.sin(curl*PI*.62)*.62-.12*curl**2,.10*u+.62*u**3-.10*curl**2+.10*(1-q*q)*(1-.5*u)-.06*q*q+.035*Math.cos(q*9)*(1-q*q)];
+  });
+  const bay=carve(2,3,(q,u)=>[u-.5,-q*.24*Math.sin(PI*(.06+.90*u))**.8,.16*(1-q*q)*Math.sin(PI*u)]);
+  const volute=new T.TubeGeometry(new class extends T.Curve{getPoint(u){const a=u*PI*4.1-.5,r=1-.84*u**.8;return new T.Vector3(r*Math.cos(a),r*Math.sin(a),.24*u)}}(),26,.19,4);
+  const bell=new T.LatheGeometry([[.40,0],[.405,.10],[.415,.20],[.445,.29],[.505,.355],[.60,.395],[.60,.41]].map(([x,y])=>new T.Vector2(x,y)),28);
+  const hood=new T.CylinderGeometry(1,1,1,14,1,true,0,PI),lid=new T.CircleGeometry(1,14,0,PI);
   const box=(m,x,y,z,w,h,d,r=0)=>put(cuboid,m,x,y,z,w,h,d,0,0,r);
   const rect=(m,x,y,z,w,h)=>put(flat,m,x,y,z,w,h,1);
   const cyl=(m,x,y,z,r,h)=>put(r<.04?pin:r<.19?smallRound:round,m,x,y,z,r,h,r);
@@ -890,12 +924,14 @@ export function makeMuseum(scene,painting,extra=[],more=[]) {
     canvas(s*12.41,2.58,-1,4.25,3.68,extra[s<0?0:1]||painting,-s*PI/2);
     if(extra.length===4)canvas(s*12.41,2.58,5,4.25,3.68,extra[s<0?2:3],-s*PI/2);
   }
-  const clocks=[];
+  const clocks=[],seconds=[];
   function clock(x,y,z,ry){
     const dial=new T.Group();dial.position.set(x,y,moved(z));dial.rotation.y=ry;scene.add(dial);
     let pivot=new T.Group();dial.add(pivot);clocks.push(pivot);
     const hand=new T.Mesh(new T.BoxGeometry(.045,.569,.048),gilt);hand.position.y=.2;pivot.add(hand);
     const hand2=new T.Mesh(new T.BoxGeometry(.085,.438,.04),gold);hand2.rotation.z=-PI*.68;hand2.position.set(.13,-.09,.025);pivot.add(hand2);
+    // A thin hand that jumps once a second and trembles as it lands.
+    const thin=new T.Mesh(new T.BoxGeometry(.012,.62,.014),brass.clone());thin.position.set(0,.16,.062);const second=new T.Group();second.add(thin);second.name='Sekundvisaren';dial.add(second);seconds.push(second);
     local(x,y,z,ry,()=>{
       put(new T.CircleGeometry(.65,48),black,0,0,-.055,1,1,1);
       ring(gold,0,0,-.041,.618,.061);
@@ -1050,9 +1086,15 @@ export function makeMuseum(scene,painting,extra=[],more=[]) {
           bead(gold,x+s*.68,y+.139,.441,.067);
           box(brass,x+s*2.54,4.137,-.224,.035,5.88,.111)
         }
-        box(gold,x,y+.138,.442,2.073,.164,.199);
-        box(flame,x,y+.053,.471,1.933,.034,.144);
-        for(const s of [-1,1])box(black,x+s*1.011,y+.138,.443,.04,.17,.219);
+        // A brass reflector with the glowing tube tucked up inside it.
+        put(hood,gold,x,y+.082,.452,.112,2.06,.125,0,0,PI*.5);
+        put(hood,brass,x,y+.082,.452,.116,.05,.130,0,0,PI*.5);
+        for(const s of [-1,1]){
+          put(lid,brass,x+s*1.031,y+.082,.452,.125,.112,1,0,s*PI*.5);
+          put(hood,gilt,x+s*1.02,y+.082,.452,.121,.030,.134,0,0,PI*.5);
+          bead(gilt,x+s*1.04,y+.12,.452,.022);
+        }
+        put(smallRound,flame,x,y+.070,.455,.030,1.94,.030,0,0,PI*.5);
         rect(halo,x,y+.061,.524,3.152,.973);
         rect(glow,x,y-.12,-.223,5.413,4.577);
         box(brass,x,7.041,-.204,5.104,.038,.129);
@@ -1122,22 +1164,29 @@ export function makeMuseum(scene,painting,extra=[],more=[]) {
   }
 
   // Tall planters fit within the four deepest plinths. Each arched frond
-  // is two veins of triangular faces, with its lighter underside exposed.
   const compost=plain(0x342027,wood);
   const ceramic=phys(0x23505d,0xaccadb,39,leafGold);
-  const leafGeo=new T.BufferGeometry(),leafPos=[],leafCol=[];
+  // is one long blade, folded along its rib and bent by its own weight.
+  const leafGeo=new T.BufferGeometry(),leafPos=[],leafCol=[],leafNor=[];
   function frond(x,y,z,a,length,reach,tint){
-    const tx=Math.cos(a),tz=Math.sin(a);
-    const point=(k,side)=>{
-      const u=k/9,stem=u**1.84*reach;
-      const width=.087*Math.sin(u*PI)**.63*(.63+length*.41),wave=.009*Math.sin(k*2.5);
-      return [x+stem*tx+side*width*tz,y+(u*1.03-.6*u*u)*length+.08*Math.sin(u*PI)-side*side*width*.39+wave,z+stem*tz-side*width*tx];
+    const tx=Math.cos(a),tz=Math.sin(a),M=13,sides=[-1,-.52,0,.52,1],twist=.35*Math.sin(a*7.3+length*5);
+    const point=(k,q)=>{
+      const u=k/M,stem=u**1.84*reach,width=.092*Math.sin(Math.min(1,u*1.02)*PI)**.6*(.63+length*.41)*(u>.98?.05:1),turn=twist*u,lift=q*width*Math.sin(turn);
+      const wave=.012*Math.sin(u*17+q*2.2)*Math.abs(q);
+      return [x+stem*tx+q*width*tz*Math.cos(turn),y+(u*1.03-.6*u*u)*length+.08*Math.sin(u*PI)-Math.abs(q)**1.5*width*.42+wave+lift,z+stem*tz-q*width*tx*Math.cos(turn)];
     };
-    for(let i=0;i<9;i++)for(let d of [-1,1]){
-      const a=point(i,0),b=point(i,d),c=point(i+1,d),e=point(i+1,0);
-      leafPos.push(...a,...b,...c,...a,...c,...e);
-      const shade=(.37+.11*i)*(d<0?.77:1);
-      for(const k of [1.32,.68,.85,1.32,.85,1.44])leafCol.push(tint.r*k*shade,tint.g*k*shade,tint.b*k*shade);
+    const A=new T.Vector3(),B=new T.Vector3(),normal=(k,q)=>{
+      const e=.35,p=point(Math.max(0,k-e),q),r=point(Math.min(M,k+e),q),l=point(k,q-.2),m=point(k,q+.2);
+      A.set(r[0]-p[0],r[1]-p[1],r[2]-p[2]);B.set(m[0]-l[0],m[1]-l[1],m[2]-l[2]);A.cross(B).normalize();if(A.y<0)A.negate();return [A.x,A.y,A.z];
+    };
+    const paint=(k,q)=>{
+      // Pale rib, darker heart, a yellowed edge near the tip and old leaves browner.
+      const u=k/M,rib=Math.exp(-((q/.16)**2)),h=(.44+.95*u)*(1-.22*Math.abs(q))*(.93+.07*Math.sin(q*21+u*4)),old=Math.max(0,u-.72)*(Math.abs(q)>.8?1:.3)*(.5+.5*Math.sin(a*11));
+      return [tint.r*h*(1.02+.75*rib+2.6*old),tint.g*h*(1.12+.42*rib+.5*old),tint.b*h*(.86+.35*rib-.4*old)];
+    };
+    for(let i=0;i<M;i++)for(let d=0;d<4;d++){
+      const at=[[i,sides[d]],[i,sides[d+1]],[i+1,sides[d+1]],[i,sides[d]],[i+1,sides[d+1]],[i+1,sides[d]]];
+      for(const [k,q] of at){leafPos.push(...point(k,q));leafNor.push(...normal(k,q));leafCol.push(...paint(k,q))}
     }
   }
   const potProfile=[[0,0],[.29,0],[.33,.063],[.286,.124],[.216,.164],[.196,.257],[.285,.296],[.395,.49],[.405,.677],[.362,.701],[.381,.817],[.395,.82],[.43,.857],[.398,.89],[.312,.869],[.318,.75],[0,.75]];
@@ -1405,10 +1454,24 @@ export function makeMuseum(scene,painting,extra=[],more=[]) {
   }
   leafGeo.setAttribute('position',new T.Float32BufferAttribute(leafPos,3));
   leafGeo.setAttribute('color',new T.Float32BufferAttribute(leafCol,3));
-  leafGeo.computeVertexNormals();
+  leafGeo.setAttribute('normal',new T.Float32BufferAttribute(leafNor,3));
   const garden=new T.Mesh(extendLeaves(leafGeo),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
   garden.name='Vintergröna blad';scene.add(garden);
-  const tapered=new T.CylinderGeometry(.397,.464,3.313,40,4,true);
+  // Sixteen flutes cut into the stone, rounded off before they reach the ends.
+  const tapered=new T.CylinderGeometry(.397,.464,3.313,80,8,true);
+  {
+    // Most of the rows sit at the ends, where the flutes are rounded off.
+    const p=tapered.attributes.position,u=tapered.attributes.uv,rows=[1,.972,.958,.935,.5,.075,.052,.035,0];
+    for(let i=0;i<p.count;i++){
+      const row=rows[Math.floor(i/81)],wide=(.464+(.397-.464)*row)/Math.hypot(p.getX(i),p.getZ(i));p.setXYZ(i,p.getX(i)*wide,(row-.5)*3.313,p.getZ(i)*wide);u.setY(i,row);
+      const y=p.getY(i)/3.313+.5,f=(u.getX(i)*16)%1,end=Math.min(1,Math.max(0,Math.min(y-.035,.972-y)*22)),cut=1-.088*Math.sin(PI*f)**.7*Math.sqrt(end);
+      p.setX(i,p.getX(i)*cut);p.setZ(i,p.getZ(i)*cut);
+    }
+    tapered.computeVertexNormals();const n=tapered.attributes.normal;
+    for(let j=0;j<=8;j++){const a=j*81,b=a+80,x=n.getX(a)+n.getX(b),y=n.getY(a)+n.getY(b),z=n.getZ(a)+n.getZ(b),l=Math.hypot(x,y,z);for(const k of [a,b])n.setXYZ(k,x/l,y/l,z/l)}
+  }
+  // An Attic base: a broad roll, a hollow, a smaller roll.
+  const foot=new T.LatheGeometry([[.690,0],[.706,.018],[.716,.045],[.716,.080],[.704,.112],[.676,.134],[.622,.142],[.596,.150],[.574,.168],[.566,.192],[.572,.214],[.594,.230],[.606,.236],[.622,.252],[.628,.276],[.620,.302],[.598,.322],[.566,.332],[.552,.338],[.540,.352],[.506,.374],[.478,.388],[.468,.402]].map(([x,y])=>new T.Vector2(x,y)),44);
   const lampshade=texture(196,128,(g,w,h)=>{
     const rib=g.createLinearGradient(0,0,0,h);
     [[0,'#a86026'],[.11,'#ffd079'],[.33,'#fff6b8'],[.66,'#fffce1'],[.88,'#ffb456'],[1,'#b76528']].forEach(([v,c])=>rib.addColorStop(v,c));
@@ -1428,24 +1491,37 @@ export function makeMuseum(scene,painting,extra=[],more=[]) {
         for(const [w,y,h,m] of [[1.608,.106,.21,black],[1.493,.253,.088,oxide],[1.377,.342,.092,pale],[1.288,.613,.454,shell],[1.402,.938,.203,inner],[1.507,1.055,.046,brass],[1.423,4.954,.157,shell],[1.571,5.092,.131,pale],[1.598,5.204,.077,gold]]){
           fillet(m,y,0,w,h,w);
         }
-        for(const [y,r,h,m] of [[1.151,.681,.138,pale],[1.256,.554,.061,brass],[1.331,.597,.085,shell],[1.417,.565,.059,pale],[1.466,.52,.029,gold],[4.435,.444,.063,gold],[4.525,.466,.103,shell],[4.636,.551,.097,pale],[4.756,.612,.128,shell],[4.835,.683,.048,brass]]){
+        for(const [y,r,h,m] of [[1.232,.603,.020,gold],[1.423,.560,.016,gilt],[1.474,.488,.020,gold],[4.435,.444,.063,gold],[4.862,.640,.036,brass]]){
           cyl(m,0,y,0,r,h);
         }
+        put(foot,pale,0,1.078,0,1,1,1);
         put(tapered,col,0,2.921,0,1,.915,1);
-        for(let i=0;i<12;i++){
-          const a=i/12*TAU;
-          local(.528*Math.cos(a),4.664,.528*Math.sin(a),-a,()=>{
-            bead(i%2?pale:gold,.049,0,0,.088,.262,.111,-.408);
-            bead(gilt,.137,.099,0,.073,.065,.102);
-          });
+        // Two rows of leaves around the bell, then a scroll at every corner.
+        put(bell,shell,0,4.46,0,1,1,1);
+        for(let i=0;i<8;i++){
+          const a=i/8*TAU;
+          local(.405*Math.sin(a+PI/8),4.46,.405*Math.cos(a+PI/8),a+PI/8,()=>put(acanthus,i%2?gold:gilt,0,0,0,.31,.44,.40));
+          local(.415*Math.sin(a),4.455,.415*Math.cos(a),a,()=>put(acanthus,pale,0,0,.014,.33,.275,.36));
         }
+        for(let j=0;j<4;j++)local(0,0,0,j*PI/2+PI/4,()=>{
+          for(const d of [-1,1])put(volute,gilt,.012*d,4.775,.705,.112,.112,.11*d,0,PI/2,0);
+          bead(gold,0,4.775,.705,.05,.034,.034);
+        });
         for(let j=0;j<4;j++)local(0,0,0,j*PI/2,()=>{
           panel(oxide,0,.605,.651,1.084,.317,.039,.037);
-          bead(brass,0,.61,.697,.131,.079,.047);
+          // A laurel garland, tied in the middle and hung from two rosettes.
           for(const d of [-1,1]){
-            for(let k=0;k<4;k++)bead(k%2?gold:brass,d*(.15+k*.073),.61,.683,.097,.022,.021,d*(k%2?-.24:.34));
+            for(let k=0;k<9;k++){
+              const u=k/8,x=d*(.045+.355*u),y=.545+.085*u*u+.01*Math.sin(k*2.),lean=Math.atan2(.17*u,.355)*d;
+              for(const e of [-1,1])put(bay,(k+e)%3?gold:gilt,x+.01*d,y+.021*e,.680+.008*(k%2),.088,.075,.060,0,0,lean+d*e*.52+(d<0?PI:0));
+            }
+            for(let k=0;k<7;k++){const a=k/7*TAU;put(bay,gilt,d*.43+.030*Math.cos(a),.638+.030*Math.sin(a),.682,.062,.085,.05,0,0,a)}
+            bead(brass,d*.43,.638,.692,.019,.019,.016);
+            put(bay,brass,d*.40,.555,.679,.10,.06,.035,0,0,-PI/2+.2*d);
           }
-          bead(pale,-.588,4.799,.584,.131,.114,.131);
+          for(let k=0;k<8;k++){const a=k/8*TAU;put(bay,k%2?gold:gilt,.040*Math.cos(a),.553+.040*Math.sin(a),.690,.088,.10,.07,0,0,a)}
+          bead(gilt,0,.553,.708,.026,.026,.020);
+          bead(gilt,0,4.958,.722,.075,.062,.05);
         });
       });
       // Pendants follow the aisles and leave the centreline open over the player.
@@ -1671,6 +1747,11 @@ export function makeMuseum(scene,painting,extra=[],more=[]) {
     const contact=new T.Mesh(new T.PlaneGeometry(.76,.38),shade.clone());
     contact.rotation.x=-PI*.5;scene.add(contact);moths.push({pivot,contact})
   }
+  // What a real graphics card may do with all this.
+  scene.userData.grand=()=>{
+    const shown=scene.children.filter(m=>m.isMesh&&m.material.isMeshBasicMaterial&&(m.material.map===painting||extra.includes(m.material.map)||more.includes(m.material.map)));
+    return refine(scene,{gold,gilt,brass,pale,shell,col,ceramic,indigo,oak,black,inner,deep,velvet,seat,wall,leaves:garden.material},shown.map(m=>m.material.map===painting?[m.material,2.7,5]:[m.material,2.58,3.68]));
+  };
   let count=0;
   const lamps=[-10,-4,2,8,14,20,26,32,38].flatMap(z=>[[-4.7,z],[4.7,z]]);
   return {
@@ -1691,6 +1772,7 @@ export function makeMuseum(scene,painting,extra=[],more=[]) {
     },
     tick(t,near=0,cam){
       polish(cam);
+      {const n=Math.floor(t),f=t-n;for(const q of seconds)q.rotation.z=-(n+1-Math.exp(-f*26)*Math.cos(f*70))*TAU/60}
       for(let j=0;j<drifting.length;j++){
         const leaf=drifting[j],u=(t*.096+j*.143)%1;
         const height=Math.sin(u*PI),phase=5*u*PI+j*1.193;

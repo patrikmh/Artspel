@@ -1670,6 +1670,7 @@ function frame(now){
    stageLine(near(s)),reduced.matches);
   for(let i=0;i<gallery.length;i++){const m=gallery[i];m.position.y=m.userData.base+.045*sin(i+elapsed*1.3);if(m.userData.kind==='wind')m.rotation.z=.07*sin(elapsed*1.08+i)}
  }else{
+  museumScene.userData.clock=reduced.matches?0:elapsed;museumScene.userData.frugal=motionScale()<.72;
   museum.tick(elapsed,nearGate,cam);
   if(echo.root.visible){echo.tick(elapsed*.8,dt,0,.4,'paint');echo.root.position.x=sin(elapsed*.55)*.34}
   if(surface){surface.uniforms.clock.value=elapsed;surface.uniforms.gate.value=nearGate;surface.uniforms.shift.value=s.x/14}
@@ -1789,10 +1790,16 @@ async function init(){
  // trade places behind the visitor's back.
  const mounted=images.slice(2).map(({image})=>texture(canvas(1024,887,(g,w,h)=>{
    const q=min((w-8)/image.width,(h-8)/image.height),W=image.width*q,H=image.height*q;
-   g.fillStyle='#38231e';g.fillRect(0,0,w,h);
-   for(let i=0;i<w;i+=3){g.fillStyle='#ffd98712';g.fillRect(i,0,1,h)}
-   g.fillStyle='#d6ac68';g.fillRect((w-W)/2-4,(h-H)/2-4,W+8,H+8);
-   g.drawImage(image,(w-W)/2,(h-H)/2,W,H)
+   // Raw linen on board, woven thread by thread, with a bevelled window and a
+   // narrow gilt slip that throws its shadow on the picture.
+   g.fillStyle='#a08c70';g.fillRect(0,0,w,h);let n=77;const r=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
+   for(let i=0;i<w;i+=2){g.fillStyle=`rgba(${r()<.5?'58,40,26':'255,240,212'},${.05+.13*r()})`;g.fillRect(i,0,1,h)}
+   for(let i=0;i<h;i+=2){g.fillStyle=`rgba(${r()<.5?'58,40,26':'255,240,212'},${.05+.13*r()})`;g.fillRect(0,i,w,1)}
+   for(let i=0;i<900;i++){g.fillStyle=r()<.5?'#5a422d55':'#fff0d455';if(r()<.5)g.fillRect(r()*w,r()*h,4+r()*26,1.6);else g.fillRect(r()*w,r()*h,1.6,4+r()*26)}
+   const X=(w-W)/2,Y=(h-H)/2,rim=(d,c)=>{g.fillStyle=c;g.fillRect(X-d,Y-d,W+2*d,H+2*d)};
+   g.save();g.shadowColor='#1c0f0acc';g.shadowBlur=16;g.shadowOffsetY=5;rim(11,'#efe2c6');g.restore();rim(11,'#f3e8d0');rim(8,'#c9b48f');rim(6,'#8a5a22');rim(5,'#e9b95e');rim(2,'#5b3512');
+   g.drawImage(image,X,Y,W,H);
+   const fall=g.createLinearGradient(0,Y,0,Y+14);fall.addColorStop(0,'#0008');fall.addColorStop(1,'#0000');g.fillStyle=fall;g.fillRect(X,Y,W,14)
  })));
  museum=makeMuseum(museumScene,art,mounted,(()=>{
    // Studies for the new bays: other corners of the same pictures.

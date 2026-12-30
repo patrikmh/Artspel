@@ -425,7 +425,11 @@ export function makeLens(renderer){
      target.setSize(w,h);A.setSize(x,y);B.setSize(x,y);far.setSize(Math.ceil(w/4),Math.ceil(h/4));
      u.pixel.value.set(1/w,1/h)
    }
-   if(!world&&renderer.isWebGLRenderer)reflect(scene,cam,w,h);
+   if(!world&&renderer.isWebGLRenderer){
+     const grand=scene.userData.grand?(scene.userData.refined??=scene.userData.grand()):null;
+     if(grand){grand.clock.value=scene.userData.clock||0;cam.updateMatrixWorld();grand.before(renderer,cam,w,h)}
+     if(!grand||scene.userData.frugal)reflect(scene,cam,w,h);
+   }
    if(world===2&&scene.userData.giverny){
      u.study.value.copy(scene.userData.giverny);
      const pond=scene.userData.pond;
