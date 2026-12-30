@@ -151,6 +151,11 @@ assert.match(hint(reloaded),/signed/);
 showAfterReload(reloaded,/signed/);
 talk(reloaded,'boy');talk(reloaded,'boy');assert.equal(finish,1);
 showAfterReload(reloaded,/own hand/);
+// A night finished in an earlier edition still leads back to Vincent, once.
+delete reloaded.boy;const way=[];
+for(let i=0;i<9&&goal(reloaded)!=='gate';i++){way.push(goal(reloaded));talk(reloaded,goal(reloaded))}
+assert.deepEqual(way,['vincent','boy','vincent','vincent','boy']);talk(reloaded,'vincent');
+assert.ok(reloaded.epilogue&&reloaded.stone&&finish===1);
 assert.ok(reloaded.finished);assert.equal(goal(reloaded),'gate');
 unhang(reloaded);assert.ok(reloaded.finished);assert.equal(goal(reloaded),'boy');
 assert.equal(nightStep(reloaded).key,'dawn');

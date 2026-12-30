@@ -92,14 +92,15 @@ export const night=[
 const home={key:'gate',site:'gate',title:'Dawn in the valley',clue:'The frame on the hill leads to the museum. There are also four small memories to find in the valley.'};
 const farewell={key:'farewell',site:'boy',title:'Talk to young Vincent',clue:'The picture is signed. The boy at the window wants to ask you one last thing.'};
 const flags=['vincent','woman','light','wind','star','returned','linked','confide','boy','doubt','theo','stone'];
-// A night that was finished before Vincent told all of this stays finished.
+// A night that was finished before Vincent told all of this stays finished,
+// but he has more to say, and the way goes back to him until it is said.
 const told=['confide','boy','doubt','theo','stone'];
 export function complete(s,key){
  if((s.finished||s.known)&&told.includes(key))return true;
  return flags.includes(key)?!!s[key]:hasStudy(s,key)
 }
 export function nightStep(s){
- if(s.finished&&hasStudy(s,'dawn'))return home;
+ if(s.finished&&hasStudy(s,'dawn'))return night.find(({key})=>told.includes(key)&&!s[key])??home;
  return night.find(({key})=>!complete(s,key))??farewell
 }
 const requires={
@@ -159,11 +160,11 @@ export function story({s,lines,paint,enter,book,ending,save,change,memory=(id,th
      ()=>set('vincent'),'Take the brush');return
    }
    // Four times he puts the brush down. Each time a little more comes out.
-   const owes=k=>!complete(s,k);
-   if(s.light&&owes('confide')){lines(scenes.confide,()=>memory('coal',()=>{set('confide');lines(scenes.coaldust,()=>{},'Down to the village')}),'Step into the dark');return}
-   if(hasStudy(s,'well')&&owes('doubt')){lines(scenes.doubt,()=>memory('chairs',()=>{set('doubt');lines(scenes.chairsleft,()=>{},'Look for the almond tree')}),'Knock on the yellow door');return}
-   if(hasStudy(s,'letter')&&owes('theo')){lines(scenes.theo,()=>set('theo'),'Leave him in peace');return}
-   if(s.finished&&hasStudy(s,'dawn')&&!s.epilogue&&!s.known){lines(scenes.epilogue,()=>set('epilogue'),'Good morning, Vincent');return}
+   const over=s.finished&&hasStudy(s,'dawn'),owes=k=>over?!s[k]:!complete(s,k);
+   if((over||s.light)&&owes('confide')){lines(scenes.confide,()=>memory('coal',()=>{set('confide');lines(scenes.coaldust,()=>{},'Down to the village')}),'Step into the dark');return}
+   if((over||hasStudy(s,'well'))&&owes('doubt')){lines(scenes.doubt,()=>memory('chairs',()=>{set('doubt');lines(scenes.chairsleft,()=>{},'Look for the almond tree')}),'Knock on the yellow door');return}
+   if((over||hasStudy(s,'letter'))&&owes('theo')){lines(scenes.theo,()=>set('theo'),'Leave him in peace');return}
+   if(over&&!s.epilogue&&s.stone){lines(scenes.epilogue,()=>set('epilogue'),'Good morning, Vincent');return}
    if(s.star&&!s.returned&&!s.finished){
     lines(voice(['That little sun. I drew it on the wall under the stairs.','Den där lilla solen. Jag ritade den på väggen under trappan.'],
      ['My mother put a chair in front of it. I used to crawl underneath to see the sunrise.','Mor ställde en stol framför den. Jag kröp in under stolen för att se solen gå upp.'],
@@ -176,6 +177,10 @@ export function story({s,lines,paint,enter,book,ending,save,change,memory=(id,th
     ['Can you see the village? From my other window, there’s only wheat.','Ser du byn? Från mitt andra fönster ser jag bara vete.']));return
   }
   if(id==='boy'){
+   if(s.finished&&hasStudy(s,'dawn')&&!s.stone&&nightStep(s).site==='boy'){
+    if(!s.boy){lines(scenes.meet,()=>set('boy'),'Back to Vincent');return}
+    lines(scenes.stone,()=>memory('sky',()=>set('stone')),'Climb into the sky');return
+   }
    if(s.finished&&hasStudy(s,'dawn')){lines(boy(['I kept the paper. Tomorrow I might draw a pear.','Jag sparade pappret. I morgon kanske jag ritar ett päron.']));return}
    if(hasStudy(s,'dawn')&&!missing(s,'dawn'))return finale();
    if(!complete(s,'stone')&&!missing(s,'stone')&&s.boy){lines(scenes.stone,()=>memory('sky',()=>set('stone')),'Climb into the sky');return}
