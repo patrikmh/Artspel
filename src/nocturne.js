@@ -11,11 +11,11 @@ const ease=t=>(t=clamp(t),t*t*(3-2*t));
 export function frameSpeaker(cam,stage,site,state={},line=0){
  const tall=cam.aspect<.9;
  // [x, z, camera offset, looking at]. The first words at the well need the bucket.
- const shot=site==='vincent'?[-3,15,.5,1.66,tall?1.62:1.27,0,tall?1.33:1.42]:
+ const shot=site==='vincent'?[-3,15,.5,1.66,tall?1.86:1.58,0,tall?1.22:1.27]:
   site==='boy'?[-20,-23.9,-.12,1.44,tall?1.42:1.16,0,state.dawn?1.03:tall?1.12:1.19]:
   site!=='woman'?null:
   state.well&&line===0?(tall?[-4.2,-11,.95,2.22,2.85,-.48,.808]:[-4.2,-11,-.94,1.82,2.3,-.5,1.0]):
-   [-4.2,-11,-.02,1.62,tall?1.78:1.42,tall?0:.02,tall?1.2:1.27];
+   [-4.2,-11,-.02,1.62,tall?1.98:1.68,tall?0:.02,tall?1.08:1.12];
  if(!shot)return false;
  const [x,z,u,v,w,X,Y]=shot,y=stage.height(x,z);
  cam.position.set(x+u,y+v,z+w);

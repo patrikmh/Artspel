@@ -1,3 +1,4 @@
+import {reachTo} from './reach.js';
 // The acting layer above the gait: weight, breath, attention and small habits.
 // Everything advances in simulation time and stays deterministic, so a slow
 // software frame and a fast display arrive at the same pose.
@@ -29,11 +30,14 @@ export const drift=(x,seed=0)=>{
   const i=floor(x),f=x-i,u=f*f*f*(f*(6*f-15)+10);
   return mix(noise(i+seed*57.3),noise(i+1+seed*57.3),u)*2-1;
 };
-export const habits=['glance','scarf','shoulders','sky','hair','hands','strap','hip','stretch','ground','neck'];
+export const habits=['glance','scarf','shoulders','sky','hair','hands','strap','hip','stretch','ground','neck','yawn','dust','tiptoe','warm','hum','chin','shade','heel'];
+// The same reach as in the village, for longer arms that point the other way.
+function reach(x,y,z,splay,wx){const [a,b,c,d]=reachTo(-x+.196,y-1.375,z,1,-splay,.309,.255);return [-a,-b,c,-d,0,wx]}
 // Left arm in a mirrored frame: shoulder x, y, z, elbow x, z and wrist x.
 export const poses={
   scarf:[.704,-.731,-.23,2.371,0,.12],hair:[1.662,-.658,-.748,1.794,.005,.25],
   hands:[.295,-.677,-.321,2.034,.006,.2],strap:[-.158,-.767,-.382,2.17,.06,.1],
+  yawn:reach(.015,1.555,.20,.55,.1),dust:reach(.175,1.0,.20,.2,.35),warm:reach(.045,1.50,.225,.25,-.1),chin:reach(.03,1.475,.205,.15,-.2),shade:reach(.055,1.725,.19,.95,-.25),
   hip:[-1.181,-.338,-.99,2.198,.002,-.5],neck:[2.349,-.706,-.99,2.347,.003,.1]
 };
 

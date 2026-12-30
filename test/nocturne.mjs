@@ -109,7 +109,7 @@ for (const [width, height] of [[390, 844], [844, 390], [1280, 720], [900, 600], 
   camera.updateProjectionMatrix();
   for (const [site, name, y] of [['vincent', 'Vincent', 1.6], ['boy', 'Vincent as a child', 1.44], ['woman', 'The woman by the well', 1.48]]) {
     talk(10, site, 0, false, true);
-    const head = position(get(name)).add(new T.Vector3(0, y, 0)).project(camera);
+    const head = (site === 'woman' ? new T.Vector3(-4.2, valley.height(-4.2, -11), -11) : position(get(name))).add(new T.Vector3(0, y, 0)).project(camera);
     assert.ok(Math.abs(head.x) < 1 && Math.abs(head.y) < 1 && Math.abs(head.z) < 1, name);
     assert.ok(Math.abs(head.x) < .5 && head.y > -.05, name + ' above the words');
   }

@@ -1,0 +1,191 @@
+import {drift} from './performance.js';
+// What a line means, and when. A sentence has a mood, a word can ask for a
+// gesture, and a listener has a face as well. Everything here is worked out
+// from the text and its length, so hands and brows arrive with the word.
+const {sin,cos,exp,min,max,abs,PI,floor}=Math;
+const sat=x=>min(1,max(0,x)),mix=(a,b,t)=>a+(b-a)*t,smooth=x=>sat(x)**2*(3-2*sat(x));
+const hash=n=>{const x=sin(n*91.7+17.3)*43758.5453;return x-floor(x)};
+// The muscles: brow (both up), inner (grief), knit, wide, squint, lids (heavy),
+// smile, sad, purse, stretch, press, sneer, cheek, asym (one side only), jaw.
+export const muscles=['brow','inner','knit','wide','squint','lids','smile','sad','purse','stretch','press','sneer','cheek','asym','jaw'];
+// ...and the body that goes with them: lean, chin (up is negative), tilt, turn,
+// shoulders, height and how large the gestures are.
+export const moods={
+  calm:{smile:.10,size:.7},
+  joy:{smile:1,cheek:.9,squint:.42,brow:.35,lean:-.03,chin:-.06,tilt:.05,rise:.012,size:1.2},
+  laugh:{smile:1,cheek:1,squint:.8,jaw:.42,brow:.3,lean:-.09,chin:-.2,shoulders:.022,shake:1,size:1.1},
+  tender:{smile:.5,inner:.42,squint:.24,cheek:.3,lean:.03,tilt:.13,chin:.03,size:.65},
+  sad:{inner:1,sad:.75,lids:.36,knit:.15,lean:.05,chin:.17,tilt:-.06,shoulders:-.018,rise:-.012,size:.45},
+  regret:{inner:.8,knit:.62,sad:.5,lids:.28,press:.55,squint:.2,lean:.05,chin:.2,turn:-.2,shoulders:-.012,size:.5},
+  worry:{inner:.9,knit:.5,wide:.3,sad:.35,lean:.05,shoulders:.012,tilt:-.05,size:.8},
+  surprise:{brow:1,wide:1,jaw:.34,lean:-.06,chin:-.07,shoulders:.02,rise:.012,size:1.1},
+  awe:{brow:.62,inner:.3,wide:.7,jaw:.12,chin:-.16,lean:-.02,size:.85},
+  proud:{smile:.42,lids:.24,brow:.22,press:.25,chin:-.13,lean:-.05,rise:.012,shoulders:-.008,size:.9},
+  doubt:{asym:.95,knit:.32,press:.5,tilt:.17,chin:.02,turn:.08,size:.7},
+  curious:{brow:.62,asym:.35,wide:.32,smile:.14,lean:.06,tilt:.13,chin:-.03,size:.8},
+  mischief:{asym:.72,smile:.62,squint:.36,cheek:.45,tilt:.1,lean:.04,chin:.05,size:.9},
+  annoyed:{knit:1,squint:.42,press:.6,sneer:.55,sad:.25,chin:.05,lean:.03,shoulders:.012,size:1.05},
+  intent:{knit:.55,squint:.42,purse:.3,lean:.05,chin:.04,size:.5},
+  secret:{brow:.4,wide:.4,smile:.25,lean:.11,tilt:.09,chin:.05,turn:.1,size:.45},
+  weary:{lids:.55,sad:.38,inner:.35,chin:.12,lean:.03,shoulders:-.018,rise:-.01,size:.4},
+  pain:{squint:.85,knit:.75,inner:.5,stretch:.55,sneer:.4,lean:.05,tilt:-.13,shoulders:.022,size:.5},
+  yawn:{jaw:1,squint:.95,brow:.6,lids:.5,chin:-.2,lean:-.05,shoulders:.018,size:.3}
+};
+// The lines of the story, sentence by sentence.
+const directed={
+  'Quiet, a moment. Do you hear that scratching?':['secret','curious'],
+  'A boy down there is drawing. Every time I move my hand, his pencil follows.':['tender','awe'],
+  'Suppose somebody else held my brush for a while.':['mischief'],
+  'Here. There’s a spark left in the lamp. See if you can keep it warm.':['tender','awe','tender'],
+  'That little sun. I drew it on the wall under the stairs.':['surprise','joy'],
+  'My mother put a chair in front of it. I used to crawl underneath to see the sunrise.':['regret','joy'],
+  'I thought I was teaching him. I’ve been holding his hand too tightly.':['doubt','regret'],
+  'He left the window open. I can hear him drawing.':['surprise','joy'],
+  'Look at the two of us in the water. Which hand starts moving first?':['awe','curious'],
+  'When I was his age I drew on the walls. Under the stairs, where nobody looked.':['mischief','sad'],
+  'Can you see the village? From my other window, there’s only wheat.':['proud','sad'],
+  'No, no. Just be careful. Honour drips.':['annoyed','worry','mischief'],
+  'What you see. Then what it does to you.':['intent','tender'],
+  'I have ruined better evenings than this one. Go on.':['laugh','joy'],
+  'You found the edge. Most people stop at the gold.':['surprise','mischief'],
+  'This was the yellow house. I painted the walls quiet. I needed them to be.':['tender','weary','regret'],
+  'Look at the pillows. Two of them. I was always expecting a friend.':['tender','sad','sad'],
+  'When you go back, tell the other one I am sleeping better.':['tender'],
+  'Less than the silence did. Thank you for asking.':['pain','tender'],
+  'Because the man in the mirror was the only one who sat still.':['mischief'],
+  'This is resting. You should see me work.':['proud','laugh'],
+  'I waited for his hand to move. It didn’t.':['intent','sad'],
+  'I gave the sun a stem. It can grow outside my window now.':['proud','joy'],
+  'I put the sun in the water. Now we have two mornings.':['proud','laugh'],
+  'Can I keep the brush until tomorrow?':['worry'],
+  'I kept the paper. Tomorrow I might draw a pear.':['secret','mischief'],
+  'You got the knot out! I can move my fingers.':['surprise','joy'],
+  'Will you paint the sky while I draw the morning? Leave me a little room.':['curious','mischief'],
+  'His hand is still here. Look at the water.':['worry','awe'],
+  'I’m trying to draw the morning. All I get is his night.':['intent','annoyed'],
+  'My name is Vincent too. Watch his hand when I do this.':['proud','secret'],
+  'See? Even when he shuts his eyes. Can you draw between the lights?':['surprise','awe','curious'],
+  'You made a star. I tried to draw the sun.':['awe','sad'],
+  'It’s his. But thank you. I’ll tell my hand.':['sad','tender','mischief'],
+  'Like a door with nobody standing in it.':['sad'],
+  'That’s what he always says!':['laugh'],
+  'I can hear my bucket. I can’t see the rope. Could you light the lamp?':['worry','annoyed','curious'],
+  'There’s your trouble. The rope has frayed right through.':['proud','annoyed'],
+  'The mill twists new rope, but the sails are bare. The boatman has spare canvas.':['doubt','curious'],
+  'And the wind? Try the church. The crows always know where it goes.':['curious','calm','secret'],
+  'One jug for me. One for the almond tree.':['joy','tender'],
+  'The path to the harbour ends at the stream. There used to be a bridge.':['worry','sad'],
+  'Watch the birds over the wheat. That’s where the wind is.':['awe','proud'],
+  'Take the canvas up to the mill. I’ll wait.':['calm','tender'],
+  'Hold it there. See the moon in my jug? Take it to the almond tree.':['surprise','joy','tender'],
+  'Bless you. I’ll keep hold of what I can feel.':['joy','tender'],
+  'Long enough to learn the stones by name.':['weary'],
+  'I have tried. The bucket won.':['weary','laugh'],
+  'He has cold hands. Is that not wonderful?':['tender','joy'],
+  'I’m waiting for someone. I don’t think he was ever drawn.':['tender','sad'],
+  'Lonely? No. Each one says good evening, in its own way.':['surprise','proud','tender'],
+  'Everybody says I’m drunk because the sky’s spinning.':['annoyed'],
+  'Look up! It is spinning! I’m the only sober man in the village!':['surprise','joy','proud']
+};
+const nature={anselm:'tender',odile:'joy',baptiste:'annoyed',margot:'mischief',luc:'joy',colette:'proud',sylvain:'tender',matthieu:'awe',hortense:'annoyed',gaspard:'mischief',elise:'sad',corbin:'proud',fantine:'tender',theodule:'intent',vincent:'tender',boy:'curious',woman:'tender'};
+const hints=[
+  [/\b(ha|haha|tag|trousers|slowpoke|cheater|drunk|museum|turpentine|hic)\b/i,'laugh'],
+  [/\b(careful|don’t say|they hear|missing|frayed|dark|afraid|lost)\b/i,'worry'],
+  [/\b(secret|shh|don’t tell|doesn’t know|between us|they say|nobody looked)\b/i,'secret'],
+  [/\b(nobody|alone|lonely|cold|silence|waiting|never came|very long evening|unfinished|forget)\b/i,'sad'],
+  [/\b(thank|kind|love|loved|warm|home|child|dear|friend|remember|together|comfort|peace|bless|lovely)\b/i,'tender'],
+  [/\b(never|nothing|always right|wrong|forgot|cheats|who smeared|sigh|no\b)/i,'annoyed'],
+  [/\b(star|stars|sky|moon|eleven|heaven|light|venus|sun|spinning|swirl|swirls)\b/i,'awe'],
+  [/\b(perhaps|maybe|suppose|hm|well|question|dare not)\b/i,'doubt'],
+  [/\b(right|counted|calculations|duty|halt|reported|finished|best|faster)\b/i,'proud']
+];
+export function moodOf(sentence,id){
+  if(/\?\s*$/.test(sentence))return /\bwho|what|why|how|when|where|do you|can you|is it\b/i.test(sentence)?'curious':'doubt';
+  for(const [rule,mood] of hints)if(rule.test(sentence))return mood;
+  if(/!\s*$/.test(sentence))return 'joy';
+  return nature[id]||'calm';
+}
+// Words that want a hand. The first that fits a word wins.
+const words=[
+  [/^(listen|hear|heard|scratching)$/,'listen'],[/^(quiet|hush|halt|wait|careful|moment|stand|still|stop)$/,'wait'],
+  [/^(sky|stars?|moon|sun|heaven|up|sunrise|venus|clouds?|birds|crows?|above)$/,'sky'],
+  [/^(see|look|watch|eyes?|looking)$/,'eyes'],
+  [/^(down|under|underneath|beneath|ground|below|stones|water|feet|boots)$/,'down'],
+  [/^(village|mill|church|harbour|window|road|west|hills?|street|wheat|there|outside|houses|path|stream|quay|bridge)$/,'far'],
+  [/^(paint|painted|paints|brush|drew|draw|drawing|drawn|colou?rs?|canvas|stroke|yellow)$/,'paint'],
+  [/^(hands?|fingers?|thumb)$/,'hand'],[/^(little|small|tiny|thin|pear|spark|stitch|line)$/,'small'],
+  [/^(big|bigger|huge|long|longer|everything|everywhere|everybody|whole|all|cartwheel|wide)$/,'big'],
+  [/^(one|two|three|eleven|twelve|forty|fifty-one|ten|count|counted|both)$/,'count'],
+  [/^(lamp|lamps|light|flame|warm|keep|hold|jug)$/,'light'],[/^(take|here|give|gave|eat|bread|leave)$/,'give'],
+  [/^(you|your|you’re|yours|you’ve)$/,'you'],[/^(i|my|me|mine|i’m|i’ve|i’ll|myself)$/,'self'],
+  [/^(perhaps|maybe|who|why|how|suppose|nobody|well)$/,'shrug'],[/^(no|not|never|nothing|don’t|didn’t|can’t|isn’t|won’t)$/,'no']
+];
+const scores=new Map();
+export function score(text,seconds=0,id=''){
+  const key=id+'|'+text+'|'+seconds.toFixed(1);let s=scores.get(key);if(s)return s;
+  // Time runs with the letters, and rests at the stops.
+  const cost=c=>/[.!?…]/.test(c)?7:/[,;:—]/.test(c)?3.5:1,total=[...text].reduce((a,c)=>a+cost(c),0)-6||1,length=seconds||max(1.2,total*.062);
+  const at=new Float64Array(text.length+1);for(let i=0,w=0;i<text.length;i++){at[i]=min(length,w/total*length);w+=cost(text[i])}at[text.length]=length;
+  const sentences=[];for(const m of text.matchAll(/[^.!?…]+[.!?…]*\s*/g))sentences.push({t:at[m.index],text:m[0].trim()});
+  const plan=directed[text];sentences.forEach((q,i)=>q.mood=plan?plan[min(i,plan.length-1)]:moodOf(q.text,id));
+  const beats=[],head=[];let last=-9,used='';
+  for(const m of text.matchAll(/[A-Za-z’\-]+/g)){
+    const w=m[0].toLowerCase(),t=at[m.index],hit=words.find(([r])=>r.test(w));if(!hit)continue;const kind=hit[1];
+    if(kind==='no'){if(!head.length||t-head[head.length-1].t>.7)head.push({t,kind:'no'});if(t-last>1.6){beats.push({t,kind:'no'});last=t;used='no'}continue}
+    // Small words only move the hand when nothing better is on its way.
+    const weak=['self','you','shrug','count','eyes'].includes(kind),next=[...text.slice(m.index+m[0].length,m.index+34).matchAll(/[A-Za-z’\-]+/g)].some(q=>words.some(([r,k])=>!['self','you','no','shrug','count','eyes'].includes(k)&&r.test(q[0].toLowerCase())));
+    if(kind===used||t-last<(weak?1.25:.85)||weak&&next&&(t>.5||kind==='eyes'))continue;
+    beats.push({t:max(0,t-.16),kind});last=t;used=kind;
+  }
+  sentences.forEach((q,i)=>{const end=i+1<sentences.length?sentences[i+1].t:length;head.push({t:max(q.t,end-.62),kind:/\?/.test(q.text)?'ask':/!/.test(q.text)?'yes!':'yes'})});
+  head.sort((a,b)=>a.t-b.t);
+  const mouth=[];for(const m of text.matchAll(/([mbp])?[^aeiouy.,!?\s]*([aeiouy]+)/gi))mouth.push({t:at[m.index],shut:!!m[1]||/[mbp]$/i.test(m[0].slice(0,-m[2].length)),vowel:/[ou]/i.test(m[2][0])?'o':/[eiy]/i.test(m[2][0])?'e':'a'});
+  s={text,length,sentences,beats,head,mouth};scores.set(key,s);if(scores.size>400)scores.delete(scores.keys().next().value);return s;
+}
+const speeds={brow:15,inner:9,knit:12,wide:17,squint:10,lids:7,smile:9,sad:7,purse:17,stretch:17,press:14,sneer:12,cheek:9,asym:10,jaw:22};
+const body=['lean','chin','tilt','turn','shoulders','rise','size'];
+export function makeSoul(id,seed=1){
+  const face=Object.fromEntries(muscles.map(k=>[k,0])),frame=Object.fromEntries(body.map(k=>[k,0]));frame.size=.7;
+  let blinkAt=1+2*hash(seed),blinks=0,mood='calm',since=0,twitch=0,twitchAt=2,side=1,shake=0,previous=null,age0=0,gesture=null,nod=0;
+  const out={face,frame,blink:0,nod:0,shake:0,laugh:0,gesture:null,mood};
+  function blinker(t){
+    const u=t-blinkAt;if(u<0)return 0;if(u<.07)return smooth(u/.07);if(u<.11)return 1;if(u<.3)return 1-smooth((u-.11)/.19);
+    blinks++;blinkAt=t+(hash(blinks+seed)>.83?.1:1.5+4*hash(blinks*1.7+seed));return 0;
+  }
+  // {score, age} while speaking; {tone, heard} while somebody answers them;
+  // a mood of the work at hand otherwise.
+  out.tick=(t,dt,{speech,age=0,level,listening=0,tone,heard=9,doing='calm',strength=1,reduced=false})=>{
+    let want=doing,amount=strength,vowel=null,shut=0;gesture=null;out.nod=out.shake=0;
+    if(speech){
+      if(previous!==speech||age<age0){previous=speech;blinkAt=min(blinkAt,t+.05)}age0=age;
+      let i=0;while(i+1<speech.sentences.length&&age>speech.sentences[i+1].t-.12)i++;
+      const q=speech.sentences[i];want=q.mood;amount=age<speech.length+.9?1:mix(1,.45,smooth((age-speech.length-.9)/2));
+      if(i&&abs(age-q.t)<.05&&blinkAt-t>.3)blinkAt=t;
+      for(const b of speech.beats)if(age>=b.t)gesture={kind:b.kind,u:age-b.t,next:9};
+      if(gesture){const n=speech.beats.find(b=>b.t>age);gesture.next=n?n.t-age:speech.length+.35-age;gesture.k=smooth(gesture.u/.34)*smooth((gesture.next+.25)/.5)*(1-.85*smooth((gesture.u-1.05)/.55))}
+      for(const h of speech.head){const u=age-h.t;if(u<0||u>1.1)continue;const e=smooth(u/.12)*exp(-u*2.6);
+        if(h.kind==='no')out.shake+=sin(u*13)*e*.27;else if(h.kind==='ask')out.nod-=.13*e;else out.nod+=sin(min(PI,u*8))*e*(h.kind==='yes!'?.24:.16)}
+      const m=speech.mouth.findLast?speech.mouth.findLast(m=>m.t<=age+.03):[...speech.mouth].reverse().find(m=>m.t<=age+.03);if(m&&age<speech.length+.1){vowel=m.vowel;shut=m.shut&&age-m.t<.065?1:0}
+    }else if(listening>.02){
+      // Being spoken to: attention first, then what one makes of it.
+      const early={warm:'curious',curious:'curious',bold:'surprise'}[tone]||'curious',late={warm:'tender',curious:'intent',bold:'mischief'}[tone]||'calm';
+      want=heard<.8?early:late;amount=.85*listening;out.nod=.07*max(0,sin(t*3.1+seed))**3*smooth(sin(t*.7+seed)*3-.6);
+    }
+    if(want!==mood){mood=want;since=t}out.mood=mood;out.gesture=gesture;
+    const M=moods[mood]||moods.calm,k=r=>reduced?1:1-exp(-dt*r);
+    // A face is never quite at rest, and never quite the same on both sides.
+    if(t>twitchAt){twitchAt=t+1.2+3.4*hash(blinks+twitchAt);twitch=hash(twitchAt*3)-.5;side=hash(twitchAt)>.3?side:-side}
+    const swell=1+.14*sin((t-since)*2.1)*exp(-(t-since)*.5)+.35*exp(-(t-since)*3)*(1-exp(-(t-since)*14)),lift=level??0;
+    for(const m of muscles){let v=(M[m]||0)*amount*swell;
+      if(m==='brow')v+=.22*lift+.10*drift(t*.43,seed+2);if(m==='asym')v+=.22*twitch;if(m==='knit')v+=.08*max(0,drift(t*.31,seed+3));if(m==='smile')v+=.06*drift(t*.23,seed+4);if(m==='lids')v+=.05*(1+drift(t*.2,seed+5));
+      if(m==='jaw')v=max(v*(M.shake?.6+.4*abs(sin(t*9.5)):1),lift*(vowel==='a'?1:vowel==='o'?.74:.6))*(1-shut);
+      if(lift>.05){if(m==='purse'&&vowel==='o')v=max(v,.85*sat(lift*1.8));if(m==='stretch'&&vowel==='e')v=max(v,.7*sat(lift*1.8))}if(m==='press')v=v*(1-sat(lift*3))+.8*shut;
+      face[m]+=(v-face[m])*k(speeds[m])}
+    out.side=side;
+    for(const b of body){const v=(M[b]??(b==='size'?.8:0))*(b==='size'?1:amount);frame[b]+=(v-frame[b])*k(b==='size'?5:4.6)}
+    shake+=((M.shake?amount:0)-shake)*k(5);out.laugh=shake*sin(t*19);
+    out.blink=reduced?0:max(blinker(t),0);
+    return out;
+  };
+  return out;
+}

@@ -49,7 +49,7 @@ import {edge} from './soundscape.js';
 import {makeTownsfolk,syllables} from './townsfolk.js';
 import {makeWetPaint} from './wetpaint.js';
 import {makeStrokeCat} from './strokecat.js';
-import {voices,cast} from './cast.js';
+import {voices,cast,wellkeeper,pickers} from './cast.js';
 import {replies,farewells,tones} from './conversations.js';
 import {makeReverie,makeRelics,relics} from './reveries.js';
 import {makeYellowHouse,makeGoldenEdge} from './yellowhouse.js';
@@ -322,7 +322,7 @@ function answerable(pages){
 const asked=(id,list,name)=>list.map(([text,reply],i)=>({text,pages:[[name,reply,'']],pick(){folk(id).tone=tones[i];save()}}));
 let advance=0;
 function renderLine(){
-  const [name,english,translation,answers]=dialog[dpos],mine=name==='You';clearTimeout(advance);
+  const [name,english,translation,answers]=dialog[dpos],mine=name==='You';clearTimeout(advance);lineAt=elapsed;
   $('speaker').innerText=mine?'':name;$('quote').innerText=english;$('translation').innerText=english?'':translation;
   $('dialogue').classList.toggle('mine',mine);
   $('lines').scrollTop=0;
@@ -334,7 +334,7 @@ function renderLine(){
   coast.page(dpos===dialog.length-1);
   const box=$('answers');box.replaceChildren();box.hidden=!answers;$('next').hidden=!!answers||mine;
   if(!english&&dialog[dpos][4]){$('next').hidden=true;advance=setTimeout(()=>mode==='dialogue'&&next(),dialog[dpos][4])}
-  if(answers)for(const a of answers){const b=document.createElement('button');b.textContent=a.text;b.onclick=e=>{e.stopPropagation();reply(a)};box.append(b)}
+  if(answers)for(const a of answers){const b=document.createElement('button');b.textContent=a.text;b.onclick=e=>{e.stopPropagation();lastTone=tones[answers.indexOf(a)];answeredAt=elapsed;reply(a)};box.append(b)}
   $('next').innerText=dpos===dialog.length-1?$('next').dataset.last:'Next';
 }
 function reply(a){
@@ -343,6 +343,20 @@ function reply(a){
 }
 addEventListener('keydown',e=>{const list=mode==='dialogue'&&dialog[dpos]?.[3];if(list&&/^[1-3]$/.test(e.key)){e.preventDefault();reply(list[e.key-1])}});
 // The room behind the painting. It is built the first time somebody goes there.
+// The picture boils while you walk into it and holds its breath when you reach
+// the man who paints it. If you have met him already it settles by itself.
+let arrival=null;
+function settleIn(dt){
+  if(!arrival||s.world!==1){cam.userData.arrive=0;return}
+  arrival.t+=dt;const d=hypot(s.x+3,s.z-15),near=clamp((d-2.9)/(arrival.from-2.9)),left=Math.min(near,clamp(1-arrival.t/(arrival.first&&!s.vincent&&mode!=='dialogue'?9:4)));
+  arrival.left=Math.min(arrival.left,left);cam.userData.arrive+=(arrival.left*arrival.left*(3-2*arrival.left)-(cam.userData.arrive||=0))*(1-Math.exp(-6*dt));if(arrival.left<=0&&cam.userData.arrive<.003)arrival=null;
+}
+let lineAt=0,lastTone,answeredAt=-99;
+// Everything the person opposite needs in order to act.
+function stageLine(site){
+  if(mode!=='dialogue'||!dialog[dpos])return null;const [name,text,,answers]=dialog[dpos],mine=name==='You',who=voices[name]||cast.find(c=>c.short===name)?.voice,seconds=text&&who&&!mine?sound.scape.seconds(who,text)||0:0,age=elapsed-lineAt;
+  return {site,line:dpos,last:dpos===dialog.length-1,voice:name,text,mine,seconds,age,waiting:!!answers&&age>(seconds||2.5)+.3,tone:lastTone,heard:elapsed-answeredAt};
+}
 let house=null,room=null,golden=null,atEdge=false,lost=null,atLost=null;
 function reverie(build,name,R,back){
   if(room)return;const wash=$('wash');wash.classList.add('on');sound.portal();sound.scape.sting('found',.7);clearInput();
@@ -713,7 +727,7 @@ function switchScene(){
  document.body.dataset.world=s.world;
  const eyesTitle=s.world===5?'Hold to see the game’s motif':s.world?'Hold to see the original':'Hold to close your eyes';
  $('eyes').setAttribute('aria-label',eyesTitle);$('eyes').title=eyesTitle+' (R)';
- cam.up.set(0,1,0);sceneTime=0;
+ cam.up.set(0,1,0);sceneTime=0;arrival=s.world===1?{first:!s.vincent,left:1,t:0,from:Math.max(4.5,hypot(s.x+3,s.z-15))}:null;
 }
 function enter(to=s.world?0:1){
  if(s.world===3&&s.winter.skating)december.stopSkating();
@@ -1401,7 +1415,7 @@ function frame(now){
    moveCam(dt,.013*sin(elapsed*1.6)*(1-still),nearGate);
    if(room){
      room.t+=dt;hero.root.visible=false;const talking=mode==='dialogue'&&dpos>0;house.frame(cam,room.t,talking);
-     if(house.hands)house.hands.mouth.Vincent=sound.scape.level(voices.Vincent)??undefined;house.tick(elapsed,cam,talking?{site:'memory',line:dpos,last:false,voice:dialog[dpos]?.[0]||''}:null,reduced.matches);
+     if(house.hands)house.hands.mouth.Vincent=sound.scape.level(voices.Vincent)??undefined;house.tick(elapsed,cam,talking?{...stageLine('memory'),last:false}:null,reduced.matches);
      house.scene.userData.clock=elapsed;cam.userData.portrait=house.hands?.55*clamp((room.t-5)/2):0;
    }else approach(dt);finishDrift(dt)
  }
@@ -1449,11 +1463,11 @@ function frame(now){
    $('caption').classList.toggle('on',!!heroSays&&mode==='play');if(heroSays)$('caption').textContent=heroSays.text;
    // The director keeps everybody quiet while a page, a menu or a study is open.
    town.director.hold(mode!=='play'||eye);
-   town.tick(elapsed,Object.assign(me,{x:s.x,z:s.z,facing,speed}),cam,reduced.matches);
+   town.tick(elapsed,Object.assign(me,{x:s.x,z:s.z,facing,speed,well:s.well,mouth:objTick.mouth,talk:stageLine(near(s))}),cam,reduced.matches);
    const player=town.place('sylvain');sound.fiddle(player.act==='fiddle'&&player.motion<.3?clamp(1.05-hypot(player.x-s.x,player.z-s.z)/17):0);
   }
   objTick(elapsed,s,mode==='dialogue'&&near(s)==='pond'?dpos:-1,cam,
-   mode==='dialogue'?{site:near(s),line:dpos,last:dpos===dialog.length-1,voice:dialog[dpos]?.[0]}:null,reduced.matches);
+   stageLine(near(s)),reduced.matches);
   for(let i=0;i<gallery.length;i++){const m=gallery[i];m.position.y=m.userData.base+.045*sin(i+elapsed*1.3);if(m.userData.kind==='wind')m.rotation.z=.07*sin(elapsed*1.08+i)}
  }else{
   museum.tick(elapsed,nearGate,cam);
@@ -1471,7 +1485,7 @@ function frame(now){
    elevated=highDetail;
    renderer.setPixelRatio(pixelDensity()*(highDetail?1:motionScale()));
  }
- const stageNow=room?house.scene:scene;
+ settleIn(dt);const stageNow=room?house.scene:scene;
  if(lens)lens(stageNow,cam,s.world,mode==='dialogue');
  else renderer.render(stageNow,cam);
  if(s.world===2&&still===1)oilPrint.finish(renderer.domElement,scene.userData.hour);
@@ -1588,7 +1602,7 @@ async function init(){
  valley=makeValley(villageScene,masonry,!!renderer.software,mountains);sky=starrySky(villageScene,art,night);valley.brushed=!renderer.software;objTick=details(villageScene,valley,portrait);
  const heroSay=line=>{const [text,under]=bilingual(line);heroSays={key:'hero',text,under,age:0,life:2.4+text.length*.045};if(town){sound.scape.quiet();town.director.claim(sound.scape.seconds(voices.hero,text)||2,7)}sound.speak(voices.hero,text,.9)};
  wet=makeWetPaint(villageScene,valley,{sound,say:heroSay});unfinished=makeUnfinished(villageScene,valley,{say:heroSay});golden=makeGoldenEdge(villageScene,valley);lost=makeRelics(villageScene,valley,{shine});cat=makeStrokeCat(villageScene,valley,{sound,say:heroSay});
- town=makeTownsfolk(villageScene,valley,objTick.oil,{stained:()=>wet.state.recent>0,voice:(v,text,volume)=>{
+ town=makeTownsfolk(villageScene,valley,objTick.oil,{extras:[wellkeeper,...pickers],stained:()=>wet.state.recent>0,voice:(v,text,volume)=>{
    const p=town?.people.find(p=>p.def.voice===v),d=0;if(p)p.loud=volume;if(town?.talking)return sound.speak(v,text,volume);const at=p?hearing(p.x,p.z):[1,0];return sound.speak(v,text,volume*at[0],at[1])},
    level:v=>sound.scape.level(v),seconds:(v,text)=>sound.scape.seconds(v,text)});
  valley.crossing(hasStudy(s,'bridge'));landmarks=makeLandmarks(villageScene,valley);guide=makeGuide(villageScene,valley);
