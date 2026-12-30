@@ -41,9 +41,10 @@ go(90,1.4,2.4);const soft=go(60,0,2.4);
 if(report)console.log(JSON.stringify({turn,halt,soft}));
 check(turn.slide<.12&&turn.peak>.03,'turning on the spot must step '+JSON.stringify(turn));
 check(halt.slide<.24,'halt '+JSON.stringify(halt));
-// Rest: quiet feet, a living body and lids that open again.
+// Rest: quiet feet that only move to take the weight on the other leg, a
+// living body and lids that open again.
 const still=go(1500,0,2.4);
-check(still.slide<.01&&still.peak<.002,'planted at rest '+JSON.stringify(still));
+check(still.slide<.035&&still.peak<.05,'planted at rest '+JSON.stringify(still));
 R.updateMatrixWorld(true);
 R.traverse(o=>{if(o.isMesh)for(const a of Object.values(o.geometry.attributes))assert.ok(a.array.every(Number.isFinite))});
 if(!report){

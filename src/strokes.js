@@ -83,7 +83,7 @@ export function neighbours(ground,k){
 }
 // What her boots do to the paint she walks on.
 export function makeStir(scene,stage){
-  const ink=makeStrokes(scene,'Whirl of paint',230,{fade:2.6});let n=0,x0,z0,rest=0;const ground=new T.Color(),c=new T.Color();
+  const ink=makeStrokes(scene,'Whirl of paint',230,{fade:2.6});const air=makeStrokes(scene,'Air closing',48,{fade:.7,order:4});air.uniforms.strength.value=.42;const pick=(a,k)=>a[min(a.length-1,floor(k*a.length))];let n=0,x0,z0,rest=0;const ground=new T.Color(),c=new T.Color();
   const r=()=>{n++;return abs(sin(n*12.9898)*43758.5453)%1};
   function dab(t,x,z,angle,length,width,bend,o={}){
     const s=slopeAt(stage,x,z);(stage.soil?.(x,z,ground))||ground.set(0x2b4a7c);
@@ -112,9 +112,20 @@ export function makeStir(scene,stage){
         const own=sin(qz*.54+qx*.17)*.44+cos(qx*.23)*.32;let turn=own-h;turn=Math.atan2(sin(turn),cos(turn));if(abs(turn)>PI/2)turn-=Math.sign(turn)*PI;
         dab(t,qx,qz,h+turn*.55,.46+.3*r(),.10+.05*r(),(d>0?.4:-.4)*(.5+r()),{wait:.05+.1*r(),lay:.4,life:3.2+2*r(),wet:0})}
     }else if(ds>=4)rest=0;
-    x0=x;z0=z;ink.tick(t);
+    if(ds<4&&t>before)draught(t,x,z,X/(t-before),Z/(t-before),speed);before=t;
+    x0=x;z0=z;ink.tick(t);air.tick(t);
   }
-  tick.clear=()=>{x0=undefined;rest=0;ink.clear();ink.tick(0)};tick.ink=ink;return tick;
+  // Air is paint as well. When she runs, or stops short, it closes behind her
+  // in a few pale strokes, and leaves turn over where it does.
+  let before=0,vx=0,vz=0,gust=0,turnedAt=0;
+  function draught(t,x,z,X,Z,speed){
+    const dt=min(.1,t-before),ux=vx,uz=vz,k=1-Math.exp(-5*dt);vx+=(X-vx)*k;vz+=(Z-vz)*k;
+    const v=hypot(vx,vz),jolt=hypot(vx-ux,vz-uz)/max(dt,.001);gust+=dt*(sat((v-2.6)/3)*7+sat((jolt-6)/16)*9);
+    while(gust>1){gust--;const h=Math.atan2(vz,vx),s=r()<.5?-1:1,off=.3+.75*r(),back=.25+1.1*r(),y=.25+1.5*r(),X0=x-cos(h)*back-sin(h)*off*s,Z0=z-sin(h)*back+cos(h)*off*s;
+      const [a,b]=pick([[0x8fbfe0,0xe9f2e4],[0x4f86c8,0x9fd0e8],[0xf0dc9a,0xfff6d8],[0x7fa7d8,0xcfe2ee],[0x3f6ab8,0x8fb8e2]],r());
+      air.lay({x:X0,z:Z0,y:stage.height(X0,Z0)+y,sx:(r()-.5)*.2,sz:(r()-.5)*.2,angle:h+PI-.25*s,length:.5+.55*r()+.09*v,width:.04+.035*r(),bend:s*(.9+.8*r()),thick:.01,lift:0,born:t+.04*r(),lay:.2,life:.24+.18*r(),a:c.setHex(a).clone(),b:c.setHex(b).clone(),seed:r()})}
+  }
+  tick.clear=()=>{x0=undefined;rest=vx=vz=gust=0;ink.clear();ink.tick(0);air.clear();air.tick(0)};tick.ink=ink;return tick;
 }
 // The way there, painted a little ahead of her by a brush nobody sees. The
 // strokes stay where they were put; behind her they dry into the ground.

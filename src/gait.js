@@ -75,7 +75,10 @@ export function makeGait(root,body,legs){
   // or come to a halt ahead of it, one foot at a time is picked up and set down.
   function standing(a,other,side,c,s,scale){
     // Place the foot for where the body is going to face, not where it is.
-    const p=root.position,now=root.rotation.y,yaw=now+.62*state.ahead,x=side*.106*scale.x,z=.037*side*scale.z;
+    // The leg without the weight goes a little forward, out, and turns its toes.
+    const free=sat((-side*state.poise-.35)*2.2)*state.calm;state.free??=[0,0];const ix=side>0?1:0;
+    if(abs(free-state.free[ix])>.55)state.free[ix]=free;
+    const loose=state.free[ix],p=root.position,now=root.rotation.y,yaw=now+.62*state.ahead,x=side*(.106+.034*loose)*scale.x,z=(.037*side-.115*loose)*scale.z,out=-side*.26*loose;
     c=cos(yaw);s=sin(yaw);
     const rx=p.x+c*x+s*z,rz=p.z+c*z-s*x;
     if(!a.held){
@@ -88,11 +91,11 @@ export function makeGait(root,body,legs){
           const v=min(1,2.6/max(.01,hypot(a.vx,a.vz)));a.kx=a.vx*v*.24;a.kz=a.vz*v*.24;
         }
       }
-      else{a.ax=rx;a.az=rz;a.aa=yaw}
+      else{a.ax=rx;a.az=rz;a.aa=yaw+out}
     }
     const wrap=v=>atan2(sin(v),cos(v));
     if(a.go<0&&(other.go<0||other.go>.72)){
-      const miss=hypot(a.ax-rx,a.az-rz)+.21*abs(wrap(yaw-a.aa));
+      const miss=hypot(a.ax-rx,a.az-rz)+.21*abs(wrap(yaw+out-a.aa));
       const next=other.held?hypot(other.ax-(p.x-c*x-s*z),other.az-(p.z-c*z+s*x))+.21*abs(wrap(yaw-other.aa)):0;
       if(miss>.05&&miss>=next){a.go=0;a.caught=false;a.pace=chance();a.haste=sat(miss*2.4-.25);a.kx=a.kz=0;a.fx=a.ax;a.fz=a.az;a.fa=a.aa}
     }
@@ -103,7 +106,7 @@ export function makeGait(root,body,legs){
       a.go=min(1,a.go+tick/(.3+.05*a.pace-.11*a.haste));
       const u=step(a.go);
       const carry=a.go*(1-a.go)**3;
-      a.ax=blend(a.fx,rx,u)+a.kx*carry;a.az=blend(a.fz,rz,u)+a.kz*carry;a.aa=a.fa+wrap(yaw-a.fa)*u;
+      a.ax=blend(a.fx,rx,u)+a.kx*carry;a.az=blend(a.fz,rz,u)+a.kz*carry;a.aa=a.fa+wrap(yaw+out-a.fa)*u;
       const high=sat(hypot(a.fx-rx,a.fz-rz)*3.2+.5*abs(wrap(yaw-a.fa)));
       lift+=hump(a.go,.7)*(caught?.012:.024+.05*high);
       toe-=.62*hump(a.go,1.5)*(1-a.go)*(caught?0:.4+high);

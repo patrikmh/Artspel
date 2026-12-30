@@ -1551,6 +1551,26 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     shader.vertexShader='uniform float seconds, breeze; attribute float canopy;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nfloat sweep=sin(seconds*1.52+position.x*.41+position.z*.35+position.y*.06);\ntransformed.x += canopy * (.004*sweep+breeze*(.029+.021*sweep));\ntransformed.z+=.003*canopy*cos(seconds+position.x*.2);');
   };
+  // Stalks lean out of the way of somebody walking, and swing back past
+  // upright behind her. Six footsteps are remembered: place, push, sideways.
+  const tread={value:Array.from({length:6},()=>new T.Vector4(1e4,1e4,0,0))},steps=tread.value.map(()=>({x:1e4,z:1e4,t:-99,dx:0,dz:0,k:0}));
+  let stepAt=0,wasX,wasZ,wasT;
+  function stems(shader){
+    trees.material.onBeforeCompile(shader);shader.uniforms.tread=tread;
+    shader.vertexShader='uniform vec4 tread[6];\n'+shader.vertexShader.replace('sweep=sin(',`sweep=0.;
+      {vec2 off=vec2(0.);for(int i=0;i<6;i++){vec2 d=position.xz-tread[i].xy;float l=length(d);if(l<1.15){float w=1.-smoothstep(.12,1.15,l);off+=(d/max(l,.08)*.62+vec2(0.))*w*tread[i].z;}}
+      float m=length(off);off*=min(1.,.8/max(m,.001));transformed.xz+=off*min(canopy,1.)*.55;transformed.y-=dot(off,off)*min(canopy,1.)*.22;}
+      sweep=sin(`);
+  }
+  function pushAside(x,z,t){
+    const dt=wasT===undefined||t<wasT?0:min(.2,t-wasT);wasT=t;if(wasX===undefined||hypot(x-wasX,z-wasZ)>4){wasX=x;wasZ=z}
+    if(hypot(x-wasX,z-wasZ)>.42){const q=steps[stepAt=(stepAt+1)%6];q.x=x;q.z=z;q.t=t;q.k=0;wasX=x;wasZ=z}
+    steps.forEach((q,i)=>{
+      const here=i===stepAt;if(here){q.x+=(x-q.x)*(1-Math.exp(-14*dt));q.z+=(z-q.z)*(1-Math.exp(-14*dt));q.t=t}
+      const a=t-q.t;q.k+=((here?1:0)-q.k)*(1-Math.exp(-(here?16:60)*dt));
+      tread.value[i].set(q.x,q.z,here?q.k:a>3?0:Math.exp(-2.1*a)*cos(7.4*a),0);
+    });
+  }
   tile(trees,18,software?20:28);
   const needlesMesh=needles.finish('Two flames');
   needlesMesh.geometry.setAttribute('canopy',new T.Float32BufferAttribute(needleHeights,1));
@@ -1671,7 +1691,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
   // Stalks, petals and leaves have the same elasticity at the same height.
   function sway(mesh,heights){
     mesh.geometry.setAttribute('canopy',new T.Float32BufferAttribute(heights,1));
-    mesh.material.onBeforeCompile=trees.material.onBeforeCompile;
+    mesh.material.onBeforeCompile=stems;
     return mesh
   }
   const greens=[0x2b6167,0x467354,0x3e4c92,0x92964d,0x566647,0x25439c];
@@ -2134,6 +2154,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
       windowGlints.setXYZ(i/3,golden[i]+.095*sin(q),golden[i+1]+.077*sin(q*3.1),golden[i+2]+.066*cos(q))
     }
     windowGlints.needsUpdate=true;
+    if(state&&t)pushAside(state.x??1e4,state.z??1e4,t);
     seconds.value=t;breeze.value+=(Number(!!state?.wind)-breeze.value)*.045;
     oilLight.value=state?.light?1:0;
     pane.visible=!!state?.light;pane.material.opacity=.55+.018*cos(4.5*t);

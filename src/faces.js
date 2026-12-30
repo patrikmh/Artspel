@@ -157,7 +157,7 @@ export function makeFace(def){
     if(jaw+up+lid+low+brow+corner+cheek>.02)move.push([i,x,y,z,jaw,up,lid,low,brow,corner,cheek,x<0?-1:1]);
   }
   const at=g.attributes.position;at.setUsage(T.DynamicDrawUsage);let painted=false,shown='';
-  const paint=()=>{if(painted||typeof document==='undefined')return;painted=true;const t=new T.CanvasTexture(paintFace(def));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;material.map=t;material.color.setHex(0xffffff);material.needsUpdate=true};
+  const paint=()=>{if(painted||typeof document==='undefined')return;painted=true;const t=new T.CanvasTexture(paintFace(def,globalThis.matchMedia?.('(pointer:coarse)')?.matches?512:768));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;material.map=t;material.color.setHex(0xffffff);material.needsUpdate=true};
   function act({blink=0,open=0,brow=0,smile=0,lookX=0,lookY=0,frown=0}){
     const key=[blink,open,brow,smile,frown].map(v=>v.toFixed(2)).join();
     for(const e of balls){e.position.copy(e.userData.home);e.position.x+=lookX*.0052;e.position.y+=lookY*.0024-.001*blink;e.position.z-=abs(lookX)*.0006;e.scale.y=max(.02,1-blink*1.15-.12*smile);e.visible=blink<.8}
