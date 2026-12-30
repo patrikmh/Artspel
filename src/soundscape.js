@@ -80,7 +80,7 @@ export function makeSoundscape(){
     const voices=knob('voices'),sounds=knob('sounds');
     sfx=bus(1.3,sounds);talk=bus(1.32,voices);score=bus(SCORE,knob('music'));beds=bus(BEDS,sounds);
     // One room at a time. Steps and voices share it, so they stand in the same place.
-    if(ctx.createConvolver){const hall=ctx.createConvolver(),wet=bus(0,master),a=bus(.3,hall),b=bus(.2,hall);hall.connect(wet);sfx.connect(a);talk.connect(b);echo={hall,wet,a,b,name:'',next:'',turn:0,made:{}}}
+    if(ctx.createConvolver){const wet=bus(0,master),send=v=>{const g=ctx.createGain();g.gain.value=v;return g},a=send(.3),b=send(.2);sfx.connect(a);talk.connect(b);echo={hall:null,wet,a,b,name:'',next:'',turn:0,made:{}}}
     load('s-foley').catch(()=>{});
   }
   function mix(name,value){
@@ -92,7 +92,10 @@ export function makeSoundscape(){
     if(!echo||!rooms[name])return;const t=ctx.currentTime;
     if(name!==echo.next){echo.next=name;echo.turn=echo.name?t+.35:t;if(echo.name)echo.wet.gain.setTargetAtTime(0,t,.09)}
     if(echo.name!==echo.next&&t>=echo.turn){
-      const r=rooms[echo.name=echo.next];echo.hall.buffer=echo.made[name]??=tail(ctx,r);
+      const r=rooms[echo.name=echo.next];
+      // Every room is a convolver of its own. Some browsers let one be filled only once.
+      let hall=echo.made[name];if(!hall){hall=echo.made[name]=ctx.createConvolver();hall.buffer=tail(ctx,r);hall.connect(echo.wet)}
+      if(echo.hall!==hall){for(const g of [echo.a,echo.b]){if(echo.hall)g.disconnect(echo.hall);g.connect(hall)}echo.hall=hall}
       echo.a.gain.setTargetAtTime(r[3]*levels.sounds,t,.05);echo.b.gain.setTargetAtTime(r[4]*levels.voices,t,.05);echo.wet.gain.setTargetAtTime(1,t,.12);
     }
   }
@@ -225,7 +228,7 @@ export function makeSoundscape(){
     if(!ctx)return;const {s,mode,yaw=0,eyes=0,speed=0,effort=0,fiddle=0,flock=false}=q,t=ctx.currentTime;
     if(s.world!==world){world=s.world;if(world>1)load('s-lands').catch(()=>{});for(const [k,l] of layers){bed(k,0);l.src?.forEach(a=>a.stop(ctx.currentTime+2.5));layers.delete(k);buffers.delete('s-'+k)}if(world===1){wanted.length=0;wanted.push(...['vincent','boy','hero',...reels.keys()].filter((k,i,a)=>a.indexOf(k)===i).map(k=>'v-'+k));gather()}}
     const inside=q.started?1-.72*eyes:0;
-    enter(chooseRoom({...q,world:s.world,x:s.x,z:s.z}));
+    if(echo)try{enter(chooseRoom({...q,world:s.world,x:s.x,z:s.z}))}catch(e){console.warn('Room',e);echo=null}
     if(q.started&&!world){
       const [c,cp]=near(s,0,q.clockZ??-11,15,yaw);
       bed('hall',.75*inside);bed('clock',.05+.34*c*inside,cp);

@@ -1769,7 +1769,7 @@ function portalShader(map){
 }
 function awaken(){
  if(!ready||started)return;
- if(sound.enabled)sound.start();started=true;switchScene();show('play');save();heading(works[s.world].title);
+ if(sound.enabled){sound.start();setTimeout(()=>{if(sound.enabled&&!sound.audible&&!document.hidden)note('Tap the screen once more to wake the sound.',6000)},2600)}started=true;switchScene();show('play');save();heading(works[s.world].title);
  if(s.world!==4&&(s.world!==1||s.noGuide))note(haveSave?hint(s):interactiveTouch?'Your left thumb walks. Swipe on the right to look around.':'Walk with WASD or the arrow keys. Drag to look around.',5000);
  last=performance.now();requestAnimationFrame(frame)
 }
