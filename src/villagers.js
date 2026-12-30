@@ -587,8 +587,7 @@ export function neighbours(at,land,shadow,oil=studies(),mouths={}){
    head.rotation.z=calm*.09*drift(t*.42,kind+69)-leanX*2
   }
  }
- const potter=neighbour(0,'The woman by the well',-4.2,-11,.38,.95);
  const farmer=neighbour(1,'The orange picker',-10.75,-15.58,.98,1);
  const girl=neighbour(2,'The sunflower',-9.57,-14.78,-2.16,.687);
- return (...args)=>{potter(...args);farmer(...args);girl(...args)}
+ return (...args)=>{farmer(...args);girl(...args)}
 }

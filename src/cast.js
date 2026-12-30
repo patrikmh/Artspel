@@ -96,3 +96,8 @@ export const greetings=['God kväll!','Hej där, röda halsduken!','Vilken himme
 // The traveller, surprised by her own boots.
 export const stuckLines=['Oj! Här har det inte torkat riktigt än.','Slurp … Stöveln sitter fast!','Någon har målat här alldeles nyss.','Usch. Eller … åh. Vilken fin gul.','Vått igen! Hur länge sedan var 1889?'];
 export const voices={Vincent:{pitch:116,tract:.93,rate:4.9,rough:.34,lilt:.24},'The boy':{pitch:290,tract:1.24,rate:6.2,rough:0,lilt:.3},'The woman by the well':{pitch:206,tract:1.04,rate:5.4,rough:.06,lilt:.24},hero:{pitch:246,tract:1.14,rate:6.6,rough:.02,lilt:.3}};
+
+// She has waited by the well since the paint was wet. She never leaves it.
+export const wellkeeper={id:'woman',name:'The woman by the well',short:'The woman by the well',fixed:true,yaw:.38,build:{h:.96,w:1.02,age:.3,skin:0xf0b27c,hair:0x6d2c1a,hat:'none',bun:true,coat:0xc9592c,trim:0xf3c65a,skirt:0x2f5c9e,apron:true},
+ walk:{speed:.8,stride:.22,bounce:.012,sway:.03,lean:.04,swing:.3,hunch:.04},prop:'jug',voice:voices['The woman by the well'],
+ plan:[[-4.2,-11,'bucket',7],[-4.2,-11,'rub',5],[-4.2,-11,'hark',6],[-4.2,-11,'idle',8],[-4.2,-11,'call',5],[-4.2,-11,'gaze',8],[-4.2,-11,'heart',5]],talk:[],hum:[]};

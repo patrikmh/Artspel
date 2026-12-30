@@ -39,7 +39,7 @@ uniform vec2 pixel;
 uniform float painting,focus,still;
 uniform vec3 winterAir;
 uniform vec3 study;
-uniform float breezeClock,nearGlaze;
+uniform float breezeClock,nearGlaze,arrive;
 uniform vec2 pan;
 uniform float travel,portrait;
 uniform mat4 before;
@@ -80,6 +80,9 @@ vec4 daubs(vec2 px,float S,float z){
  vec3 sum=vec3(0.);float total=.0001,high=0.;
  for(int i=0;i<4;i++){
   vec2 cell=base+vec2(float(i&1),float(i>>1)),key=mod(cell,vec2(977.,983.));
+  // On the way in every touch is painted again, eight times a second. One by
+  // one they make up their minds and stay.
+  if(arrive>.004&&noise(key+71.3)<arrive*1.15)key+=17.*mod(floor(breezeClock*8.),59.);
   float r=noise(key+3.7),q=noise(key*1.31+41.2);
   vec2 centre=(cell+.5+(vec2(r,q)-.5)*.62+.075*vec2(sin(breezeClock*.42+r*6.28),cos(breezeClock*.35+q*6.28)))*S-pan,uv=centre*pixel;
   vec3 a=at(uv);
@@ -182,6 +185,7 @@ void main(){
   float reach=smoothstep(6.5+9.*travel,24.+22.*travel,z)*mix(1.,.86,smoothstep(120.,220.,z))*(1.-.7*hush);
   // Bare linen and pencil stay as thin as he left them.
   reach*=1.-.93*smoothstep(.27,.40,m.b)*smoothstep(.03,.09,m.r-m.b)*smoothstep(.13,.07,m.r-m.g);
+  reach=max(reach,.80*smoothstep(0.,.7,arrive)*(1.-herself(v,z)));
   if(reach>.01){
    float S=clamp(1./(pixel.y*37.),11.,38.)*mix(.52,1.,smoothstep(9.,70.,z));
    vec4 mark=daubs(p,S,z);
@@ -311,6 +315,38 @@ void main(){
  gl_FragColor=vec4(max(c,vec3(0.)),1.);
  #include <colorspace_fragment>
 }`;
+// Paint that has been put down stays where it is. The last frame is carried
+// along with the ground it lay on and only slowly painted over.
+const settleShader=`
+uniform sampler2D fresh,past,zMap;
+uniform vec2 pixel;
+uniform mat4 before;
+uniform vec4 figure;
+uniform float keep;
+varying vec2 v;
+float eyeDistance(vec2 uv){return .05/(1.-texture2D(zMap,uv).r*.9999137931);}
+void main(){
+ vec3 c=texture2D(fresh,v).rgb;
+ vec4 old=before*vec4(v*2.-1.,texture2D(zMap,v).r*2.-1.,1.);
+ vec2 uv=old.xy/old.w*.5+.5;
+ float w=keep*step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);
+ vec2 q=(v-figure.xy)/vec2(figure.z*pixel.x/pixel.y*.62,figure.z);
+ w*=1.-(1.-smoothstep(.8,1.2,dot(q,q)))*(1.-smoothstep(.75,1.25,abs(eyeDistance(v)-figure.w)));
+ if(w>.01){
+  // Whatever was there before has to be something that could be here now.
+  vec3 sum=c,sq=c*c;
+  for(int i=0;i<8;i++){float a=float(i)*.785398;vec3 s=texture2D(fresh,v+pixel*vec2(cos(a),sin(a))*(i%2==0?1.5:3.6)).rgb;sum+=s;sq+=s*s;}
+  vec3 m=sum/9.,d=sqrt(max(sq/9.-m*m,vec3(0.)))*1.35+.006;
+  c=mix(c,clamp(texture2D(past,uv).rgb,m-d,m+d),w);
+ }
+ gl_FragColor=vec4(c,1.);
+ #include <colorspace_fragment>
+}`;
+const showShader=`
+uniform sampler2D fresh;varying vec2 v;
+void main(){gl_FragColor=vec4(texture2D(fresh,v).rgb,1.);
+ #include <colorspace_fragment>
+}`;
 export function makeLens(renderer){
  const screen=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,1);
  const geometry=new T.BufferGeometry();
@@ -322,9 +358,10 @@ export function makeLens(renderer){
  const target=new T.WebGLRenderTarget(1,1,{samples,colorSpace:T.SRGBColorSpace,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)});
  const A=new T.WebGLRenderTarget(1,1,{depthBuffer:false}),B=A.clone();
  const u={winterAir:{value:new T.Vector3(1,1,1)},beauty:{value:target.texture},zMap:{value:target.depthTexture},field:{value:A.texture},
-   travel:{value:0},portrait:{value:0},shutter:{value:0},before:{value:new T.Matrix4()},figure:{value:new T.Vector4(.5,.5,.3,5)},breezeClock:{value:0},pan:{value:new T.Vector2()},nearGlaze:{value:0},study:{value:new T.Vector3()},painting:{value:0},still:{value:0},pixel:{value:new T.Vector2()},strideUV:{value:new T.Vector2()},focus:{value:5}};
+   arrive:{value:0},keep:{value:0},fresh:{value:null},past:{value:null},travel:{value:0},portrait:{value:0},shutter:{value:0},before:{value:new T.Matrix4()},figure:{value:new T.Vector4(.5,.5,.3,5)},breezeClock:{value:0},pan:{value:new T.Vector2()},nearGlaze:{value:0},study:{value:new T.Vector3()},painting:{value:0},still:{value:0},pixel:{value:new T.Vector2()},strideUV:{value:new T.Vector2()},focus:{value:5}};
  const mat=fragmentShader=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,depthWrite:false,depthTest:false});
- const collect=mat(lightShader),blur=mat(blurShader),finish=mat(finishShader);
+ const collect=mat(lightShader),blur=mat(blurShader),finish=mat(finishShader),settle=mat(settleShader),showing=mat(showShader);
+ const roll=[0,1,2].map(()=>new T.WebGLRenderTarget(1,1,{depthBuffer:false,colorSpace:T.SRGBColorSpace}));let turnOf=0,rolled=false;
  const quad=new T.Mesh(geometry,collect);quad.frustumCulled=false;screen.add(quad);
  const size=new T.Vector2();
  const pass=(to,m)=>{quad.material=m;renderer.setRenderTarget(to);renderer.render(screen,eye)};
@@ -392,7 +429,15 @@ export function makeLens(renderer){
    pass(A,collect);
    u.strideUV.value.set(.82/A.width,0);u.field.value=A.texture;pass(B,blur);
    u.strideUV.value.set(0,.82/A.height);u.field.value=B.texture;pass(A,blur);
-   u.field.value=A.texture;pass(null,finish)
+   u.field.value=A.texture;
+   u.arrive.value=world===1?cam.userData.arrive||0:0;
+   if(world!==1||!renderer.isWebGLRenderer||cam.userData.still===1){rolled=false;pass(null,finish);return}
+   for(const r of roll)if(r.width!==w||r.height!==h){r.setSize(w,h);rolled=false}
+   const next=roll[turnOf],last=roll[1-turnOf];turnOf=1-turnOf;
+   u.keep.value=rolled&&u.shutter.value>0?Math.exp(-(.066/u.shutter.value)/.13)*(1-Math.min(1,u.arrive.value*1.6))*(1-.4*u.portrait.value):0;
+   u.fresh.value=null;u.past.value=null;pass(roll[2],finish);
+   u.fresh.value=roll[2].texture;u.past.value=last.texture;pass(next,settle);
+   u.past.value=null;u.fresh.value=next.texture;pass(null,showing);u.fresh.value=null;rolled=true
  }
 }
 export {vertexShader,lightShader,blurShader,finishShader};

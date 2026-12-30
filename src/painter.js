@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {drift} from './performance.js';
+import {makeSoul,score} from './acting.js';
 // Vincent at work. Every gesture is a place for the hand and a direction for
 // the brush. The arms are solved to reach it, the trunk and the feet answer.
 const {PI,sin,cos,abs,min,max,exp,acos,atan2,hypot,floor,sqrt}=Math;
@@ -15,11 +16,19 @@ export function reach(arm,target,side,elbowOut=0){
   S.copy(arm.shoulder.position);W.fromArray(target).sub(S);
   const far=upper+lower-.006,d=min(far,max(.17,W.length()));W.setLength(d);
   n.copy(W).divideScalar(d);
-  pole.set(side*(.5+elbowOut),-1,-.42).addScaledVector(n,-pole.dot(n)).normalize();
+  // With the hand above the shoulder the elbow goes out to the side instead.
+  const over=smooth((n.y+.15)/.9);pole.set(side*(.5+elbowOut+1.1*over),-1+.85*over,-.42-.35*over).addScaledVector(n,-pole.dot(n)).normalize();
   const a=(d*d+upper*upper-lower*lower)/(2*d);
   E.copy(n).multiplyScalar(a).addScaledVector(pole,sqrt(max(0,upper*upper-a*a)));
   y.copy(E).normalize().negate();f.copy(W).sub(E).normalize();
-  z.copy(f).addScaledVector(y,-f.dot(y));if(z.lengthSq()<1e-6)z.set(0,0,1);z.normalize();x.crossVectors(y,z);
+  z.copy(f).addScaledVector(y,-f.dot(y));{
+    // A straight arm has no elbow to say how it is turned. Then the upper arm
+    // stays the way it was, instead of rolling over from one frame to the next.
+    const was=arm.roll??=new T.Vector3(0,0,1),l=z.length(),sure=smooth(l/.42);if(l>1e-4)z.divideScalar(l);
+    z.multiplyScalar(sure).addScaledVector(was,1-sure).addScaledVector(y,-z.dot(y));if(z.lengthSq()<1e-4)z.set(0,0,1).addScaledVector(y,-y.z);z.normalize();
+    was.lerp(z,.35+.65*sure).normalize();
+  }
+  x.crossVectors(y,z);
   arm.shoulder.quaternion.setFromRotationMatrix(m.makeBasis(x,y,z));
   const bend=acos(min(1,max(-1,-f.dot(y))));
   arm.elbow.rotation.set(-bend,0,0);
@@ -57,12 +66,22 @@ const N=24,rate=[13,13,13,17,17,17,8.5,8.5,8.5,9,9,9,6.2,5.4,5.6,9.5,9.5,6.5,4.4
 const damp=[.8,.8,.8,.62,.62,.62,.85,.85,.85,.7,.7,.7,.82,.78,.78,.84,.84,.75,.8,.85,.8,.6,.6,.8];
 const rest=[-.132,.324,.328,.2,.95,.2,.198,.186,.35,.28,.07,.24];
 
+// Lay a solved arm over one that is posed by angles. w is how much of it.
+const kept=[0,1,2].map(()=>new T.Quaternion());
+export function overlay(arm,target,direction,side,w,lean=0){
+  if(w<=.001)return;kept[0].copy(arm.shoulder.quaternion);kept[1].copy(arm.elbow.quaternion);kept[2].copy(arm.hand.quaternion);
+  reach(arm,target,side);aim(arm,direction,lean,0);
+  arm.shoulder.quaternion.slerp(kept[0],1-w);arm.elbow.quaternion.slerp(kept[1],1-w);arm.hand.quaternion.slerp(kept[2],1-w);
+}
 export function makePainter({rig,body,head,right,left,tool,legs,coat}){
   const G=new Float64Array(N),P=new Float64Array(N),V=new Float64Array(N);
   let act='paint',began=0,length=9,turn=0,clock=0,first=true,loud=0,quiet=2,armed=true,gesture=0,kick=0,wasTalking=false,winked=0,visible=1;
   const feet=[-1,1].map(()=>({x:0,z:0,fx:0,fz:0,tx:0,tz:0,go:1,lift:0}));
-  const list={true:['paint','measure','paint','ponder','sweep','back','wipe','paint','brow','sweep','measure'],
-    false:['beard','trace','gaze','rub','brow','trace','ponder','back']};
+  const list={true:['paint','measure','paint','ponder','sweep','back','wipe','curse','paint','brow','village','sweep','ear','measure','laugh','paint','stretch'],
+    false:['beard','trace','gaze','village','rub','ear','brow','trace','laugh','ponder','stretch','back']};
+  // What he feels about what he is doing.
+  const feels={paint:'intent',measure:'intent',ponder:'doubt',sweep:'awe',back:'doubt',wipe:'weary',curse:'annoyed',brow:'weary',village:'tender',ear:'pain',laugh:'laugh',stretch:'yawn',beard:'doubt',trace:'tender',gaze:'awe',rub:'weary'};
+  const soul=makeSoul('vincent',7);let felt=soul.tick(0,0,{}),turned2=0;
   const legRest=legs.geometry.attributes.position.array.slice(),legMesh=legs.geometry;
   legMesh.attributes.position.setUsage?.(T.DynamicDrawUsage);
 
@@ -175,47 +194,128 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat}){
       const k=smooth(u/.8)*smooth((4.2-u)/.8),r=sin(u*7.6)*k;
       put(0,mix(-.27,-.09,k),mix(-.06,.2+.012*r,k),mix(.17,.36,k),.35,.55+.1*r,.7);watch(-.05,.2,.4,.6);G[12]=.055*k;G[23]=-.2;return 4.6;
     }
+    if(act==='curse'){
+      // That was the wrong blue. He flings a hand at it, and then has to smile.
+      const fling=smooth((u-.35)/.22)*smooth((1.5-u)/.6),head=smooth((u-1.2)/.4)*smooth((3-u)/.5),back=smooth((u-3.1)/.5)*smooth((5.2-u)/.8);
+      put(0,mix(rest[0],-.44,fling),mix(rest[1],.42,fling),mix(rest[2],.36,fling),mix(.2,-.9,fling),mix(.95,.35,fling),mix(.2,.4,fling));
+      if(back>0){put(0,mix(rest[0],-.03,back),mix(rest[1],.62,back),mix(rest[2],.235,back),mix(.2,.75,back),mix(.95,.55,back),.3)}
+      G[13]=-.24*fling;G[12]=-.05*fling+.05*head+.06*back;G[15]=.1+.3*sin(u*8)*head;G[16]=.12*head+.24*back;G[17]=.1*fling-.06*back;G[18]=-.05*fling;G[21]=.03*fling;feels.curse=u<2.9?'annoyed':u<4.6?'mischief':'intent';return 5.6;
+    }
+    if(act==='village'){
+      // A hand over the eyes: is there still light down there?
+      const k=smooth(u/.8)*smooth((5.9-u)/.8);
+      put(0,mix(rest[0],-.085,k),mix(rest[1],.80,k),mix(rest[2],.2,k),mix(.2,.95,k),mix(.95,.18,k),.3);
+      G[15]=mix(G[15],-.62+.28*sin(u*.75),k);G[16]=.05*k;G[13]=-.2*k;G[14]=.04*k;G[18]=-.055*k;G[19]=-.008*k;G[12]=.03*k;feels.village=u<3.4?'curious':'tender';return 6.3;
+    }
+    if(act==='ear'){
+      // Cold air finds it. The hand goes up before he has thought about it.
+      const k=smooth(u/.75)*smooth((4.6-u)/.9),flinch=smooth((u-.8)/.12)*exp(-max(0,u-.9)*2.6);
+      put(0,mix(rest[0],.075,k),mix(rest[1],.695,k),mix(rest[2],.175,k),mix(.2,.35,k),mix(.95,.9,k),mix(.2,-.1,k));
+      G[17]=(-.15-.1*flinch)*k;G[15]=-.24*k;G[16]=.10*k+.08*flinch;G[12]=.045*k+.05*flinch;G[14]=.05*k;G[21]=.03*flinch;G[22]=.024*k;G[18]=.04*k;feels.ear=u<1.9?'pain':u<3.6?'sad':'calm';return 5.2;
+    }
+    if(act==='laugh'){
+      // Something somebody said, years ago.
+      const k=smooth((u-.3)/.5)*smooth((3.6-u)/1),j=sin(clock*19)*k;
+      put(0,mix(rest[0],-.2,k),mix(rest[1],.2,k),mix(rest[2],.34,k),mix(.2,-.2,k),mix(.95,.8,k),.5);
+      G[12]=-.06*k+.012*j;G[16]=-.19*k+.02*j;G[17]=.12*k;G[21]=(.014+.006*j)*k;G[22]=(.014+.006*j)*k;G[15]=.2*k;feels.laugh=u<.35?'surprise':u<3?'laugh':'tender';return 4.4;
+    }
+    if(act==='stretch'){
+      const k=smooth(u/1.1)*smooth((4.4-u)/1);
+      put(0,mix(rest[0],-.40,k),mix(rest[1],.62,k),mix(rest[2],-.02,k),mix(.2,-.7,k),mix(.95,.75,k),mix(.2,-.2,k));put(6,mix(.198,.38,k),mix(.186,.42,k),mix(.35,.12,k),.36,.05,.36);
+      G[12]=-.13*k;G[16]=-.16*k;G[17]=.1*sin(u*1.3)*k;G[21]=.032*k;G[22]=.026*k;G[19]=.006*k;G[20]=.05*k;feels.stretch=u<3.4?'yawn':'calm';return 5;
+    }
     return 5;
+  }
+  // The hand says what the word says. Each place is [hand, brush direction],
+  // and some of them keep moving while they are held.
+  function signal(kind,u,big){
+    const w=clock;
+    switch(kind){
+      case 'self':return [-.055,.33+.006*sin(w*2),.205,.6,.78,.2];
+      case 'you':return [-.21,.37,.44+.05*big,-.15,.42,.9];
+      case 'sky':return [-.33,.80+.05*big,.24,-.18,1,.3];
+      case 'down':return [-.32,.10,.40,-.45,-.35,.8];
+      case 'far':return [-.44-.04*big,.42,.26,-.92,.36,.22];
+      case 'small':return [.035,.29+.006*sin(w*5),.37,.55,.72,.35];
+      case 'big':return [-.46,.46+.06*big,.28,-.85,.62,.2];
+      case 'paint':return [-.17+.10*cos(w*4.4),.50+.075*sin(w*4.4),.45,.1-.3*sin(w*4.4),.6+.3*cos(w*4.4),.75];
+      case 'hand':return [-.10,.43,.33,-.25+.35*sin(w*1.7),.95,.3];
+      case 'listen':return [-.175,.70,.075,-.35,.9,.15];
+      case 'light':return [.02,.35+.008*sin(w*3),.33,.35,.8,.5];
+      case 'count':return [-.17,.47+.035*abs(sin(u*5.2))*exp(-u*.9),.33,-.05,1,.25];
+      case 'wait':return [-.19,.50,.43,0,1,.12];
+      case 'eyes':{const go=smooth((u-.32)/.35);return [mix(-.09,-.27,go),mix(.66,.44,go),mix(.24,.43,go),mix(-.1,-.5,go),mix(.9,.45,go),mix(.4,.8,go)]}
+      case 'give':return [-.20,.30+.02*big,.46,-.45,.55,.75];
+      case 'shrug':return [-.36,.20,.34,-.85,.35,.45];
+      case 'no':return [-.23+.09*sin(u*9)*exp(-u*1.1),.33,.40,-.2,.9,.4];
+    }
+    return null;
   }
   // Speech. A stressed word starts the next gesture and nudges the head.
   const open=[[-.23,.27,.41,-.6,.75,.2],[-.06,.36,.23,.15,.95,.1],[-.35,.27,.37,-.85,.5,.12],[-.28,.44,.45,-.2,.95,.15],[-.09,.5,.255,-.3,.9,.2],[-.24,.21,.42,-.9,.35,0]];
   const signs=[[-.19,.4,.41,.12,.9,.42],[-.075,.33,.245,.62,.76,.15],[-.33,.31,.4,-.42,.66,.62],[-.27,.47,.45,-.25,.5,.83],[-.09,.5,.255,-.66,.7,.26],[-.22,.27,.43,.1,.42,.9]];
-  function converse(dt,level,brush,yaw,offer){
+  function converse(dt,level,brush,yaw,offer,speech,age){
     loud+=(level-loud)*(1-exp(-dt*(level>loud?20:7)));
-    quiet=level>.12?0:quiet+dt;
     if(level<.2)armed=true;
-    if(armed&&level>.42){armed=false;if(clock-kick>.55){kick=clock;gesture++;V[16]+=1.05*(.6+level);V[12]+=.2;V[1]-=.35*level}}
-    const base=brush?rest:[-.215,.09,.27,-.35,.9,.1],s=(brush?signs:open)[floor(hash(gesture*1.7+turn)*6)%6];
-    const k=smooth(1.35-quiet*1.1)*(gesture?1:0)*(brush?.8:.95)*(1-offer),beat=exp(-(clock-kick)*3.4);
-    for(let i=0;i<6;i++)G[i]=mix(base[i],s[i],k);
-    G[1]+=.05*loud*k-.03*beat*k;G[2]+=.03*loud*k;
+    // A stressed word nudges the head and the hand that is already up.
+    if(armed&&level>.42){armed=false;if(clock-kick>.5){kick=clock;V[16]+=.62*(.6+level);V[12]+=.14;V[1]-=.3*level}}
+    const F=felt.frame,b=felt.gesture,big=F.size,beat=exp(-(clock-kick)*3.4),base=brush?rest:[-.215,.09,.27,-.35,.9,.1];
+    const at=b&&signal(b.kind,b.u,sat(big)),k=(at?b.k:0)*(1-offer)*(.55+.45*sat(big));
+    for(let i=0;i<6;i++)G[i]=at?mix(base[i],at[i],k):base[i];
+    G[1]+=.03*loud*(1-k)-.028*beat*k;G[2]+=.02*loud;
     put(6,.198+.01*loud,.186+.02*beat*k,.35,.28,.07,.24);
-    put(12,.012+.025*loud,.17*yaw+.07*k*sin(gesture*2.3),-.02*sin(gesture*1.3)*k);
-    G[15]=.74*yaw+.07*k*sin(gesture*1.9);G[16]=-.015-.03*loud;G[17]=.055*sin(gesture*1.4+.6)*(.4+k);
-    put(18,.03*sin(gesture*.8+.5),0,.012*loud);G[21]=.012*k;G[22]=.008*k*sin(gesture);G[23]=.55*k*sin(gesture*1.7+.4)+.25*loud;
+    if(at&&(b.kind==='big'||b.kind==='shrug'))put(6,mix(.198,.36,k),mix(.186,.22,k),mix(.35,.3,k),.34,.07,.40);
+    if(at&&(b.kind==='small'||b.kind==='light'))put(6,mix(.198,.17,k),mix(.186,.2,k),mix(.35,.34,k),.2,.02,.2);
+    const face=yaw,up=at?k:0;
+    // Every channel starts from nothing: the gestures below only add.
+    for(let i=12;i<N;i++)G[i]=0;
+    put(12,.012+.02*loud,.17*face+.22*F.turn,-.3*F.tilt*.4);
+    G[15]=.74*face+.5*F.turn;G[16]=-.015-.02*loud;G[17]=.03*drift(clock*.6,21);
+    // The eyes go where the hand sends them, the head follows and comes back.
+    if(at){
+      if(b.kind==='sky'){G[16]-=.30*up;G[15]-=.18*up;G[12]-=.05*up;G[19]+=.004*up}
+      if(b.kind==='down'){G[16]+=.20*up;G[15]-=.16*up;G[12]+=.05*up}
+      if(b.kind==='far'){const h=smooth(b.u/.3)*smooth((1.5-b.u)/.5);G[15]-=.62*h;G[13]-=.18*up;G[14]+=.04*up;G[18]-=.03*up}
+      if(b.kind==='hand'){G[16]+=.24*up;G[15]-=.20*up}
+      if(b.kind==='listen'){G[17]+=.20*up;G[15]-=.20*up;G[16]+=.03*up;G[12]+=.035*up;G[14]+=.05*up}
+      if(b.kind==='small'||b.kind==='light'){G[16]+=.17*up;G[12]+=.04*up}
+      if(b.kind==='big'){G[12]-=.04*up;G[16]-=.06*up}
+      if(b.kind==='shrug'){G[21]+=.036*up;G[22]+=.036*up;G[17]+=.10*up;G[19]-=.004*up}
+      if(b.kind==='you'||b.kind==='give'){G[12]+=.045*up;G[20]+=.025*up}
+      if(b.kind==='self'){G[17]-=.05*up;G[16]+=.035*up}
+      if(b.kind==='paint'){G[15]-=.12*up;G[13]+=.06*sin(clock*4.4)*up}
+    }
+    const hips=max(-1,min(1,2*drift(clock*.19,8)));
+    G[18]+=.036*hips;G[19]-=.006*hips*hips;G[20]+=.012*loud;G[21]+=.010*k;
     // Handing over: the brush lies across an open palm, held out and up.
     const gift=[-.204,.505,.499,.32,.86,.4];for(let i=0;i<6;i++)G[i]=mix(G[i],gift[i],offer);
-    G[12]+=.06*offer;G[16]-=.03*offer;G[20]+=.03*offer;G[23]=mix(G[23],.5,offer);
+    G[12]+=.06*offer;G[16]-=.03*offer;G[20]+=.03*offer;
+  }
+  // The mood sits in the whole body, whatever the hands are doing.
+  function carry(w){
+    const F=felt.frame;G[12]+=w*(F.lean+.02*felt.laugh);G[16]+=w*(F.chin+felt.nod+.02*felt.laugh);G[17]+=w*F.tilt;G[15]+=w*felt.shake;G[21]+=w*(F.shoulders+.006*felt.laugh);G[22]+=w*(F.shoulders+.006*felt.laugh);G[19]+=w*F.rise*.5;
   }
   return {
     get since(){return clock-began},
-    get wink(){return winked},get brow(){return P[23]},get act(){return act},
-    tick(t,dt,{talking,level=0,brush,attend=0,yaw=0,offer=0,reduced,near=1}){
+    get wink(){return winked},get brow(){return P[23]},get act(){return act},get felt(){return felt},
+    tick(t,dt,{talking,level=0,brush,attend=0,yaw=0,offer=0,reduced,near=1,speech=null,age=0,listening=0,tone,heard=9}){
       clock=t;winked=0;
-      if(reduced){put(0,...(brush?rest:[-.275,-.115,.12,-.05,.75,.7]));put(6,...rest.slice(6),.014,0,0,yaw*.6,-.03,0,0,0,0,0,0,0);converse(0,0,brush,yaw,offer);P.set(G);V.fill(0)}
+      const saying=typeof speech==='string'?score(speech.replace(/\s+$/,''),level?.seconds||0,'vincent'):speech;
+      if(reduced){put(0,...(brush?rest:[-.275,-.115,.12,-.05,.75,.7]));put(6,...rest.slice(6),.014,0,0,yaw*.6,-.03,0,0,0,0,0,0,0);felt=soul.tick(t,0,{speech:saying,age,level,reduced:true});converse(0,0,brush,yaw,offer);P.set(G);V.fill(0)}
       else{
         if(talking){
           if(!wasTalking){gesture=0;quiet=2;kick=t-1;for(const i of [0,1])step(i,0,0)}
-          converse(dt,level,brush,yaw,offer);began=t-99;
+          felt=soul.tick(t,dt,{speech:listening>.5?null:saying,age,level,listening,tone,heard});converse(dt,level,brush,yaw,offer);carry(1.45);began=t-99;
         }else{
           if(first||t-began>length){const l=list[!!brush];if(!first){turn++;if(wasTalking)turn+=2}act=l[turn%l.length];began=t;length=99}
           length=perform(t-began,brush);
+          felt=soul.tick(t,dt,{doing:attend>.55?(turned2+=dt)<1.4?'surprise':'tender':(turned2=0,feels[act]||'calm'),level,strength:attend>.55?.62:.85});carry(attend>.55?.5:.35);
           // Somebody comes close: the work slows down and he turns to see who.
           if(attend>.01){
             const calm=brush?rest:[-.255,-.02,.2,-.2,.8,.4];
             for(let i=0;i<6;i++)G[i]=mix(G[i],calm[i],attend*.85);
             put(12,mix(G[12],.01,attend),mix(G[13],.2*yaw,attend),mix(G[14],0,attend),mix(G[15],.78*yaw,attend),mix(G[16],-.02,attend),mix(G[17],.05,attend));
-            G[19]*=1-attend;G[23]=mix(G[23],.35,attend);winked*=1-attend;
+            G[19]*=1-attend;winked*=1-attend;
           }
         }
         wasTalking=talking;
@@ -242,7 +342,13 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat}){
       head.rotation.set(P[16]-P[12]*.45,P[15]-P[13]*.35,P[17]-P[14]*.4,'YXZ');
       right.shoulder.position.set(-.204,.443+P[21],0);left.shoulder.position.set(.204,.443+P[22],0);
       const lean=.3;tool.rotation.set(.07,0,lean);
-      reach(right,[P[0],P[1],P[2]],-1,.5*smooth((P[1]-.4)*3));aim(right,[P[3],P[4],P[5]],lean,reduced?0:dt);
+      // A hand on its way from the brow to the belt goes round, not through, the
+      // hollow of the shoulder.
+      const sx=P[0]+.204,sy=P[1]-.443-P[21],keep=sqrt(max(0,.10-sx*sx-sy*sy)),front=.5*(P[2]+keep+sqrt((P[2]-keep)**2+.0016));
+      reach(right,[P[0],P[1],front],-1,.5*smooth((P[1]-.4)*3));
+      // However near the shoulder it passes, an arm only turns so fast.
+      {const a=right.pace??=new T.Quaternion().copy(right.shoulder.quaternion);if(dt&&!reduced)a.rotateTowards(right.shoulder.quaternion,min(a.angleTo(right.shoulder.quaternion)*26,14)*dt);else a.copy(right.shoulder.quaternion);right.shoulder.quaternion.copy(a)}
+      aim(right,[P[3],P[4],P[5]],lean,reduced?0:dt);
       reach(left,[P[6],P[7],P[8]],1);hold(left,[P[9],P[10],P[11]]);
       // The skirts of the coat come after the hips, and swing past them once.
       if(hem&&coat.geometry===hem&&near>.001){

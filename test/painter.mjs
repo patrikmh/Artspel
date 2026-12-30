@@ -10,11 +10,12 @@ const arm=s=>{const shoulder=g(body,s*.204,.443,0),elbow=g(shoulder,0,-.319,0),h
 const right=arm(-1),left=arm(1),tool=g(right.hand,0,0,.031),tip=g(tool,0,.276,0);
 const legs=new T.Mesh(new T.BoxGeometry(.4,.86,.3,4,12,2).translate(0,.437,0));
 const painter=makePainter({rig,body,head,right,left,tool,legs});
+const lines=['I can hear him drawing. No, look at the sky, the village down there!','Perhaps you should hold the brush and paint something big.','Quiet, a moment. Do you hear that scratching?','I have ruined better evenings than this one. Go on.'];
 const joints={shoulder:right.shoulder,elbow:right.elbow,hand:right.hand,other:left.shoulder,head,body},old={},peak={},acts=new Set(),p=new T.Vector3(),q=new T.Vector3();
 const rest=legs.geometry.attributes.position.array.slice();let palette=9,sky=-9,slide=0,feet;
 for(let i=0;i<60*600;i++){
   const t=i/60,talking=t%97>80,brush=t<420,level=talking?Math.max(0,Math.sin(t*9)*Math.sin(t*2.3)):0;
-  painter.tick(t,1/60,{talking,level,brush,attend:talking?1:0,yaw:.3*Math.sin(t*.1),offer:0});acts.add(painter.act);
+  painter.tick(t,1/60,{speech:lines[Math.floor(t/97)%lines.length],age:t%97-80,listening:t%97>94?1:0,talking,level,brush,attend:talking?1:0,yaw:.3*Math.sin(t*.1),offer:0});acts.add(painter.act);
   root.updateMatrixWorld(true);
   for(const [k,o] of Object.entries(joints)){
     assert.ok(o.quaternion.toArray().every(Number.isFinite),k);
@@ -40,4 +41,12 @@ const {makeFigure}=await import('../src/figure.js'),hero=makeFigure();hero.style
 const upperArm=hero.root.children[0].children[0].children.filter(o=>o.isGroup&&Math.abs(Math.abs(o.position.x)-.2)<.02&&o.position.y>1.3)[0];
 const lifted=hail=>{let most=0;for(let i=0;i<150;i++){clock+=1/60;hero.tick(clock,1/60,0,0,'idle',{ground:()=>0,hail,notice:[0,-3,1.5,1]});most=Math.max(most,-upperArm.rotation.z)}return most};
 lifted(undefined);lifted(3);assert.ok(lifted(4)>1.05,'no wave back');assert.ok(lifted(undefined)<1.05,'waves at nobody');
-console.log('Vincent: palette, sky, eleven habits, planted shoes and no snap in ten minutes.');
+// Every line has a mood for each sentence, every mood a face of its own, and
+// the hands know what the words are about.
+const {score,moods,makeSoul,muscles}=await import('../src/acting.js'),{roles}=await import('../src/phrases.js'),{extra}=await import('../src/conversations.js'),{cast}=await import('../src/cast.js');
+const used=new Set(),signs=new Set();let mute=0,total=0;
+for(const id of ['vincent','boy','woman',...cast.map(c=>c.id)])for(const line of [...(roles[id]||[]),...extra(id),...(cast.find(c=>c.id===id)?.talk.flat().map(l=>l[0])||[])]){const q=score(line,3,id);total++;for(const x of q.sentences){assert.ok(moods[x.mood],line);used.add(x.mood)}q.beats.forEach((b,i)=>{signs.add(b.kind);assert.ok(b.t>=0&&b.t<=3&&(!i||b.t>q.beats[i-1].t),line)});if(!q.beats.length)mute++}
+assert.ok(used.size>=15&&signs.size>=14&&mute<total*.25,[used.size,signs.size,mute,total].join());
+const faces=Object.keys(moods).map(m=>{const soul=makeSoul('x',5);let o;for(let i=0;i<90;i++)o=soul.tick(i/30,1/30,{doing:m});return muscles.map(k=>o.face[k])});
+for(let i=0;i<faces.length;i++)for(let j=0;j<i;j++)assert.ok(Math.hypot(...faces[i].map((v,k)=>v-faces[j][k]))>.22,Object.keys(moods)[i]+' looks like '+Object.keys(moods)[j]);
+console.log('Vincent: palette, sky, sixteen habits, '+used.size+' moods, '+signs.size+' gestures, planted shoes and no snap in ten minutes.');

@@ -153,21 +153,63 @@ export function makeFace(def){
     const x=pos[i],y=pos[i+1],z=pos[i+2];if(z<.03)continue;const X=abs(x);
     const jaw=smooth((lipY-y)/.0016)*smooth((.052-X)/.03)*smooth((y+.022)/.02),up=smooth((y-lipY)/.002)*bell(y-lipY,.009)*smooth((.026-X)/.012);
     const lid=bell(X-eyeX,.0135)*smooth((y-eyeY+.004)/.003)*smooth((eyeY+.0165-y)/.007),low=bell(X-eyeX,.0135)*smooth((eyeY-.001-y)/.003)*smooth((y-eyeY+.013)/.006);
-    const brow=bell(y-.163,.0085)*smooth((X-.004)/.01)*smooth((.066-X)/.02),corner=bell(X-.0235,.0085)*bell(y-lipY,.0095),cheek=bell(X-.045,.017)*bell(y-.094,.016);
-    if(jaw+up+lid+low+brow+corner+cheek>.02)move.push([i,x,y,z,jaw,up,lid,low,brow,corner,cheek,x<0?-1:1]);
+    const brow=bell(y-.163,.0085)*smooth((X-.004)/.01)*smooth((.066-X)/.02),corner=bell(X-.0245,.0105)*bell(y-lipY,.0115),cheek=bell(X-.045,.017)*bell(y-.094,.016);
+    const inner=bell(y-.1635,.0085)*bell(X-.016,.011),outer=bell(y-.162,.0085)*bell(X-.05,.013),lips=bell(y-lipY,.0105)*smooth((.031-X)/.012),nose=bell(X-.0135,.0075)*bell(y-.1,.0095),fold=bell(X-.03,.009)*bell(y-.082,.015);
+    if(jaw+up+lid+low+brow+corner+cheek+inner+outer+lips+nose+fold>.02)move.push([i,x,y,z,jaw,up,lid,low,brow,corner,cheek,x<0?-1:1,inner,outer,lips,nose,fold]);
   }
+  // Behind the lips: a dark, a row of teeth and a tongue, cut to whatever
+  // shape the mouth has at the moment.
+  const depth=x=>{const w=row(lipY,1);return P(Math.asin(min(.98,abs(x)/w))*(x<0?-1:1),lipY)[2]},K=16,mouth=new T.BufferGeometry(),mp=new Float32Array((K+1)*5*3),mc=new Float32Array((K+1)*5*3),mi=[];
+  const inkOf=[0x2a0f14,0xefe2c0,0xe2d2a8,0x35121a,0xa8483f].map(h=>new T.Color(h));
+  for(let i=0;i<=K;i++)for(let j=0;j<5;j++){inkOf[j].toArray(mc,(i*5+j)*3);if(i&&j){const a=i*5+j;mi.push(a-6,a-1,a-5,a-1,a,a-5)}}
+  mouth.setAttribute('position',new T.BufferAttribute(mp,3).setUsage(T.DynamicDrawUsage));mouth.setAttribute('color',new T.BufferAttribute(mc,3));mouth.setIndex(mi);
+  const inside=new T.Mesh(mouth,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));inside.visible=false;inside.frustumCulled=false;eyes.add(inside);
+  // Strokes that are only there while a muscle works: he draws a frown with
+  // two lines and a laugh with six.
+  const strokes=[],lp=[],lc=[],li=[];
+  const crease=(muscle,pts,w=.0011,hue=0x6d3a24,gain=1)=>{const from=lp.length/3,n=pts.length,C=new T.Color(hue);pts.forEach(([x,y],i)=>{const a=pts[max(0,i-1)],c=pts[min(n-1,i+1)],dx=c[0]-a[0],dy=c[1]-a[1],l=Math.hypot(dx,dy)||1,t=w*sin(PI*(i+.6)/(n+.2));
+    for(const e of [-1,1]){const X=x-dy/l*t*e,Y=y+dx/l*t*e,wd=row(Y,1)*(kid&&Y<.15?1.09:1),p=P(Math.asin(max(-.98,min(.98,X/wd))),Y);lp.push(p[0],p[1],p[2]+.0011);lc.push(C.r,C.g,C.b,0)}if(i){const k=from+i*2;li.push(k-2,k-1,k,k-1,k+1,k)}});strokes.push([muscle,from,n*2,gain])};
+  const bend=(n,f)=>Array.from({length:n},(_,i)=>f(i/(n-1)));const aged=b.age>.35?1:kid?.35:.7;
+  for(let i=0;i<3;i++)crease('brow',bend(9,q=>[(2*q-1)*(.043-.005*i),.180+.0085*i+.0035*sin(q*PI)]),.0011,0x7a4a2c,aged);
+  for(let i=0;i<2;i++)crease('inner',bend(9,q=>[(2*q-1)*(.024-.005*i),.176+.0075*i+.0048*(1-abs(2*q-1))]),.0012,0x5f3a2c,1);
+  for(const s of [-1,1]){
+    crease('knit',bend(6,q=>[s*(.0052+.0016*sin(q*PI)),.156+.0195*q]),.0014,0x5a2c20,1.1);
+    for(let i=0;i<3;i++)crease('squint',bend(5,q=>[s*(.056+.0135*q),.1435-.004*i+(.0055-.0055*i)*q]),.0010,0x6d3a24,aged);
+    crease('smile',bend(8,q=>[s*(.0195+.0155*q**.8),.099-.036*q]),kid?.0009:.0014,kid?0xc0603c:0x7a3a24,kid?.45:1);crease('cheek',bend(6,q=>[s*(.040+.012*q),.112+.006*sin(q*PI)]),.0011,0xf6c08a,1);
+    crease('sad',bend(6,q=>[s*(.0262+.0035*q),lipY-.003-.0165*q]),.0014,0x5a2c20,1);crease('lids',bend(7,q=>[s*(.022+.028*q),.1275-.004*sin(q*PI)]),.0012,0x6d7a4e,1);
+    crease('sneer',bend(5,q=>[s*(.0085+.0045*q),.118-.010*q]),.0011,0x6d3a24,1);
+  }
+  crease('press',bend(7,q=>[(2*q-1)*.013,.0425+.0022*sin(q*PI)]),.0013,0x5f3a2c,1);
+  const lineGeo=new T.BufferGeometry(),tone=new T.BufferAttribute(new Float32Array(lc),4).setUsage(T.DynamicDrawUsage);lineGeo.setAttribute('position',new T.Float32BufferAttribute(lp,3));lineGeo.setAttribute('color',tone);lineGeo.setIndex(li);
+  const lines=new T.Mesh(lineGeo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}));lines.renderOrder=1;eyes.add(lines);
   const at=g.attributes.position;at.setUsage(T.DynamicDrawUsage);let painted=false,shown='';
   const paint=()=>{if(painted||typeof document==='undefined')return;painted=true;const t=new T.CanvasTexture(paintFace(def,globalThis.matchMedia?.('(pointer:coarse)')?.matches?512:768));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;material.map=t;material.color.setHex(0xffffff);material.needsUpdate=true};
-  function act({blink=0,open=0,brow=0,smile=0,lookX=0,lookY=0,frown=0}){
-    const key=[blink,open,brow,smile,frown].map(v=>v.toFixed(2)).join();
-    for(const e of balls){e.position.copy(e.userData.home);e.position.x+=lookX*.0052;e.position.y+=lookY*.0024-.001*blink;e.position.z-=abs(lookX)*.0006;e.scale.y=max(.02,1-blink*1.15-.12*smile);e.visible=blink<.8}
+  // Each muscle pulls its own patch of skin. One side can go without the other.
+  function act({blink=0,open=0,brow=0,smile=0,lookX=0,lookY=0,frown=0,inner=0,knit=0,wide=0,squint=0,lids=0,sad=0,purse=0,stretch=0,press=0,sneer=0,cheek:puff=0,asym=0,side=1}){
+    knit=max(knit,frown);const heavy=min(1,blink+(1-blink)*max(0,lids*.62-wide*.4)+.16*squint*(1-blink)),shut=blink;
+    const key=[blink,open,brow,smile,inner,knit,wide,squint,lids,sad,purse,stretch,press,sneer,puff,asym*side].map(v=>v.toFixed(2)).join();
+    for(const e of balls){e.position.copy(e.userData.home);e.position.x+=lookX*.0052;e.position.y+=lookY*.0024-.001*blink;e.position.z-=abs(lookX)*.0006;e.scale.y=max(.02,(1-heavy*1.12-.10*squint)*(1+.16*wide));e.scale.x=1+.05*wide;e.position.y-=.0016*heavy;e.visible=shut<.8}
     if(key===shown)return;shown=key;const q=at.array;
-    for(const [i,x,y,z,jaw,up,lid,low,b_,corner,cheek,s] of move){
-      q[i]=x+s*corner*(.0042*smile-.003*open)-s*.0018*b_*frown;
-      q[i+1]=y-jaw*open*.0135+up*open*.0022-lid*blink*(y-eyeY+.0038)*.96+low*(blink*.0012+smile*.0011)+b_*(.0042*brow-.0034*frown)+corner*smile*.0046+cheek*smile*.0028;
-      q[i+2]=z-jaw*open*.0034+lid*blink*.0026+cheek*smile*.0024;
+    const L=[0,0];for(const k of [0,1])L[k]=(k?1:-1)*side>0?asym:-.35*asym;
+    for(const [i,x,y,z,jaw,up,lid,low,b_,corner,cheek,s,in_,out_,lips,nose,fold] of move){
+      const one=L[s>0?1:0],lift=brow+.95*one,grin=smile*(1+.4*one)+.3*max(0,one);
+      q[i]=x+s*corner*(.0082*grin+.0072*stretch-.0030*open-.0100*purse-.0010*sad)-s*in_*(.0034*knit+.0008*inner)-x*lips*.22*purse+s*cheek*.0012*puff+s*fold*.0022*grin;
+      q[i+1]=y-jaw*(open*.0205)+up*(open*.0036+.0026*sneer-.0014*press)-lid*heavy*(y-eyeY+.0038)*.96+lid*wide*.0034*(1-shut)+low*(shut*.0012+squint*.0052+smile*.0011-.0011*wide)
+        +b_*.0090*lift+in_*(.0118*inner-.0092*knit)+out_*(.0030*brow-.0060*inner+.0034*knit)+corner*(.0112*grin-.0098*sad+.0009*stretch)-lips*.0022*grin*(1-corner)+cheek*(.0038*max(puff,smile))+nose*.0026*sneer+fold*.0018*grin-lips*(y-lipY)*.45*press;
+      q[i+2]=z-jaw*open*.0042+lid*heavy*.0026+cheek*max(puff,smile)*.0040+lips*.0058*purse-lips*.0018*press-corner*.0022*(grin+stretch)+in_*.0016*knit+low*.0012*squint;
     }
     at.needsUpdate=true;
+    inside.visible=open>.05;
+    if(inside.visible){
+      const half=.0205*(kid?.84:1)*(1+.30*smile+.30*stretch-.42*purse-.10*open),gape=open*.0205,round=mix(2.4,1.7,purse);
+      for(let i=0;i<=K;i++){const u=2*i/K-1,e=max(0,1-abs(u)**round)**.62,x=u*half,rim=lipY+(.0100*smile-.0085*sad)*u*u-.0016*smile+.0030*open*e,down=rim-gape*e-.0032*open*e,z=depth(x)+.0026+.0058*purse-.0016*smile*u*u;
+        const bite=min(.0046,(rim-down)*.42)*(1-.8*purse)*sat(open*4)*(.38+.62*max(smile,stretch,sneer)),ys=[rim,rim-.0007*e,rim-.0007*e-bite,mix(rim-bite,down,.55),down];
+        for(let j=0;j<5;j++){const o=(i*5+j)*3;mp[o]=x;mp[o+1]=ys[j];mp[o+2]=z-.0040*open*j/4*(1-e)-.0012*open*j/4}}
+      mouth.attributes.position.needsUpdate=true;
+    }
+    const now={brow:brow*.9,inner,knit:max(knit,.4*inner),squint:max(squint,.8*smile),smile,cheek:max(puff,.6*smile),sad,lids:max(lids,.5*sad),sneer,press:max(press,.6*sad)};
+    for(const [m,from,n,gain] of strokes){const v=min(.92,max(0,now[m]*1.15-.12)*gain);for(let i=0;i<n;i++)tone.array[(from+i)*4+3]=v}
+    tone.needsUpdate=true;
   }
   return {head,eyes,paint,act};
 }

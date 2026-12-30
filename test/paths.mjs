@@ -58,7 +58,7 @@ for (const [t, light] of [[0, false], [1, true], [2, false]]) {
   }
 }
 // Each neighbour must return to the detailed model after stepping away.
-for (const name of ['The woman by the well', 'The orange picker', 'The sunflower']) {
+for (const name of ['The orange picker', 'The sunflower']) {
   const root = scene.getObjectByName(name);
   const study = distance => {
     camera.position.copy(root.position);

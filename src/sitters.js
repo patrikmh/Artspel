@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {brush} from './villagers.js';
-import {makePainter} from './painter.js';
+import {makePainter,overlay} from './painter.js';
+import {makeSoul,score} from './acting.js';
 import {makeFace,weave,dress} from './faces.js';
 import {drift} from './performance.js';
 
@@ -373,7 +374,14 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
    const glow=child?null:shine(tool,.004,.26,0,.28);
    const painter=child?null:makePainter({rig,body,head,right,left,tool,legs,coat});
    let sketching=0,sketchAt=0,pauseFor=0,pageX=0,wander=0,jolt=0;
-   const act=(blink,open,lift=0,wink=0,smile=0)=>painted.act({blink:max(blink,wink*.55),open:min(1,open),brow:max(0,lift),frown:max(0,-lift)+(child?0:.12),smile,lookX:gazeX,lookY:gazeY});
+   // The whole face, from whoever is behind it.
+   const wear=(felt,extra={})=>{const F=felt.face;painted.act({...F,blink:max(felt.blink,extra.wink*.55||0),open:min(1,F.jaw),smile:min(1,F.smile+(extra.smile||0)),side:felt.side,lookX:gazeX,lookY:gazeY,cheek:F.cheek})};
+   const kid=child?makeSoul('boy',3):null;let doing='draw',doingAt=0,doingFor=4,turnNo=0,seenFor=0,waved=-99;
+   // What a boy does between two lines.
+   const habits=['draw','chew','draw','peek','erase','draw','compare','shake','draw','giggle','tongue','draw','yawn','blow','draw','fidget'];
+   const feelings={draw:'calm',chew:'doubt',peek:'awe',erase:'annoyed',compare:'doubt',shake:'weary',giggle:'laugh',tongue:'intent',yawn:'yawn',blow:'intent',fidget:'mischief',wave:'joy'};
+   const lasts={draw:5.5,chew:4.4,peek:4.8,erase:3,compare:4.2,shake:3.2,giggle:3.4,tongue:5,yawn:3.4,blow:2.4,fidget:3.6,wave:2.2};
+   const place=[-.1,.3,.3],point=[0,1,.3];let armIn=0,leftIn=0;
    let stay=0,far=false,then,offer=0,look=0,previous=-1,onset=0,focus=0,raise,empty;
    return (t,s,cam,conversation,reduced)=>{
      const dist=cam?cam.position.distanceToSquared(root.position):0;
@@ -427,6 +435,8 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
      const eager=child?(empty??=1,empty+=(sketching-empty)*(1-exp(-7*dt)),empty):1;
      const scratch=sweep*eager*(.61*sin(t*(5.6+1.7*drift(t*.4,33)))+.39*sin(t*9.7+2*drift(t*.7,34)))*(.65+.35*drift(t*.8,35));
      const blink=motion*max(0,1-abs(((t+.19*sin(.87*t)+(child?1.91:.21))%4.071)-3.4)*11);
+     const speech=talking&&conversation.text&&!conversation.mine?score(conversation.text,conversation.seconds||0,child?'boy':'vincent'):null,saidFor=talking?conversation.age??age:9;
+     const listening=talking&&(conversation.mine||conversation.waiting)?1:0;
      const spoken=hands.mouth?.[child?'The boy':'Vincent'];
      const voiceLevel=spoken>0?spoken:0;
      const accent=spoken!==undefined&&(talking||spoken>0)?2.4*spoken:talking&&conversation.voice?motion*ease((2.73-age)/.78)*abs(sin(age*10.4)*cos(age*3.1)):0;
@@ -434,10 +444,10 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
      if(!far&&dist<24*24)painted.paint();painted.eyes.visible=!far;
      if(t>dartAt){darts++;const h=k=>abs(sin(darts*k)*43758.5453)%1;dartAt=t+.45+1.8*h(12.9);dart=h(78.2)*2-1;dartY=h(37.7)*2-1}
      {const k=reduced?1:1-exp(-34*dt),a=attend;gazeX+=(max(-1,min(1,(1-a)*dart*.8+a*(1.6*(yaw*attend-look)+.16*dart)))*motion-gazeX)*k;gazeY+=(((1-a)*dartY*.5+a*.1)*motion-gazeY)*k;open+=(accent/2.4-open)*(reduced?1:1-exp(-26*dt))}
-     if(!far&&dist<9*9)act(blink,open,painter?painter.brow*motion:motion*(.5*voiceLevel+.35*drift(.5*t,41)+.3*focus),painter?.wink*motion||0,motion*(child?.5*focus+.6*raise:.45*offer+.3*focus));
      if(!child){
        if(hands.mouth&&!past){hands.mouth.work=painter.act;hands.mouth.since=painter.since;hands.mouth.watching=focus}
-       painter.tick(t,dt,{talking,level:voiceLevel||(talking&&conversation.voice&&spoken===undefined?accent*.7:0),brush:!s.vincent,attend:talking?1:focus,yaw:look,offer,reduced,near:far?0:ease((16-Math.sqrt(dist))/4)});
+       painter.tick(t,dt,{talking,level:voiceLevel||(talking&&conversation.voice&&spoken===undefined?accent*.7:0),brush:!s.vincent,attend:talking?1:focus,yaw:look,offer,reduced,near:far?0:ease((16-Math.sqrt(dist))/4),speech,age:saidFor,listening,tone:conversation?.tone,heard:conversation?.heard});
+       if(!far&&dist<14*14)wear(painter.felt,{wink:painter.wink*motion,smile:.3*offer});
        return
      }
      body.position.y=.86+.004*breath;
@@ -456,6 +466,36 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
      left.shoulder.rotation.set(child?-.21-.105*raise:-.16+.025*breath,0,.147);
      left.elbow.rotation.set(child?-1.57-.407*raise:-1.59+.097*thinking,0,-.176);
      left.hand.rotation.set(child?1.78+.51*raise:2.07+.085*breath,.19, .021*sin(t*.74)*motion);
+     // A mind of his own: habits when he is left alone, a wave for whoever
+     // comes by, and hands that talk as fast as he does.
+     seenFor=nearby>.35&&!talking?seenFor+dt:0;
+     if(seenFor>0&&seenFor<.3&&t-waved>45&&raise<.1&&!talking){doing='wave';doingAt=t;doingFor=lasts.wave;waved=t}
+     if(t-doingAt>doingFor||t<doingAt){turnNo++;doing=habits[turnNo%habits.length];doingAt=t;doingFor=lasts[doing]*(.85+.4*(abs(sin(turnNo*12.9898)*43758.5453)%1))}
+     const u=t-doingAt,on=ease(u/.45)*ease((doingFor-u)/.5),busy=(1-raise)*motion,watched=focus>.6&&doing!=='wave'&&doing!=='giggle';
+     const heart=kid.tick(t,dt,{speech,age:saidFor,level:voiceLevel,listening,tone:conversation?.tone,heard:conversation?.heard,doing:talking?'curious':raise>.3?'proud':watched?'curious':feelings[doing],strength:talking?1:.9,reduced});
+     const B=heart.frame,b=heart.gesture;let want=0,wantLeft=0;
+     if(talking&&b&&!conversation.mine){
+       want=b.k*(raise>.2?.35:1);const w=t;
+       const spot={self:[-.05,.32,.2,.6,.8,.2],you:[-.2,.42,.46,-.2,.5,.85],sky:[-.3,.86,.22,-.2,1,.2],down:[-.2,.16,.42,-.2,-.4,.9],far:[-.46,.46,.24,-.9,.4,.2],small:[.02,.34,.36,.5,.8,.3],big:[-.46,.6,.24,-.8,.7,.1],
+         paint:[-.16+.12*sin(w*7),.5+.08*cos(w*7),.42,.2*cos(w*7),.8,.5],hand:[-.08,.5,.32,.4*sin(w*3),1,.2],listen:[-.18,.68,.07,-.3,.9,.1],light:[0,.4,.32,.3,.9,.4],count:[-.16,.56+.04*abs(sin(b.u*6)),.32,0,1,.2],wait:[-.18,.56,.42,0,1,.1],
+         eyes:[-.12,.64,.27,-.2,.9,.4],give:[-.18,.36,.46,-.4,.6,.7],shrug:[-.36,.3,.32,-.8,.5,.4],no:[-.2+.1*sin(b.u*11),.42,.4,-.2,.9,.4]}[b.kind]||[-.14,.34,.34,.2,.9,.4];
+       for(let i=0;i<3;i++){place[i]+=(spot[i]-place[i])*(1-exp(-13*dt));point[i]+=(spot[i+3]-point[i])*(1-exp(-13*dt))}
+       if(b.kind==='big'||b.kind==='shrug')wantLeft=want;
+     }else if(!talking){
+       const s1=sin(t*17),spot={chew:[-.022,.60+.006*sin(t*7),.215,.92,.12,.3],shake:[-.27,.40+.055*s1,.33+.02*sin(t*21),-.3,.6+.4*s1,.6],giggle:[-.03,.60,.215,.3,.9,.1],yawn:[-.02,.60,.225,.5,.85,.1],fidget:[-.10,.42+.02*sin(t*6),.34,sin(t*6),.7,.4],wave:[-.29+.05*sin(t*12),.80,.24,-.3*sin(t*12)-.1,1,.1],peek:[-.19,.12,.38,-.2,.4,.8]}[doing];
+       if(spot){want=on*busy;for(let i=0;i<3;i++){place[i]+=(spot[i]-place[i])*(1-exp(-15*dt));point[i]+=(spot[i+3]-point[i])*(1-exp(-15*dt))}}
+     }
+     armIn+=(want-armIn)*(1-exp(-9*dt));leftIn+=(wantLeft-leftIn)*(1-exp(-9*dt));
+     const alone=(1-focus)*(talking?0:1)*on*busy,j=heart.laugh;
+     body.rotation.x+=B.lean*1.3+.012*j+alone*(doing==='compare'?-.17:doing==='peek'?-.10:doing==='blow'?.16:doing==='tongue'?.13:doing==='erase'?.06:0);body.rotation.y+=.5*B.turn+alone*(doing==='peek'?-.24:0);
+     body.position.y+=B.rise+.006*j;
+     head.rotation.x+=B.chin+heart.nod+.03*j+alone*(doing==='peek'?-.46:doing==='compare'?.10+.0*u:doing==='blow'?.16:doing==='tongue'?.14:doing==='chew'?-.30:0);
+     head.rotation.y+=heart.shake+B.turn+alone*(doing==='peek'?-.30+.12*sin(u*1.1):doing==='chew'?.26*sin(u*1.3):doing==='compare'?.10*sin(u*1.7):0);head.rotation.z+=B.tilt+alone*(doing==='compare'?.24*sin(u*1.7+.6):doing==='tongue'?-.12:0);
+     if(talking&&b){const g=b.k;if(b.kind==='sky')head.rotation.x-=.32*g;if(b.kind==='down'||b.kind==='hand'||b.kind==='small')head.rotation.x+=.18*g;if(b.kind==='far')head.rotation.y-=.4*g*ease((1.4-b.u)*2);if(b.kind==='listen')head.rotation.z+=.18*g}
+     if(doing==='erase'&&alone>.01){right.shoulder.rotation.z+=.10*sin(t*24)*alone;right.elbow.rotation.z+=.12*sin(t*24+.6)*alone}
+     for(const [a,side] of [[right,-1],[left,1]])a.shoulder.position.y=.443+B.shoulders*1.2+.006*j;
+     overlay(right,place,point,-1,armIn);if(leftIn>.01&&raise<.1)overlay(left,[.38,.4,.3],[.8,.5,.4],1,leftIn);
+     if(!far&&dist<14*14)wear(heart);
    }
  }
  if(memory)return sitter(false,true);
