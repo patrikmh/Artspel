@@ -100,6 +100,8 @@ Vincents huvud är mätt efter självporträttet från september 1889 (`src/face
 
 `src/acts.js` är ett bibliotek med 35 vanor som byborna delar ut åt sig själva, plus bollspelet mellan apelsinplockaren och flickan. Armarna räknas ut från den punkt handen ska nå (`src/reach.js`). Katten i `src/strokecat.js` har tio beteenden och Vincent 25.
 
+`src/talks.js` innehåller de längre samtalen: var och en ställer en fråga tillbaka och svarar sedan på dina frågor, en i taget. Spelet minns vad du redan har frågat.
+
 ### Ljud
 
 Rösterna och effekterna är inspelade med ElevenLabs. `src/phrases.js` innehåller manus och `src/soundbank.js` anger var varje replik börjar. `src/soundscape.js` väljer musik efter plats och händelse. Musiken skrivs av `python3 scripts/score.py <mapp>`.

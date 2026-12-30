@@ -51,6 +51,7 @@ import {makeWetPaint} from './wetpaint.js';
 import {makeStrokeCat} from './strokecat.js';
 import {voices,cast,wellkeeper,pickers} from './cast.js';
 import {replies,farewells,tones} from './conversations.js';
+import {talks,partings} from './talks.js';
 import {makeReverie,makeRelics,relics} from './reveries.js';
 import {makeYellowHouse,makeGoldenEdge} from './yellowhouse.js';
 import {makeSound} from './audio.js';
@@ -309,7 +310,7 @@ function back(){sound.scape.quiet();show(started?'play':'cover');if(started)save
 function lines(pages,done=null,endText='Continue'){
  if(!pages.length)return;
  $('dialogue').classList.toggle('conversation',s.world===1&&(!!room||town?.talking||['vincent','boy','woman'].includes(near(s))));
- dialog=answerable(pages);dpos=0;dialogueDone=done;show('dialogue');
+ dialog=answerable(done||room?pages:lingering(pages));dpos=0;dialogueDone=done;show('dialogue');
  $('next').dataset.last=endText;
  renderLine()
 }
@@ -319,11 +320,31 @@ const folk=id=>(s.folk??={})[id]??={n:0};
 function answerable(pages){
   return pages.map(p=>{const id=s.world===1&&!p[3]&&openings[p[1]];return id&&!folk(id).tone?[...p.slice(0,3),asked(id,replies[id].ask,p[0])]:p});
 }
-const asked=(id,list,name)=>list.map(([text,reply],i)=>({text,pages:[[name,reply,'']],pick(){folk(id).tone=tones[i];save()}}));
+const asked=(id,list,name,on)=>list.map(([text,reply],i)=>({text,pages:()=>[[name,reply,''],askBack(id,name,on)],pick(){folk(id).tone=tones[i];save()}}));
+// Then they want to know something about the traveller.
+const askBack=(id,name,on)=>[name,talks[id].then[0],'',talks[id].then[1].map(([text,reply],i)=>({text,tone:tones[i],pages:()=>[[name,reply,'',on?.()]],pick(){folk(id).then=i+1;save()}}))];
+// And then the traveller asks: two questions at a time, each of them once.
+// more is what the villagers have on their own minds.
+function ask(id,name,more){
+  const m=folk(id),again=()=>ask(id,name,more),left=talks[id].topics.map((q,i)=>[...q,i]).filter(q=>!m.asked?.includes(q[2])).slice(0,2),story=more?.();
+  if(!left.length&&!story)return undefined;
+  const list=left.map(([text,reply,i])=>({text,tone:'curious',pages:()=>[[name,reply,'',again()]],pick(){(m.asked??=[]).push(i);save()}}));
+  if(story)list.push({text:farewells[0],tone:'warm',pages(){const p=story();p[p.length-1][3]=again();return p}});
+  list.push({text:[farewells[2],...partings][((m.asked?.length||0)+(m.n||0))%3],tone:'warm',leave:true,pages:[]});
+  return list;
+}
+// Vincent, the boy and the woman have time between the steps of the story too.
+const settled={Vincent:'vincent','The boy':'boy','The woman by the well':'woman'};
+function lingering(pages){
+  const end=pages[pages.length-1],id=s.world===1&&!town?.talking&&settled[end[0]],m=id&&folk(id);
+  if(!id||end[3]||openings[end[1]]&&!m.tone)return pages;
+  if(!m.then)return [...pages,askBack(id,end[0],()=>ask(id,end[0]))];
+  const list=ask(id,end[0]);return list?[...pages.slice(0,-1),[...end.slice(0,3),list]]:pages;
+}
 let advance=0;
 function renderLine(){
-  const [name,english,translation,answers]=dialog[dpos],mine=name==='You';clearTimeout(advance);lineAt=elapsed;
-  $('speaker').innerText=mine?'':name;$('quote').innerText=english;$('translation').innerText=english?'':translation;
+  const [name,english,translation,answers]=dialog[dpos],mine=name==='You',box=$('answers');clearTimeout(advance);lineAt=elapsed;
+  $('speaker').innerText=mine?'You':name;box.dataset.count=answers?.length||0;$('quote').innerText=english;$('translation').innerText=english?'':translation;
   $('dialogue').classList.toggle('mine',mine);
   $('lines').scrollTop=0;
   if(s.world===1&&english){
@@ -332,16 +353,16 @@ function renderLine(){
     else if(room){const who=cast.find(c=>c.short===name);if(who)sound.speak(who.voice,english)}
   }
   coast.page(dpos===dialog.length-1);
-  const box=$('answers');box.replaceChildren();box.hidden=!answers;$('next').hidden=!!answers||mine;
+  box.replaceChildren();box.hidden=!answers;$('next').hidden=!!answers||mine;
   if(!english&&dialog[dpos][4]){$('next').hidden=true;advance=setTimeout(()=>mode==='dialogue'&&next(),dialog[dpos][4])}
-  if(answers)for(const a of answers){const b=document.createElement('button');b.textContent=a.text;b.onclick=e=>{e.stopPropagation();lastTone=tones[answers.indexOf(a)];answeredAt=elapsed;reply(a)};box.append(b)}
+  if(answers)for(const a of answers){const b=document.createElement('button');b.innerHTML='<i></i><span></span>';b.firstChild.textContent=answers.indexOf(a)+1;b.lastChild.textContent=a.text;if(a.leave)b.className='leave';b.onclick=e=>{e.stopPropagation();lastTone=a.tone||tones[answers.indexOf(a)];answeredAt=elapsed;reply(a)};box.append(b)}
   $('next').innerText=dpos===dialog.length-1?$('next').dataset.last:'Next';
 }
 function reply(a){
   if(mode!=='dialogue'||!a)return;a.pick?.();
   dialog.splice(dpos+1,0,['You',a.text,''],...(typeof a.pages==='function'?a.pages():a.pages||[]));next(true);
 }
-addEventListener('keydown',e=>{const list=mode==='dialogue'&&dialog[dpos]?.[3];if(list&&/^[1-3]$/.test(e.key)){e.preventDefault();reply(list[e.key-1])}});
+addEventListener('keydown',e=>{const list=mode==='dialogue'&&dialog[dpos]?.[3];if(list&&/^[1-4]$/.test(e.key)&&list[e.key-1]){e.preventDefault();$('answers').children[e.key-1]?.click()}});
 // The room behind the painting. It is built the first time somebody goes there.
 // The picture boils while you walk into it and holds its breath when you reach
 // the man who paints it. If you have met him already it settles by itself.
@@ -380,10 +401,7 @@ const findLost=id=>reverie(()=>Object.assign(makeReverie(id,{shine}),{passing:tr
 function chat(id){
   town.talk(id,s.x,s.z);
   const who=cast.find(c=>c.id===id),m=folk(id),R=replies[id],set=n=>who.talk[n%who.talk.length].map(([en])=>[who.short,en,'']);
-  const rest=()=>farewells.map((text,i)=>({text,pages:()=>{
-    if(i===1)m.tone='warm';if(i||m.n>=who.talk.length*2)return [];
-    const p=set(m.n++);save();if(m.n<who.talk.length)p[p.length-1][3]=rest();return p;
-  }}));
+  const rest=()=>ask(id,who.short,()=>m.n<who.talk.length&&(()=>{const p=set(m.n++);save();return p}))||farewells.slice(1).map((text,i)=>({text,tone:'warm',leave:!!i,pages:[]}));
   const pages=[];
   if(m.found===1){m.found=2;pages.push([who.short,R.found[0],''])}
   let clue='';const topic=m.n%who.talk.length;
@@ -391,7 +409,8 @@ function chat(id){
   if(relics[id]?.from===topic&&!m.quest&&!m.found){m.quest=true;clue=relics[id].clue}
   if(m.tone&&!m.known){m.known=true;pages.push([who.short,R.again[m.tone==='bold'?1:0],''])}
   pages.push(...set(m.n++));
-  pages[pages.length-1][3]=m.tone?rest():asked(id,R.ask,who.short);
+  pages[pages.length-1][3]=!m.tone?asked(id,R.ask,who.short,rest):!m.then?undefined:rest();
+  if(m.tone&&!m.then)pages.push(askBack(id,who.short,rest));
   save();lines(pages,()=>{town.release();if(clue)note(clue,6500)},'Goodbye');
 }
 function next(forced){

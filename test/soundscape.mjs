@@ -1,4 +1,6 @@
-import {extra,heroLines} from '../src/conversations.js';
+import {extra as short,heroLines as brief} from '../src/conversations.js';
+import {theirs,ours} from '../src/talks.js';
+const extra=id=>[...short(id),...theirs(id)],heroLines=()=>[...brief(),...ours()];
 import {roles} from '../src/phrases.js';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';

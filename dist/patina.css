@@ -77,21 +77,42 @@ body[data-world="5"] #next{margin-top:12px}
 #paint.ready{border-color:#ffdc79;background:#523920de;color:#fff4b6;box-shadow:0 0 0 3px #ffc94a3b,0 0 24px #ffae4985}
 #paint.ready svg{transform:rotate(-9deg)}
 
-/* Conversations in the painting: the face above, the words below. */
-body[data-world="1"] #dialogue.conversation{background:linear-gradient(transparent 52%,#060d1c73 72%,#050b18d9 93%)}
-#dialogue.conversation #lines{width:min(820px,94%);padding:10px 12px calc(var(--b) + 2px);max-height:62%;overflow-y:auto;touch-action:pan-y}
-#dialogue.conversation #speaker{opacity:.8}
-#dialogue.conversation #quote{font-size:clamp(21px,min(3vw,4.6vh),34px);line-height:1.16;margin:7px 0 10px;text-shadow:0 1px 3px #030817,0 0 18px #030817}
-#dialogue.conversation #translation:not(:empty){margin-bottom:8px}
-#dialogue.conversation #next{margin-top:6px}
-#dialogue.mine #quote{color:#ffd9a0;font-style:italic}
+/* Conversations in the painting: the face above, the words below on ground of
+   their own. Midnight blue for them, unpainted canvas for the traveller. */
+body[data-world="1"] #dialogue{--night:#0b1530;--cream:#fff6df;--canvas:#fbefcf;--pen:#15203a;--sun:#ffc93c}
+body[data-world="1"] #dialogue{background:linear-gradient(transparent 58%,#050b1899 100%)}
+body[data-world="1"] #dialogue #lines{width:min(880px,calc(100% - 20px));margin-bottom:max(10px,env(safe-area-inset-bottom));padding:0 20px 18px;max-height:64%;overflow-y:auto;touch-action:pan-y;background:var(--night);border:2px solid #e9b949;border-radius:10px;box-shadow:0 10px 34px #02061299;text-shadow:none;scrollbar-width:thin;scrollbar-color:#e9b949 transparent}
+body[data-world="1"] #dialogue #speaker{width:max-content;max-width:100%;margin:0 auto;padding:6px 16px 7px;background:#e9b949;color:#141c33;border-radius:0 0 8px 8px;font:700 14px/1.2 system-ui,sans-serif;letter-spacing:.06em;text-transform:none}
+body[data-world="1"] #dialogue #speaker:empty{display:none}
+body[data-world="1"] #dialogue #quote{margin:13px auto 12px;max-width:34em;font:500 clamp(20px,min(2.7vw,4.3vh),28px)/1.34 Georgia,"Noto Serif","Times New Roman",serif;color:var(--cream);text-shadow:none;text-wrap:pretty}
+body[data-world="1"] #dialogue #translation{color:var(--cream);font:500 18px/1.4 Georgia,"Noto Serif",serif}
+body[data-world="1"] #dialogue #translation:not(:empty){margin-bottom:10px}
+body[data-world="1"] #dialogue #next{margin-top:2px;min-width:150px;min-height:48px;background:var(--sun);color:#141c33;border:0;border-radius:7px;font:700 18px/1.2 system-ui,sans-serif;letter-spacing:0}
+body[data-world="1"] #dialogue #next:hover{background:#ffd866}
+body[data-world="1"] #dialogue #next:focus-visible{outline:3px solid #fff;outline-offset:2px}
+body[data-world="1"] #dialogue.mine #lines{background:var(--canvas);border-color:#1f4fa3}
+body[data-world="1"] #dialogue.mine #speaker{background:#1f4fa3;color:#fff}
+body[data-world="1"] #dialogue.mine #quote{color:var(--pen);font-style:normal}
 #answers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}
-#answers button{min-height:52px;padding:9px 14px;font:500 clamp(16px,2.1vh,20px)/1.2 Ink,Georgia,serif;color:#fff3d8;background:#0b1830c7;border:1px solid #e6c98a80;border-radius:4px;cursor:pointer;text-wrap:balance;transition:background .18s,border-color .18s}
-#answers button:hover,#answers button:focus-visible{background:#1c3560e0;border-color:#ffe0a0;outline:none}
-@media(max-aspect-ratio:1/1){#answers{grid-template-columns:1fr;gap:7px}#answers button{min-height:46px}}
+#answers[data-count="2"],#answers[data-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+#answers button{display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 14px 10px 11px;text-align:left;font:600 clamp(17px,2.3vh,20px)/1.25 Georgia,"Noto Serif","Times New Roman",serif;color:#15203a;background:#fbefcf;border:2px solid #fbefcf;border-radius:8px;cursor:pointer;text-shadow:none;transition:background .15s,transform .15s}
+#answers button i{flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#1f4fa3;color:#fff;font:700 16px/1 system-ui,sans-serif}
+#answers button.leave{background:#d9e3f3;border-color:#d9e3f3}
+#answers button.leave i{background:#47536e}
+#answers button:hover{background:#ffd866;border-color:#ffd866}
+#answers button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
+#answers button:active{transform:scale(.985)}
+@media(max-aspect-ratio:1/1){body[data-world="1"] #dialogue #lines{padding-inline:12px;max-height:66%}#answers,#answers[data-count="2"],#answers[data-count="4"]{grid-template-columns:1fr;gap:8px}#answers button{min-height:52px;font-size:18px}}
+@media(max-height:430px){#answers[data-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}#answers[data-count="4"] button{gap:8px;padding-inline:8px;font-size:15.5px}#answers[data-count="4"] button i{width:26px;height:26px;font-size:14px}body[data-world="1"] #dialogue #lines{padding-bottom:10px;max-height:74%}body[data-world="1"] #dialogue #quote{font-size:19px;margin:7px auto 8px}#answers{gap:7px}#answers button{min-height:46px;font-size:16px;padding-block:5px}body[data-world="1"] #dialogue #next{min-height:44px}}
 @media(prefers-reduced-motion:reduce){#answers button{transition:none}}
+/* The other words on the picture get the same firm ground. */
+body[data-world="1"] #act{background:#ffc93c;color:#141c33;border:2px solid #fff3cf;border-radius:8px;font:700 19px/1.2 system-ui,sans-serif;box-shadow:0 4px 18px #0207158c}
+body[data-world="1"] #act kbd{color:#141c33;border-color:#141c3399}
+body[data-world="1"] #note{background:#0b1530;color:#fff6df;border:2px solid #e9b949;border-radius:8px;font:500 clamp(18px,2.1vw,22px)/1.35 Georgia,"Noto Serif",serif;padding:12px 20px}
+body[data-world="1"] #location{background:#0b1530e6;border-radius:6px;color:#fff6df;font-weight:600;letter-spacing:.1em;text-shadow:none}
 /* What the traveller says to herself. */
-#caption{position:absolute;left:50%;bottom:calc(var(--b) + 74px);transform:translateX(-50%);width:min(560px,78vw);text-align:center;font:500 italic clamp(18px,2.6vh,24px)/1.2 Ink,Georgia,serif;color:#ffe2b0;text-shadow:0 1px 3px #030817,0 0 16px #030817,0 0 30px #030817;opacity:0;transition:opacity .35s;pointer-events:none;z-index:5;text-wrap:balance}
+#caption{position:absolute;left:50%;bottom:calc(var(--b) + 74px);transform:translateX(-50%);width:max-content;max-width:min(560px,82vw);padding:9px 18px 10px;text-align:center;font:500 clamp(17px,2.4vh,21px)/1.35 Georgia,"Noto Serif",serif;color:#15203a;background:#fbefcf;border:2px solid #1f4fa3;border-radius:8px;opacity:0;transition:opacity .35s;pointer-events:none;z-index:5;text-wrap:balance}
+#caption:empty{display:none}
 #caption.on{opacity:1}
 body.still #caption,body.remember #caption{visibility:hidden}
 /* Through the gold and back. */
