@@ -6,7 +6,7 @@ const step=u=>sat(u)**2*(3-2*sat(u));
 // Zero slope and curvature at both ends, higher in the first half.
 const hump=(u,early)=>16*(u*(1-u))**2*(1+early*(.5-u));
 // A minimum without a corner. The pelvis settles into a long step.
-const soft=(a,b,k=.009)=>min(a,b)-k*Math.log(1+Math.exp(-abs(a-b)/k));
+const soft=(a,b,k=.014)=>min(a,b)-k*Math.log(1+Math.exp(-abs(a-b)/k));
 const legLength=.846,sole=.118;
 
 // Target the soles first. A stance is locked in world coordinates, so
@@ -57,7 +57,7 @@ export function makeGait(root,body,legs){
     const f=min(2.18,.735+.265*min(2.2,pace)+.134*max(pace-2.2,0)+.32*state.water+.11*state.deck);
     // No two strides are alike. The tempo breathes a little as well.
     const rate=f*(1+.022*state.calm*state.tempo)*sat((.75*s+.25*vel)/.83);
-    const reach=clamp(.321+.009*min(5,pace)-.064*state.water-.033*state.deck-.19*abs(state.grade),.219,.367);
+    const reach=clamp(.321+.005*min(5,pace)-.064*state.water-.033*state.deck-.19*abs(state.grade),.219,.367);
     const stance=clamp(2*f*reach/max(.02,pace),.145,.61);
     const stride=min(reach,.5*pace*stance/max(.34,rate));
     state.stance=follow(state.stance,stance,pace>.65?24:8);
@@ -134,12 +134,16 @@ export function makeGait(root,body,legs){
       a.swinging=!down;
       const own=k=>down?a.now[k]:blend(a.was[k],a.now[k],step(u));
       const tilt=(.174+.014*run)*(1-.59*water);
-      const push=.5+.24*run-.2*water;
+      const push=.48+.24*run-.18*water;
       // Let the heel rise before releasing the toes. The boot folds under
       // the thigh early in the swing and opens out before the next contact.
       // The rotation of push-off runs on into the air before it reverses.
-      const whip=push*4.17*(1-stance)/stance,tail=max(4,whip*1.15-1);
-      let toe=motion*(down?tilt*(1-step(u*3.4))-push*sat((u-.52)/.48)**2:
+      // End support with a finite angular velocity. Match that velocity
+      // on lift-off, spreading heel recovery over the first part of swing.
+      const speed=blend(1.55,1.38,run);
+      const whip=push*speed*(1-stance)/(.54*stance),tail=max(4,whip*.95);
+      const rollPhase=sat((u-.46)/.54);
+      let toe=motion*(down?tilt*(1-step(u*2.85))-push*rollPhase**2*(3-speed+(speed-2)*rollPhase):
         blend(-push,tilt,step((u-.1)/.76))-whip*u*(1-u)**tail);
       let lift=motion*arc*own(3)*(.082+.2*run+.082*water);
       const width=.106-.037*run+.019*water+.021*arc*motion;
