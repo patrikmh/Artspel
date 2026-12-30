@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {brush} from './villagers.js';
+import {brush as pile} from './villagers.js';
+import {pasteMaterial,paintOver,standInLight,outward,detail} from './pastose.js';
 import {makePainter,overlay} from './painter.js';
 import {makeSoul,score} from './acting.js';
 import {makeHand,speaks} from './hands.js';
@@ -12,13 +13,23 @@ const ease=t=>(t=clamp(t),t*t*(3-2*t));
 const linen=0xffefbf,ochre=0xffc442,ginger=0xc05823,ink=0x171632;
 const blue=0x5395a2,navy=0x163656,deep=navy,steel=0x96ccd8,mint=0x9cc4b8;
 const skin=0xffc887,shade=0x9c5039;
+// Out in the valley he is painted the way he paints. pots: what is on the
+// palette while one of them is being made; none indoors, or without a card.
+let pots=null,sitting=0;
+const brush=(oil,far,swatch)=>{const k=pile(oil,far,swatch,!!pots&&!far);k.far=far;return k};
+function done(k,kind,plain,o={}){
+  if(!pots||k.far){const m=k.finish();return plain?plain(m):m}
+  if(kind==='cloth'||kind==='hair'||kind==='locks'){const m=dress(k.finish(),kind==='cloth'?'cloth':'hair',pots.flesh),u=m.geometry.attributes.uv.array,to=k.raw.uv;for(let i=0;i<u.length;i++)to[i]=u[i];m.geometry.dispose()}
+  if(kind==='flesh'){const m=k.finish();m.material=pots.flesh;outward(m.geometry,k);return m}
+  return paintOver(k,pots[kind],{kind:kind==='hair'?'hair':'cloth',seed:61+sitting++,...o});
+}
 function group(parent,name,x=0,y=0,z=0){
  const g=new T.Group();
  g.name=name;g.position.set(x,y,z);parent.add(g);return g
 }
 
 function hair(oil,child,far){
- const {dab,rope,finish}=brush(oil,far,.153);
+ const k_=brush(oil,far,.153),{dab,rope}=k_,finish=()=>done(k_,'locks',null,{kind:'hair',much:.5});
  const K=child?.84:1;
  const hues=child?[0x682d20,0xab471e,0xe78331,0x732828,0xcd6320]:
    [0x843d18,0xc96a26,0xf7a538,0x8c3d23,0xba5321];
@@ -95,7 +106,7 @@ const odd=n=>{const v=sin(n*127.1+31.7)*43758.5453;return v-Math.floor(v)};
 // Swept back off a high forehead, thin over the temples, a crest at the
 // parting: every lock is one touch of the brush.
 export function mane(oil,far,cap){
- const plain=oil.clone();plain.map=null;const {sweep,rope,finish}=brush(plain,far,.05),O=[0,.166,-.003],R=[.0872,.1275,.1072];
+ const plain=oil.clone();plain.map=null;const k_=brush(plain,far,.05),{sweep,rope}=k_,finish=()=>done(k_,'hair',null,{how:(at,g,S)=>at?{count:1,w:.0075}:{}}),O=[0,.166,-.003],R=[.0872,.1275,.1072];
  const on=(az,el,up=0)=>[O[0]+(R[0]+up)*sin(az)*cos(el),O[1]+(R[1]+up)*sin(el),O[2]+(R[2]+up)*cos(az)*cos(el)];
  // Height of the hairline, by how far round the head it is.
  const edge=q=>q<.42?.2345+.013*ease(q/.42):q<1.0?mixed(.2475,.197,ease((q-.42)/.58)):mixed(.197,.120,ease((q-1)/.5));
@@ -125,7 +136,7 @@ export function mane(oil,far,cap){
 const mixed=(a,b,t)=>a+(b-a)*t;
 // Beard, moustache and brows grow out of the face itself and move with it.
 export function whiskers(oil,far,face){
- const plain=oil.clone();plain.map=null;const {rope,finish}=brush(plain,far,.05),b=himself.build,fat=far?2.6:1;
+ const plain=oil.clone();plain.map=null;const k_=brush(plain,far,.05),{rope}=k_,finish=()=>done(k_,'hair',null,{loose:true,how:()=>({count:1,w:.0072,points:4})}),b=himself.build,fat=far?2.6:1;
  const skinAt=(x,y,up=0)=>{const [X,Y]=[x,y],w=face.width(Y),a=Math.asin(max(-.99,min(.99,X/w))),p=face.surface(a,Y),n=hypot(p[0]*1.25,p[2]-.006)||1;return [p[0]+p[0]*1.25/n*up,p[1],p[2]+(p[2]-.006)/n*up]};
  let k=0;const N=far?70:640;
  for(let i=0;k<N&&i<9000;i++){
@@ -162,7 +173,7 @@ function winter(oil,far){
 }
 let hairMaterial,clothMaterial;const clothOil=oil=>clothMaterial??=Object.assign(oil.clone(),{map:weave('cloth')});const hairOil=oil=>hairMaterial??=Object.assign(oil.clone(),{map:weave('hair')});
 function ears(oil,far){
- const plain=oil.clone();plain.map=null;const {dab,rope,sweep,finish}=brush(plain,far,.05),pink=0xdcb684;
+ const plain=oil.clone();plain.map=null;const k_=brush(plain,far,.05),{dab,rope,sweep}=k_,finish=()=>done(k_,'skin',null,{scale:.42}),pink=0xdcb684;
  // The neck: long touches of green and ochre, and two cords when he turns.
  sweep(22,6,0xb4a468,(a,t)=>[(.0625-.004*sin(t*PI))*sin(a),-.105+.155*t,-.014+.012*t+(.0585-.004*sin(t*PI))*cos(a),1,t>.62?0x5f6c3e:0xa89a5e]);
  if(!far)for(let i=0;i<60;i++){const r1=odd(i+11),r2=odd(i+311),a=(i/60*2-1)*2.7,y=-.10+.115*r1,p=(k,o)=>{const A=a+.10*k*(a>0?-1:1),t=(y+.034*k+.105)/.155;return [(.0632-.004*sin(t*PI)+o)*sin(A),y+.034*k,-.014+.012*t+(.0592-.004*sin(t*PI)+o)*cos(A)]};rope([[...p(0,0),.0006],[...p(.5,.0004),.0024],[...p(1,0),.0005]],[0x8d9a5c,0xc9b574,0x6b7f4a,0xdcc98a,0xa88f50][Math.floor(r2*5)],4)}
@@ -183,7 +194,7 @@ function ears(oil,far){
  return finish()
 }
 function jacket(oil,child,far,green){
- const {profile,dab,rope,sweep,finish}=brush(oil,far,.47);
+ const k_=brush(oil,far,.47),{profile,dab,rope,sweep}=k_;
  const his=!green&&!child,coat=green?0x4d7a4a:child?0x537677:mint,thread=green?0x9cba6e:child?0xffbe5b:0xc6ddc4,navy=his?0x2c4f7e:deep;
  const rows=[
   [.73,.235,.176,0,ink],[.748,.244,.173,0,navy],[.77,.241,.172],
@@ -242,10 +253,10 @@ function jacket(oil,child,far,green){
      dab(x,y,z,.003+.005*abs(cos(i)),.008+.017*abs(sin(i)),.006,[linen,navy,ochre,0xfc6b2e][i%4],.01,6)
    }
  }
- return dress(finish(),'cloth',clothOil(oil))
+ return done(k_,'cloth',m=>dress(m,'cloth',clothOil(oil)))
 }
 function trousers(oil,far){
- const {profile,rope,dab,finish}=brush(oil,far,.39);
+ const k_=brush(oil,far,.39),{profile,rope,dab}=k_;
  for(const side of [-1,1]){
   const toe=side*.083,x=side*.135;
   dab(x,.05,.058+toe,.084,.043,.172,ink);
@@ -261,10 +272,10 @@ function trousers(oil,far){
     rope([[side*.228,y-.024,toe,.004],[side*.184,y,toe+.085,.012],[side*.077,y+.022,toe+.082,.003]],i%2?navy:0x56718c,5)
   }
  }
- return dress(finish(),'cloth',clothOil(oil))
+ return done(k_,'cloth',m=>dress(m,'cloth',clothOil(oil)))
 }
 function sleeve(oil,child,far,forearm,green){
- const {profile,rope,dab,finish}=brush(oil,far,.39);
+ const k_=brush(oil,far,.39),{profile,rope,dab}=k_;
  const color=green?0x4d7a4a:child?0x537677:mint;
  // Sleeves are made along -Y. Hide the elbow join inside the cuff folds.
  const rows=forearm?
@@ -285,10 +296,10 @@ function sleeve(oil,child,far,forearm,green){
    profile(skin,[[-.323,.012,.014],[-.306,.031,.029],[-.276,.043,.039],[-.259,.045,.042]],0,12);
    dab(.03,-.256,.039,.008,.008,.008,ochre)
  }
- return dress(finish(),'cloth',clothOil(oil))
+ return done(k_,'cloth',m=>dress(m,'cloth',clothOil(oil)))
 }
 function hand(oil,far,side,board,open){
- const {dab,rope,finish}=brush(oil,far,.041);
+ const k_=brush(oil,far,.041),{dab,rope}=k_,finish=()=>done(k_,'flesh');
  if(open){
    // At ease, with nothing to hold: long fingers, each a little more bent
    // than the last, and stains of yellow that will not wash off.
@@ -341,7 +352,7 @@ function hand(oil,far,side,board,open){
  return finish()
 }
 export function implement(oil,child,far){
- const {profile,rope,dab,finish}=brush(oil,far,.061);
+ const k_=brush(oil,far,.061),{profile,rope,dab}=k_,finish=()=>done(k_,'thing',null,{scale:.5});
  if(child)profile(ochre,[[-.145,.001,.001,0,ink],[-.14,.003,.003,0,linen],[-.123,.007,.007],[-.116,.007,.007,0,ginger],[.097,.007,.007],[.105,.007,.007,0,ink],[.106,0,0]],0,7);
  else{
    profile(ginger,[[-.183,.002,.002,0,navy],[-.172,.006,.006],[-.024,.012,.012],
@@ -359,7 +370,7 @@ export function implement(oil,child,far){
  return tool
 }
 function palette(oil,far){
- const {sweep,dab,finish}=brush(oil,far,.11);
+ const k_=brush(oil,far,.11),{sweep,dab}=k_,finish=()=>done(k_,'thing',null,{scale:.55});
  // Lay the grain across the flat of the palette and turn up a narrow rim.
  sweep(42,5,0xb36a37,(a,t,i)=>{
    const k=[0,.97,1,.988,.94,0][i],r=k*(1+.14*sin(3*a)+.06*cos(5*a));
@@ -377,6 +388,8 @@ function palette(oil,far){
 }
 
 export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
+ const night=land.night;pots=null;sitting=0;
+ if(night){const flesh=oil.clone();flesh.map=null;standInLight(flesh,night,.85,weave('hair'));const of=(map,o)=>pasteMaterial(night,{weave:map,near:8,lod:24,...o});pots={night,flesh,cloth:of(weave('cloth')),hair:of(weave('hair'),{fringe:.6,color:new T.Color(1.75,1.5,1.25)}),locks:of(weave('hair'),{fringe:.6,color:new T.Color(1.22,1.12,1.02)}),thing:of(null),skin:of(null,{how:.8})}}
  function sitter(child,past=false){
    const site=past?'memory':child?'boy':'vincent';
    const x=past?memory[0]:child?-20:-3,z=past?memory[1]:child?-23.9:15,orientation=past?memory[2]:child?-.08:.38;
@@ -391,7 +404,8 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
    const models=[];
    function fit(parent,make){
      const m=make(false);
-     models.push([m,m.geometry,make(true).geometry]);
+     // With real paint on it there is one of each, and fewer touches further off.
+     models.push(night?[m,m.geometry,m.geometry]:[m,m.geometry,make(true).geometry]);
      parent.add(m);return m
    }
    const body=group(rig,'Breath',0,.86,0);
@@ -400,7 +414,7 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
    const coat=fit(body,far=>jacket(oil,child,far,past));coat.position.y=-.86;
    const head=group(body,'Gaze',0,.598,.018);
    head.scale.setScalar(child?1.29:1.19);
-   const painted=makeFace(child?boyish:himself),face=painted.head;
+   const painted=makeFace(child?boyish:himself,night),face=painted.head;if(night){for(const m of [face.material,...painted.eyes.children.map(e=>e.material)])standInLight(m,night,.72);outward(face.geometry)}
    head.add(face,painted.eyes);
    if(child){face.scale.y=painted.eyes.scale.y=.86;fit(head,far=>hair(oil,true,far))}
    else{fit(head,far=>mane(oil,far,past));const beard=fit(head,far=>whiskers(oil,far,painted));painted.attach(beard.geometry);past?fit(head,far=>winter(oil,far)):fit(head,far=>ears(oil,far))}
@@ -418,7 +432,7 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
    if(child){hands.left=left.hand;hands.right=right.hand}
    const paletteMesh=child?null:fit(left.hand,far=>palette(oil,far));
    paletteMesh?.position.set(.11,-.006,.082);
-   const grip=right.hand.children[0],free=makeHand(oil,-1,child?{scale:.94}:{stains:true}),other=child?makeHand(oil,1,{scale:.94}):null,relaxed=free?.mesh;if(relaxed)right.hand.add(relaxed);if(other){grip.visible=false;left.hand.children[0].visible=false;left.hand.add(other.mesh);relaxed.visible=true}
+   const grip=right.hand.children[0],free=makeHand(night?pots.flesh:oil,-1,child?{scale:.94}:{stains:true}),other=child?makeHand(night?pots.flesh:oil,1,{scale:.94}):null,relaxed=free?.mesh;if(relaxed)right.hand.add(relaxed);if(other){grip.visible=false;left.hand.children[0].visible=false;left.hand.add(other.mesh);relaxed.visible=true}
    const tool=fit(right.hand,far=>implement(oil,child,far));
    tool.position.set(0,0,.031);
    const glow=child?null:shine(tool,.004,.26,0,.28);
@@ -456,6 +470,7 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
        far=!far;
        for(const [mesh,near,low] of models)mesh.geometry=far?low:near
      }
+     if(night){const d=Math.sqrt(dist);for(const [mesh] of models)detail(mesh,d,8,24);if(painted.coat){painted.coat.visible=d<13;detail(painted.coat,d,4,13)}}
      if(glow)glow.material.opacity=.35+.26*offer+(reduced?0:.08*sin(4*t));
      const dx=(talking&&cam?cam.position.x:s.x)-x,dz=(talking&&cam?cam.position.z:s.z)-z;
      // On the first morning he has turned round to look at it. Whoever speaks to

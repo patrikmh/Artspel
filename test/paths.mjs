@@ -49,7 +49,7 @@ for (const [t, light] of [[0, false], [1, true], [2, false]]) {
   for (const name of ['Ljus under fönstret', 'Lyktsken']) {
     assert.equal(scene.getObjectByName(name).visible, light);
   }
-  for (const name of ['Window in oil', 'Raised edges', 'The back of a brushstroke', 'Kring ljusen', 'Two flames', 'Irises in the wind', 'The lie of the leaves', 'Wind over the field']) {
+  for (const name of ['Window in oil', 'The back of a brushstroke', 'Kring ljusen', 'Two flames', 'The lie of the leaves', 'Fasadernas penseldrag', 'Sten och järn', 'Stenarna i bron', 'Lyktglas', 'Flammor', 'Strån och blad', 'The lake', 'Stream and mill pond']) {
     const mesh = scene.getObjectByName(name);
     assert.ok(mesh?.geometry.attributes.position.count > 0, name);
     for (const [key, attr] of Object.entries(mesh.geometry.attributes)) {

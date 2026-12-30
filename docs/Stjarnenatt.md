@@ -59,6 +59,17 @@ Personerna, replikerna, föremålen och mötet mellan två åldrar av Vincent ä
 | En vagga i ett nötskal | Mandelblom målades i samband med brorsonen Vincent Willems födelse 1890. | [Van Gogh Museum](https://www.vangoghmuseum.nl/en/art-and-stories/children/van-gogh-colouring-pages/colouring-page-almond-blossom) |
 | En enda morgonstjärna | Venus i Stjärnenatt och Vincents arbete med nattbilden under dagtid. | [MoMA](https://www.moma.org/collection/works/79802) |
 
+## Färg med kropp
+
+Det som står nära målas av enskilda, laddade penseldrag (`src/pastose.js`). Sexton drag ligger på ett gemensamt ark med höjd, två pigment, lutning och kant. De läggs längs formen, får sitt ljus av månen och de tio närmaste lyktorna och tunnas ut med avståndet.
+
+- `townsfolk.js`, `sitters.js` och `faces.js` klär byborna, Vincent och pojken. Kjolarnas svaj räknas på grafikkortet.
+- `turf.js` är gräs, vass och blommor, `foliage.js` cypresser och buskar, `stonework.js` murar, bron, lyktor och strecken på husen.
+- `nightwater.js` är bäcken och sjön. Varje drag speglar sin egen bit av himlen eller en lykta.
+- `lens.js` målar det som är långt bort med samma drag.
+
+Pekskärmar får färre och något bredare drag. Utan grafikkort används den äldre ytan. Kontroll: `node test/pastose.mjs`.
+
 ## Källor till Vincents minnen
 
 Samtalen är påhittade, men det han berättar om sitt liv ska gå att belägga. Breven citeras efter nummer i Van Gogh Museums utgåva.

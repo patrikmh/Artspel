@@ -1,5 +1,6 @@
 import {otherStudies} from './studies.js';
 import {impasto} from './impasto.js';
+import {strokeSheet} from './pastose.js';
 import * as T from 'three';
 import {makeDaybreak} from './daybreak.js';
 const vertexShader=`
@@ -35,7 +36,7 @@ void main(){
  gl_FragColor=vec4(c,1.);
 }`;
 const finishShader=`
-uniform sampler2D beauty,field,zMap;
+uniform sampler2D beauty,field,zMap,sheet,soft;
 uniform vec2 pixel;
 uniform float painting,focus,still,plain,day;
 uniform vec3 winterAir;
@@ -76,33 +77,40 @@ vec4 passing(vec2 uv,float z){
 // Whole touches of the brush. Each cell takes one colour from the scene and
 // drags it along the contour there, so forms are built from separate marks.
 // The grid follows the turning head, the marks stay on what they describe.
-vec4 daubs(vec2 px,float S,float z){
+// They are the same sixteen touches the figures are painted with: a ridge
+// along the edge, two pigments side by side, an end where the brush ran dry.
+vec4 daubs(vec2 px,float S,float z,out vec2 body){
  vec2 g=(px+pan)/S,base=floor(g-.5);
- vec3 sum=vec3(0.);float total=.0001,high=0.;
+ vec3 sum=vec3(0.);float total=.00001,high=0.,fall=0.,bare=1.;
  for(int i=0;i<4;i++){
   vec2 cell=base+vec2(float(i&1),float(i>>1)),key=mod(cell,vec2(977.,983.));
   // On the way in every touch is painted again, eight times a second. One by
   // one they make up their minds and stay.
   if(arrive>.004&&noise(key+71.3)<arrive*1.15)key+=17.*mod(floor(breezeClock*8.),59.);
-  float r=noise(key+3.7),q=noise(key*1.31+41.2);
-  vec2 centre=(cell+.5+(vec2(r,q)-.5)*.62+.075*vec2(sin(breezeClock*.42+r*6.28),cos(breezeClock*.35+q*6.28)))*S-pan,uv=centre*pixel;
+  float r=noise(key+3.7),q=noise(key*1.31+41.2),k=noise(key*.77+12.9);
+  vec2 centre=(cell+.5+(vec2(r,q)-.5)*.34+.03*vec2(sin(breezeClock*.42+r*6.28),cos(breezeClock*.35+q*6.28)))*S-pan,uv=centre*pixel;
   vec3 a=at(uv);
-  vec2 e=pixel*S*.34;
+  vec2 e=pixel*S*.46;
   vec2 slope=vec2(luma(at(uv+vec2(e.x,0.))-a),luma(at(uv+vec2(0.,e.y))-a));
   float turn=2.2*sin(uv.x*5.1+uv.y*3.3)+1.1*r+.5*sin(breezeClock*.17+uv.x*4.);
   vec2 t=vec2(-slope.y,slope.x)+.035*vec2(cos(turn*.45),sin(turn*.45));
-  t/=max(length(t),.0001);
-  vec2 d=px-centre;
-  float along=dot(d,t)/S,side=dot(d,vec2(-t.y,t.x))/S+.10*sin(along*3.1+r*6.);
-  float hairs=.5+.5*sin(side*25.+q*19.+2.*sin(along*4.+r*9.));
-  float mask=smoothstep(.98,.55,abs(along)+.22*hairs*abs(along))*smoothstep(.43,.27,abs(side)*(1.+.25*abs(along)));
+  t/=max(length(t),.0001);if(k>.5)t=-t;
+  vec2 d=px-centre,n=vec2(-t.y,t.x);
+  float along=dot(d,t)/(S*.86),side=(dot(d,n)/S+.07*sin(along*2.6+r*6.))/(.23+.10*k);
+  if(abs(along)>1.||abs(side)>1.)continue;
+  float cut=k*15.99,row=floor(cut*.5),col=floor(mod(cut,2.));
+  vec4 s=texture2D(sheet,vec2((col+.012+.976*(.5+.5*along))*.5,(row+.5+.47*side)*.125));
+  float mask=smoothstep(.28,.66,s.a);
   // A touch behind the traveller must not borrow the traveller's red.
   mask*=smoothstep(.5,.72,eyeDistance(uv)/z);
-  float w=mask*pow(.12+q,5.);
-  sum+=w*a*(.9+.2*r+.09*(hairs-.5));total+=w;
-  high+=w*(.55*hairs+.45*smoothstep(.0,.36,.4-abs(side))+.25*along);
+  // The one that was laid last lies on top.
+  float w=mask*exp(13.*q);
+  vec3 two=at(uv+n*pixel*S*.31);
+  sum+=w*mix(a,two,.62*s.g)*(.93+.14*r);total+=w;
+  high+=w*s.r;fall+=w*(s.b*2.-1.)*dot(n,vec2(-.62,.78));bare*=1.-mask;
  }
- return vec4(sum/total,high/total*smoothstep(.0002,.004,total));
+ body=vec2(high,fall)/total;
+ return vec4(sum/total,1.-bare);
 }
 ${otherStudies}
 ${impasto}
@@ -183,22 +191,27 @@ void main(){
   oil+=vec3(.108,.105,.068)*clamp(dab*2.83,0.,1.);
   // Broad marks at a distance, finer ones close by, and none across a face.
   // The village stays readable: full marks belong to the hills and the sky.
-  float reach=smoothstep(6.5+9.*travel,24.+22.*travel,z)*mix(1.,.86,smoothstep(120.,220.,z))*(1.-.7*hush);
+  float reach=smoothstep(8.5+8.*travel,27.+20.*travel,z)*mix(1.,.56,smoothstep(120.,220.,z))*(1.-.7*hush);
   // Bare linen and pencil stay as thin as he left them.
   reach*=1.-.93*smoothstep(.27,.40,m.b)*smoothstep(.03,.09,m.r-m.b)*smoothstep(.13,.07,m.r-m.g);
   // A place that is built from strokes needs no second painter.
   reach*=1.-.9*plain;
   reach=max(reach,.80*smoothstep(0.,.7,arrive)*(1.-herself(v,z)));
   if(reach>.01){
-   float S=clamp(1./(pixel.y*37.),11.,38.)*mix(.52,1.,smoothstep(9.,70.,z));
-   vec4 mark=daubs(p,S,z);
-   float cover=smoothstep(.0,.25,mark.a);
-   vec3 laid=mark.rgb+.2*(mark.rgb-m)*(1.-edge);laid=mix(vec3(luma(laid)),laid,1.06);
-   oil=mix(oil,laid,.56*reach*cover*(1.-.45*edge));
-   float tiltX=dFdx(mark.a),tiltY=dFdy(mark.a);
-   float relief=clamp((tiltY-tiltX)*1.5,-.4,.4)*reach;
-   oil*=1.+.27*relief;
-   oil+=vec3(.085,.088,.072)*max(0.,relief)*(.35+luma(oil));
+   float S=clamp(min(1./pixel.y,1.25/pixel.x)/28.,12.,46.)*mix(.50,1.,smoothstep(9.,70.,z));
+   vec2 body;vec4 mark=daubs(p,S,z,body);
+   // A second, smaller brush over the first, where there was something to say:
+   // a window, a ridge, the edge of a roof.
+   vec2 fine;vec4 over=daubs(p+vec2(S*.37,S*.71),S*.50,z,fine);
+   float top=over.a*smoothstep(.035,.13,length(mark.rgb-m)+.35*edge);mark.rgb=mix(mark.rgb,over.rgb,top);body=mix(body,fine,top);mark.a=max(mark.a,top);
+   vec3 laid=mark.rgb+.2*(mark.rgb-m)*(1.-edge);laid=mix(vec3(luma(laid)),laid,1.08);
+   // Furrows between the hairs, a shadow on one side of the ridge and a
+   // gleam on the other: paint that has a thickness.
+   laid*=.84+.32*body.x;
+   laid*=1.+clamp(body.y*.85,-.30,.36);
+   laid+=vec3(.070,.078,.074)*max(0.,body.y)*(.25+luma(laid)*2.2);
+   float hold=reach*mark.a*(1.-.55*edge);
+   oil=mix(oil,laid,.80*hold);
   }
   // A glancing beam along each curl of paint, with occlusion on the reverse.
   float bevel=clamp(luma(at(v+pixel*vec2(-1.3,1.15))-at(v+pixel*vec2(1.3,-1.15)))*2.1,-.78,.78);
@@ -219,17 +232,20 @@ void main(){
   oil*=1.-nearPaint*.06*(1.-smoothstep(.008,.142,l));
   oil+=glow*vec3(.27,.20,.086)*(1.-.8*day);
   vec2 paper=p/width;
-  float grain=sin(2.1*paper.x+.5*sin(paper.y*.27))+sin(2.348*paper.y+sin(.41*paper.x));
-  c=oil*(1.+(grain*.022+rand*.057)*(1.-.7*travel));
+  // The weave of the canvas, wide enough never to beat against the screen.
+  float grain=sin(1.27*paper.x+1.3*sin(paper.y*.19))+sin(1.19*paper.y+1.2*sin(.17*paper.x));
+  c=oil*(1.+(grain*.011+rand*.036)*(1.-.7*travel)*(1.-.75*smoothstep(.25,.8,luma(oil))));
   // Somebody is speaking. Everything behind them turns into wet colour.
   if(portrait>.004){
    float coc=smoothstep(focus+.35,focus+2.6,z)*portrait;
    if(coc>.01){
     vec3 wash=vec3(0.);float total=.0001,R=.021*coc/pixel.y;vec2 axis=vec2(.55,.835);
+    // Each sample is already a small average, with nothing of the speaker in it.
+    float spin=6.283*rand*.35;axis=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*axis;
     for(int i=0;i<26;i++){
-     vec2 uv=v+pixel*axis*R*sqrt((float(i)+.5)/26.);vec3 q=at(uv);
-     float w=smoothstep(focus+.2,focus+.75,eyeDistance(uv))*(1.+3.*smoothstep(.3,.9,luma(q)));
-     wash+=w*q;total+=w;axis=mat2(-.73737,.67549,-.67549,-.73737)*axis;
+     vec4 q=texture2D(soft,v+pixel*axis*R*sqrt((float(i)+.5)/26.));vec3 e=q.rgb/max(q.a,.02);
+     float w=q.a*(1.+3.*smoothstep(.3,.9,luma(e)));
+     wash+=w*e;total+=w;axis=mat2(-.73737,.67549,-.67549,-.73737)*axis;
     }
     wash/=total;wash=mix(vec3(luma(wash)),wash,1.12)*(1.-.16*coc);
     c=mix(c,wash+glow*vec3(.2,.15,.06)*(1.-.8*day),smoothstep(0.,.22,coc)*step(.001,total));
@@ -340,10 +356,20 @@ void main(){
   vec3 sum=c,sq=c*c;
   for(int i=0;i<8;i++){float a=float(i)*.785398;vec3 s=texture2D(fresh,v+pixel*vec2(cos(a),sin(a))*(i%2==0?1.5:3.6)).rgb;sum+=s;sq+=s*s;}
   vec3 m=sum/9.,d=sqrt(max(sq/9.-m*m,vec3(0.)))*1.7+.012;
+  w*=mix(.42,1.,smoothstep(3.5,11.,eyeDistance(v)));
   c=mix(c,clamp(texture2D(past,uv).rgb,m-d,m+d),w);
  }
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
+}`;
+// A quarter of the size, and only what lies behind the one in focus.
+const softShader=`
+uniform sampler2D beauty,zMap;uniform vec2 pixel;uniform float focus;varying vec2 v;
+float eyeDistance(vec2 uv){return .05/(1.-texture2D(zMap,uv).r*.9999137931);}
+void main(){
+ vec4 c=vec4(0.);
+ for(int j=0;j<4;j++)for(int i=0;i<4;i++){vec2 uv=v+(vec2(float(i),float(j))-1.5)*pixel*1.35;float w=smoothstep(focus+.2,focus+.75,eyeDistance(uv));c+=vec4(texture2D(beauty,uv).rgb*w,w);}
+ gl_FragColor=c/16.;
 }`;
 const showShader=`
 uniform sampler2D fresh;varying vec2 v;
@@ -359,11 +385,11 @@ export function makeLens(renderer){
  const oldColour=new T.Color();
  const samples=renderer.capabilities?.maxSamples>=4&&!globalThis.matchMedia?.('(pointer:coarse)')?.matches?4:0;
  const target=new T.WebGLRenderTarget(1,1,{samples,colorSpace:T.SRGBColorSpace,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)});
- const A=new T.WebGLRenderTarget(1,1,{depthBuffer:false}),B=A.clone();
+ const A=new T.WebGLRenderTarget(1,1,{depthBuffer:false}),B=A.clone(),far=new T.WebGLRenderTarget(1,1,{depthBuffer:false,type:T.HalfFloatType});
  const u={winterAir:{value:new T.Vector3(1,1,1)},beauty:{value:target.texture},zMap:{value:target.depthTexture},field:{value:A.texture},
-   arrive:{value:0},plain:{value:0},day:{value:0},keep:{value:0},fresh:{value:null},past:{value:null},travel:{value:0},portrait:{value:0},shutter:{value:0},before:{value:new T.Matrix4()},figure:{value:new T.Vector4(.5,.5,.3,5)},breezeClock:{value:0},pan:{value:new T.Vector2()},nearGlaze:{value:0},study:{value:new T.Vector3()},painting:{value:0},still:{value:0},pixel:{value:new T.Vector2()},strideUV:{value:new T.Vector2()},focus:{value:5}};
+   arrive:{value:0},sheet:{value:null},soft:{value:far.texture},plain:{value:0},day:{value:0},keep:{value:0},fresh:{value:null},past:{value:null},travel:{value:0},portrait:{value:0},shutter:{value:0},before:{value:new T.Matrix4()},figure:{value:new T.Vector4(.5,.5,.3,5)},breezeClock:{value:0},pan:{value:new T.Vector2()},nearGlaze:{value:0},study:{value:new T.Vector3()},painting:{value:0},still:{value:0},pixel:{value:new T.Vector2()},strideUV:{value:new T.Vector2()},focus:{value:5}};
  const mat=fragmentShader=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,depthWrite:false,depthTest:false});
- const collect=mat(lightShader),blur=mat(blurShader),finish=mat(finishShader),settle=mat(settleShader),showing=mat(showShader);
+ const collect=mat(lightShader),blur=mat(blurShader),finish=mat(finishShader),settle=mat(settleShader),showing=mat(showShader),softening=mat(softShader);
  const dawn=makeDaybreak(u);
  const roll=[0,1,2].map(()=>new T.WebGLRenderTarget(1,1,{depthBuffer:false,colorSpace:T.SRGBColorSpace}));let turnOf=0,rolled=false;
  const quad=new T.Mesh(geometry,collect);quad.frustumCulled=false;screen.add(quad);
@@ -396,7 +422,7 @@ export function makeLens(renderer){
    const {x:w,y:h}=size;
    if(w!==target.width||h!==target.height){
      const x=Math.ceil(w/5),y=Math.ceil(h/5);
-     target.setSize(w,h);A.setSize(x,y);B.setSize(x,y);
+     target.setSize(w,h);A.setSize(x,y);B.setSize(x,y);far.setSize(Math.ceil(w/4),Math.ceil(h/4));
      u.pixel.value.set(1/w,1/h)
    }
    if(!world&&renderer.isWebGLRenderer)reflect(scene,cam,w,h);
@@ -433,6 +459,7 @@ export function makeLens(renderer){
    // After the ending the picture is painted over, before the brush gets it.
    u.day.value=world===1&&renderer.isWebGLRenderer&&!scene.userData.steady?cam.userData.day||0:0;u.beauty.value=target.texture;
    if(u.day.value>.001)u.beauty.value=dawn(pass,target.texture,cam,u.day.value,w,h);
+   if(world===1){u.sheet.value??=strokeSheet();if(u.portrait.value>.004){u.soft.value=null;pass(far,softening)}u.soft.value=far.texture}
    pass(A,collect);
    u.strideUV.value.set(.82/A.width,0);u.field.value=A.texture;pass(B,blur);
    u.strideUV.value.set(0,.82/A.height);u.field.value=B.texture;pass(A,blur);

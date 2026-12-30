@@ -4,6 +4,7 @@ import {face,eyes as sitterEyes} from './likeness.js';
 import * as T from 'three';
 import {filaments,givernyPalette,touches,bonnet} from './brushwork.js';
 import {makeGait} from './gait.js';
+import {strokeSheet} from './pastose.js';
 import {makePerformance,spring,drift,poses} from './performance.js';
 const smoothstep=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 const {sin,cos,min,max,abs,sqrt,PI,exp}=Math, TAU=2*PI;
@@ -111,6 +112,28 @@ function swatch(painted){
   // A scalar modulation of the garment's linear base colour.
   swatches.set(painted,m);return m
 }
+// Three layers of touches in the coordinates of the garment.
+const touchesOnCloth=`
+float tHash(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
+float clothTouches(vec2 uv,out float body,out float fall,out float split,out float own){
+ body=.35;fall=0.;split=0.;own=.35;float held=0.;
+ vec2 gx=dFdx(uv),gy=dFdy(uv);
+ for(int i=0;i<3;i++){
+  float n=float(i);vec2 size=i==0?vec2(.052,.150):i==1?vec2(.044,.120):vec2(.030,.095);
+  vec2 p=uv+vec2(.017*sin(uv.y*21.+n*2.),.0)+vec2(n*.0231,n*.0613);
+  float col=floor(p.x/size.x),shift=tHash(vec2(col,n+3.))*size.y;float row=floor((p.y+shift)/size.y);
+  vec4 h=vec4(tHash(vec2(col,row+n*31.)),tHash(vec2(col+17.,row+n*53.)),tHash(vec2(col+41.,row+n*11.)),tHash(vec2(col+73.,row+n*7.)));
+  if(i==2&&h.w>.62)continue;
+  float v=(p.y+shift)/size.y-row,u=(p.x/size.x-col)*2.-1.;u=(u+(h.x-.5)*.3+(v-.5)*(h.y-.5)*.8)/(.90+.25*h.z);
+  if(abs(u)>1.)continue;
+  float k=h.z*15.999;vec2 q=vec2((floor(mod(k,2.))+.012+.976*(1.-v))*.5,(floor(k*.5)+.5+.47*u)*.125),e=vec2(.5/size.y,.12/size.x);
+  vec4 s=textureGrad(uSheet,q,gx.yx*e,gy.yx*e);
+  if(s.a<.42)continue;
+  held=1.;body=s.r;fall=s.b*2.-1.;split=s.g;own=h.w*(i==2?1.6:1.);if(i==2)own=.72+.45*h.w;
+ }
+ return held;
+}
+`;
 function oil(value=0){
   const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:swatch(value>.49)});
   m.userData.oil={value};
@@ -121,7 +144,7 @@ function oil(value=0){
     shader.uniforms.uFresco=m.userData.oil;
     shader.uniforms.uArtist=m.userData.artist;
     shader.uniforms.uBare=m.userData.skin;
-    shader.uniforms.uSway=m.userData.sway;
+    shader.uniforms.uSway=m.userData.sway;shader.uniforms.uSheet={value:strokeSheet()};
     shader.vertexShader='uniform vec4 uSway; attribute float sway; attribute vec3 strand; varying vec3 vStrand; attribute float glazeWeight; varying float underpaint; varying vec2 clothUV;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvStrand=normalMatrix*strand; clothUV=uv; underpaint=glazeWeight;').replace('#include <begin_vertex>',`#include <begin_vertex>
       // Tips travel further than roots and neighbouring locks part company.
       if(sway>0.){
@@ -133,7 +156,7 @@ function oil(value=0){
       float grain(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         vec4 h=fract(sin(vec4(dot(i,vec2(41.3,289.1)),dot(i+vec2(1,0),vec2(41.3,289.1)),dot(i+vec2(0,1),vec2(41.3,289.1)),dot(i+1.,vec2(41.3,289.1))))*4758.547);
         return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
-      `+'varying vec3 vStrand; varying float underpaint; varying vec2 clothUV; uniform float uFresco, uArtist, uBare;\n'+shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      `+'varying vec3 vStrand; varying float underpaint; varying vec2 clothUV; uniform float uFresco, uArtist, uBare; uniform sampler2D uSheet;\n'+touchesOnCloth+shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       // Creases, twill and pores tilt the surface before the lights are read.
       if(uArtist<.5){
         float hairy=uBare*step(.75,underpaint),flat0=uBare*step(.3,underpaint)*(1.-hairy);
@@ -228,8 +251,20 @@ function oil(value=0){
         vec3 base=vColor.rgb*(.82+.13*sunEdge+.17*loft);
         vec3 under=base*(.68+.37*pressure)+.068*pigment*(.38+loaded);
         under+=vec3(.011,.005,.033)*(.95-sunEdge)+.025*scrape;
-        thick=mix(thick,under,underpaint);
-        thick=mix(thick,vec3(.003,.011,.085),smoothstep(.59,.87,rim)*.48);
+        // The same loaded touches as everybody else is painted with, laid
+        // along the cloth: a body of paint, two pigments, a ridge that shines.
+        float body=0.,fall=0.,split=0.,own=.5;
+        float held=clothTouches(clothUV,body,fall,split,own);
+        vec3 dye=vColor.rgb,cloth=dye*(.34+.62*sunEdge+.42*loft)+outgoingLight*.55;
+        vec3 kin=mix(vec3(1.34,1.12,.70),vec3(.66,.98,1.42),step(.5,fract(own*7.3)));
+        vec3 mark=cloth*mix(.66,1.42,own)*mix(vec3(1.),kin,.62*split);
+        if(own>.90)mark=mix(mark,ochre*.62,.42*(1.-underpaint));
+        mark*=.62+.80*body;mark*=1.+clamp(fall*1.05,-.40,.50);
+        mark+=(vec3(.05,.06,.075)+mark*.5)*max(0.,fall)*(.4+.6*sunEdge);
+        mark=mix(cloth*.40,mark,held);
+        thick=mix(mark,thick,.16);
+        thick=mix(thick,under,underpaint*.72);
+        thick=mix(thick,vec3(.004,.011,.050),smoothstep(.66,.92,rim)*.42);
       }
       #endif
       if(uArtist<.5){

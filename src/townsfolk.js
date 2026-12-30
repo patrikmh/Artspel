@@ -10,6 +10,7 @@ import {phrases,bilingual} from './phrases.js';
 import {makeDirector,moments} from './director.js';
 import {cast,chatter} from './cast.js';
 import {nightly} from './mornings.js';
+import {pasteMaterial,paintOver,standInLight,outward,detail} from './pastose.js';
 // Fourteen neighbours with errands of their own. They walk on planted feet,
 // carry their weight differently and notice each other and the traveller.
 const {sin,cos,min,max,abs,hypot,atan2,acos,exp,floor,PI}=Math,TAU=2*PI;
@@ -24,14 +25,21 @@ let seed=18890618;
 const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),pick=a=>a[floor(rand()*a.length)];
 const group=(p,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
 
-function person(oil,def){
+function person(oil,def,kit){
   const b=def.build,W=b.w,root=new T.Group(),kid=b.age===0;
   root.name=def.name;
   const frame=group(root),hips=group(frame,0,.9),spine=group(hips),neck=group(spine,0,.575,.005),head=group(neck,0,.045,0);
   // Skin without the dark grooves of the cloth study.
-  const flesh=oil.clone();flesh.map=null;const fabric=oil.clone();fabric.map=weave('cloth');const locks=oil.clone();locks.map=weave('hair');
+  const {flesh,fabric,locks,paste}=kit,painted=[],own=[...def.id].reduce((q,c)=>q*31+c.charCodeAt(0)>>>0,5)%9973;
   const hue=(c,k)=>{const q=[c>>16&255,c>>8&255,c&255].map(v=>Math.max(0,Math.min(255,v*k+(k>1?10*(k-1):0)))|0);return q[0]<<16|q[1]<<8|q[2]};
-  const part=(parent,draw,swatch=.35)=>{const k=brush(swatch<.08?flesh:oil,false,swatch);draw(k);const m=k.finish();if(swatch>=.3)dress(m,swatch===.31?'hair':'cloth',swatch===.31?locks:fabric);parent.add(m);return m};
+  const part=(parent,draw,swatch=.35,how={})=>{
+    const skin=swatch<.08,kind=swatch===.31?'hair':'cloth',k=brush(oil,false,swatch,!!paste);draw(k);let m=k.finish();
+    if(swatch>=.3)dress(m,kind,kind==='hair'?locks:fabric);else if(skin)m.material=flesh;
+    if(paste){
+      // The weave lies on the first layer. What is laid over it is its own.
+      if(swatch>=.3){const u=m.geometry.attributes.uv.array,to=k.raw.uv;for(let i=0;i<u.length;i++)to[i]=u[i]}
+      m.geometry.dispose();m=paintOver(k,how.material||paste[skin?'skin':swatch>=.3?kind:'thing'],{kind,seed:own+painted.length,...(skin?{scale:.42}:{}),...how});painted.push(m)}
+    parent.add(m);return m};
   // Coat, with a waist, a collar and a row of loaded buttons.
   part(spine,({profile,dab,rope})=>{
     const w=.205*W,d=.145*W;
@@ -47,12 +55,12 @@ function person(oil,def){
     const w=.23*W,d=.17*W;
     profile(b.skirt,[[-.83,w*1.62,d*1.75,0,ink],[-.8,w*1.66,d*1.8,0,b.trim],[-.76,w*1.6,d*1.75],[-.5,w*1.4,d*1.5],[-.25,w*1.2,d*1.3],[-.06,w*1.02,d*1.08],[.02,w*.92,d*.95]],.09,26);
     if(b.apron)for(let i=0;i<7;i++){const x=(i-3)*.05*W;rope([[x*.7,0,d*1.12,.02],[x,-.3,d*1.5-abs(x)*.4,.034],[x*1.1,-.62,d*1.78-abs(x)*.5,.026]],i%2?linen:0xe9dcae,5)}
-  }):part(hips,({profile})=>{
+  },.35,{tag:at=>at?.036:0,material:paste?.falling()}):part(hips,({profile})=>{
     const w=.22*W,d=.16*W;profile(b.coat,[[-.34,w*1.12,d*1.22,-.02,ink],[-.31,w*1.14,d*1.24,-.02],[-.12,w*1.04,d*1.12],[.0,w*.96,d]],.08,20);
-  });
+  },.35,{material:paste?.falling()});
   // The head: a warm mask modelled by touches rather than a smooth ball.
   const old=b.age>.55,fem=!!b.skirt&&b.hat!=='hood',hw=kid?1.12:1;
-  const face=makeFace(def);head.add(face.head,face.eyes);
+  const face=makeFace(def,kit.night);head.add(face.head,face.eyes);
   part(head,({dab,rope})=>{
     for(const e of [-1,1]){
       const x=e*.0835*hw;dab(x,.118,-.006,.011,.027,.017,b.skin,e*.004,8);
@@ -84,31 +92,39 @@ function person(oil,def){
     if(b.beard==='full')for(let i=0;i<32;i++){const x=(i-15.5)*.0052,q=abs(x)/.08;rope([[x*1.04,.05+.062*q*q*1.5,.095-q*.055,.006],[x*1.12,.012,.105-q*.048,.0105],[x*1.0,-.03,.1-q*.035,.009],[x*.8+.004*sin(i*2),-.062+.02*q+.008*sin(i*3),.09,.0012]],hue(h,[.8,1.1,1.35,.95][i%4]),6)}
     if(b.beard==='goatee')for(let i=0;i<11;i++){const x=(i-5)*.0042;rope([[x,.043,.101,.0045],[x*1.05,.01,.109,.0075],[x*.6,-.03,.108,.006],[x*.2,-.066+.008*sin(i*2),.1,.001]],hue(h,[.85,1.1,1.3][i%3]),6)}
     if(b.beard)for(const e of [-1,1])for(let i=0;i<8;i++){const q=i/7;rope([[e*.002,.0775-.007*q,.119,.0035],[e*(.012+.004*q),.0745-.007*q,.119,.0062],[e*(.027+.003*q),.069-.004*q,.107,.0055],[e*(.043+.006*q),(b.beard==='moustache'?.077:.056)+.006*sin(i*2),.091,.0009]],hue(h,[.8,1.1,1.3][i%3]),6)}
-    const t=b.coat;
+  },.31);
+  // What he or she has on the head is woven the other way.
+  if(!['none','ribbon'].includes(b.hat))part(head,({profile,dab,rope})=>{
+    const h=b.hair,t=b.coat;
     if(b.hat==='tall')profile(ink,[[.196,.15,.155,0,ink],[.206,.155,.16],[.214,.1,.106,0,b.trim],[.24,.097,.102,0,b.trim],[.25,.095,.1,0,t],[.4,.1,.104,0,t],[.408,.09,.094,0,0x3b4f86],[.41,.001,.001]],.02,16);
     if(b.hat==='cap')profile(linen,[[.17,.108,.112,-.012,0xd9c48e],[.2,.118,.122,-.014],[.27,.13,.128,-.02],[.32,.09,.09,-.024],[.335,.001,.001,-.024]],.1,18);
     if(b.hat==='beret'){profile(t,[[.2,.1,.104,-.004,ink],[.218,.105,.108,-.004],[.25,.14,.135,-.012,0x2d4a86,1,.02],[.275,.1,.1,-.014,0x3e63a6,1,.025],[.283,.001,.001,-.014,0x3e63a6,1,.025]],.03,16);dab(.025,.29,-.014,.008,.014,.008,ink,0,5)}
-    if(b.hat==='shawl'||b.hat==='kerchief')profile(b.hat==='shawl'?b.trim:0xd84f3a,[[.02,.09,.075,-.05],[.1,.108,.1,-.032],[.17,.112,.112,-.016],[.235,.1,.108,-.01],[.283,.06,.066,-.012],[.297,.001,.001,-.014]],.08,18);
+    if(b.hat==='shawl'||b.hat==='kerchief'){
+      const red=b.hat==='kerchief',c=red?0xd84f3a:b.trim,pale=red?0xf6d9a8:0xfff2c8;
+      profile(c,[[.02,.09,.075,-.05],[.1,.108,.1,-.032],[.17,.112,.112,-.016,red?pale:c],[.183,.114,.114,-.016],[.235,.1,.108,-.01],[.283,.06,.066,-.012],[.297,.001,.001,-.014]],.05,22);
+      if(red){dab(0,.10,-.142,.026,.022,.020,c,0,8);for(const e of [-1,1])rope([[e*.012,.10,-.145,.012],[e*.034,.075,-.162,.020],[e*.046,.02,-.166,.017],[e*.040,-.03,-.158,.002]],c,7)}
+      else for(const e of [-1,1])rope([[e*.088,.06,.02,.018],[e*.076,.0,.055,.022],[e*.044,-.05,.082,.020],[e*.02,-.10,.10,.004]],c,7)}
     if(b.hat==='hood')profile(t,[[-.03,.13,.11,-.05],[.06,.118,.1,-.05],[.16,.12,.112,-.032],[.24,.108,.112,-.018],[.3,.06,.07,-.03],[.32,.001,.001,-.05]],.06,18);
     if(b.hat==='felt'){profile(t,[[.198,.17,.165,0,ink],[.21,.172,.168],[.216,.105,.11,0,b.trim],[.235,.1,.106,0,t],[.3,.082,.095],[.312,.001,.001]],.05,18);rope([[.09,.22,.02,.004],[.14,.3,-.03,.014],[.13,.39,-.1,.002]],b.trim,5)}
     if(b.hat==='straw'){profile(b.trim,[[.2,.2,.2,0,0x9a5a2a],[.208,.205,.205],[.216,.11,.115,0,0x9a3d2a],[.24,.105,.11,0,b.trim],[.3,.09,.095,0,0xffe08a],[.312,.001,.001]],.05,20)}
     if(b.hat==='bicorne')for(let i=0;i<5;i++)rope([[-.2,.19,.02-i*.01,.004],[-.1,.25+i*.018,.04-i*.02,.034],[0,.29+i*.02,.05-i*.022,.04],[.1,.25+i*.018,.04-i*.02,.034],[.2,.19,.02-i*.01,.004]],i===4?b.trim:ink,6);
-    if(b.hat==='ribbon'){for(const e of [-1,1]){rope([[e*.08,.17,-.03,.02],[e*.13,.12,-.04,.022],[e*.125,.03,-.02,.004]],h,6);dab(e*.1,.175,-.03,.025,.02,.016,0xe2483a,0,6)}}
-  },.31);
+  },.36,{how:(at,g,S)=>b.hat==='straw'?{way:'round',w:.013,len:.10,wild:.5,lights:.3}:b.hat==='tall'?{w:.018,len:.10}:b.hat==='kerchief'||b.hat==='shawl'?{way:at?'down':'round',w:.018,len:.075,wild:1.1}:{w:.020,len:.085,wild:.3}});
+  if(b.hat==='ribbon')part(head,({dab,rope})=>{const h=b.hair;for(const e of [-1,1]){rope([[e*.08,.17,-.03,.02],[e*.13,.12,-.04,.022],[e*.125,.03,-.02,.004]],h,6);dab(e*.1,.175,-.03,.025,.02,.016,0xe2483a,0,6)}},.31);
   if(b.flower)part(head,({dab,rope})=>{for(let i=0;i<11;i++){const a=i*TAU/11;rope([[.118,.222,.03,.008],[.125,.222+.030*sin(a),.03+.030*cos(a),.0125],[.128,.222+.055*sin(a),.03+.055*cos(a),.002]],i%2?0xffc92e:0xf2a21e,5)}dab(.124,.222,.03,.012,.022,.022,0x6d3a1c,0,8)},.07);
   if(b.crate)part(root,({rope,dab})=>{for(let k=0;k<3;k++)for(const s of [-1,1]){rope([[-.62,.05+k*.075,s*.13+.02,.018],[-.24,.05+k*.075,s*.13+.02,.018]],k%2?0xa8723a:0x8a5a2c,4);rope([[-.43+s*.19,.05+k*.075,-.11,.018],[-.43+s*.19,.05+k*.075,.15,.018]],k%2?0x8a5a2c:0xb98346,4)}for(let i=0;i<13;i++)dab(-.43+.055*((i%4)-1.5)*1.9,.20+.045*(i>8?1:0),.02+.07*(floor(i/4)%3-1),.05,.05,.05,i%3?0xf08f26:0xffb347,0,7)},.07);
-  head.scale.setScalar(kid?1.3:1.17);
+  // A child is all forehead and cheeks.
+  if(kid)head.scale.set(1.36,1.19,1.32);else head.scale.setScalar(1.17);
   const arms=[-1,1].map(s=>{
     const shoulder=group(spine,s*.195*W,.44,0),elbow=group(shoulder,0,-.27,0),wrist=group(elbow,0,-.24,0);
-    part(shoulder,({profile})=>profile(b.coat,[[-.3,.045,.048],[-.24,.056,.06],[-.1,.06,.064],[.0,.062*min(1.1,W),.07],[.045,.04,.045],[.06,.004,.005]],.06,10));
-    part(elbow,({profile})=>profile(b.coat,[[-.245,.05,.052,0,b.trim],[-.215,.052,.054,0,b.trim],[-.2,.045,.048],[-.08,.054,.056],[.0,.05,.055],[.03,.02,.024]],.06,10));
+    part(shoulder,({profile})=>profile(b.coat,[[-.3,.045,.048],[-.24,.056,.06],[-.1,.06,.064],[.0,.064*min(1.1,W),.072],[.034,.054*min(1.1,W),.060],[.056,.034,.039],[.066,.004,.005]],.06,14));
+    part(elbow,({profile})=>profile(b.coat,[[-.232,.026,.028,0,ink],[-.243,.043,.045,0,b.trim],[-.238,.048,.050,0,b.trim],[-.213,.050,.052,0,b.trim],[-.2,.045,.048],[-.08,.054,.056],[.0,.05,.055],[.03,.02,.024]],.06,14));
 const palm=makeHand(flesh,s,{skin:b.skin,pale:hue(b.skin,1.12),hang:true,scale:kid?.9:b.skirt?.80:.86*min(1.08,W)});palm.mesh.position.y=-.047;wrist.add(palm.mesh);
     return {shoulder,elbow,wrist,palm};
   });
   const legs=[-1,1].map(s=>{
     const hip=group(frame,s*.088*W,.88,0),knee=group(hip,0,-.41,0),ankle=group(knee,0,-.41,0),c=b.trousers||ink;
-    part(hip,({profile})=>profile(c,[[-.44,.052,.058],[-.4,.06,.066],[-.2,.074,.08],[.02,.086,.092],[.05,.03,.03]],.05,10));
-    part(knee,({profile})=>profile(c,[[-.4,.046,.05,0,ink],[-.3,.052,.058],[-.14,.058,.066,-.008],[.0,.058,.062],[.03,.03,.034]],.05,10));
+    part(hip,({profile})=>profile(c,[[-.44,.052,.058],[-.4,.06,.066],[-.2,.070,.075],[-.04,.070,.073],[.02,.058,.060],[.05,.02,.02]],.05,12));
+    part(knee,({profile})=>profile(c,[[-.4,.046,.05,0,ink],[-.3,.052,.058],[-.14,.058,.066,-.008],[.0,.058,.062],[.03,.03,.034]],.05,12));
     part(ankle,({dab,profile})=>{profile(0x5a3324,[[-.05,.045,.05],[.05,.052,.056],[.1,.055,.058,0,0x8a5636]],.03,10);dab(0,-.045,.05,.052,.04,.125,0x6d3f29,0,10);dab(0,-.068,.05,.055,.014,.132,ink,0,10)},.2);
     return {hip,knee,ankle};
   });
@@ -139,10 +155,11 @@ const palm=makeHand(flesh,s,{skin:b.skin,pale:hue(b.skin,1.12),hang:true,scale:k
   }
   if(def.prop==='spyglass')tool('spyglass',0,({rope})=>{rope([[0,0,.0,.02],[0,.02,.14,.021],[0,.025,.15,.026,b.trim],[0,.04,.3,.027],[0,.045,.31,.033,b.trim]],0x8a5a2a,8)});
   // Under a long skirt there is no thigh to see, only a shin when the hem flies.
-  if(skirt)for(const {hip,knee} of legs){for(const o of hip.children)if(o.isMesh)o.visible=false;for(const o of knee.children)if(o.isMesh)o.scale.set(.72,1,.72)}
+  if(b.skirt)for(const {hip,knee} of legs){for(const o of hip.children)if(o.isMesh)o.visible=false;for(const o of knee.children)if(o.isMesh)o.scale.set(.72,1,.72)}
   root.scale.setScalar(b.h);
   const burden=def.prop==='basket'?[1,.12]:def.prop==='lantern'?[1,.3]:def.prop==='pole'?[.15,1]:def.prop==='cane'?[.22,1]:def.prop==='book'||def.prop==='knitting'?[.35,.35]:[1,1];
-  return {jug,burden,root,frame,hips,spine,neck,head,arms,legs,skirt,props,yarn,face};
+  if(paste){for(const m of [face.head.material,...face.eyes.children.map(e=>e.material)])standInLight(m,kit.night,.72);outward(face.head.geometry)}
+  return {jug,burden,root,frame,hips,spine,neck,head,arms,legs,skirt,props,yarn,face,painted};
 }
 
 // Poses are goals. Critically damped joints carry one into the next, so a
@@ -236,12 +253,15 @@ function pose(p,t,out){
 const pace=[.82,.78,.74,1.12,1.05,.8,1.35,1.04,1,1,.9,.88,.98,1.04,1,1,.9,.88,.98,.5,.7,1,1,.8,1,1];
 const loose=[1.7,1.65,1.6,1.7,1.7,1.5,1.7,1.62,1.62,1.62,1.36,1.36,.98,1.62,1.62,1.62,1.36,1.36,.98,1.8,1.6,1.7,1.7,1.8,1.7,1.7];
 export function makeTownsfolk(scene,land,oil=studies(),options={}){
-  const people=[],colliders=land.colliders;
+  const people=[],colliders=land.colliders,night=options.night;
+  // Everybody is dressed from the same few pots of paint.
+  const kit={night,flesh:oil.clone(),fabric:oil.clone(),locks:oil.clone()};kit.flesh.map=null;kit.fabric.map=weave('cloth');kit.locks.map=weave('hair');
+  if(night){standInLight(kit.flesh,night,.85,weave('hair'));const of=(map,o)=>pasteMaterial(night,{weave:map,color:oil.color,...o});kit.paste={cloth:of(kit.fabric.map),hair:of(kit.locks.map),thing:of(null),skin:of(null,{how:.8}),falling:()=>of(kit.fabric.map,{draped:true})}}
   if(options.extras)for(const d of options.extras)colliders.push({x:d.plan[0][0],z:d.plan[0][1],w:.52,d:.54,low:true});
   const free=(x,z,r=.3)=>!colliders.some(b=>abs(b.x-x)<b.w/2+r&&abs(b.z-z)<b.d/2+r);
   const dot=new T.CircleGeometry(.5,18),dark=new T.MeshBasicMaterial({color:0x0c1430,transparent:true,opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
   (options.only||[...cast,...(options.extras||[])]).forEach((def,index)=>{
-    const rig=person(oil,def),plan=def.plan,s0=index*37%plan.length,at=plan[s0];
+    const rig=person(oil,def,kit),plan=def.plan,s0=index*37%plan.length,at=plan[s0];
     const shade=new T.Mesh(dot,dark);shade.rotation.x=-PI/2;shade.scale.set(.85*def.build.w,.62,1);shade.renderOrder=1;
     scene.add(rig.root,shade);if(rig.yarn)scene.add(rig.yarn);
     const p={def,rig,shade,index,x:at[0],z:at[1],yaw:def.yaw??rand()*TAU,soul:makeSoul(def.id,index+11),v:0,phase:rand(),motion:0,clock:rand()*40,breath:rand()*6,step:s0,mode:'act',left:3+rand()*at[3],act:at[2],
@@ -425,8 +445,9 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
   }
   // Cloth lies outside the legs: a knee pushes the hem, and it swings back late.
   function drape(p,pelvis,dt){
-    const {rig}=p,mesh=rig.skirt.isMesh?rig.skirt:rig.skirt.children[0],at=mesh.geometry.attributes.position,q=at.array;
-    if(!p.cloth){p.cloth=q.slice();p.swell=new Float32Array(4);at.setUsage(T.DynamicDrawUsage);
+    const {rig}=p,mesh=rig.skirt.isMesh?rig.skirt:rig.skirt.children[0],at=mesh.geometry.attributes.position,q=at.array,own=mesh.material.uniforms;
+    p.swell??=new Float32Array(4);
+    if(!p.cloth&&!own){p.cloth=q.slice();at.setUsage(T.DynamicDrawUsage);
       // The apron lies outside the skirt and has to stay there.
       const c=mesh.geometry.attributes.color;p.over=Float32Array.from({length:at.count},(_,i)=>p.def.build.apron&&q[i*3+2]>.08&&c.getX(i)>.38&&c.getY(i)>.32&&c.getZ(i)>.2?.036:0)}
     const r0=p.cloth,k=1-exp(-dt*16),S=p.swell,W=p.def.build.w;
@@ -436,6 +457,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
       const gx=max(-.09,min(.09,-roll*1.1)),gz=max(-.1,min(.1,-.012*acc-.028*p.v)),gt=max(-.45,min(.45,-.16*(p.spin||0)));
       for(let j=0;j<n;j++){H.vx+=e*(70*(gx-H.x)-5.2*H.vx);H.x+=e*H.vx;H.vz+=e*(62*(gz-H.z)-5*H.vz);H.z+=e*H.vz;H.vt+=e*(48*(gt-H.t)-4.2*H.vt);H.t+=e*H.vt}}
     for(let i=0;i<2;i++){const g=p.feet[i];S[i*2]+=(g.kz-S[i*2])*k;S[i*2+1]+=(g.Z-S[i*2+1])*k}
+    if(own){for(let i=0;i<2;i++){const g=p.feet[i];own['leg'+i].value.set(g.kz,g.Z,g.hx,g.X)}own.swell.value.set(...S);own.hem.value.set(H.x,H.z,H.t,p.motion);own.fold.value.set(p.phase,W);return}
     for(let i=0;i<q.length;i+=3){
       const x=r0[i],Y=r0[i+1],z=r0[i+2],depth=sat(-Y/.8);let push=0,pull=0;
       for(let j=0;j<2;j++){
@@ -578,6 +600,8 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     if(p.def.build.skirt)for(const {knee} of rig.legs)for(const o of knee.children)if(o.isMesh)o.visible=m>.4;
     if(rig.skirt&&away<58)drape(p,pelvis,dt);
     carry(p,dt,m,a,y);
+    // From far off only the first thin layer can be seen.
+    if(rig.painted.length){const far=p.eyeFar??9;for(const m of rig.painted)detail(m,far);if(rig.face.coat){rig.face.coat.visible=far<11;detail(rig.face.coat,far,3,11)}}
     // Face.
     if(away<16)rig.face.paint();
     if(away<11){
@@ -620,7 +644,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     director.tick(dt,sat((s.speed||0)/5));
     for(const p of people){
       p.stage=s.talk;const away=step(p,dt,s,cam,reduced);
-      const show=!p.hidden&&(!cam||cam.position.distanceToSquared(spot.set(p.x,cam.position.y,p.z))<58*58);
+      p.eyeFar=cam?cam.position.distanceTo(spot.set(p.x,cam.position.y,p.z)):9;const show=!p.hidden&&p.eyeFar<58;
       p.rig.root.visible=p.shade.visible=show;if(p.rig.yarn)p.rig.yarn.visible=show;
       if(show)draw(p,dt,away,reduced);
     }
