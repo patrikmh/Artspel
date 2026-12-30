@@ -31,12 +31,12 @@ for (const [w,h] of [[390,844],[844,390],[1363,936]]){
 // Test both branch orders, early visits, reloads at every step and the
 // interruption window between signing the last work and closing dialogue.
 for(const westFirst of [true,false]){
- const s={world:0,art:[]},played=[];
- let page=-1,ended=false,cmd,after;
+ const s={world:0,art:[]},played=[],walked=[];
+ const said=[];let page=-1,ended=false,cmd,after;
  const act=story({s,lines(lines,then){
   assert.ok(lines.length&&lines.every(l=>l[1]));
-  after=then
- },paint(tag){cmd=tag;played.push(tag)},enter(){s.world=1-s.world},book(n){page=n},ending(){ended=true},save(){},change(){}});
+  after=then;said.push(...lines.map(l=>l[1]))
+ },memory(id,then){walked.push(id);then()},paint(tag){cmd=tag;played.push(tag)},enter(){s.world=1-s.world},book(n){page=n},ending(){ended=true},save(){},change(){}});
  const visit=id=>{after=cmd=null;act(id);after?.()};
  const paint=(id,t=id)=>{
   visit(id);assert.equal(cmd,t);
@@ -51,22 +51,26 @@ for(const westFirst of [true,false]){
   visit(id);assert.ok(!ended&&!cmd,id)
  }
  assert.ok(!s.woman);
- paint('light');visit('woman');
+ paint('light');assert.equal(goal(s),'vincent');visit('vincent');assert.ok(s.confide);assert.deepEqual(walked,['coal']);
+ visit('woman');assert.equal(goal(s),'boy');visit('boy');assert.ok(s.boy&&said.some(l=>/elephant/.test(l)));
  const east=['bridge','quay'],west=['wind','crows'];
  for(const key of westFirst?west:east)paint(key);
  visit('mill');assert.ok(!cmd);
  for(const key of westFirst?east:west)paint(key);
  assert.equal(goal(s),'mill');paint('mill');paint('woman','well');
+ assert.equal(goal(s),'vincent');visit('almond');assert.ok(!cmd);visit('vincent');assert.deepEqual(walked,['coal','chairs']);
  for(const key of westFirst?['grove','almond']:['almond','grove'])paint(key);
- visit('boy');assert.ok(!cmd);paint('letter');paint('orbit');
+ visit('boy');assert.ok(!cmd);paint('letter');visit('orbit');assert.ok(!cmd);assert.equal(goal(s),'vincent');visit('vincent');assert.ok(s.theo);paint('orbit');
  visit('boy');assert.ok(!cmd);assert.equal(goal(s),'orbit');paint('orbit','chart');
  assert.equal(goal(s),'boy');paint('boy','star');assert.equal(goal(s),'vincent');
  visit('vincent');assert.equal(page,2);visit('pond');assert.ok(!ended&&!cmd);assert.equal(goal(s),'book');
  s.linked=true;
  assert.equal(goal(s),'pond');paint('pond');
+ assert.equal(goal(s),'boy');visit('boy');assert.ok(s.stone&&!cmd);assert.deepEqual(walked,['coal','chairs','sky']);
  assert.equal(goal(s),'boy');paint('boy','dawn');
  assert.equal(goal(s),'boy');assert.ok(!s.finished);
  visit('boy');assert.ok(ended&&s.finished);
+ visit('vincent');assert.ok(s.epilogue&&said.some(l=>/only sign them Vincent/.test(l)));
  for(const id of ['ear','window','birth','venus'])visit(id);
  assert.equal(Object.keys(s.finds).length,4);
  assert.equal(goal(s),'gate');unhang(s);
@@ -110,7 +114,7 @@ console.log('Optional studies, prior discoveries, ending, save recovery and undo
 // must follow the signed work, including when it is removed again.
 const {initBook}=await import('../src/journal.js');
 const state={world:1,art:['quay','crows','mill','well','grove','almond','letter','orbit','chart'].map(tag=>({tag})),
- bridge:true,vincent:true,boy:true,wind:true,
+ bridge:true,vincent:true,boy:true,wind:true,confide:true,doubt:true,theo:true,stone:true,
  light:true,woman:true,star:true,linked:true,returned:true};
 const label={},canvas={getContext:()=>({}),getBoundingClientRect:()=>({width:0,height:0})};
 const host={parentElement:{classList:{toggle(){}}},querySelectorAll:()=>[],

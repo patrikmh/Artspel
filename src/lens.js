@@ -421,7 +421,7 @@ export function makeLens(renderer){
    if(world===3&&scene.userData.winterAir)u.winterAir.value.copy(scene.userData.winterAir);
    u.still.value=world?(cam.userData.still??0):0;u.painting.value=world;u.focus.value=close&&world!==1?3.3:cam.userData.focus??4.25;
    if(world===1){
-     u.breezeClock.value=scene.userData.clock||0;u.portrait.value=cam.userData.portrait||0;follow(scene,cam);if(u.portrait.value>.01)u.travel.value*=1-u.portrait.value;
+     u.breezeClock.value=scene.userData.clock||0;u.portrait.value=cam.userData.portrait||0;follow(scene,cam);if(u.portrait.value>.01)u.travel.value*=1-u.portrait.value;if(scene.userData.steady)u.travel.value=0;
      const e=cam.matrixWorld?.elements,f=h*.5/Math.tan((cam.fov||55)*Math.PI/360)*(cam.zoom||1);
      if(e)u.pan.value.set(-Math.atan2(e[8],e[10])*f,-Math.asin(Math.max(-1,Math.min(1,e[9])))*f);
    }
@@ -434,7 +434,7 @@ export function makeLens(renderer){
    if(world!==1||!renderer.isWebGLRenderer||cam.userData.still===1){rolled=false;pass(null,finish);return}
    for(const r of roll)if(r.width!==w||r.height!==h){r.setSize(w,h);rolled=false}
    const next=roll[turnOf],last=roll[1-turnOf];turnOf=1-turnOf;
-   u.keep.value=rolled&&u.shutter.value>0?Math.exp(-(.066/u.shutter.value)/.45)*(1-Math.min(1,u.arrive.value*1.6))*(1-.4*u.portrait.value):0;
+   u.keep.value=rolled&&!scene.userData.steady&&u.shutter.value>0?Math.exp(-(.066/u.shutter.value)/.45)*(1-Math.min(1,u.arrive.value*1.6))*(1-.4*u.portrait.value):0;
    u.fresh.value=null;u.past.value=null;pass(roll[2],finish);
    u.fresh.value=roll[2].texture;u.past.value=last.texture;pass(next,settle);
    u.past.value=null;u.fresh.value=next.texture;pass(null,showing);u.fresh.value=null;rolled=true

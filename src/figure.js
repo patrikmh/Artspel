@@ -1513,7 +1513,7 @@ export function makeFigure(){
   const link=new Surface().panel([[[0,0,0],[1,0,0]],[[0,1,0],[1,1,0]]],0x773421).mesh(upper,mat);
   link.frustumCulled=false;
   const yank=spring(11,.33),pace=spring(17,1),stir=spring(10,1),veer=spring(11,1),plus=x=>.5*(x+sqrt(x*x+.045));
-  let gazeDown=0,firstFoot=false,resting=true;
+  let airborne=0,falling=0,gazeDown=0,firstFoot=false,resting=true;
   const heed=spring(7.4,.88),heedUp=spring(6.2,.95),kneel=spring(4.6,.86);
   let hail,hailAt=-9,stoop=0,noticing=0;
   const ring=v(), shoulder=v(), waist=v(0,1.008,0), gait=[{},{}];
@@ -1609,6 +1609,8 @@ export function makeFigure(){
     {const k=world===4?0:act.act,h=act.habit;if(h==='hum'){body.position.x+=.028*k*sin(3.1*t);body.position.y-=.008*k*abs(sin(3.1*t))}else if(h==='warm')body.position.y-=.016*k;else if(h==='heel')body.position.y-=.010*k*(1-sin(2.4*t));else if(h==='dust')body.position.y-=.022*k}
     // Caught in wet paint: heave, lose balance, find it again.
     const tug=yank.to(env?.stuck?.pull||0,dt),held=env?.stuck?.stuck>0?1:0,heel=env?.stuck?.foot??1,lean=heel*2-1;
+    // Off the ground: arms out for balance, a tuck on the way up.
+    airborne=ease(airborne,+!!env?.air);falling=ease(falling,env?.air?T.MathUtils.clamp(-env.air.vy/9,-1,1):0);
     movement.tug=max(0,tug);movement.tugFoot=heel;gazeDown=ease(gazeDown,held);
     body.position.x-=.05*lean*tug;body.position.y+=.02*tug;
     steps.pose(env,phase,motion,run,gait);
@@ -1651,6 +1653,7 @@ export function makeFigure(){
       chest+.094*writing-.091*turn+.21*offer+.053*watch*sin(.73*t)-.59*lead+.23*attention,
       -.066*weightShift+.07*turn+.115*act.bank+.016*calm*drift(.47*t,21)*(.4+.6*quiet)-.125*settle+.039*offer+.013*wind+.147*lead);
     upper.rotation.y+=.24*seenX-.05*wave;upper.rotation.z+=.035*wave;upper.rotation.x-=.40*stoop+.02*wave;
+    upper.rotation.x-=airborne*(.16-.14*falling);node.rotation.x+=airborne*(.10-.26*max(0,falling));
     upper.rotation.x-=.30*tug;upper.rotation.z+=.13*lean*tug;upper.rotation.y+=.16*lean*tug;
     upper.position.copy(waist).applyEuler(upper.rotation).negate().add(waist);
     upper.position.y+=.005*breath;
@@ -1792,6 +1795,7 @@ export function makeFigure(){
           elbow.rotation.x=mix(elbow.rotation.x,1.12,down);elbow.rotation.z=mix(elbow.rotation.z,-.45,down);
         }
       }
+      if(airborne>.01){const f=.5+.5*falling;arm.rotation.x=mix(arm.rotation.x,i?.55-.35*f:.95-.5*f,airborne*.8);arm.rotation.z=mix(arm.rotation.z,side*(.62+.75*f),airborne*.85);elbow.rotation.x=mix(elbow.rotation.x,.75-.35*f,airborne*.8)}
       if(tug){arm.rotation.z+=side*(.62*tug+.2*gazeDown);arm.rotation.x-=.28*tug;elbow.rotation.x+=.35*max(0,tug)}
       arms[i].sleeve();
       if(brush)brush.visible=writing>.3||!!env?.brush;

@@ -53,6 +53,8 @@ import {voices,cast,wellkeeper,pickers} from './cast.js';
 import {replies,farewells,tones} from './conversations.js';
 import {talks,partings} from './talks.js';
 import {makeReverie,makeRelics,relics} from './reveries.js';
+import {makeMemory} from './memory.js';
+import {asides,scenes,memories} from './kinship.js';
 import {makeYellowHouse,makeGoldenEdge} from './yellowhouse.js';
 import {makeSound} from './audio.js';
 import {starrySky,shadow,shine,clamp,artObject,details,texture,canvas} from './objects.js';
@@ -301,7 +303,7 @@ function show(m){
  for(const n of ['cover','dialogue','art','panel','journal'])$(n).hidden=n!==m&&!(n==='cover'&&m==='panel'&&!started);
  $('cover').inert=m==='panel'&&!started;
  $('loupe').hidden=$('daylight').hidden=s.world!==2;
- $('hud').hidden=m!=='play';$('paint').hidden=s.world!==1||!s.vincent;if(s.world===4)sound.boogiePause(m!=='play'&&m!=='transit');
+ $('memory').hidden=m!=='memory';document.body.classList.toggle('recalling',!!recall);$('hud').hidden=m!=='play';$('paint').hidden=s.world!==1||!s.vincent;if(s.world===4)sound.boogiePause(m!=='play'&&m!=='transit');
  if(m!=='play'){clearInput();note('');if(m!=='transit'){closed=0;fx.clearRect(0,0,veil.width,veil.height)}}
  if(m!=='dialogue')sound.scape.quiet();
  prompt='';$('act').hidden=true
@@ -391,6 +393,93 @@ function reverie(build,name,R,back){
     setTimeout(()=>wash.classList.remove('on'),120);
   },780);
 }
+// ——— The memories. A picture seen from the side, that has to be walked through.
+let recall=null;const pads={id:null,x:0,x0:0,jump:false};
+const memInput={x:0,jump:false,press:false,act:false};
+const say4=touch=>({move:touch?'Slide your left thumb to run.':'Run with A and D, or the arrow keys.',jump:touch?'Hold Jump longer to jump higher.':'Jump with space. Hold it longer to jump higher.',
+  cover:touch?'Blue stairs only show in the dark. Tap Lamp to cover the flame.':'Blue stairs only show in the dark. Press E to cover the lamp.',uncover:touch?'Yellow planks need light. Tap Lamp again.':'Yellow planks need light. Press E to uncover the lamp.',
+  twin:'The boy copies every step you take.',plate:'A blue plate opens the door at the end of its thread. Doors stop him, but not you.',draft:'Step into the whirl. It carries you up.',still:'Let go of everything. Stand still.'});
+function enterMemory(id,done,again=false){
+  if(recall)return;$('wash').classList.add('on');show('transit');clearInput();sound.portal();sound.scape.sting('dread',.5);
+  setTimeout(()=>{
+    s.recall??={};const m=makeMemory(id,{hero,shine,shadow,check:again?0:s.recall[id]||0,reduced:reduced.matches});
+    recall={id,m,done,again,queue:[],line:null,t:0,since:0,at:m.state.check,rate:1,n:0,sum:0,out:0};
+    cam.userData.still=cam.userData.portrait=cam.userData.arrive=0;detailView.reset();contact.visible=false;
+    $('memTitle').children[0].textContent=memories[id].title;$('memTitle').children[1].textContent=memories[id].place;$('memTitle').classList.add('on');setTimeout(()=>$('memTitle').classList.remove('on'),3400);
+    $('memAct').hidden=id!=='coal';$('memAct').textContent='Lamp';$('memSkip').hidden=true;$('memSay').hidden=$('memTip').hidden=true;
+    show('memory');last=performance.now();setTimeout(()=>$('wash').classList.remove('on'),120);
+  },780);
+}
+function wakeUp(done){
+  if(!recall||recall.out)return;recall.out=1;$('wash').classList.add('on');show('transit');sound.portal();
+  setTimeout(()=>{const {m}=recall;m.dispose();recall=null;scene.add(hero.root);hero.root.rotation.y=-facing;cam.userData.portrait=0;resize();show('play');lean.on=false;lean.u=1;save();$('wash').classList.remove('on');done?.()},820);
+}
+function memoryPause(){
+  save();panel('Rest','<p>'+memories[recall.id].title+'. '+memories[recall.id].place+'.</p>',[['Continue',()=>show('memory'),'gold'],
+    ['Skip this part',()=>{show('memory');skipPart()}],['Leave the memory',()=>wakeUp()]],()=>show('memory'));
+}
+function skipPart(){const m=recall.m;m.skip();recall.since=0;$('memSkip').hidden=true;keepPlace()}
+function keepPlace(){recall.at=recall.m.state.check;recall.since=0;if(!recall.again){s.recall[recall.id]=recall.at;save()}}
+$('memPause').onclick=memoryPause;$('memSkip').onclick=skipPart;
+const leap=on=>{pads.jump=on;if(on)memInput.press=true;$('memJump').classList.toggle('on',on)};
+$('memJump').onpointerdown=e=>{e.preventDefault();$('memJump').setPointerCapture(e.pointerId);leap(true)};$('memJump').onlostpointercapture=()=>leap(false);
+$('memAct').onpointerdown=e=>{e.preventDefault();memInput.act=true};
+// The left thumb may land anywhere on its own half, and the right one too.
+$('memory').onpointerdown=e=>{
+  if(e.target.closest('button'))return;
+  if(e.clientX<innerWidth*.5){pads.id=e.pointerId;pads.x0=e.clientX;pads.x=0;$('memory').setPointerCapture(e.pointerId)}
+  else{leap(true);pads.right=e.pointerId;$('memory').setPointerCapture(e.pointerId)}
+};
+$('memory').onpointermove=e=>{if(e.pointerId!==pads.id)return;const d=e.clientX-pads.x0;pads.x=clamp(d/30,-1,1);if(abs(d)>46)pads.x0=e.clientX-Math.sign(d)*46;$('memPad').firstElementChild.style.transform='translateX('+pads.x*38+'px)'};
+$('memory').onlostpointercapture=e=>{if(e.pointerId===pads.id){pads.id=null;pads.x=0;$('memPad').firstElementChild.style.transform=''}if(e.pointerId===pads.right){pads.right=null;leap(false)}};
+function memoryKey(e){
+  const k=e.code;if(e.target.nodeName==='BUTTON'&&(k==='Enter'||k==='Space')&&e.target.matches(':focus-visible'))return;
+  if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;
+  if(k==='Escape')return memoryPause();
+  if(['Space','ArrowUp','KeyW'].includes(k))memInput.press=true;
+  if(['KeyE','KeyF','Enter','ShiftLeft','ArrowDown','KeyS'].includes(k))memInput.act=true;
+  keys.add(k);
+}
+function memoryFrame(dt,raw){
+  const R=recall,{m}=R,talking=mode==='dialogue';if(R.out&&mode!=='transit')return;
+  elapsed+=dt;sceneTime+=dt;R.t+=dt;
+  const down=(...l)=>l.some(k=>keys.has(k)),free=mode==='memory';
+  memInput.x=free?clamp((down('KeyD','ArrowRight')?1:0)-(down('KeyA','ArrowLeft')?1:0)+(abs(pads.x)>.25?Math.sign(pads.x):0),-1,1):0;memInput.jump=free&&(pads.jump||down('Space','ArrowUp','KeyW'));
+  if(!free)memInput.press=memInput.act=false;
+  const w=m.state;m.mouth.Vincent=sound.scape.level(voices.Vincent)||0;m.mouth['The boy']=sound.scape.level(voices['The boy'])||0;
+  if(talking){const [who,text]=dialog[dpos]||[];m.line={...stageLine('memory'),who:who==='You'?'':who,text};m.close=who==='The boy'?[133.5,24.62,3.4]:who==='Vincent'?[136.7,25.12,3.5]:[134.4,24.8,7.2]}
+  const events=m.tick(dt,memInput,cam,elapsed);memInput.press=memInput.act=false;
+  // ——— what is heard
+  const hit=(n,o)=>sound.scape.hit(n,o),floor=R.id==='coal'?w.p.x>80?'canvas':'wood':R.id==='chairs'?'cobble':'grass';
+  for(const f of hero.footprints)if(w.p.on>=0&&abs(w.p.vx)>.3)sound.scape.footstep({surface:floor,force:.8,pan:f.side?.14:-.14,run:clamp((abs(w.p.vx)-1.8)/2.5)});
+  for(const e of events){
+    if(e==='j'){hit('cloth',{volume:.3});hit(floor,{volume:.3,rate:1.1})}
+    else if(e==='l'){sound.scape.footstep({surface:floor,force:.6+1.1*w.p.land});}
+    else if(e==='b')hit('pop',{volume:.5,rate:.8});else if(e==='c')hit(w.covered?'cloth':'ignite',{volume:.5});
+    else if(e==='k'){hit('star',{volume:.35});keepPlace()}
+    else if(e==='f'){hit('goo',{volume:.5});R.since++;if(R.since>=3)$('memSkip').hidden=false}
+    else if(e==='s'){sound.scape.sting('signed',.7);R.queue.push('sky8','sky9')}
+    else if(e==='end')R.ending=R.t;
+    else if(Array.isArray(e))R.queue.push(...e.slice(1));
+  }
+  if(m.state.check!==R.at)keepPlace();
+  if(R.line)R.line.age+=dt;
+  // One voice at a time, and nobody talks over the ending.
+  if(!talking){
+    if(R.line&&R.t>R.line.until){R.line=null;m.line=null;$('memSay').hidden=true}
+    if(!R.line&&R.queue.length&&R.t>1.1){const [who,text]=asides[R.queue.shift()];sound.speak(voices[who],text,1);const long=sound.scape.seconds(voices[who],text)||1+text.length*.062;R.line={who,text,seconds:long,age:0,until:R.t+long+.5};m.line=R.line;$('memSay').children[0].textContent=who;$('memSay').children[1].textContent=text;$('memSay').hidden=false}
+  }
+  const hintNow=free&&R.t>3.6&&!R.ending?say4(interactiveTouch)[m.tip]||'':'';if(hintNow!==R.tip){R.tip=hintNow;$('memTip').textContent=hintNow;$('memTip').hidden=!hintNow}
+  if(R.ending&&!R.closed&&R.t>R.ending+1.2&&!R.line&&!R.queue.length){
+    R.closed=true;const finish=()=>wakeUp(()=>{if(!R.again)delete s.recall[R.id];if(!R.again)R.done();save()});
+    if(R.id==='sky'){m.talkTo=1.8;lines(scenes.ending,finish,'Let the morning come')}else finish();
+  }
+  sound.update(dt,1,0,0,0,0,null,[],{...soundState(),s:{...s,x:300,z:300},mode:talking?'dialogue':'memory',study:R.id==='sky'&&w.still>.3?'sun':R.id});
+  // Smooth first. The paint can be a little coarser on a slow machine.
+  if(!renderer.software&&raw<.4&&free){R.n++;R.sum+=raw;if(R.n>=50){const f=R.sum/R.n;if(f>.024&&R.rate>.6){R.rate=max(.6,R.rate*.86);renderer.setPixelRatio(pixelDensity()*R.rate)}R.n=R.sum=0}}
+  cam.userData.portrait=talking?.35:0;cam.userData.still=0;
+  if(lens)lens(m.scene,cam,1,false);else renderer.render(m.scene,cam);
+}
 // A visited picture gives its canvases back to the machine.
 function release(world){world.traverse(o=>{o.geometry?.dispose();const m=o.material;if(m){m.map?.dispose();m.dispose()}})}
 let bedroom=null;
@@ -433,6 +522,8 @@ function instructions(){
 function pause(){
  save();
  const repeat=[];
+ const walked=Object.entries(memories).filter(([,m])=>s.world===1&&s[m.flag]);
+ if(walked.length)repeat.push(['Walk through a memory again',()=>panel('Memories','<p>They stay where he left them.</p>',[...walked.map(([id,m])=>[m.title+' · '+m.place,()=>enterMemory(id,()=>{},true)]),['Back',pause,'gold']],pause)]);
  if(s.world===2){
    const id=outlook||studies.find(k=>stage.walks[k].inside(s.x,s.z))||near(s);
    if(studies.includes(id)&&(s.giverny.studies?.[id]||s.giverny.openAir?.[id]||s.giverny.drafts?.[id])){
@@ -864,6 +955,7 @@ function keyboard(e){
  if(s.world===3&&s.winter.skating&&mode==='play'&&e.code==='Escape'){december.stopSkating();return}
  if(e.altKey||e.ctrlKey||e.metaKey)return;
  const k=e.code;if(e.target.nodeName==='TEXTAREA'||e.target.nodeName==='INPUT')return;
+ if(mode==='memory')return memoryKey(e);
  if(mode==='study')return sight.keyboard(e);
  if(mode==='fold')return;
  if(coast.reading&&k==='Escape'){e.preventDefault();dialogueDone=null;coast.keepLetter();return}
@@ -1372,6 +1464,7 @@ function frame(now){
  }
  const sluggish=landscapeMotion&&landscapeLag>=3;
  let dt=clamp(raw,.001,renderer.software?.55:sluggish?.24:.085);
+ if(recall)return memoryFrame(min(dt,.085),raw);
  if(mode==='play'){
    if(cam.userData.still!==1){frames++;avg+=raw}
    if(!renderer.software&&frames>=60){if(avg>2.42&&motionScale()>.64){
@@ -1632,7 +1725,7 @@ async function init(){
    startDuet:(...args)=>playPrint(s.score,sound,...args)});
  draw=initPainting({state:s,night:art.image,onFinish:painted,onCancel:back,bristle:sound.bristle});
  $('studyLink').onclick=studio({draw,show,panel,back,night:art.image,sound});
- act=story({s,lines,paint,enter,book,ending,save,change:updateEcho});
+ act=story({s,lines,paint,enter,book,ending,save,change:updateEcho,memory:enterMemory});
  switchScene();
  // Keep progress when a prop added in a later version covers a saved position.
  if(haveSave&&blocked(s.x,s.z)){

@@ -1,5 +1,6 @@
-import {extra,heroLines} from './conversations.js';
+import {extra,heroLines,farewells} from './conversations.js';
 import {theirs,ours} from './talks.js';
+import {spoken} from './kinship.js';
 // What people call out in passing: [spoken English, Swedish bubble].
 export const phrases={
  anselm:{hum:[['There. One more.','Så. En till.'],['Burn gently now.','Brinn lugnt nu.'],['Blue, blue, blue…','Blått, blått, blått …']],greet:[['Good evening. Mind the dark, it is still wet.','God kväll. Akta mörkret, det är inte torrt.'],['Ah. A visitor.','Åh. En besökare.']],stained:[['You carry yellow on your boots. Good.','Du har gult på stövlarna. Bra.']]},
@@ -26,10 +27,12 @@ export const roles={
  boy:['I waited for his hand to move. It didn’t.','I gave the sun a stem. It can grow outside my window now.','I put the sun in the water. Now we have two mornings.','Can I keep the brush until tomorrow?','I kept the paper. Tomorrow I might draw a pear.','You got the knot out! I can move my fingers.','Will you paint the sky while I draw the morning? Leave me a little room.','His hand is still here. Look at the water.','I’m trying to draw the morning. All I get is his night.','My name is Vincent too. Watch his hand when I do this.','See? Even when he shuts his eyes. Can you draw between the lights?','You made a star. I tried to draw the sun.'],
  woman:['I can hear my bucket. I can’t see the rope. Could you light the lamp?','There’s your trouble. The rope has frayed right through.','The mill twists new rope, but the sails are bare. The boatman has spare canvas.','And the wind? Try the church. The crows always know where it goes.','One jug for me. One for the almond tree.','The path to the harbour ends at the stream. There used to be a bridge.','Watch the birds over the wheat. That’s where the wind is.','Take the canvas up to the mill. I’ll wait.','Hold it there. See the moon in my jug? Take it to the almond tree.']
 };
+// Lines that came with the memories, without what had been said already.
+const fresh=id=>{const old=new Set([...farewells,...(id==='hero'?[...heroLines(),...ours()]:[])]);return spoken(id).filter(l=>!old.has(l))};
 // Every line a person has, in recording order.
 export function script(id,talk=[]){
  const p=phrases[id]||{};
- return [...(roles[id]||[]),...talk.flat().map(l=>l[0]),...['hum','greet','stained','chat','stuck','later'].flatMap(k=>(p[k]||[]).map(l=>l[0])),...(id==='hero'?[...heroLines(),...ours()]:[...extra(id),...theirs(id)])];
+ return [...(roles[id]||[]),...talk.flat().map(l=>l[0]),...['hum','greet','stained','chat','stuck','later'].flatMap(k=>(p[k]||[]).map(l=>l[0])),...(id==='hero'?[...heroLines(),...ours()]:[...extra(id),...theirs(id)]),...(['vincent','boy','hero'].includes(id)?fresh(id):[])];
 }
 
 // A remark may arrive as a pair or as its Swedish half: give back both.
