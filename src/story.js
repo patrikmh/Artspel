@@ -6,28 +6,28 @@ import {coastGoal} from './hours.js';
 import {cityGoal} from './score.js';
 import {works,slots,slotWorld,miniMap,miniHint} from './works.js';
 export const museumPlaces={
- gate:[0,-11,'Stjärnenatt',4.9],
- mirror:[0,hallEnd,'Betrakta spegeln',4.2],
- left:[-12,-1,'Näckrosor',3.95],right:[12,-1,'Jägarna i snön',3.95],
- square:[-12,5,'Broadway Boogie Woogie',3.95],hour:[12,5,'Minnets envishet',3.95]
+ gate:[0,-11,'The Starry Night',4.9],
+ mirror:[0,hallEnd,'Look in the mirror',4.2],
+ left:[-12,-1,'Water Lilies',3.95],right:[12,-1,'The Hunters in the Snow',3.95],
+ square:[-12,5,'Broadway Boogie Woogie',3.95],hour:[12,5,'The Persistence of Memory',3.95]
 }
 export const places={
  vincent:[-3,15,'Vincent',4.45],
- light:[2,-4,'Lyktan',4.55],
- woman:[-4.2,-11,'Kvinnan vid brunnen',4.0],
- wind:[5,-18,'Kyrkplatsen',5.2],
- boy:[-20,-22.6,'Pojken',5.1],
- grove:[-36,-5,'Lyssna i lunden',6.2],
- bridge:[26,-13,'Vid bäcken',5.8],
- mill:[49,-106,'Väderkvarnen',6.9],
- letter:[-68,91,'Postbacken',5.5],
+ light:[2,-4,'The lamp',4.55],
+ woman:[-4.2,-11,'The woman by the well',4.0],
+ wind:[5,-18,'The church square',5.2],
+ boy:[-20,-22.6,'The boy',5.1],
+ grove:[-36,-5,'Listen in the grove',6.2],
+ bridge:[26,-13,'By the stream',5.8],
+ mill:[49,-106,'The windmill',6.9],
+ letter:[-68,91,'Letter Hill',5.5],
  ...marginSites,
- pond:[31,-27,'Kvarndammen',6.5],
- crows:[-79,-16,'Väck kråkorna',6.5],
- orbit:[-28,-79,'Sätt himlen i rörelse',6.5],
- quay:[78,-41,'Tänd hamnens ljus',6.5],
- almond:[62,49,'Låt mandelträden blomma',6.5],
- gate:[0,27,'Tillbaka till museet',3.3]
+ pond:[31,-27,'The mill pond',6.5],
+ crows:[-79,-16,'Wake the crows',6.5],
+ orbit:[-28,-79,'Set the sky in motion',6.5],
+ quay:[78,-41,'Light the harbour',6.5],
+ almond:[62,49,'Make the almond trees bloom',6.5],
+ gate:[0,27,'Back to the museum',3.3]
 }
 export function here(s){
  if(s.world>1)return miniMap(s);
@@ -63,28 +63,28 @@ export function goal(s){
 // The two routes to the mill and the two studies after the well can be
 // explored in either order. The first unfinished thread drives guidance.
 export const night=[
- ['vincent','vincent','Tala med Vincent','På höjden står en man med en pensel i handen.'],
- ['light','light','Ge lyktan ljus','Under backen står en släckt lykta. Prova vad penseln kan göra med gnistan.'],
- ['woman','woman','Vem ropar vid brunnen?','Följ rösten till brunnen, till vänster om lyktan.'],
- ['bridge','bridge','En väg över vattnet','Vägen österut försvinner i bäcken. Fästena finns kvar på båda stränderna.'],
- ['quay','quay','Segelduk från hamnen','Vid kajen väntar en båt på tre ljus. Hur ser de ut under vattenlinjen?'],
- ['wind','wind','Läs vinden vid kyrkan','Två vimplar väntar på samma pust över kyrktaket.'],
- ['crows','crows','Var flyger flocken?','I väster sliter ovädret isär en flock. En av kråkorna bär på en tråd.'],
- ['mill','mill','Fånga vinden i seglen','På åsen i nordost står väderkvarnen stilla. Betrakta den enda hela vingen.'],
- ['well','woman','Hjälp till vid brunnen','Nu finns det rep. Hur ska det ligga för att bära en full hink?'],
- ['almond','almond','Vattna mandelträdet','Kvinnan gav dig en kruka vatten. Sök de torra grenarna i sydost.'],
- ['grove','grove','Vad syns mellan träden?','En tom skål, eller två människor? Titta i glipan mellan cypresserna.'],
- ['letter','letter','Ett brev till Theo','Det blå postskåpet står på backen i sydväst. På brevet finns frimärken från hela dalen.'],
- ['orbit','orbit','Följ morgonstjärnan','En cirkel av mässing högt över byn. Kan ljuset leta sig ut?'],
- ['chart','orbit','Elva ljus över dalen','Stanna vid observatoriet. Tre små skisser i locket visar hur stjärnorna hör ihop.'],
- ['star','boy','En hand i fönstret','Väster om kyrkan sitter en pojke vaken. Fyra små ljus darrar på hans ark.'],
- ['returned','vincent','Visa Vincent skissen','Ta pojkens teckning till Vincent på höjden. Vem känner igen solen?'],
- ['linked','book','Två teckningar','I skissboken finns en sol och ett staffli. Kan ett enda streck röra vid båda?'],
- ['pond','pond','Vem styr handen?','Se ner i kvarndammen. Vad är det som binder ihop de två händerna?'],
- ['dawn','boy','Måla med unge Vincent','Ta med skissen till fönstret igen. Hur ser en stjärna ut i dagsljus?']
+ ['vincent','vincent','Talk to Vincent','On the hill stands a man with a brush in his hand.'],
+ ['light','light','Give the lamp light','Below the slope stands an unlit lamp. Try what the brush can do with the spark.'],
+ ['woman','woman','Who is calling by the well?','Follow the voice to the well, left of the lamp.'],
+ ['bridge','bridge','A way across the water','The road east disappears into the stream. The footings are still there on both banks.'],
+ ['quay','quay','Sailcloth from the harbour','At the quay a boat is waiting for three lights. What do they look like below the waterline?'],
+ ['wind','wind','Read the wind at the church','Two pennants are waiting for the same gust above the church roof.'],
+ ['crows','crows','Where is the flock flying?','In the west a storm is tearing a flock apart. One of the crows is carrying a thread.'],
+ ['mill','mill','Catch the wind in the sails','On the ridge in the north-east the windmill stands still. Look at the one whole sail.'],
+ ['well','woman','Help at the well','Now there is rope. How must it run to carry a full bucket?'],
+ ['almond','almond','Water the almond tree','The woman gave you a jug of water. Look for the dry branches in the south-east.'],
+ ['grove','grove','What shows between the trees?','An empty bowl, or two people? Look into the gap between the cypresses.'],
+ ['letter','letter','A letter to Theo','The blue post box stands on the hill in the south-west. The letter has stamps from the whole valley.'],
+ ['orbit','orbit','Follow the morning star','A circle of brass high above the village. Can the light find its way out?'],
+ ['chart','orbit','Eleven lights over the valley','Stop at the observatory. Three small sketches in the lid show how the stars belong together.'],
+ ['star','boy','A hand in the window','West of the church a boy is sitting up. Four small lights tremble on his sheet.'],
+ ['returned','vincent','Show Vincent the sketch','Take the boy’s drawing to Vincent on the hill. Who recognises the sun?'],
+ ['linked','book','Two drawings','In the sketchbook are a sun and an easel. Can one single line touch both?'],
+ ['pond','pond','Who guides the hand?','Look down into the mill pond. What is it that ties the two hands together?'],
+ ['dawn','boy','Paint with young Vincent','Take the sketch to the window again. What does a star look like in daylight?']
 ].map(([key,site,title,clue])=>({key,site,title,clue}));
-const home={key:'gate',site:'gate',title:'Gryning i dalen',clue:'Ramen på höjden leder till museet. I dalen finns också fyra små minnen att hitta.'};
-const farewell={key:'farewell',site:'boy',title:'Tala med unge Vincent',clue:'Bilden är signerad. Pojken vid fönstret vill fråga dig en sista sak.'};
+const home={key:'gate',site:'gate',title:'Dawn in the valley',clue:'The frame on the hill leads to the museum. There are also four small memories to find in the valley.'};
+const farewell={key:'farewell',site:'boy',title:'Talk to young Vincent',clue:'The picture is signed. The boy at the window wants to ask you one last thing.'};
 const flags=['vincent','woman','light','wind','star','returned','linked'];
 export function complete(s,key){
  return flags.includes(key)?!!s[key]:hasStudy(s,key)
@@ -109,36 +109,36 @@ export function missing(s,key){
 }
 export function hint(s){
  if(s.world>1)return miniHint(s);
- if(!s.world)return s.finished?'Min signatur finns kvar i dalen. Ramen är fortfarande öppen.':'Gå rakt in i en av salens fem tavlor. Stjärnenatt hänger längst fram.';
+ if(!s.world)return s.finished?'My signature is still in the valley. The frame is still open.':'Walk straight into one of the five paintings in the gallery. The Starry Night hangs at the front.';
  return nightStep(s).clue
 }
 export function story({s,lines,paint,enter,book,ending,save,change}){
  const speak=(who,...list)=>list.map(([en,sv])=>[who,en,sv]);
  const note=(...texts)=>texts.map(t=>['',t,'']);
  const voice=(...list)=>speak('Vincent',...list);
- const boy=(...list)=>speak('Pojken',...list);
- const woman=(...list)=>speak('Kvinnan vid brunnen',...list);
+ const boy=(...list)=>speak('The boy',...list);
+ const woman=(...list)=>speak('The woman by the well',...list);
  function set(key){s[key]=true;save()}
  function finale(){
    const flower=s.art.find(work=>work.tag==='dawn')?.vision==='flower';
    lines(boy(['I waited for his hand to move. It didn’t.','Jag väntade på att hans hand skulle röra sig. Den låg still.'],
     flower?['I gave the sun a stem. It can grow outside my window now.','Jag gav solen en stjälk. Nu kan den växa utanför mitt fönster.']:
      ['I put the sun in the water. Now we have two mornings.','Jag satte solen i vattnet. Nu har vi två morgnar.'],
-    ['Can I keep the brush until tomorrow?','Får jag behålla penseln till i morgon?']),()=>{set('finished');ending()},'Lämna penseln på fönsterbrädan')
+    ['Can I keep the brush until tomorrow?','Får jag behålla penseln till i morgon?']),()=>{set('finished');ending()},'Leave the brush on the windowsill')
  }
  return id=>{
   if(id==='gate'){enter();return}
   if(!s.world){
    if(id==='mirror'){
     set('mirror');change();
-    lines(note('Du ser samma vinröda halsduk. Men gestalten i spegeln håller en bok som du själv har lagt undan.','När du blundar hör du sten skava mot sten. Prova att hålla ögonen stängda en stund.'));return
+    lines(note('You see the same wine-red scarf. But the figure in the mirror is holding a book you have put away yourself.','When you close your eyes you hear stone scraping on stone. Try keeping them closed for a while.'));return
    }
    if(slots.includes(id))enter(slotWorld(id,s));
    return
   }
   if(margins[id]){
    const m=margins[id];s.finds??={};s.finds[id]=true;save();
-   lines([...note(m.clue),[m.date,m.fact,'Ur konsthistorien · Sparat i skissboken']]);return
+   lines([...note(m.clue),[m.date,m.fact,'From art history · Saved in the sketchbook']]);return
   }
   if(id==='vincent'){
    if(!s.vincent){
@@ -147,13 +147,13 @@ export function story({s,lines,paint,enter,book,ending,save,change}){
      ['A boy down there is drawing. Every time I move my hand, his pencil follows.','En pojke där nere sitter och ritar. Varje gång jag rör handen följer hans penna efter.'],
      ['Suppose somebody else held my brush for a while.','Om någon annan höll i min pensel en stund, då?'],
      ['Here. There’s a spark left in the lamp. See if you can keep it warm.','Här. Det finns en gnista kvar i lyktan. Se om du kan hålla den varm.']),
-     ()=>set('vincent'),'Ta emot penseln');return
+     ()=>set('vincent'),'Take the brush');return
    }
    if(s.star&&!s.returned&&!s.finished){
     lines(voice(['That little sun. I drew it on the wall under the stairs.','Den där lilla solen. Jag ritade den på väggen under trappan.'],
      ['My mother put a chair in front of it. I used to crawl underneath to see the sunrise.','Mor ställde en stol framför den. Jag kröp in under stolen för att se solen gå upp.'],
      ['I thought I was teaching him. I’ve been holding his hand too tightly.','Jag trodde att jag lärde honom. Jag har hållit för hårt i hans hand.']),
-     ()=>{set('returned');book(2)},'Öppna skisserna');return
+     ()=>{set('returned');book(2)},'Open the sketches');return
    }
    lines(voice(s.finished?['He left the window open. I can hear him drawing.','Han lät fönstret stå öppet. Jag hör honom rita.']:
     s.returned?['Look at the two of us in the water. Which hand starts moving first?','Se på oss i vattnet. Vilken hand rör sig först?']:
@@ -166,17 +166,17 @@ export function story({s,lines,paint,enter,book,ending,save,change}){
    if(!missing(s,'dawn')){
     lines(boy(['You got the knot out! I can move my fingers.','Du fick upp knuten! Jag kan röra på fingrarna.'],
       ['Will you paint the sky while I draw the morning? Leave me a little room.','Målar du himlen medan jag ritar morgonen? Lämna lite plats åt mig.']),
-      ()=>paint('dawn'),'Måla tillsammans');return
+      ()=>paint('dawn'),'Paint together');return
    }
    if(!s.boy)set('boy');
    if(s.star&&nightStep(s).key!=='pond'){lines(note(hint(s)));return}
-   if(s.star){lines(boy(['His hand is still here. Look at the water.','Hans hand är kvar här. Titta i vattnet.']),null,'Stäng');return}
+   if(s.star){lines(boy(['His hand is still here. Look at the water.','Hans hand är kvar här. Titta i vattnet.']),null,'Close');return}
    if(missing(s,'star')){
     lines([...boy(['I’m trying to draw the morning. All I get is his night.','Jag försöker rita morgonen. Det blir bara hans natt.']),...note(hint(s))]);return
    }
    lines(boy(['My name is Vincent too. Watch his hand when I do this.','Jag heter också Vincent. Titta på hans hand när jag gör så här.'],
     ['See? Even when he shuts his eyes. Can you draw between the lights?','Ser du? Till och med när han blundar. Kan du rita mellan ljusen?']),
-    ()=>paint('star'),'Måla på arket');return
+    ()=>paint('star'),'Paint on the sheet');return
   }
   if(id==='woman'){
    if(!s.light){lines(woman(['I can hear my bucket. I can’t see the rope. Could you light the lamp?','Jag hör min hink. Men jag ser inte repet. Kan du tända lyktan?']));return}
@@ -184,7 +184,7 @@ export function story({s,lines,paint,enter,book,ending,save,change}){
     lines(woman(['There’s your trouble. The rope has frayed right through.','Där har vi det. Repet har nötts av.'],
      ['The mill twists new rope, but the sails are bare. The boatman has spare canvas.','Kvarnen tvinnar nytt rep, men vingarna är kala. Skepparen har segelduk över.'],
      ['And the wind? Try the church. The crows always know where it goes.','Och vinden? Pröva vid kyrkan. Kråkorna vet alltid vart den tar vägen.']),
-     ()=>set('woman'),'Se dig om');return
+     ()=>set('woman'),'Look around');return
    }
    if(hasStudy(s,'well')){lines(woman(['One jug for me. One for the almond tree.','En kruka åt mig. En åt mandelträdet.']));return}
    if(!missing(s,'well')){paint('well');return}
@@ -197,31 +197,31 @@ export function story({s,lines,paint,enter,book,ending,save,change}){
   const done=complete(s,id);
   if(done){
    lines(note(glimpses[id]?.[1]??({
-    light:'Gnistan brinner ännu. Det doftar varmt järn.',
-    wind:'Båda vimplarna lyfter. Långt västerut svarar en kråka.',
-    bridge:'En båt glider under bron. Din färg har stelnat till sten.',
-    mill:'Det nya repet löper genom dina händer. Kvinnan väntar vid brunnen.',
-    grove:'Det doftar av kåda. I ateljén kan du pröva den andra bilden.',
-    letter:'Den minsta stjärnan har fastnat under frimärket.',
-    pond:'Den pärlvita linjen gör en liten avstickare på egen hand.'
+    light:'The spark is still burning. It smells of warm iron.',
+    wind:'Both pennants lift. Far to the west a crow answers.',
+    bridge:'A boat glides under the bridge. Your paint has set to stone.',
+    mill:'The new rope runs through your hands. The woman is waiting by the well.',
+    grove:'It smells of resin. In the studio you can try the other picture.',
+    letter:'The smallest star is stuck under the stamp.',
+    pond:'The pearl-white line takes a little detour on its own.'
    })[id]));return
   }
   const need=missing(s,id);
   if(need){
-   const why=({quay:'Skepparen väntar på en fri passage vid bäcken.',crows:'Inte en vindpust når hit från kyrktornet.',
-    mill:need.key==='quay'?'Duken har blåst av vingarna. Skepparen kan ha mer.':'Seglet hänger slappt. Vart tog vinden vägen?',
-    almond:'Grenarna är torra. I byn finns vatten.',letter:'En del av brevet är ännu oläsligt.',
-    orbit:'I mässingen finns en fördjupning efter ett sigill.',pond:'Två händer rör sig i takt.'})[id];
+   const why=({quay:'The boatman is waiting for a clear passage at the stream.',crows:'Not a breath of wind reaches here from the church tower.',
+    mill:need.key==='quay'?'The canvas has blown off the sails. The boatman may have more.':'The sail hangs slack. Where did the wind go?',
+    almond:'The branches are dry. There is water in the village.',letter:'Part of the letter still can’t be read.',
+    orbit:'There is a hollow in the brass, left by a seal.',pond:'Two hands move in time.'})[id];
    lines(note(...[why,need.clue].filter(Boolean)));return
   }
   if(requires[id])paint(id)
  }
 }
 const glimpses={
-   crows:['Vingarna river upp svarta streck ur vetet. En enda fågel flyger tillbaka mot vinden.','När jag blundar ser jag fortfarande vägen hem, gul mellan alla de svarta vingarna.'],
-   orbit:['En stjärna lossnar ur sin bana. De andra gör plats för den.','Ringen rör sig i samma takt som handen när jag tecknar.'],
-   quay:['Ett efter ett tänds ljusen vid kajen. I vattnet fortsätter en lykta att gunga långt efter att båten stannat.','En båt ligger kvar och väntar. Jag kan nästan minnas den som brukade ro.'],
-   almond:['De första kronbladen faller. I ett ögonblick luktar det som i rummet där jag lärde mig skriva mitt namn.','Jag håller handen stilla. Ett kronblad landar mitt i handflatan.']
+   crows:['The wings tear black strokes out of the wheat. One single bird flies back against the wind.','When I close my eyes I still see the road home, yellow between all the black wings.'],
+   orbit:['A star comes loose from its orbit. The others make room for it.','The ring moves in time with my hand when I draw.'],
+   quay:['One by one the lights on the quay are lit. In the water a lantern goes on rocking long after the boat has stopped.','A boat stays behind, waiting. I can almost remember who used to row it.'],
+   almond:['The first petals fall. For a moment it smells like the room where I learned to write my name.','I hold my hand still. A petal lands in the middle of my palm.']
   };
 export const trips=Object.keys(glimpses);
 // In older saves a place could be visited without painting there. Preserve
@@ -251,27 +251,27 @@ export function unhang(s){
 export function signed(tag,s){
  if(tag==='grove'){
   const gold=s.art.find(a=>a.tag===tag)?.vision==='cup';
-  return [['',gold?'Du känner igen skålen. Ett tummärke i glasyren, precis där du brukar hålla den.':'Två ansikten vänder sig mot varandra. Bara det ena blinkar när du blundar.',''],
-   ['','För ett ögonblick känner du en varm hand mot din kind. När du försöker minnas vems den var börjar det dofta kåda.','Öva igen i ateljén om du vill se lundens andra bild.']]
+  return [['',gold?'You know the bowl. A thumbprint in the glaze, just where you used to hold it.':'Two faces turn towards each other. Only one of them blinks when you close your eyes.',''],
+   ['','For a moment you feel a warm hand against your cheek. When you try to remember whose it was, there is a smell of resin.','Practise again in the studio if you want to see the grove’s other picture.']]
  }
  if(trips.includes(tag)){
   const result=[['',glimpses[tag][0],({
-   quay:'Skepparen lämnar en rulle segelduk på kajen.',
-   crows:'En röd tråd i näbben pekar mot väderkvarnen på åsen.',
-   almond:'Ett vitt kronblad faller mellan sidorna i ett brev.',
-   orbit:'Locket öppnas med ett klick. Tre teckningar ligger kvar i mässingen. Titta i kikaren igen.'
+   quay:'The boatman leaves a roll of sailcloth on the quay.',
+   crows:'A red thread in its beak points to the windmill on the ridge.',
+   almond:'A white petal falls between the pages of a letter.',
+   orbit:'The lid opens with a click. Three drawings are left in the brass. Look into the telescope again.'
   })[tag]]];
-  if(trips.every(k=>hasStudy(s,k)))result.push(['','Fyra färger har fastnat på skissbokens rygg. Över dalen svarar himlen med ett nytt penseldrag.',hasStudy(s,'grove')?'':'Eldflugor samlas vid cypresserna väster om byn.']);
+  if(trips.every(k=>hasStudy(s,k)))result.push(['','Four colours have stuck to the spine of the sketchbook. Over the valley the sky answers with a new brushstroke.',hasStudy(s,'grove')?'':'Fireflies gather by the cypresses west of the village.']);
   return result
  }
- if(tag==='chart')return [['','Elva ljus. I fönstret väster om kyrkan svarar fyra till.','En liten hand håller upp ett ark mot glaset.']];
- if(tag==='bridge')return [['','Färgen hårdnar under fötterna. Båten glider under din bro.','På andra stranden fortsätter vägen till hamnen.']];
- if(tag==='mill')return [['','Duken spänns. På andra sidan väggen snor sig tre trådar till ett rep.','Ta repet till kvinnan vid brunnen.']];
- if(tag==='well')return [['Kvinnan vid brunnen','Hold it there. See the moon in my jug? Take it to the almond tree.','Håll kvar. Ser du månen i min kruka? Ta den till mandelträdet.']];
- if(tag==='letter')return [['','I det vikta pappret hittar du ett runt sigill av mässing.','Det passar i stjärnkikaren på berget.']];
- if(tag==='pond')return [['','I vattnet viker det pärlvita strecket av.','För första gången rör sig händerna åt olika håll.'],['','En penna knackar mot glas.','Pojken väntar på dig i fönstret.']];
- if(tag==='light')return [['','Lyktan tar färg från din ögla. Någon öppnar en fönsterlucka.','Vid brunnen står en kvinna med en kruka.']];
- if(tag==='wind')return [['','De båda vimplarna lyfter. Vinden tar tag i gräset och en virvel rullar över kyrktaket.','Över vetet försöker en kråka flyga ikapp de andra.']];
- if(tag==='star')return [['Pojken','You made a star. I tried to draw the sun.','Du målade en stjärna. Jag försökte rita solen.'],['','Över det lilla arket löper två identiska streck, ända upp till höjden.','Gå tillbaka till Vincents staffli.']];
+ if(tag==='chart')return [['','Eleven lights. In the window west of the church, four more answer.','A small hand holds a sheet of paper up to the glass.']];
+ if(tag==='bridge')return [['','The paint hardens underfoot. The boat glides under your bridge.','On the other bank the road goes on to the harbour.']];
+ if(tag==='mill')return [['','The canvas pulls tight. On the other side of the wall three threads twist into a rope.','Take the rope to the woman by the well.']];
+ if(tag==='well')return [['The woman by the well','Hold it there. See the moon in my jug? Take it to the almond tree.','Håll kvar. Ser du månen i min kruka? Ta den till mandelträdet.']];
+ if(tag==='letter')return [['','In the folded paper you find a round seal of brass.','It fits the telescope on the mountain.']];
+ if(tag==='pond')return [['','In the water the pearl-white line turns away.','For the first time the hands move in different directions.'],['','A pencil taps on glass.','The boy is waiting for you at the window.']];
+ if(tag==='light')return [['','The lamp takes its colour from your loop. Somebody opens a shutter.','By the well stands a woman with a jug.']];
+ if(tag==='wind')return [['','The two pennants lift. The wind takes hold of the grass and a whirl rolls over the church roof.','Over the wheat a crow tries to catch up with the others.']];
+ if(tag==='star')return [['The boy','You made a star. I tried to draw the sun.','Du målade en stjärna. Jag försökte rita solen.'],['','Two identical lines run across the little sheet, all the way up to the hill.','Go back to Vincent’s easel.']];
  return null
 }

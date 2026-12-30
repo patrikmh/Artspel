@@ -1,16 +1,17 @@
 import * as T from 'three';
 import {goal,places,nightStep} from './story.js';
 import {makeRoute} from './path.js';
+import {makePaintedWay} from './strokes.js';
 
 const {max,min,sin,cos,hypot}=Math;
 export const excursions={
  crows:[-Math.PI/2,-.18],orbit:[0,-.39],quay:[Math.PI/2,-.145],almond:[2.45,-.215]
 };
 const actions={
- vincent:'Gå till Vincent',light:'Gå till lyktan',woman:'Gå till brunnen',wind:'Gå till kyrkan',
- boy:'Gå till fönstret',book:'Öppna skisserna',mill:'Gå till kvarnen',letter:'Gå till postbacken',
- bridge:'Gå till bäcken',pond:'Gå till dammen',gate:'Visa kartan',
- crows:'Gå till vetet',orbit:'Gå till berget',quay:'Gå till hamnen',almond:'Gå till lunden',grove:'Gå till cypresserna'
+ vincent:'Go to Vincent',light:'Go to the lamp',woman:'Go to the well',wind:'Go to the church',
+ boy:'Go to the window',book:'Open the sketches',mill:'Go to the mill',letter:'Go to Letter Hill',
+ bridge:'Go to the stream',pond:'Go to the pond',gate:'Show the map',
+ crows:'Go to the wheat',orbit:'Go to the mountain',quay:'Go to the harbour',almond:'Go to the grove',grove:'Go to the cypresses'
 };
 export function lesson(s,id=goal(s)){
  return [nightStep(s).title,actions[id]]
@@ -18,6 +19,22 @@ export function lesson(s,id=goal(s)){
 // A ribbon composed of individual, interrupted brush marks. It bends around
 // real obstacles and has no depth override, so houses can hide the paint.
 export function makeGuide(scene,stage){
+ if(!stage.brushed)return plainGuide(scene,stage);
+ const way=makePaintedWay(scene,stage),mark=way.ink.mesh;let current='',wait=0;
+ const reset=()=>{if(current||mark.visible){current='';mark.visible=false;way.clear()}};
+ function tick(s,id,t){
+  if(!id||!places[id])return reset();
+  const [tx,tz,,range]=places[id];if(hypot(tx-s.x,tz-s.z)<=range-.12)return reset();
+  let here=current===id?way.measure(s.x,s.z):null;
+  if(!here||here.off>2.4&&t>wait){
+   wait=t+1.2;const kind=id==='wind'?'blue':id==='boy'||id==='pond'?'cool':'warm';
+   way.follow([{x:s.x,z:s.z},...makeRoute(1,stage.colliders,s,places[id]),{x:tx,z:tz}].filter((p,i,a)=>!i||hypot(p.x-a[i-1].x,p.z-a[i-1].z)>.05),kind,t);current=id;here=way.measure(s.x,s.z);
+  }
+  mark.visible=true;way.tick(t,here.u);
+ }
+ return {tick,reset,trail:mark,strength:v=>{way.ink.uniforms.strength.value=v}};
+}
+function plainGuide(scene,stage){
  const lines=25,steps=6,stride=steps*3,p=new Float32Array(stride*lines*3),colour=new Float32Array(p.length),idx=[];
  const geo=new T.BufferGeometry(),pos=new T.BufferAttribute(p,3),rgb=new T.BufferAttribute(colour,3);
  geo.setAttribute('position',pos);geo.setAttribute('color',rgb);
@@ -28,7 +45,7 @@ export function makeGuide(scene,stage){
  geo.setIndex(idx);
  const mat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.93,depthWrite:false});
  mat.forceSinglePass=true;
- const trail=new T.Mesh(geo,mat);trail.name='Väg i olja';trail.frustumCulled=false;trail.renderOrder=3;trail.visible=false;scene.add(trail);
+ const trail=new T.Mesh(geo,mat);trail.name='Path in oil';trail.frustumCulled=false;trail.renderOrder=3;trail.visible=false;scene.add(trail);
  let previous='',originX=-1000,originZ=-1000,points=[],last=-1;
  function reset(){previous='';trail.visible=false}
  function tick(s,id,t,reduced=false){
@@ -76,5 +93,5 @@ export function makeGuide(scene,stage){
   }
   pos.needsUpdate=true
  }
- return {tick,reset,trail}
+ return {tick,reset,trail,strength:v=>{mat.opacity=v}}
 }

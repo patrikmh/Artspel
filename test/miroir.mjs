@@ -54,7 +54,7 @@ for(const [w,h] of [[1363,936],[390,844],[844,350],[320,640],[844,390]]){
  lineUp(true);table=tableJeu(c);
  table.down(0,0);table.up(10,12);table.accept();assert.ok(!pending);
  table.down(w*.5,h*.6);table.move(w*.6,h*.63);table.up(w*.66,h*.6);
- assert.equal(confirm,'Signera');table.accept();
+ assert.equal(confirm,'Sign');table.accept();
  assert.ok(pending.water&&pending.strokes.length>0);
  table.reset();start();assert.ok(c.draft.locked.every(Boolean));table.reset();lineUp(false);table.key('ArrowUp');tableJeu(c).key('Space');assert.ok(!pending.water);
  const state={world:2,discoveries:{2:true},giverny:{salon:true}};

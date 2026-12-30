@@ -524,7 +524,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     gestures.push({first,hand,last:residents.v.length,phase,dir:b.map((e,i)=>e-a[i]),lift:wrist.map((e,i)=>e-a[i])});
   }
   function evening(){
-    const homes=residents.finish('De vakna'),pos=homes.geometry.attributes.position,rest=pos.array.slice();
+    const homes=residents.finish('Those awake'),pos=homes.geometry.attributes.position,rest=pos.array.slice();
     homes.frustumCulled=false;
     // A transform in the house plane keeps the silhouettes behind the muntins.
     const ms=gestures.map(g=>{
@@ -1315,8 +1315,8 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     mirrors.tri([x,y-.076,z-.06],[x+.024,y-.076,z+.06],[x+d,y+h,z-.08],0x14394a,c);
     mirrors.tri([x-.05,y-.073,z],[x+.08,y-.073,z],[x-d*.32,y+h*.76,z-.24],c,scale(c,1.4))
   }
-  tile(mirrors.finish('Månens reflexer'),48,101);
-  ripples.finish('Sjön');
+  tile(mirrors.finish('Moon glints'),48,101);
+  ripples.finish('The lake');
   const deck=paint.tail(),archRidges=ink.tail();
   for(let i=0;i<24;i++){
     const x=20+.5*i,a=bridge(x)-.02,b=bridge(x+.5)-.02;
@@ -1350,7 +1350,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
       ink.quad([x,a+.007,z],[x,a+.007,z-side*R(.25,.8)],[x+.17,mix(a,b,.34)+.009,z-side*.3],[x+.17,mix(a,b,.34)+.009,z],0x495574);
     }
   }
-  const masonryArch=deck('Det målade valvet'),strokes=archRidges('Färg på stenbron');
+  const masonryArch=deck('The painted arch'),strokes=archRidges('Paint on the stone bridge');
   // Abutments from the painting are visible even when the span is gone.
   for(const x of [22.65,29.35])for(const z of [-14.62,-11.38]){
     rect(x,-.34,z,.77,.81,.77,0x354977);
@@ -1369,7 +1369,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     wheelG.quad(P(-.53,1.44,a),P(.53,1.44,a),P(.53,1.8,a),P(-.53,1.8,a),j%2?0xa48055:0x735744);
     wheelG.quad(P(-.53,1.44,a),P(.53,1.44,a),P(.53,1.44,b),P(-.53,1.44,b),0x4a3538);
   }
-  const wheel=wheelG.finish('Kvarnen');wheel.position.set(36.53,1.69,-35);
+  const wheel=wheelG.finish('The mill');wheel.position.set(36.53,1.69,-35);
   rect(36.76,1.53,-35,1.74,.34,.34,dark);hit(36.6,-35,1.2,3.54);
   for(let i=0;i<80;i++){
     const x=35.55+R(-.91,.54),z=-35+R(-1.9,1.85);
@@ -1543,7 +1543,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     cypress(x,z,h,h*wild(.072,.154),false,true);
   }
   seed=memory;
-  const trees=grove.finish('Cypresser');
+  const trees=grove.finish('Cypresses');
   const breeze={value:0}, seconds={value:0};
   trees.geometry.setAttribute('canopy',new T.Float32BufferAttribute(branchHeight,1));
   trees.material.onBeforeCompile=shader=>{
@@ -1552,7 +1552,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
       '#include <begin_vertex>\nfloat sweep=sin(seconds*1.52+position.x*.41+position.z*.35+position.y*.06);\ntransformed.x += canopy * (.004*sweep+breeze*(.029+.021*sweep));\ntransformed.z+=.003*canopy*cos(seconds+position.x*.2);');
   };
   tile(trees,18,software?20:28);
-  const needlesMesh=needles.finish('Två lågor');
+  const needlesMesh=needles.finish('Two flames');
   needlesMesh.geometry.setAttribute('canopy',new T.Float32BufferAttribute(needleHeights,1));
   needlesMesh.material.onBeforeCompile=trees.material.onBeforeCompile;
   tile(needlesMesh,51);
@@ -1654,8 +1654,8 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     olive(x,z,r,true);
     hit(x,z,.67*r,.67*r);
   }
-  leaves.finish('Bladens riktning');
-  tile(olives.finish('Olivlundar'),31);
+  leaves.finish('The lie of the leaves');
+  tile(olives.finish('Olive groves'),31);
   // Corn, irises and short olive strokes at the feet of the visitor.
   // Match the exact triangles of each terrain square so that the raised
   // pigment is rooted even on steep slopes and at the edge of a terrace.
@@ -1781,7 +1781,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     }
     // Bring some of the paint underneath up onto the crest. In particular
     // don't leave cold blue shards lying loose across a pool of warm light.
-    const crests=laid.finish('Ryggen på ett penseldrag');
+    const crests=laid.finish('The back of a brushstroke');
     if(software===true){
       crests.material.transparent=true;crests.material.opacity=.52;
       crests.renderOrder=-4;
@@ -1822,7 +1822,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
         flora.clump(bloom,heights,x+d*cos(a),z+d*sin(a),i%3===2?-1:kind,r(.75,1.13));
       }
     }
-    tile(sway(bloom.finish('Iris i vinden'),heights),9,21);
+    tile(sway(bloom.finish('Irises in the wind'),heights),9,21);
   }
   // Scarce poppies on the uplands and groves of hardy silver grass on
   // the south-facing hillsides. Keep a wide, visible space between the stems.
@@ -1862,7 +1862,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
       }
     }
   }
-  tile(trail.finish('Utflyktsstigar'),29,31);
+  tile(trail.finish('Footpaths'),29,31);
   const margin=new Batch(flora.map),grasses=[];
   for(let i=0;i<9500;i++){
     const x=wild(-119,119),z=wild(-109,91);
@@ -1949,8 +1949,8 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     }
     C.restore();
   }
-  tile(sway(margin.finish('Gräs utanför byn'),grasses),29,39);
-  const grass=sway(meadow.finish('Vind över åkern'),tips);
+  tile(sway(margin.finish('Grass outside the village'),grasses),29,39);
+  const grass=sway(meadow.finish('Wind over the field'),tips);
   // Build terrain last, once the projected footprints and indirect lighting are painted in.
   const tex=texture(C),n=size,g=new T.PlaneGeometry(size,size,n,n);g.rotateX(-PI*.5);
   const pts=g.attributes.position;
@@ -2052,11 +2052,11 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     relief.renderOrder=-5;relief.name='Strån i den våta färgen';scene.add(relief);
   }
   tile(grass,21,34);
-  tile(oils.finish('Fönster i olja'),26,126);
+  tile(oils.finish('Window in oil'),26,126);
   // Cull subpixel relief independently from the painted walls and roofs.
-  tile(crests.finish('Upphöjda kanter'),14,software?17:31);
-  tile(paint.finish('Saint-Rémy'),32,126);tile(ink.finish('Penseldrag'),26,93);
-  water.finish('Bäck och kvarndamm');
+  tile(crests.finish('Raised edges'),14,software?17:31);
+  tile(paint.finish('Saint-Rémy'),32,126);tile(ink.finish('Brushstroke'),26,93);
+  water.finish('Stream and mill pond');
   // Water used to be walkable even with no visible path. The pass through
   // these bank colliders is also the pass used by the route planner.
   for(let z=-49.5;z<33;z++){
@@ -2153,5 +2153,12 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     }
     lights.needsUpdate=true;
   }
-  tick(0);return {height,colliders,tick,pigment,masonry,riverX,crossing};
+  // The colour of the ground at a place, as it was painted.
+  let sampled=null;
+  function groundColour(x,z,out){
+    if(sampled===null){const n=544,o=canvas(n);o.drawImage(C.canvas,0,0,n,n);const d=o.getImageData?.(0,0,n,n)?.data;sampled=d?{n,d}:false}
+    if(!sampled)return null;const n=sampled.n,i=Math.floor((x-X0)/size*n),j=Math.floor((z-Z0)/size*n);if(i<0||j<0||i>=n||j>=n)return null;
+    const q=(i+j*n)*4;return out.setRGB(sampled.d[q]/255,sampled.d[q+1]/255,sampled.d[q+2]/255,T.SRGBColorSpace);
+  }
+  tick(0);return {soil:groundColour,height,colliders,tick,pigment,masonry,riverX,crossing};
 }

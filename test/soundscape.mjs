@@ -1,3 +1,5 @@
+import {extra,heroLines} from '../src/conversations.js';
+import {roles} from '../src/phrases.js';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import {hits,loops,music,lines} from '../src/soundbank.js';
@@ -19,11 +21,13 @@ for(const t of stuckLines)check(voices.hero,t);
 const story=readFileSync(new URL('../src/story.js',import.meta.url),'utf8'),main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 for(const [en,sv] of phrases.vincent.hum){check(voices.Vincent,en);check(voices.Vincent,sv)}
 for(const f of ['strokecat','wetpaint'])for(const m of readFileSync(new URL('../src/'+f+'.js',import.meta.url),'utf8').matchAll(/say\?\.\('([^']+)'\)/g))check(voices.hero,m[1]);
-// The whole story: any English sentence next to its translation belongs to one of three people.
-for(const m of story.matchAll(/\['([A-Z][^']*[.?!])','([A-ZÅÄÖ][^']*[.?!])'\]/g)){
-  if(/[åäöÅÄÖ]/.test(m[1]))continue;
-  assert.ok([voices.Vincent,voices.Pojken,voices['Kvinnan vid brunnen']].some(v=>recorded(v,m[1])),'story line without a voice: '+m[1]);n++;
+// Everything the three of the story say, every answer and every reply.
+for(const [id,voice] of [['vincent',voices.Vincent],['boy',voices['The boy']],['woman',voices['The woman by the well']]]){
+  for(const line of roles[id]){assert.ok(recorded(voice,line),'story line without a voice: '+line);assert.ok(story.includes(line)||main.includes(line),'recorded but never said: '+line);n++}
+  for(const line of extra(id)){assert.ok(recorded(voice,line),'reply without a voice: '+line);n++}
 }
+for(const c of cast)for(const line of extra(c.id)){assert.ok(recorded(c.voice,line),c.id+' has no voice for: '+line);n++}
+for(const line of heroLines()){assert.ok(recorded(voices.hero,line),'answer without a voice: '+line);n++}
 for(const k of Object.keys(music))assert.ok(existsSync(file('m-'+k))&&music[k]>4);
 for(const k of Object.keys(loops))assert.ok(existsSync(file('s-'+k)));
 for(const set of Object.values(hits))for(const [a,b] of set)assert.ok(a>=0&&b>.04);

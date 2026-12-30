@@ -144,9 +144,9 @@ function lamplight(scene,houses,height){
  }
  const props={transparent:true,depthWrite:false,blending:T.AdditiveBlending};
  const lights=groups.map(({glass,spill,wicks})=>[
-   glass.mesh(scene,'Blyinfattat glas',props),spill.mesh(scene,'Ljus i snön',props),halo(wicks,2.1)
+   glass.mesh(scene,'Leaded glass',props),spill.mesh(scene,'Light on the snow',props),halo(wicks,2.1)
  ]);
- const fire=scene.getObjectByName('Le feu'),candle=scene.getObjectByName('Ljusveken');
+ const fire=scene.getObjectByName('Le feu'),candle=scene.getObjectByName('The wick');
  const points=[];
  if(fire){
    const {x,y,z}=fire.position;
@@ -154,7 +154,7 @@ function lamplight(scene,houses,height){
    if(height){
      const marks=new Paint();
      for(const d of [-1,1])reflection(marks,(a,b)=>[x+a*1.52,0,z+d*b],.95,1.72,height);
-     points.push([marks.mesh(scene,'Glöd vid värdshuset',props),.25,.44]);
+     points.push([marks.mesh(scene,'Glow by the inn',props),.25,.44]);
    }
  }
  if(candle){
@@ -164,7 +164,7 @@ function lamplight(scene,houses,height){
    const pool=new Paint();
    const edge=i=>[x+.59*cos(i*PI/10),y-.513,z+.223+.394*sin(i*PI/10)];
    for(let i=0;i<20;i++)pool.tri(edge(i),edge(i+1),[x,y-.513,z+.225],0,0xff8e26);
-   points.push([pool.mesh(scene,'Ljuset vid bordet',props),.054,.165]);
+   points.push([pool.mesh(scene,'The light on the table',props),.054,.165]);
  }
  return lamps=>{
    lights.forEach(([glass,spill,wicks],i)=>{
@@ -184,10 +184,10 @@ export function winterLight(scene,houses=[],height){
  // Never recolour the shared visitor or the chalk marks from the book.
  scene.traverse(o=>{
    const mat=o.material;
-   if(!mat?.color||seen.has(mat)||o.isPoints||o.name==='Le feu'||o.name==='Braises'||o.name==='Ljusveken')return;
+   if(!mat?.color||seen.has(mat)||o.isPoints||o.name==='Le feu'||o.name==='Braises'||o.name==='The wick')return;
    seen.add(mat);
-   const tone=o.name==='Luft'?sky:o.renderOrder===-3||o.name==='Les cimes'?high:
-     o.name==='Det brutna brödet'||o.name==='Dukat för två'?interior:land;
+   const tone=o.name==='Air'?sky:o.renderOrder===-3||o.name==='Les cimes'?high:
+     o.name==='The broken bread'||o.name==='Laid for two'?interior:land;
    palette.push([mat.color,mat.color.clone(),tone]);
  });
  const mist=weather(scene),lamps=lamplight(scene,houses,height),fire=new T.Color(1.54,.99,.56);

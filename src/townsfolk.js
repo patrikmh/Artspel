@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {brush,studies} from './villagers.js';
+import {makeFace,weave,dress} from './faces.js';
 import {makeRoute} from './path.js';
 import {drift} from './performance.js';
 import {phrases,bilingual} from './phrases.js';
@@ -24,8 +25,9 @@ function person(oil,def){
   root.name=def.name;
   const frame=group(root),hips=group(frame,0,.9),spine=group(hips),neck=group(spine,0,.575,.005),head=group(neck,0,.045,0);
   // Skin without the dark grooves of the cloth study.
-  const flesh=oil.clone();flesh.map=null;
-  const part=(parent,draw,swatch=.35)=>{const k=brush(swatch<.08?flesh:oil,false,swatch);draw(k);const m=k.finish();parent.add(m);return m};
+  const flesh=oil.clone();flesh.map=null;const fabric=oil.clone();fabric.map=weave('cloth');const locks=oil.clone();locks.map=weave('hair');
+  const hue=(c,k)=>{const q=[c>>16&255,c>>8&255,c&255].map(v=>Math.max(0,Math.min(255,v*k+(k>1?10*(k-1):0)))|0);return q[0]<<16|q[1]<<8|q[2]};
+  const part=(parent,draw,swatch=.35)=>{const k=brush(swatch<.08?flesh:oil,false,swatch);draw(k);const m=k.finish();if(swatch>=.3)dress(m,swatch===.31?'hair':'cloth',swatch===.31?locks:fabric);parent.add(m);return m};
   // Coat, with a waist, a collar and a row of loaded buttons.
   part(spine,({profile,dab,rope})=>{
     const w=.205*W,d=.145*W;
@@ -33,7 +35,7 @@ function person(oil,def){
       [.3,w*1.06,d*1.06],[.42,w*1.08,d*.95],[.49,w*.9,d*.78],[.535,w*.5,d*.6],[.55,w*.3,d*.45]],.05,18);
     profile(b.trim,[[.5,.082,.078,.004,ink],[.53,.088,.084,.004],[.575,.075,.072,.004],[.585,.05,.05,.004]],.05,14);
     for(let i=0;i<4;i++)dab(.012,.02+i*.115,d*(b.w>1.1&&i<3?1.22:1.06),.013,.014,.008,b.trim,0,6);
-    for(const s of [-1,1])rope([[s*.03,.5,d*.8,.012],[s*.075,.4,d*1.02,.022],[s*.03,.27,d*1.1,.006]],b.trim,5);
+    for(const s of [-1,1]){rope([[s*.052,.535,d*.5,.012],[s*.068,.455,d*.93,.021],[s*.05,.36,d*1.06,.022],[s*.013,.245,d*1.1,.004]],b.trim,6);rope([[s*.04,.52,d*.62,.005],[s*.048,.44,d*1.0,.006],[s*.034,.35,d*1.12,.006],[s*.006,.25,d*1.13,.002]],ink,4)}
     if(b.apron)profile(linen,[[-.1,w*.8,d*1.27,.012,0xc9b98a],[.02,w*.72,d*1.16,.02],[.2,w*.62,d*1.16,.02],[.3,w*.5,d*1.05,.02]],.05,12);
     if(b.hat==='hood')profile(b.trim,[[-.03,w*1.1,d*1.2,0,0xe2c487],[.0,w*1.08,d*1.18]],.02,14);
   });
@@ -46,33 +48,38 @@ function person(oil,def){
   });
   // The head: a warm mask modelled by touches rather than a smooth ball.
   const old=b.age>.55,fem=!!b.skirt&&b.hat!=='hood',hw=kid?1.12:1;
-  part(head,({profile,dab,rope})=>{
-    const k=b.skin,s=.082*hw,cheeks=b.w>1.1?1.1:1;
-    profile(k,[[-.02,.012,.02,.04],[.0,.04*hw,.058,.026],[.03,.064*hw*cheeks,.078,.016],[.065,s*.97*cheeks,.09,.01],[.105,s*1.02,.095,.004],[.15,s*1.03,.098,0],[.2,s*.98,.095,-.004],[.245,s*.72,.072,-.008],[.268,.01,.012,-.01]],.012,18);
-    const n=b.nose||1;dab(0,.108,.1,.014*n,.026*n,.02*n,0xffd08a,0,7);dab(0,.09,.108,.018*n,.013*n,.014*n,b.nose?0xd9553a:0xf2a566,0,7);
+  const face=makeFace(def);head.add(face.head,face.eyes);
+  part(head,({dab,rope})=>{
     for(const e of [-1,1]){
-      dab(e*.05*hw,.08,.074,.022,.018,.016,fem||kid||b.nose?0xe8785a:0xd98a55,0,7);
-      dab(e*.086*hw,.118,-.004,.014,.028,.018,k,0,6);
-      dab(e*.036*hw,.148,.082,.023,.013,.012,0xa66a4a,0,7);
-      if(old)rope([[e*.026,.098,.1,.0015],[e*.042,.075,.093,.003],[e*.045,.052,.08,.0008]],0xa9623f,4);
-      if(b.glasses){const ring=[];for(let i=0;i<=10;i++){const a=i*TAU/10;ring.push([e*.036*hw+.024*cos(a),.137+.022*sin(a),.104,.0028])}rope(ring,b.trim,4)}
+      const x=e*.0835*hw;dab(x,.118,-.006,.011,.027,.017,b.skin,e*.004,8);
+      rope([[x+e*.004,.098,-.004,.003],[x+e*.012,.112,-.012,.004],[x+e*.013,.134,-.01,.0046],[x+e*.006,.146,-.001,.004],[x+e*.001,.138,.006,.002]],0xffd9a0,6);
+      rope([[x+e*.005,.108,.003,.002],[x+e*.0085,.122,-.001,.003],[x+e*.005,.135,.002,.002]],0x9a4a34,5);
+      if(b.glasses){const ring=[];for(let i=0;i<=16;i++){const a=i*TAU/16;ring.push([e*.0345*hw+.022*cos(a),.139+.02*sin(a),.1085-.004*abs(cos(a)),.0019])}rope(ring,b.trim,5);rope([[e*.056*hw,.142,.101,.0017],[e*.08*hw,.145,.05,.0017],[e*.087*hw,.14,-.004,.0015]],b.trim,4)}
     }
+    if(b.glasses)rope([[-.0125*hw,.143,.111,.0016],[0,.1465,.118,.0019],[.0125*hw,.143,.111,.0016]],b.trim,4);
+    // A neck, so the head belongs to somebody.
+    rope([[0,-.075,-.02,.05],[0,-.02,-.014,.043],[0,.03,-.006,.044],[0,.05,0,.03]],b.skin,12);
   },.07);
   part(head,({profile,dab,rope})=>{
     const h=b.hair;
     if(b.hat!=='hood'){
-      dab(0,.185,-.034,.094*hw,.1,.09,h,0,12);
-      for(let i=0;i<15;i++){
-        const a=PI*.42+i/14*PI*1.16,x=sin(a),z=cos(a),end=(b.long?-.16:fem?.02:.07)+.02*sin(i*4.1);
-        rope([[x*.03,.27,z*.03,.018],[x*.09*hw,.225,z*.1,.026],[x*.103*hw,.14,z*.112-.004,.022],[x*(b.long?.115:.095)*hw,end,z*.108-.01,.002]],i%3?h:0xffd58a&h|0x100804,6);
+      const bare=b.hat==='none'||b.hat==='ribbon',cover=bare?1:b.hat==='beret'||b.hat==='bicorne'?.2:.196;
+      dab(0,bare?.178:.14,-.03,.09*hw,bare?.094:.066,.087,hue(h,.6),0,14);
+      const n=38,wild=kid?.02:.008;
+      for(let i=0;i<n;i++){
+        const a=PI*.33+i/(n-1)*PI*1.34,x=sin(a),z=cos(a),end=(b.long?-.17:fem&&!b.bun?.015:b.bun?.12:.075)+.022*sin(i*4.1)+wild*sin(i*9.7),k=[.72,1,1.24,.88,1.08][i%5],o=.004*sin(i*2.3);
+        rope([...(bare?[[x*.02,.272+o,z*.02-.004,.008],[x*.066*hw,.254+o,z*.07-.004,.0135]]:[[x*.07*hw,cover,z*.07-.004,.004]]),[x*.0985*hw,bare?.2:cover-.012,z*.106-.004,bare?.0145:.0115],[x*(.101+(b.long?.006:0))*hw+o,.135,z*.108-.008,.0125],[x*(b.long?.113:b.bun?.075:.094)*hw+o,mix(.135,end,.62),z*(b.bun?.12:.106)-.012,.01],[x*(b.long?.108:b.bun?.04:.088)*hw,end,z*(b.bun?.1:.1)-.014,.0015]],hue(h,k),6);
       }
-      for(let i=0;i<6;i++){const x=(i-2.5)*.028;rope([[-.02+x*.3,.268,.03,.01],[x,.243,.085,.016],[x*1.2+.012,.205,.1,.003]],i%2?h:b.long?0xf0b860:h,5)}
+      // The front is combed over, a strand at a time, and never quite obeys.
+      const f=bare?18:0;
+      for(let i=0;i<f;i++){const q=i/(f-1)*2-1,s=q<.18?-1:1,x=q*.07*hw,low=(kid?.186:.2)+.012*sin(i*3.7)+.012*(1-abs(q));
+        rope([[.014+x*.18,.268,.012,.006],[.014+x*.62,.257,.062,.0115],[x*1.02+s*.006,.232,.092,.0115],[x*1.16+s*.014,low+.008,.1-.022*abs(q),.008],[x*1.2+s*.02,low-.008,.096-.03*abs(q),.001]],hue(h,[.78,1.05,1.28,.9][i%4]),6)}
       if(b.bun)dab(.01,.3,-.05,.05,.045,.05,h,0,9);
     }
-    if(b.beard==='long')for(let i=0;i<11;i++){const x=(i-5)*.013;rope([[x*1.1,.062,.09-abs(x)*.4,.012],[x*1.3,-.02,.1-abs(x)*.4,.017],[x*.7,-.16+.03*abs(i-5)*.5,.085,.002]],i%2?h:0xe6e2cf,5)}
-    if(b.beard==='full')for(let i=0;i<13;i++){const x=(i-6)*.013;rope([[x*1.15,.07+.05*(x/.08)**2,.094-abs(x)*.55,.013],[x*1.2,.012,.1-abs(x)*.5,.018],[x*.8,-.055,.08,.002]],i%2?h:0x8a4a2a,5)}
-    if(b.beard==='goatee')for(let i=0;i<5;i++)rope([[(i-2)*.01,.04,.094,.009],[(i-2)*.007,-.02,.1,.009],[0,-.065,.096,.001]],h,5);
-    if(b.beard)for(const e of [-1,1])rope([[0,.082,.106,.008],[e*.026,.076,.102,.012],[e*.052,b.beard==='moustache'?.088:.06,.084,.001]],h,6);
+    if(b.beard==='long')for(let i=0;i<30;i++){const x=(i-14.5)*.0052,q=abs(x)/.075;rope([[x*1.05,.052+.045*q*q*1.6,.093-q*.05,.006],[x*1.14,.0,.103-q*.045,.0105],[x*.95+.004*sin(i),-.07,.1-q*.03,.0095],[x*.6+.006*sin(i*2),-.15+.05*q+.012*sin(i*3),.088,.0012]],hue(h,[.8,1.04,1.16,.9][i%4]),6)}
+    if(b.beard==='full')for(let i=0;i<32;i++){const x=(i-15.5)*.0052,q=abs(x)/.08;rope([[x*1.04,.05+.062*q*q*1.5,.095-q*.055,.006],[x*1.12,.012,.105-q*.048,.0105],[x*1.0,-.03,.1-q*.035,.009],[x*.8+.004*sin(i*2),-.062+.02*q+.008*sin(i*3),.09,.0012]],hue(h,[.8,1.1,1.35,.95][i%4]),6)}
+    if(b.beard==='goatee')for(let i=0;i<11;i++){const x=(i-5)*.0042;rope([[x,.043,.101,.0045],[x*1.05,.01,.109,.0075],[x*.6,-.03,.108,.006],[x*.2,-.066+.008*sin(i*2),.1,.001]],hue(h,[.85,1.1,1.3][i%3]),6)}
+    if(b.beard)for(const e of [-1,1])for(let i=0;i<8;i++){const q=i/7;rope([[e*.002,.0775-.007*q,.119,.0035],[e*(.012+.004*q),.0745-.007*q,.119,.0062],[e*(.027+.003*q),.069-.004*q,.107,.0055],[e*(.043+.006*q),(b.beard==='moustache'?.077:.056)+.006*sin(i*2),.091,.0009]],hue(h,[.8,1.1,1.3][i%3]),6)}
     const t=b.coat;
     if(b.hat==='tall')profile(ink,[[.196,.15,.155,0,ink],[.206,.155,.16],[.214,.1,.106,0,b.trim],[.24,.097,.102,0,b.trim],[.25,.095,.1,0,t],[.4,.1,.104,0,t],[.408,.09,.094,0,0x3b4f86],[.41,.001,.001]],.02,16);
     if(b.hat==='cap')profile(linen,[[.17,.108,.112,-.012,0xd9c48e],[.2,.118,.122,-.014],[.27,.13,.128,-.02],[.32,.09,.09,-.024],[.335,.001,.001,-.024]],.1,18);
@@ -83,12 +90,8 @@ function person(oil,def){
     if(b.hat==='straw'){profile(b.trim,[[.2,.2,.2,0,0x9a5a2a],[.208,.205,.205],[.216,.11,.115,0,0x9a3d2a],[.24,.105,.11,0,b.trim],[.3,.09,.095,0,0xffe08a],[.312,.001,.001]],.05,20)}
     if(b.hat==='bicorne')for(let i=0;i<5;i++)rope([[-.2,.19,.02-i*.01,.004],[-.1,.25+i*.018,.04-i*.02,.034],[0,.29+i*.02,.05-i*.022,.04],[.1,.25+i*.018,.04-i*.02,.034],[.2,.19,.02-i*.01,.004]],i===4?b.trim:ink,6);
     if(b.hat==='ribbon'){for(const e of [-1,1]){rope([[e*.08,.17,-.03,.02],[e*.13,.12,-.04,.022],[e*.125,.03,-.02,.004]],h,6);dab(e*.1,.175,-.03,.025,.02,.016,0xe2483a,0,6)}}
-  },.5);
+  },.31);
   head.scale.setScalar(kid?1.3:1.17);
-  const eyes=part(head,({dab})=>{for(const e of [-1,1]){dab(e*.035*hw,0,.0925,.0165*hw,.0105,.006,0xfff4d8,0,8);dab(e*.034*hw,0,.0985,.0075,.0085,.004,0x1b2030,0,7);dab(e*.031*hw,.003,.1022,.0025,.0025,.0015,0xffffff,0,5)}},.05);
-  eyes.position.y=.137;
-  const brows=part(head,({rope})=>{for(const e of [-1,1])rope([[e*.017,-.002,.1,.003],[e*.034,.004,.1,.006],[e*.056,-.003,.088,.001]],old?0xe8e2cf:b.hair,5)},.2);brows.position.y=.17;
-  const mouth=part(head,({dab,rope})=>{dab(0,0,.093,.021,.0085,.008,0x4c1620,0,9);rope([[-.022,.002,.088,.0015],[0,.007,.1,.0042],[.022,.002,.088,.0015]],fem?0xd4483e:0xb0583e,5)},.1);mouth.position.y=.056;
   const arms=[-1,1].map(s=>{
     const shoulder=group(spine,s*.195*W,.44,0),elbow=group(shoulder,0,-.27,0),wrist=group(elbow,0,-.24,0);
     part(shoulder,({profile})=>profile(b.coat,[[-.3,.045,.048],[-.24,.056,.06],[-.1,.06,.064],[.0,.062*min(1.1,W),.07],[.045,.04,.045],[.06,.004,.005]],.06,10));
@@ -126,7 +129,7 @@ function person(oil,def){
   if(def.prop==='spyglass')tool('spyglass',0,({rope})=>{rope([[0,0,.0,.02],[0,.02,.14,.021],[0,.025,.15,.026,b.trim],[0,.04,.3,.027],[0,.045,.31,.033,b.trim]],0x8a5a2a,8)});
   root.scale.setScalar(b.h);
   const burden=def.prop==='basket'?[1,.12]:def.prop==='lantern'?[1,.3]:def.prop==='pole'?[.15,1]:def.prop==='cane'?[.22,1]:def.prop==='book'||def.prop==='knitting'?[.35,.35]:[1,1];
-  return {burden,root,frame,hips,spine,neck,head,eyes,brows,mouth,arms,legs,skirt,props,yarn,face:[eyes,brows,mouth]};
+  return {burden,root,frame,hips,spine,neck,head,arms,legs,skirt,props,yarn,face};
 }
 
 // Poses are goals. Critically damped joints carry one into the next, so a
@@ -195,7 +198,7 @@ function pose(p,t,out){
 const pace=[.82,.78,.74,1.12,1.05,.8,1.35,1.04,1,1,.9,.88,.98,1.04,1,1,.9,.88,.98,.5,.7,1,1,.8,1,1];
 const loose=[1.7,1.65,1.6,1.7,1.7,1.5,1.7,1.62,1.62,1.62,1.36,1.36,.98,1.62,1.62,1.62,1.36,1.36,.98,1.8,1.6,1.7,1.7,1.8,1.7,1.7];
 export function makeTownsfolk(scene,land,oil=studies(),options={}){
-  const people=[],bubbles=options.bubbles,colliders=land.colliders;
+  const people=[],colliders=land.colliders;
   const free=(x,z,r=.3)=>!colliders.some(b=>abs(b.x-x)<b.w/2+r&&abs(b.z-z)<b.d/2+r);
   const dot=new T.CircleGeometry(.5,18),dark=new T.MeshBasicMaterial({color:0x0c1430,transparent:true,opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
   cast.forEach((def,index)=>{
@@ -221,7 +224,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
   const director=options.director||makeDirector(rand);
   const loudness={greet:.8,act:.62,chat:.72,answer:.72};
   function prepare(p,line,kind){
-    p.about={line,loud:loudness[kind]??.7,wait:.42};p.breath=PI*1.5;
+    p.about={line,kind,loud:loudness[kind]??.7,wait:.42};p.breath=PI*1.5;
     return .42+max(1.2,options.seconds?.(p.def.voice,line[0])||syllables(line[0]).length*.19);
   }
   // Is there a house between the two of them?
@@ -309,7 +312,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
       if(p.reply&&p.clock>p.reply.at){const line=p.reply.line;p.reply=null;if(director.age(line[0])>90)director.propose({who:p.def.id,line,kind:'answer',d:away,reach:11,play:()=>prepare(p,line,'answer')})}
     }
     // A breath and a look come before the words.
-    if(p.about&&(p.about.wait-=dt)<0){const q=p.about;p.about=null;if(!conversation&&!p.hidden)murmur(p,q.line,q.loud)}
+    if(p.about&&(p.about.wait-=dt)<0){const q=p.about;p.about=null;if(!conversation&&!p.hidden&&away<=(q.kind==='greet'?4.4:q.reach||99))murmur(p,q.line,q.loud)}
     p.waving=max(0,(p.waving||0)-dt);if(p.waving>.25&&!talking&&p.motion<.4&&!['argue','fiddle','read','hang'].includes(p.act))p.act='wave';
     // Weight before speed. Drunkards and children steer less exactly.
     p.v+=(goal-p.v)*(1-exp(-dt*(goal>p.v?3.6:7)));if(goal===0&&p.v<.03)p.v=0;
@@ -469,16 +472,17 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     if(rig.skirt&&away<24)drape(p,pelvis,dt);
     carry(p,dt,m,a,y);
     // Face.
-    const near=away<11;for(const q of rig.face)q.visible=near;
-    if(near){
-      p.blink-=dt;if(p.blink<-.15)p.blink=rand()<.15?.12:1.6+rand()*4.2;
-      const lid=p.blink<0?abs(1+p.blink/.075):1;
-      rig.eyes.scale.y=max(.08,lid*(p.act==='heart'?.55:p.act==='argue'?.8:1));
-      // Eyes jump from place to place and rest there.
-      if(p.clock>(p.dartAt||0)){p.dartAt=p.clock+.4+1.7*rand();p.dart=(rand()*2-1)*.0048}
-      p.eyeX=(p.eyeX||0)+((p.dart||0)*(1-.75*(p.attend||0))-(p.eyeX||0))*(1-exp(-dt*32));rig.eyes.position.x=p.eyeX;
-      rig.brows.position.y=.17+.009*now[6]+.004*p.mouth;rig.brows.scale.y=1-.5*now[6];
-      rig.mouth.scale.set(1-.22*p.mouth+.3*now[23],.32+2.1*p.mouth,1);
+    if(away<16)rig.face.paint();
+    if(away<11){
+      p.blink-=dt;if(p.blink<-.17)p.blink=rand()<.16?.1:1.7+rand()*4.4;
+      // Shut quickly, open slowly. The eyes jump and rest, and they find you.
+      const u=-p.blink/.17,shut=p.blink<0?(u<.32?smooth(u/.32):1-smooth((u-.4)/.6)):0;
+      if(p.clock>(p.dartAt||0)){p.dartAt=p.clock+.4+1.9*rand();p.dart=rand()*2-1;p.dartY=rand()*2-1}
+      const at=p.attend||0,k=1-exp(-dt*34);
+      p.eyeX=(p.eyeX||0)+(mix((p.dart||0)*.75,(p.lookX||0)+(p.dart||0)*.14,at)-(p.eyeX||0))*k;p.eyeY=(p.eyeY||0)+(mix((p.dartY||0)*.4,.12+(p.dartY||0)*.12,at)-(p.eyeY||0))*k;
+      const lifted=now[6];
+      rig.face.act({blink:max(shut,p.act==='heart'?.55:0),open:p.mouth,brow:max(0,lifted)*1.05+.3*p.mouth+.35*(p.stress||0),frown:max(0,-lifted),
+        smile:.9*now[23]+(p.tone==='warm'?.35:0)*at-.35*max(0,-lifted)+.12*at,lookX:max(-1,min(1,p.eyeX)),lookY:max(-1,min(1,p.eyeY))});
     }
     if(rig.yarn){
       const g=rig.yarn.geometry.attributes.position,tr=rig.yarn.userData.trail,hx=p.x+sn*.3*h,hz=p.z+c*.3*h;
@@ -514,17 +518,15 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
       p.rig.root.visible=p.shade.visible=show;if(p.rig.yarn)p.rig.yarn.visible=show;
       if(show)draw(p,dt,away,reduced);
     }
-    bubbles?.(people.filter(p=>p.say&&!p.hidden&&conversation?.p!==p).map(p=>({key:p.def.id,text:p.say,under:p.under,x:p.x,y:land.height(p.x,p.z)+p.def.build.h*1.93,z:p.z,age:p.sayAt,life:p.sayFor})),cam);
   }
   // Two thirds over the traveller's shoulder, at the height of the speaker's eyes.
   function frame(cam){
     if(!conversation)return false;
-    const p=conversation.p,h=p.def.build.h,y=land.height(p.x,p.z),a=p.yaw+.42,portrait=cam.aspect<.9,d=portrait?2.15:1.75;
+    const p=conversation.p,h=p.def.build.h,y=land.height(p.x,p.z),a=p.yaw+.3,portrait=cam.aspect<.9,d=(portrait?1.95:1.5)*(.55+.45*h);
     let r=d;for(;r>.9;r-=.15)if(free(p.x+sin(a)*r,p.z+cos(a)*r,.12))break;
     const X=p.x+sin(a)*r,Z=p.z+cos(a)*r;
-    cam.position.set(X,max(land.height(X,Z)+.5,y+h*1.52),Z);
-    const off=portrait?0:.42;
-    cam.lookAt(p.x+cos(a)*off,y+h*(portrait?1.12:1.4),p.z-sin(a)*off);cam.userData.focus=r;cam.updateMatrixWorld();return true;
+    cam.position.set(X,max(land.height(X,Z)+.5,y+h*1.55),Z);
+    cam.lookAt(p.x,y+h*(portrait?1.22:1.31),p.z);cam.userData.focus=r;cam.updateMatrixWorld();return true;
   }
   return {director,get hello(){return hello},tick,near,talk,line,release,frame,people,get talking(){return !!conversation},name:id=>byId[id]?.def.short,place:id=>byId[id]};
 }

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {brush} from './villagers.js';
 import {makePainter} from './painter.js';
+import {makeFace,weave,dress} from './faces.js';
 import {drift} from './performance.js';
 
 const {PI,sin,cos,abs,min,max,exp,atan2,hypot}=Math,turn=PI*2;
@@ -12,88 +13,6 @@ const skin=0xffc887,shade=0x9c5039;
 function group(parent,name,x=0,y=0,z=0){
  const g=new T.Group();
  g.name=name;g.position.set(x,y,z);parent.add(g);return g
-}
-
-// Both sitters inherit the actual brushwork from the two original pictures.
-// The original self-portrait is a three-quarter view. Separate coordinates for
-// either temple unwrap each onto a complete, sculpted head. Heights in mm
-// above chin, half widths, depths, front offset, then source scanlines.
-const skull=[
- [0,3,3,65,694,509],[6,33,33,54,688,493],[16,47,51,43,667,474],
- [28,59,64,35,643,448],[40,67,75,29,618,423],[46,69,77,29,605,412],
- [49,70,78,28,600,404],[52,71,78,27,595,399],[56,72,80,26,587,390],
- [63,74,83,23,574,381],[71,76,87,19,558,362],[77,78,91,16,548,350],
- [83,79,95,13,537,343],[91,82,99,10,523,333],[102,85,103,7,500,317],
- [115,87,107,3,473,297],[122,88,108,2,460,288],[126,89,109,0,452,283],
- [131,90,109,-1,442,276],[135,90,109,-2,434,270],[139,90,109,-2,427,264],
- [143,90,110,-2,418,257],[150,91,111,-2,404,242],[157,92,113,-3,391,226],
- [174,94,115,-5,357,194],[196,94,117,-9,315,163],[216,90,111,-13,272,122],
- [233,83,96,-14,238,91],[250,66,73,-15,205,56],[262,36,41,-16,184,22],
- [268,1,1,-17,174,4]
-];
-function portrait(map,child,far){
- const material=new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide});
- const {sweep,finish}=brush(material,far);
- sweep(84,skull.length-1,0xffffff,(a,t,i)=>{
-   const [y0,w,d,z,v,V]=skull[i],k=abs(a);
-   const childHeight=child?.84:1;
-   const y=y0*childHeight,side=a<0?-1:1;
-   const ridge=exp(-((a/.16)**2));
-   const eye=exp(-(((k-.36)/.235)**2));
-   const bridge=ease((y0-69)/14)*ease((157-y0)/83);
-   const cheek=exp(-(((k-.56)/.28)**2+((y0-116)/19)**2));
-   const lips=exp(-((a/.27)**2+((y0-53)/8)**2));
-   const orbit=eye*exp(-(((y0-135)/9)**2));
-   const temple=ease((k-.55)/.89);
-   const nose=bridge*(ridge*32+exp(-(((k-.14)/.11)**2+((y0-80)/8)**2))*8);
-   const X=w*sin(a)*(child?1+.112*cheek+.11*ease((129-y0)/103):1);
-   const Z=z+d*cos(a)+(child?.45:.94)*nose+cheek*4-5*orbit+lips*4;
-   // Turn the visible cheek of the three-quarter study around the nose
-   // and darken its far side. This avoids stretching the narrow temple.
-   const angle=min(k,1.38);
-   const mid=433-26*exp(-(((y0-81)/26)**2))+7*ease((65-y0)/30)+15*ease((y0-150)/70);
-   const trim=ease((y0-3)/56)*ease((270-y0)/43);
-   const sourceX=mid+min(182,(185-side*2)*sin(angle)+6*angle)*(.27+.73*trim);
-   const light=(1.29+.16*sin(a)-.61*temple-.093*orbit+.16*cheek-.2*ease((51-y0)/45))*(child?.89:1);
-   if(child){
-     // The child has the pencil study's chin and lips but a full view
-     // of both eyes. Align a warm flesh study from the village atlas to
-     // the sketch's ears, sockets and jaw before glazing over the hatching.
-     return [X*.001,y*.001,Z*.001,light,0xffeddf,
-       (854+a*min(97,161/(k||1)))/1024,1-V/1024]
-   }
-   return [X*.001,y*.001,Z*.001,light*(1-.38*ease(-a/.46)),0xffc1a8,sourceX/960,1-v/1167]
- },true);
- const head=finish();
- head.name=child?'Blyertsstudie':'Självporträtt';
- return head
-}
-
-// Fold the local geometry of the eyelids and jaw. The original highlights
-// move with the skin in both renderers, including on the software path.
-function expression(head,child){
- const p=head.geometry.attributes.position,rest=[];
- p.setUsage(T.DynamicDrawUsage);
- const k=child?.84:1;
- for(let i=0;i<p.count;i++){
-   const x=p.getX(i),y=p.getY(i)/k,z=p.getZ(i);
-   if(z<.067)continue;
-   const lid=ease((.026-abs(abs(x)-.031))/.011)*ease((.019-abs(y-.135))/.01);
-   const jaw=ease((.055-abs(x))/.032)*ease((.054-y)/.005)*ease((y-.002)/.042);
-   // The brow lifts most above the pupil, and the corners of the mouth widen.
-   const brow=exp(-(((y-.157)/.011)**2))*ease((abs(x)-.006)/.012)*ease((.066-abs(x))/.02);
-   const corner=exp(-(((abs(x)-.031)/.012)**2+((y-.055)/.011)**2));
-   if(lid+jaw+brow+corner>.004)rest.push([i,x,y*k,z,lid*(.135-y)*k,jaw,brow*k,corner])
- }
- return (blink,say,lift=0,wink=0,smile=0)=>{
-   for(const [i,x,y,z,lid,jaw,brow,corner] of rest){
-     const shut=x<0?max(blink,wink):blink,side=x<0?-1:1;
-     p.setX(i,x+side*corner*(.004*smile-.0025*say));
-     p.setY(i,y+lid*shut-.0062*jaw*say+.0042*brow*lift+.0032*corner*smile);
-     p.setZ(i,z+.003*shut*abs(lid)*90-.0018*say*jaw+.0012*brow*lift)
-   }
-   p.needsUpdate=true
- }
 }
 
 function hair(oil,child,far){
@@ -165,9 +84,62 @@ function hair(oil,child,far){
  return finish()
 }
 
-function jacket(oil,child,far){
+// How he sees himself: a high forehead, hair brushed back and never quite
+// flat, a beard of short burnt strokes, and on the left side almost no ear.
+export const himself={id:'vincent',build:{skin:0xe3b678,hair:0xb4521a,age:.52,w:.84,nose:1.2,beard:'full'}};
+const boyish={id:'boy',build:{skin:0xf2bd88,hair:0x8a3a1c,age:0,w:.95,nose:1.05}};
+export function mane(oil,far,cap){
+ const {dab,rope,finish}=brush(oil,far,.153),reds=[0x6d2c12,0xa8471a,0xc9631f,0xe08a34,0x8a3a16],n=far?20:74;
+ dab(0,.168,-.036,.083,.085,.08,0x5c2610,0,12);
+ if(!cap)for(let i=0;i<n;i++){
+   const a=-1.5+3*i/(n-1),x=sin(a),f=cos(a),q=abs(a)/1.5,w=.006*sin(i*2.7),y=.222-.075*q**2.2;
+   // From the hairline up, over and back, with a cowlick or two.
+   rope([[x*.079,y-.006,f*.088+.006,.0015],[x*.083+w*.5,y+.012,f*.086,.0066],[x*.082+w,min(.279,y+.036+.006*sin(i*1.9)),f*.058-.012,.0095],[x*.078+w,.274-.05*q+.005*sin(i*3.1),f*.012-.045,.0098],[x*.083+w,.21-.05*q,-.085-.012*(1-q),.0085],[x*.08+w,.13-.02*q+.012*sin(i*2.1),-.098+.02*q,.0012]],reds[(i*3+1)%5],6)
+ }
+ for(let i=0;i<(far?10:34);i++){
+   // Cropped close at the sides and in the neck, so there is nothing to hide.
+   const a=1.6+i/33*3.08,x=sin(a),z=cos(a);
+   rope([[x*.086,.2,z*.092-.006,.004],[x*.0925,.16,z*.101-.006,.0088],[x*.09,.11,z*.1-.007,.0075],[x*.079,.07+.008*sin(i*2.3),z*.09-.006,.001]],reds[i%5],6)
+ }
+ for(let i=0;i<(far?14:60);i++){
+   const u=i/59*2-1,q=abs(u),a=u*1.42,x=sin(a),z=cos(a),row_=i%3,len=[.03,.024,.017][row_],y=.052+.075*q**1.7-row_*.02;
+   rope([[x*(.071+.008*q),y+.012,.012+z*.086,.0035],[x*(.077+.008*q),y-.004,.014+z*.092,.0076],[x*(.072+.008*q),y-.004-len*.7,.014+z*.09,.0066],[x*(.064+.012*q)+.003*sin(i),y-.006-len*1.25,.014+z*.083,.001]],reds[(i*2+row_)%5],6)
+ }
+ for(const e of [-1,1])for(let i=0;i<(far?3:10);i++){const q=i/9;
+   rope([[e*.0015,.0785-.008*q,.12,.003],[e*(.013+.004*q),.076-.009*q,.1195,.0058],[e*(.028+.003*q),.066-.008*q,.107,.0056],[e*(.041+.004*q),.05-.004*q,.091,.001]],reds[(i*2+1)%5],6)}
+ return dress(finish(),'hair',hairOil(oil))
+}
+// January 1889: the fur cap, and the linen under the chin and over the ear.
+function winter(oil,far){
+ const {dab,rope,profile,finish}=brush(oil,far,.2),fur=[0x1d2440,0x2c3560,0x151a2e,0x3f4a78];
+ profile(0x232b4c,[[.196,.099,.112,-.006,0x151a2e],[.225,.108,.12,-.01],[.262,.104,.114,-.014],[.292,.078,.086,-.018],[.303,.001,.001,-.018]],.05,20);
+ for(let i=0;i<(far?16:70);i++){const a=i*2.4,k=(i*37%70)/70,x=sin(a),z=cos(a),y=.2+.085*k,w=.108-.03*k*k;rope([[x*w,y,z*(w+.012)-.01,.007],[x*(w+.008),y+.012,z*(w+.02)-.012,.009],[x*(w+.004)+.004*sin(i),y+.03,z*(w+.014)-.014,.001]],fur[i%4],5)}
+ const linenW=[0xf6f0dc,0xe6dfc6,0xd3d6cf];
+ for(let i=0;i<(far?3:9);i++){const q=i/8,o=.018*q-.009;
+   rope([[.05,-.012+.004*q,.072+o,.006],[.0845,.03,.045+o,.0085],[.0985,.09,.012+o,.0105],[.1,.14,-.004+o,.0105],[.096,.2,-.012+o,.007]],linenW[i%3],6);
+   rope([[-.05,-.012+.004*q,.072+o,.006],[-.084,.03,.04+o,.007],[-.094,.09,.018+o,.008],[-.096,.15,.0+o,.008],[-.094,.2,-.01+o,.005]],linenW[(i+1)%3],6);
+   rope([[-.05,-.014,.07+o,.006],[0,-.026,.086+o*.7,.0085],[.05,-.014,.07+o,.006]],linenW[i%3],6)}
+ dab(.093,.112,.004,.013,.036,.03,0xf6f0dc,.002,10);
+ return finish()
+}
+let hairMaterial,clothMaterial;const clothOil=oil=>clothMaterial??=Object.assign(oil.clone(),{map:weave('cloth')});const hairOil=oil=>hairMaterial??=Object.assign(oil.clone(),{map:weave('hair')});
+function ears(oil,far){
+ const plain=oil.clone();plain.map=null;const {dab,rope,finish}=brush(plain,far,.05),pink=0xe8a878;
+ // The right one, whole.
+ dab(-.089,.119,-.004,.011,.03,.019,pink,-.004,9);
+ rope([[-.093,.094,-.002,.004],[-.103,.108,-.012,.005],[-.105,.135,-.011,.0055],[-.097,.15,-.001,.005],[-.09,.142,.007,.002]],0xf6c493,6);
+ rope([[-.095,.105,.004,.002],[-.1,.122,0,.004],[-.095,.137,.003,.002]],0x9c4a33,5);
+ // The left one: a healed seam and what is left of the lobe.
+ dab(.0865,.122,-.001,.0045,.024,.014,0xd9a27a,.002,9);
+ dab(.0895,.0965,.001,.0075,.0085,.0085,pink,.002,8);
+ rope([[.0885,.146,.002,.0012],[.0925,.136,.004,.0032],[.0905,.123,.002,.0036],[.093,.111,.003,.003],[.0895,.1,.002,.001]],0xb8745a,6);
+ rope([[.091,.141,.006,.0008],[.0945,.129,.007,.0016],[.0935,.115,.006,.0008]],0xeec39a,5);
+ rope([[.0895,.134,-.008,.0008],[.0925,.121,-.009,.0018],[.09,.108,-.008,.0008]],0x7f8a5a,5);
+ return finish()
+}
+function jacket(oil,child,far,green){
  const {profile,dab,rope,sweep,finish}=brush(oil,far,.47);
- const coat=child?0x537677:blue,thread=child?0xffbe5b:steel;
+ const coat=green?0x4d7a4a:child?0x537677:blue,thread=green?0x9cba6e:child?0xffbe5b:steel;
  const rows=[
   [.73,.235,.176,0,ink],[.748,.244,.173,0,navy],[.77,.241,.172],
   [.94,.219,.163],[1.058,.197,.136],[1.164,.203,.146],
@@ -219,7 +191,7 @@ function jacket(oil,child,far){
      dab(x,y,z,.003+.005*abs(cos(i)),.008+.017*abs(sin(i)),.006,[linen,navy,ochre,0xfc6b2e][i%4],.01,6)
    }
  }
- return finish()
+ return dress(finish(),'cloth',clothOil(oil))
 }
 function trousers(oil,far){
  const {profile,rope,dab,finish}=brush(oil,far,.39);
@@ -238,11 +210,11 @@ function trousers(oil,far){
     rope([[side*.228,y-.024,toe,.004],[side*.184,y,toe+.085,.012],[side*.077,y+.022,toe+.082,.003]],i%2?navy:0x56718c,5)
   }
  }
- return finish()
+ return dress(finish(),'cloth',clothOil(oil))
 }
-function sleeve(oil,child,far,forearm){
+function sleeve(oil,child,far,forearm,green){
  const {profile,rope,dab,finish}=brush(oil,far,.39);
- const color=child?0x537677:blue;
+ const color=green?0x4d7a4a:child?0x537677:blue;
  // Sleeves are made along -Y. Hide the elbow join inside the cuff folds.
  const rows=forearm?
   [[-.278,.05,.052,0,ink],[-.273,.055,.057,0,linen],[-.249,.056,.055,0,linen],[-.247,.074,.073,0,navy],
@@ -262,7 +234,7 @@ function sleeve(oil,child,far,forearm){
    profile(skin,[[-.323,.012,.014],[-.306,.031,.029],[-.276,.043,.039],[-.259,.045,.042]],0,12);
    dab(.03,-.256,.039,.008,.008,.008,ochre)
  }
- return finish()
+ return dress(finish(),'cloth',clothOil(oil))
 }
 function hand(oil,far,side,board,open){
  const {dab,rope,finish}=brush(oil,far,.041);
@@ -332,7 +304,7 @@ export function implement(oil,child,far){
    }
    dab(-.019,.239,.002,.006,.015,.004,ochre)
  }
- const tool=finish();tool.name=child?'Blyertspennan':'Vincents pensel';
+ const tool=finish();tool.name=child?'The pencil':'Vincent’s brush';
  return tool
 }
 function palette(oil,far){
@@ -353,28 +325,17 @@ function palette(oil,far){
  return finish()
 }
 
-export function makeSitters({at,oil,portraitMap,paper,land,shadow,shine},hands){
- // Glaze the warm skin with the original pencil study. Use the
- // hatching around the contours, leaving both painted eyes clear.
- const layer=document.createElement('canvas');
- layer.width=layer.height=1024;
- const g=layer.getContext('2d');
- g.drawImage(oil.map.image,0,0);
- g.globalAlpha=.16;g.globalCompositeOperation='multiply';
- g.drawImage(paper.image,137,156,130,179,684,0,96,509);
- g.drawImage(paper.image,148,174,113,150,936,0,86,509);
- const childMap=new T.CanvasTexture(layer);
- childMap.colorSpace=T.SRGBColorSpace;
- function sitter(child){
-   const site=child?'boy':'vincent';
-   const x=child?-20:-3,z=child?-23.9:15,orientation=child?-.08:.38;
+export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
+ function sitter(child,past=false){
+   const site=past?'memory':child?'boy':'vincent';
+   const x=past?memory[0]:child?-20:-3,z=past?memory[1]:child?-23.9:15,orientation=past?memory[2]:child?-.08:.38;
    const root=at(x,z,orientation);
-   root.name=child?'Vincent som barn':'Vincent';
+   root.name=child?'Vincent as a child':'Vincent';
    if(!child){
      shadow(root,0,.026,0,1.58,1.25);
      land.colliders.push({x,z,w:.6,d:.6,low:true})
    }
-   const rig=group(root,'Hållning',0,child?.146:0,0);
+   const rig=group(root,'Posture',0,child?.146:0,0);
    if(child)rig.scale.setScalar(.79);
    const models=[];
    function fit(parent,make){
@@ -382,21 +343,23 @@ export function makeSitters({at,oil,portraitMap,paper,land,shadow,shine},hands){
      models.push([m,m.geometry,make(true).geometry]);
      parent.add(m);return m
    }
-   const body=group(rig,'Andning',0,.86,0);
+   const body=group(rig,'Breath',0,.86,0);
    const legs=child?null:fit(rig,far=>trousers(oil,far));
    if(child)body.scale.x=.88;
-   const coat=fit(body,far=>jacket(oil,child,far));coat.position.y=-.86;
-   const head=group(body,'Blick',0,.598,.018);
+   const coat=fit(body,far=>jacket(oil,child,far,past));coat.position.y=-.86;
+   const head=group(body,'Gaze',0,.598,.018);
    head.scale.setScalar(child?1.29:1.09);
-   const face=fit(head,far=>portrait(child?childMap:portraitMap,child,far));
-   const speak=expression(face,child);
-   fit(head,far=>hair(oil,child,far));
+   const painted=makeFace(child?boyish:himself),face=painted.head;
+   head.add(face,painted.eyes);
+   if(child){face.scale.y=painted.eyes.scale.y=.86;fit(head,far=>hair(oil,true,far))}
+   else{fit(head,far=>mane(oil,far,past));past?fit(head,far=>winter(oil,far)):fit(head,far=>ears(oil,far))}
+   let gazeX=0,gazeY=0,dart=0,dartY=0,dartAt=0,darts=0,open=0;
    function arm(side){
-     const shoulder=group(body,side<0?'Höger axel':'Vänster axel',side*.204,.443,0);
-     fit(shoulder,far=>sleeve(oil,child,far,false));
-     const elbow=group(shoulder,'Armbåge',0,-.319,0);
-     fit(elbow,far=>sleeve(oil,child,far,true));
-     const handPivot=group(elbow,'Handled',0,-.301,0);
+     const shoulder=group(body,side<0?'Right shoulder':'Left shoulder',side*.204,.443,0);
+     fit(shoulder,far=>sleeve(oil,child,far,false,past));
+     const elbow=group(shoulder,'Elbow',0,-.319,0);
+     fit(elbow,far=>sleeve(oil,child,far,true,past));
+     const handPivot=group(elbow,'Wrist',0,-.301,0);
      fit(handPivot,far=>hand(oil,far,side,!child&&side>0));
      return {shoulder,elbow,hand:handPivot}
    }
@@ -410,6 +373,7 @@ export function makeSitters({at,oil,portraitMap,paper,land,shadow,shine},hands){
    const glow=child?null:shine(tool,.004,.26,0,.28);
    const painter=child?null:makePainter({rig,body,head,right,left,tool,legs,coat});
    let sketching=0,sketchAt=0,pauseFor=0,pageX=0,wander=0,jolt=0;
+   const act=(blink,open,lift=0,wink=0,smile=0)=>painted.act({blink:max(blink,wink*.55),open:min(1,open),brow:max(0,lift),frown:max(0,-lift)+(child?0:.12),smile,lookX:gazeX,lookY:gazeY});
    let stay=0,far=false,then,offer=0,look=0,previous=-1,onset=0,focus=0,raise,empty;
    return (t,s,cam,conversation,reduced)=>{
      const dist=cam?cam.position.distanceToSquared(root.position):0;
@@ -425,6 +389,7 @@ export function makeSitters({at,oil,portraitMap,paper,land,shadow,shine},hands){
      raise??=Number(!!finished);
      raise+=(Number(!!finished)-raise)*(reduced?1:1-exp(-4.3*dt));
      if(child)hands.raise=raise;
+     if(past)s={...s,vincent:false,star:false};
      tool.visible=child?!finished:!s.vincent;
      if(relaxed){relaxed.visible=!tool.visible;grip.visible=tool.visible}
      root.visible=dist<54*54;
@@ -462,13 +427,16 @@ export function makeSitters({at,oil,portraitMap,paper,land,shadow,shine},hands){
      const eager=child?(empty??=1,empty+=(sketching-empty)*(1-exp(-7*dt)),empty):1;
      const scratch=sweep*eager*(.61*sin(t*(5.6+1.7*drift(t*.4,33)))+.39*sin(t*9.7+2*drift(t*.7,34)))*(.65+.35*drift(t*.8,35));
      const blink=motion*max(0,1-abs(((t+.19*sin(.87*t)+(child?1.91:.21))%4.071)-3.4)*11);
-     const spoken=hands.mouth?.[child?'Pojken':'Vincent'];
+     const spoken=hands.mouth?.[child?'The boy':'Vincent'];
      const voiceLevel=spoken>0?spoken:0;
      const accent=spoken!==undefined&&(talking||spoken>0)?2.4*spoken:talking&&conversation.voice?motion*ease((2.73-age)/.78)*abs(sin(age*10.4)*cos(age*3.1)):0;
      // The far lid of the measuring eye closes on its own.
-     if(!far&&dist<9*9)speak(blink,accent,painter?painter.brow*motion:motion*(.5*voiceLevel+.35*drift(.5*t,41)+.3*focus),painter?.wink*motion||0,motion*(child?.5*focus+.6*raise:.45*offer+.3*focus));
+     if(!far&&dist<24*24)painted.paint();painted.eyes.visible=!far;
+     if(t>dartAt){darts++;const h=k=>abs(sin(darts*k)*43758.5453)%1;dartAt=t+.45+1.8*h(12.9);dart=h(78.2)*2-1;dartY=h(37.7)*2-1}
+     {const k=reduced?1:1-exp(-34*dt),a=attend;gazeX+=(max(-1,min(1,(1-a)*dart*.8+a*(1.6*(yaw*attend-look)+.16*dart)))*motion-gazeX)*k;gazeY+=(((1-a)*dartY*.5+a*.1)*motion-gazeY)*k;open+=(accent/2.4-open)*(reduced?1:1-exp(-26*dt))}
+     if(!far&&dist<9*9)act(blink,open,painter?painter.brow*motion:motion*(.5*voiceLevel+.35*drift(.5*t,41)+.3*focus),painter?.wink*motion||0,motion*(child?.5*focus+.6*raise:.45*offer+.3*focus));
      if(!child){
-       if(hands.mouth){hands.mouth.work=painter.act;hands.mouth.since=painter.since;hands.mouth.watching=focus}
+       if(hands.mouth&&!past){hands.mouth.work=painter.act;hands.mouth.since=painter.since;hands.mouth.watching=focus}
        painter.tick(t,dt,{talking,level:voiceLevel||(talking&&conversation.voice&&spoken===undefined?accent*.7:0),brush:!s.vincent,attend:talking?1:focus,yaw:look,offer,reduced,near:far?0:ease((16-Math.sqrt(dist))/4)});
        return
      }
@@ -490,6 +458,7 @@ export function makeSitters({at,oil,portraitMap,paper,land,shadow,shine},hands){
      left.hand.rotation.set(child?1.78+.51*raise:2.07+.085*breath,.19, .021*sin(t*.74)*motion);
    }
  }
+ if(memory)return sitter(false,true);
  const artist=sitter(false),boy=sitter(true);
  return (...args)=>{artist(...args);boy(...args)}
 }

@@ -31,9 +31,9 @@ export function coastMap(s){
  }).join('');
  const rows=keys.map((key,i)=>{
    const d=arches.findIndex(a=>a.id===key),used=d>=0&&q.doors&(1<<d);
-   return `${key==="lake"?'<h3 class="jb-sights">Bortom viken</h3>':""}<button class="jb-row ${active(key)?'current':''}" data-id="${key}"${key===id?' aria-current="step"':d>=0?` aria-label="Valv ${arches[d].numeral}, ${coastNames[key]}${used?', leder till '+arches[(d+1)%3].title.toLowerCase():''}"`:''}><i>${completed(q,key)?"✓":i+1}</i>${coastNames[key]}${used?'<small>→ '+arches[(d+1)%3].title.toLowerCase()+'</small>':''}</button>`
+   return `${key==="lake"?'<h3 class="jb-sights">Beyond the bay</h3>':""}<button class="jb-row ${active(key)?'current':''}" data-id="${key}"${key===id?' aria-current="step"':d>=0?` aria-label="Valv ${arches[d].numeral}, ${coastNames[key]}${used?', leads to '+arches[(d+1)%3].title.toLowerCase():''}"`:''}><i>${completed(q,key)?"✓":i+1}</i>${coastNames[key]}${used?'<small>→ '+arches[(d+1)%3].title.toLowerCase()+'</small>':''}</button>`
  }).join('');
- return `<div class="jb-map jb-coast"><svg aria-label="Karta över viken" viewBox="-58 -22 116 84">
+ return `<div class="jb-map jb-coast"><svg aria-label="Map of the bay" viewBox="-58 -22 116 84">
    <g fill="none" stroke="#734730" stroke-width=".34">
    <path fill="#66939951" d="M-58-22H58V-15Q50-18 25-16T-7-15Q-14-18-27-16T-58-17Z"/>
    <path stroke-dasharray=".29 .49" d="M-54-16V55H54V-16"/>
@@ -43,38 +43,38 @@ export function coastMap(s){
    <path d="M-44 4l3-1 2 1m3-1h4m2 1 2-1 3 1 M29 10l2-7 1-12 1 12 2 7M27 1q-2 4-2-1q4-4 9-1l3 2-1 7 M-18 21q2-6 4 0t4 0t4 0t4 0t4 0t4 0t4 0t4 0t4 0"/>
    <path d="M2 45v-8h8v8ZM2 40h8m-8 2h8M-37 42q7-10 14 0q-7 10-14 0Z"/>
    <circle cx="-30" cy="42" r="2.7"/>
-   <g stroke="none" fill="#633620" text-anchor="middle" font-family="Georgia" font-style="italic" font-size="3.6"><text x="-30" y="52">Det brustna ägget</text><text x="6" y="51">Minnespalatset</text><text x="-34" y="-10">Svansjön</text><text x="33" y="-10">Solbäraren</text><text x="35" y="40">Fjärilsskeppet</text></g>
+   <g stroke="none" fill="#633620" text-anchor="middle" font-family="Georgia" font-style="italic" font-size="3.6"><text x="-30" y="52">The Broken Egg</text><text x="6" y="51">The Palace of Memory</text><text x="-34" y="-10">Swan Lake</text><text x="33" y="-10">The Sun Bearer</text><text x="35" y="40">The Butterfly Ship</text></g>
    ${pins}
    <g transform="translate(${s.x} ${s.z})" pointer-events="none"><circle r=".94" fill="#a72915" stroke="#fff9df" stroke-width=".29"/><circle r="1.36" stroke="#a72915"/></g>
-   </g></svg><div class="jb-index"><h3>${doors?'Vilket valv?':'Viken'}</h3>
-   <div class="jb-legend">${rows}</div><p class="jb-caption">${doors?coastHint(s):'Du är den röda punkten. Välj en plats för att gå dit.'}</p>
+   </g></svg><div class="jb-index"><h3>${doors?'Which arch?':'The bay'}</h3>
+   <div class="jb-legend">${rows}</div><p class="jb-caption">${doors?coastHint(s):'You are the red dot. Choose a place to walk there.'}</p>
    </div></div>`
 }
 export function coastNotes(s){
  const q=s.hour;
  const notes=[
-  'Någon har hängt en tavla ute i det fria. Bakom tavlan finns bara hav.',
-  'Han väntade mig i går. På sin målning har han lagat en kopp som hon hellre ville ha trasig.',
-  'Här varar en vecka i tre dygn. Skuggan föll från min hand och gick före mig.',
-  'Det finns ingen stol vid bordet. Jag tyckte ändå att någon reste sig när jag kom.',
-  'Det fanns ett helt hav i sprickan. Vem har signerat minuten?',
-  'En minut för mig. Fyrtio år för honom. Teet har ännu inte kallnat.'
+  'Somebody has hung a painting in the open air. Behind it there is only sea.',
+  'He was expecting me yesterday. In his painting he has mended a cup she would rather have had broken.',
+  'A week here lasts three days. The shadow fell from my hand and walked ahead of me.',
+  'There is no chair at the table. Still I thought somebody rose when I came.',
+  'There was a whole sea inside the crack. Who signed the minute?',
+  'One minute for me. Forty years for him. The tea has not gone cold yet.'
  ];
  const log=arches.map(({title},i)=>q.doors&(1<<i)?'<p class="jb-note">'+title+' → '+arches[(i+1)%3].title.toLowerCase()+'</p>':'').join('');
  return `<div class="spread"><div class="paper">
-   <div class="small">Minnets envishet</div><h2>Den lånade minuten</h2>
+   <div class="small">The Persistence of Memory</div><h2>The borrowed minute</h2>
    <p class="jb-hand">${notes[q.phase]}</p>
    <div class="jb-rule"></div><p id="jb-hint"></p>
-   ${q.letter>=2?`<div class="jb-letter"><div class="small">Ur brevet från Gala</div><p class="jb-hand">${galaLetter.map(pair=>pair[1]).join(' ')}</p><p class="jb-note">${q.letter===3?'Det seglar över viken.':'Jag har kvar det. Det kan fortfarande segla.'}</p></div>`:q.letter===1?'<p class="jb-note">Kan fickuret få brevet under båten att ligga still?</p>':''}
-   <div class="row"><button class="thin" data-tab="1">Visa kartan</button><button class="thin" data-tab="2">Rita</button></div>
-   </div><div class="paper"><div class="small">På andra sidan</div>
+   ${q.letter>=2?`<div class="jb-letter"><div class="small">From Gala’s letter</div><p class="jb-hand">${galaLetter.map(pair=>pair[1]).join(' ')}</p><p class="jb-note">${q.letter===3?'It is sailing across the bay.':'I still have it. It can still sail.'}</p></div>`:q.letter===1?'<p class="jb-note">Can the pocket watch make the letter under the boat lie still?</p>':''}
+   <div class="row"><button class="thin" data-tab="1">Show the map</button><button class="thin" data-tab="2">Draw</button></div>
+   </div><div class="paper"><div class="small">On the other side</div>
    <svg class="sketch" aria-hidden="true" viewBox="-55 -30 110 67" style="stroke:#613821;stroke-width:.7;width:100%">
    <path d="M-49 14Q-19 10-19 26T12 23Q13 15 46 12M-20 19V-5a20 20 0 0 1 40 0v19M-16 18V-5a16 16 0 0 1 32 0v19M-16 6Q-1 4 16 5M-15 9H15M3 0a6 6 0 1 0-.01 0M-2-4l-1 6 8 4M0 10Q-28 15-3 15T4 17L-8 22M-23 27Q4 14 25 25T-23 27"/>
    </svg>
-   <p class="jb-note">Bortom viken · ${fragments(q)} av 3 syner</p>
+   <p class="jb-note">Beyond the bay · ${fragments(q)} of 3 visions</p>
    <div class="jb-study-list">${studies.map(id=>`<button class="thin" data-id="${id}">${completed(q,id)?'✓ ':''}${studyNames[id]}</button>`).join('')}</div>
-   <p class="jb-note">${q.sailed?'Jag såg ett skepp segla från sin skugga.':'I sydost försöker sex fjärilar passera varandra på en enda lina.'}</p>
-   ${log||'<p class="jb-note">För varje dörr jag går igenom ska jag skriva upp var jag kommer ut.</p>'}
-   ${q.watch?'<p class="jb-note">När jag stannar uret vid trädet börjar båten med det röda seglet röra sig.</p>':''}
+   <p class="jb-note">${q.sailed?'I saw a ship sail away from its shadow.':'In the south-east six butterflies are trying to pass each other on a single line.'}</p>
+   ${log||'<p class="jb-note">For every door I go through, I shall write down where I come out.</p>'}
+   ${q.watch?'<p class="jb-note">When I stop the watch by the tree, the boat with the red sail starts to move.</p>':''}
    </div></div>`
 }

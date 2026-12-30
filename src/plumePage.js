@@ -4,21 +4,21 @@ import {quills} from './flight.js';
 // Reading a clue never changes the study or marks a feather as seen.
 export function heronHint(a,n=1){
  const f=a?.flight||{};
- if(f.liberated)return 'Hägern är fri. Mina spår finns kvar i skissboken.';
+ if(f.liberated)return 'The heron is free. My tracks are kept in the sketchbook.';
  const hints=f.thread===2?[
-  'Två färger möts i bröstet. Vad är det som fortfarande bryter bilden?',
-  'I dagens första dis vill vattnet bli en spegel. Ge hägern lite rum.',
-  'Backa tre meter från bröstet, men stanna i dammen. Välj gryningsdis och stå still tills vattnet blir spegelblankt.'
+  'Two colours meet in the breast. What is it that still breaks the picture?',
+  'In the first mist of the day the water wants to be a mirror. Give the heron a little room.',
+  'Back away three metres from the breast, but stay in the pond. Choose dawn mist and stand still until the water is smooth as glass.'
  ]:f.carry?[
-  'Titta bakom dig när du går. Var saknar hägern ännu färg?',
-  'Den bleka fjädern på bröstet fångar ljuset när solen står som högst.',
-  'Gå genom vattnet till den bleka fjädern på bröstet. Stanna där och välj middagsljus för att fästa spåret.'
+  'Look behind you as you walk. Where does the heron still lack colour?',
+  'The pale feather on the breast catches the light when the sun is highest.',
+  'Walk through the water to the pale feather on the breast. Stop there and choose midday light to fix the trace.'
  ]:[
-  f.thread?'Den andra fjädern har sin egen timme. Titta på färgerna i vattnet.':'Jag ser en fågel i dammen. Men vad är det då som speglar sig?',
-  f.thread?'Tänk på var solen går upp och var den går ned.':'Två lösa fjädrar, på var sin sida. De lyser vid olika tider på dagen.',
-  f.blue?.length?'Välj förmiddag och gå över fjädern i öster. Korallfärgen fastnar på fötterna.':
-  f.coral?.length?'Välj kvällsglöd och gå över fjädern i väster. Blått fastnar på fötterna.':
-  'Gå över fjädern i väster i kvällsglöd eller den i öster på förmiddagen. Se vad som fastnar under fötterna.'
+  f.thread?'The other feather has its own hour. Look at the colours in the water.':'I see a bird in the pond. But then what is being mirrored?',
+  f.thread?'Think of where the sun rises and where it sets.':'Two loose feathers, one on each side. They shine at different times of day.',
+  f.blue?.length?'Choose forenoon and walk across the feather in the east. The coral sticks to your feet.':
+  f.coral?.length?'Choose evening glow and walk across the feather in the west. Blue sticks to your feet.':
+  'Walk across the feather in the west in evening glow, or the one in the east in the forenoon. See what sticks to your feet.'
  ];
  return hints[Math.max(0,Math.min(2,n-1))];
 }
@@ -193,31 +193,31 @@ function tracePage(canvas,f,hour=0){
 }
 
 function fieldNote(f){
- if(f.liberated)return 'När hon lyfte, lyfte också den andra. Ett ögonblick låg himlen mellan två par vingar.';
- if(f.thread===2)return 'Båda färgerna andas i bröstet. Men varje steg jag tar skär fågeln i bitar.';
- if(f.carry)return f.carry==='blue'?'Det blå följer mig. Som om jag gick barfota över en palett.':'Under varje steg öppnar sig en strimma korall.';
- if(f.thread===1)return f.blue?.length?'Det blå blev kvar. En vingpenna, tunn som ett bläckstreck.':'Det röda blev kvar. Jag tror att jag såg ett hjärtslag.';
- return 'Inte en fågel på stranden. Ändå står en häger på andra sidan vattenytan.';
+ if(f.liberated)return 'When she lifted, the other one lifted too. For a moment the sky lay between two pairs of wings.';
+ if(f.thread===2)return 'Both colours breathe in the breast. But every step I take cuts the bird to pieces.';
+ if(f.carry)return f.carry==='blue'?'The blue follows me. As if I walked barefoot across a palette.':'Under every step a streak of coral opens.';
+ if(f.thread===1)return f.blue?.length?'The blue stayed behind. A flight feather, thin as a stroke of ink.':'The red stayed behind. I think I saw a heartbeat.';
+ return 'Not a bird on the shore. And yet a heron stands on the other side of the surface.';
 }
 
-export function plumePage(host,state,target,show,light='En lös sida'){
+export function plumePage(host,state,target,show,light='A loose page'){
  const a=state.giverny||{},f=a.flight||{};
- const caption=f.liberated?'Två spår i vattnet':f.carry?'Färgen är ännu våt':f.thread?'Färgen stannar kvar':'Tre fjädrar på vattnet';
+ const caption=f.liberated?'Two tracks in the water':f.carry?'The paint is still wet':f.thread?'The colour stays':'Three feathers on the water';
  host.innerHTML=`<div class="spread jb-garden">
   <div class="paper">
    <div class="jb-head"><button class="thin" data-garden>‹ Giverny</button><em>${light}</em></div>
-   <h2>Hägern</h2>
-   <canvas class="jb-feather" width="1020" height="828" aria-label="${f.liberated?'Hägern står upprätt bland irisar':'En uppochnedvänd häger i dammen'}"></canvas>
+   <h2>The heron</h2>
+   <canvas class="jb-feather" width="1020" height="828" aria-label="${f.liberated?'The heron stands upright among irises':'An upside-down heron in the pond'}"></canvas>
    <p class="jb-thought">${fieldNote(f)}</p>
-   <button id="jb-shore" class="thin">Gå till hägern ›</button>
+   <button id="jb-shore" class="thin">Go to hägern ›</button>
   </div>
   <div class="paper">
-   <div class="jb-head"><span class="small">Mina spår</span><em>${f.liberated?'Fri':(f.thread||0)+' av 2'}</em></div>
+   <div class="jb-head"><span class="small">My tracks</span><em>${f.liberated?'Free':(f.thread||0)+' of 2'}</em></div>
    <canvas id="jb-trail" width="1020" height="558" aria-label="${caption}"></canvas>
    <p class="jb-thought">${caption}</p>
    <div class="jb-rule"></div>
-   ${f.liberated?'':'<button class="thin" id="jb-clue" aria-controls="jb-whisper">En ledtråd</button><p aria-live="polite" id="jb-whisper"></p>'}
-   <div class="row"><button class="thin" data-garden id="jb-return">‹ Giverny</button><button class="thin" id="jb-plan">Karta</button></div>
+   ${f.liberated?'':'<button class="thin" id="jb-clue" aria-controls="jb-whisper">A clue</button><p aria-live="polite" id="jb-whisper"></p>'}
+   <div class="row"><button class="thin" data-garden id="jb-return">‹ Giverny</button><button class="thin" id="jb-plan">Map</button></div>
   </div>
  </div>`;
  host.scrollTop=0;
@@ -232,7 +232,7 @@ export function plumePage(host,state,target,show,light='En lös sida'){
    level=(level+1)%4;
    const prompt=host.querySelector('#jb-whisper');
    prompt.textContent=level?heronHint(a,level):'';
-   button.textContent=['En ledtråd','Nästa ledtråd · 2 av 3','Visa lösningen','Dölj ledtråden'][level];
+   button.textContent=['A clue','Next clue · 2 of 3','Show the solution','Hide the clue'][level];
    if(level)prompt.scrollIntoView({block:'nearest'});
  };
 }

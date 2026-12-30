@@ -7,33 +7,20 @@ const {PI,sin,cos,min,max}=Math;
 const clamp=t=>max(0,min(1,t));
 const ease=t=>(t=clamp(t),t*t*(3-2*t));
 
-// Frame both hands and face in the clear area above or beside the dialogue.
+// A portrait: the sitter in the middle, room for the words underneath.
 export function frameSpeaker(cam,stage,site,state={},line=0){
- const tall=cam.aspect<.9,split=cam.aspect>=1.5;
- const extra=split?-.088:tall?.048:0;
- // The bucket and jug have to fit in the same shot. Leave additional
- // room for the subtitles to the right of that shot on wide screens.
- // On a phone look diagonally up the lane, clear of the house behind us.
- const halfWidth=cam.aspect*Math.tan(cam.fov*PI/360);
- const wellDistance=max(2.06,1.31/(halfWidth*(split?.48:1)));
- const shot=site==='vincent'?[-3,15,.47,1.61,1.37,-.055,1.294]:
-  site==='boy'?(state.dawn?[-20,-23.9,-.086,1.42,1.33,0,.988]:[-20,-23.9,-.19,1.44,1.29,.01,1.102]):
+ const tall=cam.aspect<.9;
+ // [x, z, camera offset, looking at]. The first words at the well need the bucket.
+ const shot=site==='vincent'?[-3,15,.5,1.66,tall?1.62:1.27,0,tall?1.33:1.42]:
+  site==='boy'?[-20,-23.9,-.12,1.44,tall?1.42:1.16,0,state.dawn?1.03:tall?1.12:1.19]:
   site!=='woman'?null:
-  state.well&&line===0?(tall?[-4.2,-11,.95,2.22,2.85,-.48,.808]:
-   [-4.2,-11,-.94,1.82,wellDistance,-.825,1.031]):
-   [-4.2,-11,-.16,1.61,1.58,tall?-.1:-.37,1.133];
+  state.well&&line===0?(tall?[-4.2,-11,.95,2.22,2.85,-.48,.808]:[-4.2,-11,-.94,1.82,2.3,-.5,1.0]):
+   [-4.2,-11,-.02,1.62,tall?1.78:1.42,tall?0:.02,tall?1.2:1.27];
  if(!shot)return false;
  const [x,z,u,v,w,X,Y]=shot,y=stage.height(x,z);
  cam.position.set(x+u,y+v,z+w);
- cam.lookAt(x+X,y+Y-extra,z);
+ cam.lookAt(x+X,y+Y,z);
  cam.userData.focus=Math.hypot(u,v-Y,w);
- // Compose to the left on wide screens without moving the visitor.
- // Both renderers understand a physical camera shift.
- if(split){
-   const distance=cam.userData.focus;
-   const shift=.427*distance*Math.tan(cam.fov*PI/360)*min(2.7,cam.aspect);
-   cam.translateX(shift)
- }
  return true
 }
 

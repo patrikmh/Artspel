@@ -177,7 +177,7 @@ function childStar(scene){
    const map=newTexture(512,512);
    if(!star){
     star=paper(scene,new T.PlaneGeometry(1,1),map,-17);
-    star.name='Pojkens stjärna';star.rotation.x=-.255;
+    star.name='The boy’s star';star.rotation.x=-.255;
    }else{star.material.map.dispose();star.material.map=map}
    const g=map.image.getContext('2d');
    corona(g,256,256,215,7);

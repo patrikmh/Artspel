@@ -250,7 +250,7 @@ export function makeWater(scene,bank,dyed,onPont){
    }
    if(landing&&opened>.935){ripples.strike(-2.7,3,.32);landing=false}
    ripples.tick(remaining,wind,reduced);
-   const root=hero?.root??scene.children.find(o=>o.name==='Vandraren');
+   const root=hero?.root??scene.children.find(o=>o.name==='The wanderer');
    const split=bridge&&s.garden?.pont;
    mirror(pond.visible&&(split||bank(x,z)<2.4)?root:null,split,t,s.garden?.studies?.table);
    foam.tick(reduced||!pond.visible);

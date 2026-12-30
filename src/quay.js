@@ -38,14 +38,14 @@ function check(paths){
  const echoes=reflect(paths),missing=echoes.filter(e=>!e.lit);
  if(!missing.length)return {kind:'ink'};
  const next=missing.find(e=>e.gap||e.end>edge)??missing.find(e=>e.wrong||e.long)??missing[0];
- const name=next.ink===2?'isblått':'solgult';
- const side=next.x<.3?'till vänster':next.x>.7?'till höger':'i mitten';
- let error='Dra '+name+' från kajen till glittret '+side+'.';
- if(next.gap)error='Fyll glipan '+side+' med '+name+'.';
- else if(next.end>edge)error='Fortsätt med '+name+' ned till glittret '+side+'.';
- else if(next.long)error='Dra lite kortare '+side+'. Sluta vid glittret.';
- else if(next.wrong)error='Måla över draget '+side+' med '+name+'.';
- if(missing.length<3)error=(3-missing.length)+' av 3 lyser. '+error;
+ const name=next.ink===2?'ice blue':'solgult';
+ const side=next.x<.3?'on the left':next.x>.7?'on the right':'in the middle';
+ let error='Draw '+name+' from the quay to the glitter '+side+'.';
+ if(next.gap)error='Fill the gap '+side+' in '+name+'.';
+ else if(next.end>edge)error='Continue in '+name+' down to the glitter '+side+'.';
+ else if(next.long)error='Draw a little shorter '+side+'. End at the glitter.';
+ else if(next.wrong)error='Paint over the stroke '+side+' in '+name+'.';
+ if(missing.length<3)error=(3-missing.length)+' of 3 are lit. '+error;
  return {error,partial:missing.length<3||next.end>edge||!!next.gap,ink:next.ink}
 }
 
@@ -338,7 +338,7 @@ function draw(g,paths,night,frame){
  g.restore()
 }
 export const puzzle={
- place:'Hamnen',prompt:'Spegla de tre lyktorna',ink:0,colors:[0,2],
- how:'Måla från kajen till glittret i vattnet. Låna färgen från varje lykta.',
- ok:'Tre ljus i vattnet',give:'leda båten ut ur hamnen',example,check,draw
+ place:'The harbour',prompt:'Mirror the three lanterns',ink:0,colors:[0,2],
+ how:'Paint from the quay to the glitter in the water. Borrow the colour of each lantern.',
+ ok:'Three lights in the water',give:'lead the boat out of the harbour',example,check,draw
 };

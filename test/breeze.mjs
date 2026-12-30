@@ -56,7 +56,7 @@ const blocked=wind([124,291],[997,291]);
 const glows=events=>events.filter(([type])=>type==='createRadialGradient');
 assert.ok(glows(paper()(field,[low],frame(.1))).some(([,x,y])=>x===124&&y>430&&y<470));
 assert.ok(glows(paper()(field,[blocked],frame(1,false))).some(([,x,y])=>Math.abs(x-284)<.01&&y===291));
-assert.match(field.check([blocked]).error,/vänstra/);
+assert.match(field.check([blocked]).error,/left/);
 const above=wind([124,298],[382,58],[782,149],[998,248]);
 assert.equal(field.check([above]).kind,'ink');
 

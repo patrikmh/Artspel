@@ -14,31 +14,31 @@ import {puzzle as orbit} from './orbit.js';
 const clamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
 const el=id=>document.getElementById(id);
 const colors=['#ffcb41','#fff1ac','#6bbdd8','#356fcd','#579363','#b46538'];
-const names=['Solgult','Pärlemor','Isblått','Kobolt','Cypress','Bränd sienna'];
-const instruments=['Pensel','Palettkniv','Finger'];
+const names=['Sun yellow','Mother-of-pearl','Ice blue','Cobalt','Cypress','Burnt sienna'];
+const instruments=['Brush','Palette knife','Finger'];
 const studies={
- light:{place:'Lyktan vid vägen',ink:0,colors:[0],prompt:'Håll gnistan vid liv',how:'Slut en ögla runt gnistan. Solgult är redan valt.',ok:'Öglan är sluten',give:'tända lyktan'},
- free:{place:'Egen studie',ink:0,prompt:'Måla fritt i luften',how:'Måla långsamt för tjock färg. Snabba drag blir tunna.',ok:'Din skiss är klar',give:'väcka din målning'},
+ light:{place:'The lamp by the road',ink:0,colors:[0],prompt:'Keep the spark alive',how:'Close a loop round the spark. Sun yellow is already chosen.',ok:'The loop is closed',give:'light the lamp'},
+ free:{place:'Own study',ink:0,prompt:'Paint freely in the air',how:'Paint slowly for thick paint. Quick strokes turn thin.',ok:'Your sketch is ready',give:'wake your painting'},
  mill,well,letter,dawn,chart,wind,star,crows,orbit,quay,almond,bridge,pond,grove
 };
 // The first clue belongs to the scene. The next one names the gesture.
 // A full demonstration is always a conscious choice.
 const observations={
- chart:'Leta efter skissernas former på himlen. Måla mellan ljusen i samma färg som på skissen.',
- mill:'Tre vingar saknar duk. På vilken sida om träet sitter det hela seglet?',
- well:'Ett avnött rep, en trissa och ett lod. Var måste repet ta vägen?',
- letter:'Stjärnorna håller ihop pappret. Du får vila vid en stjärna och fortsätta därifrån.',
- dawn:'Två gnistor på horisonten. Pojken väntar på att solen ska gå upp.',
- light:'Måla kring gnistan med penseln. Solgult är redan valt.',
- wind:'Båda vimplarna hänger stilla. Var börjar vinden?',
- star:'Fyra små ljus. Pojken väntar på att ditt streck ska möta hans.',
- bridge:'Båtens lykta visar hur högt valvet behöver nå. Tunn färg bär dåligt.',
- crows:'Kråkan följer blå färg. Se hur hon väjer för virvlarna.',
- orbit:'Stjärnan drar med sig färgen. Kan du få den ur sin bana?',
- quay:'Vilka ljus saknas i vattnet? Lägg märke till hur högt de sitter.',
- almond:'Tre knoppar väntar på sav. En gren kan bära flera andra.',
- pond:'Två ljus sitter ihop. Varför målar vattnet samma drag som du?',
- grove:'Två träd. Ett minne. Vad ser du i mellanrummet?'
+ chart:'Look for the shapes of the sketches in the sky. Paint between the lights in the same colour as the sketch.',
+ mill:'Three arms have no canvas. On which side of the wood is the whole sail?',
+ well:'A worn-out rope, a pulley and a weight. Which way must the rope go?',
+ letter:'The stars hold the paper together. You may rest at a star and go on from there.',
+ dawn:'Two sparks on the horizon. The boy is waiting for the sun to rise.',
+ light:'Paint around the spark with the brush. Sun yellow is already chosen.',
+ wind:'Both pennants hang still. Where does the wind begin?',
+ star:'Four small lights. The boy is waiting for your line to meet his.',
+ bridge:'The boat’s lantern shows how high the arch must reach. Thin paint holds poorly.',
+ crows:'The crow follows blue paint. See how it shies from the whirls.',
+ orbit:'The star pulls the paint along. Can you get it out of its orbit?',
+ quay:'Which lights are missing in the water? Notice how high they sit.',
+ almond:'Three buds are waiting for sap. One branch can carry several others.',
+ pond:'Two lights belong together. Why does the water paint the same stroke as you?',
+ grove:'Two trees. One memory. What do you see in the space between?'
 };
 export function brushExample(tag,w,h,ink){
  if(studies[tag].example)return (tag==='grove'||tag==='dawn'?studies[tag].example(ink):studies[tag].example()).map(l=>l.map(([x,y,i])=>[x,y,10,colors[i],0]));
@@ -86,11 +86,11 @@ export function identify(lines,tag,target){
   return {color:pigment?.[0][3]||colors[study.ink],...result}
  }
  const pts=lines.flat();
- if(pts.length<2)return {error:'Håll kvar och dra ett längre streck.'};
+ if(pts.length<2)return {error:'Hold and draw a longer line.'};
  const [w,h]=bounds(pts);
- if(Math.max(w,h)<16)return {error:'Håll kvar och dra ett längre streck.'};
+ if(Math.max(w,h)<16)return {error:'Hold and draw a longer line.'};
  if(tag==='light')return lantern(lines,target).shape?{kind:'sun',color:colors[0]}:
-  {error:'Slut en ögla runt gnistan. En glipa går att fylla med ett nytt drag.'};
+  {error:'Close a loop round the spark. A gap can be filled with a new stroke.'};
  const kind=lines.some(closed)?'sun':h>w*1.45?'cypress':w>h*1.4?'wind':'ink';
  return {kind,color:lines.at(-1)[0][3]}
 }
@@ -335,14 +335,14 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
  const demo=demonstration(overlay),hint=add(el('paintHead'),'div','brushHint','brushHint');
  el('paintHead').setAttribute('role','status');
  screen.setAttribute('aria-describedby','direction brushHint');
- sign.setAttribute('aria-label','Rita ditt märke i det ljusa fältet');
+ sign.setAttribute('aria-label','Draw your mark in the light field');
  const ground=add(art,'canvas','groundStudy'),g=ground.getContext('2d');
  art.prepend(ground);ground.setAttribute('aria-hidden','true');
  const legend=add(el('rack'),'div','brushLegend'),selected=add(legend,'div','brushColour');
  const redo=add(legend,'button','redo');
- redo.textContent='↷';redo.title='Gör om';redo.setAttribute('aria-label','Gör om senaste penseldraget');
+ redo.textContent='↷';redo.title='Redo';redo.setAttribute('aria-label','Redo the latest brushstroke');
  const lift=add(legend,'button','lift');
- lift.textContent='Lyft';lift.title='Lyft bort ett valfritt penseldrag';lift.setAttribute('aria-label',lift.title);
+ lift.textContent='Lift';lift.title='Lift away any brushstroke';lift.setAttribute('aria-label',lift.title);
  const rim=add(art,'canvas','strokeRim'),lens=add(art,'canvas','fingerLens');
  for(const layer of [rim,lens]){layer.hidden=true;layer.setAttribute('aria-hidden','true')}
  const tip=add(art,'i','tip');tip.hidden=true;tip.setAttribute('aria-hidden','true');
@@ -467,26 +467,26 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
  function guide(visible){
   help=visible?2:0;
   if(visible)demo.show(tag,board?box:null,colour);else demo.hide();
-  replay.textContent=visible?'Dölj drag':'Ledtråd';
+  replay.textContent=visible?'Hide strokes':'Clue';
   replay.setAttribute('aria-pressed',String(visible))
  }
  function assess(){
   const check=evaluate(),valid=!!check.kind;
   const wrong=study.colors&&!study.colors.includes(colour);
-  el('purpose').textContent=(returnToBook?'Öva · ':'')+study.place;
-  const title=check.vision==='flower'?'En solros i gryningen':check.vision==='water'?'Två solar i gryningen':check.vision==='faces'?'Två blickar möts':check.vision==='cup'?'En skål av ljus':study.ok;
+  el('purpose').textContent=(returnToBook?'Practise · ':'')+study.place;
+  const title=check.vision==='flower'?'A sunflower at dawn':check.vision==='water'?'Two suns at dawn':check.vision==='faces'?'Two gazes meet':check.vision==='cup'?'A bowl of light':study.ok;
   el('direction').textContent=valid?title:study.prompt;
-  if(valid&&returnToBook)hint.textContent='Övningen är klar. Välj Klar när du vill gå tillbaka.';
-  else if(valid)hint.textContent=tag==='free'?'Fortsätt måla eller välj Signera.':'Välj Signera för att '+study.give+'.';
-  else if(lines.length>=25)hint.textContent='Duken är full. Lyft bort ett drag för att få plats.';
-  else if(wrong)hint.textContent='Välj '+study.colors.map(i=>names[i].toLowerCase()).join(' eller ')+'.';
+  if(valid&&returnToBook)hint.textContent='The study is done. Choose Done when you want to go back.';
+  else if(valid)hint.textContent=tag==='free'?'Keep painting or choose Sign.':'Choose Sign to '+study.give+'.';
+  else if(lines.length>=25)hint.textContent='The canvas is full. Lift a stroke away to make room.';
+  else if(wrong)hint.textContent='Choose '+study.colors.map(i=>names[i].toLowerCase()).join(' or ')+'.';
   else{
    const hasPigment=tag==='free'||lines.some(line=>study.colors.includes(colors.indexOf(line[0][3])));
    hint.textContent=lines.length&&hasPigment?check.error:help?study.how:observations[tag]||study.how
   }
   el('finish').disabled=!valid;el('undo').disabled=!history.length;redo.disabled=!future.length;
   lift.disabled=!lines.length;
-  if(lifting)hint.textContent='Håll på ett drag och släpp för att lyfta det. Dra utanför duken för att avbryta.';
+  if(lifting)hint.textContent='Hold on a stroke and let go to lift it. Drag outside the canvas to cancel.';
   replay.hidden=tag==='free'||valid;
   const next=check.ink??study.ink;
   Array.from(palette.children).forEach((b,j)=>b.classList.toggle('suggest',!valid&&j!==colour&&
@@ -534,12 +534,12 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   if(pointer!==null)return;
   liftingMode(false);
   if(!study.colors?.includes(colour))pick(study.ink);
-  if(!help){help=1;hint.textContent=study.how;replay.textContent='Visa drag';return}
+  if(!help){help=1;hint.textContent=study.how;replay.textContent='Show strokes';return}
   guide(help===1);assess()
  };
  function labelTool(){
   el('implement').textContent=instruments[tool];
-  el('implement').title='Byt till '+instruments[(tool+1)%3].toLowerCase();
+  el('implement').title='Switch to '+instruments[(tool+1)%3].toLowerCase();
   selected.setAttribute('data-tool',String(tool))
  }
  el('implement').onclick=()=>{
@@ -577,7 +577,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   const hit=inside?touched(visible,[u,v],touch,box,scale):-1;
   if(hover!==hit){
    hover=hit;selection(rim,box,visible[hover],scale);
-   hint.textContent=hit<0?'Släpp här för att behålla färgen.':'Släpp för att lyfta det markerade draget.'
+   hint.textContent=hit<0?'Let go here to keep the paint.':'Let go to lift the marked stroke.'
   }
   if(touch&&inside){finger=[u,v];showDetail()}
   else{finger=null;lens.hidden=true}
@@ -585,7 +585,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
  function releaseLift(){
   const index=hover;
   pointer=null;clearDetail();
-  if(index<0){hint.textContent='Färgen ligger kvar. Välj ett drag eller tryck på Lyft igen.';return}
+  if(index<0){hint.textContent='The paint is still there. Choose a stroke or tap Lift again.';return}
   remember(lines.splice(index,1)[0],index,true);changed()
  }
  el('undo').onclick=()=>revise(true);
@@ -617,10 +617,10 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   if(renderOnly)return;
   const ready=mark.some(l=>l.length>1);
   el('confirm').disabled=!ready;el('undoMark').disabled=el('clear').disabled=!mark.length;
-  const title=ready?'Ditt märke':'Rita ett eget märke';
+  const title=ready?'Your mark':'Draw a mark of your own';
   if(sigTitle.textContent!==title){
     sigTitle.textContent=title;
-    sigHint.textContent=ready?'Välj Ge liv för att '+study.give+'.':'Dra en liten symbol på det ljusa pappret.'
+    sigHint.textContent=ready?'Choose Bring to life to '+study.give+'.':'Draw a small symbol on the light paper.'
   }
  }
  function signing(open){
@@ -663,7 +663,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
     previewLift(e,rect);return
    }
    if(!sig&&lines.length>=25){
-    hint.textContent=el('finish').disabled?'Duken är full. Välj Ångra för att få plats.':'Duken är full. Avsluta eller ångra ett drag.';return
+    hint.textContent=el('finish').disabled?'The canvas is full. Choose Undo to make room.':'The canvas is full. Finish or undo a stroke.';return
    }
    rect=panel.getBoundingClientRect();panel.setPointerCapture(e.pointerId);pointer=e.pointerId;last=e.timeStamp??performance.now();guide(false);
    if(sig){active=[pt(e)];mark.push(active)}
@@ -673,7 +673,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
     active=[[...pt(e),brushWidth(tool,.72,pressure(e)),colors[colour],tool]];lines.push(active);
     lift.disabled=el('finish').disabled=el('undo').disabled=redo.disabled=true;
     if(tag==='light'&&colour===0){
-     hint.textContent='För penseln tillbaka till startpunkten.';
+     hint.textContent='Bring the brush back to where you started.';
      ctx.beginPath();ctx.fillStyle=colors[0];ctx.arc(active[0][0]*box.width,active[0][1]*box.height,6,0,Math.PI*2);ctx.fill()
     }
    }
@@ -727,7 +727,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
     else{remember(lines.at(-1),lines.length-1);strokeTime=time;if(study.project)refresh();else redraw()}
     assess();
     if(tapped&&!lines.length&&(!study.colors||study.colors.includes(colour))){
-     hint.textContent='Håll kvar och dra med fingret eller musen.';
+     hint.textContent='Hold and draw with your finger or mouse.';
      if(tag==='light')hint.textContent=study.how
     }
    }
@@ -759,7 +759,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   resize()
  });
  function open(mode,practiceDone=null){
-  returnToBook=practiceDone;el('finish').textContent=returnToBook?'Klar':'Signera';
+  returnToBook=practiceDone;el('finish').textContent=returnToBook?'Done':'Sign';
   stop();time=strokeTime=0;completed=null;paths=null;
   can=true;tag=mode;study=studies[mode];pointer=null;active=null;
   const draft=drafts.get(draftKey());
@@ -768,7 +768,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   board=!!study.draw;ground.hidden=!board&&tag!=='light';art.classList.toggle('board',board);
   labelTool();
   guide(false);signing(false);pick(draft?.colour??study.ink);resize();
-  if(draft)el('purpose').textContent=(returnToBook?'Öva · ':'')+study.place+' · Utkast'
+  if(draft)el('purpose').textContent=(returnToBook?'Practise · ':'')+study.place+' · Draft'
  }
  open.lantern=()=>can&&tag==='light'&&!returnToBook?spark:null;
  open.draft=mode=>drafts.get('study:'+mode)?.lines;

@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="sv">
+<html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Efterbild · Fem målningar</title><meta name="theme-color" content="#111724">
+<title>Efterbild · Five paintings</title><meta name="theme-color" content="#111724">
 <link rel="preload" href="assets/cormorant.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="game.css">
 <link rel="stylesheet" href="score.css">
@@ -20,39 +20,39 @@
 <symbol id="i-star" viewBox="0 0 40 40"><path fill="currentColor" stroke="none" d="M20 0C22 17 23 18 40 20 23 22 22 23 20 40 18 23 17 22 0 20 17 18 18 17 20 0"/></symbol>
 </defs></svg>
 <div id="stage"></div><div id="vignette"></div><div id="hour" role="status"></div><canvas id="veil"></canvas>
-<section id="witness" hidden aria-label="Följ en bybo">
+<section id="witness" hidden aria-label="Follow a villager">
  <span></span><p></p><nav>
- <button data-rate title="Ändra tempo (F)">Snabbare</button><button data-skip title="Vänta (mellanslag)">Vänta</button>
- <button data-switch title="Byt bybo (B)">Byt person</button><button data-close title="Tillbaka (Esc)">Tillbaka</button>
+ <button data-rate title="Change speed (F)">Faster</button><button data-skip title="Wait (space)">Wait</button>
+ <button data-switch title="Change villager (B)">Change person</button><button data-close title="Back (Esc)">Back</button>
  </nav>
 </section>
-<section id="stockGame" hidden aria-label="Isstock">
- <div></div><span></span><button class="thin">Avbryt</button>
+<section id="stockGame" hidden aria-label="Ice stock">
+ <div></div><span></span><button class="thin">Cancel</button>
 </section>
 <section id="hud" hidden>
-<button id="belfry" class="icon" aria-label="Byns klocka, vänta eller följ en bybo" title="Byns klocka (T)">07.30</button>
-<div id="corner"><button id="book" class="icon" aria-label="Skissbok" title="Skissbok (B)"><svg><use href="#i-book"/></svg></button><button id="collection" class="icon" aria-label="Välj tavla" title="Välj tavla (G)"><svg viewBox="0 0 32 32"><rect x="3" y="6" width="26" height="20" rx="1"/><path d="M6 22l6-8 5 5 4-5 5 8M6 9h20v14H6z"/><circle cx="18" cy="12.5" r="1"/></svg></button><button id="mapButton" class="icon" aria-label="Karta" title="Karta (M)" hidden><svg><use href="#i-map"/></svg></button><button id="daylight" class="icon" aria-label="Byt ljus" title="Byt ljus (L) · Välj tid på dagen (1–4)" hidden><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="6.5"/><path d="M16 1v5m0 20v5M1 16h5m20 0h5M5 5l4 4m14 14 4 4M5 27l4-4M23 9l4-4"/></svg></button><button id="paint" hidden class="icon" aria-label="Måla" title="Måla (P)"><svg><use href="#i-pen"/></svg></button></div>
+<button id="belfry" class="icon" aria-label="The village clock, wait or follow a villager" title="The village clock (T)">07.30</button>
+<div id="corner"><button id="book" class="icon" aria-label="Sketchbook" title="Sketchbook (B)"><svg><use href="#i-book"/></svg></button><button id="collection" class="icon" aria-label="Choose painting" title="Choose painting (G)"><svg viewBox="0 0 32 32"><rect x="3" y="6" width="26" height="20" rx="1"/><path d="M6 22l6-8 5 5 4-5 5 8M6 9h20v14H6z"/><circle cx="18" cy="12.5" r="1"/></svg></button><button id="mapButton" class="icon" aria-label="Map" title="Map (M)" hidden><svg><use href="#i-map"/></svg></button><button id="daylight" class="icon" aria-label="Change light" title="Change light (L) · Choose time of day (1–4)" hidden><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="6.5"/><path d="M16 1v5m0 20v5M1 16h5m20 0h5M5 5l4 4m14 14 4 4M5 27l4-4M23 9l4-4"/></svg></button><button id="paint" hidden class="icon" aria-label="Paint" title="Paint (P)"><svg><use href="#i-pen"/></svg></button></div>
 <div id="location" class="small"></div>
-<div id="pondStrip" hidden><div id="pondHours" role="group" aria-label="Tid på dagen">
-    <button aria-label="Gryningsdis" title="Gryningsdis (1)" style="--sun:#dfbeda"></button>
-    <button aria-label="Förmiddag" title="Förmiddag (2)" style="--sun:#a2e2cf"></button>
-    <button aria-label="Middagsljus" title="Middagsljus (3)" style="--sun:#ffdf76"></button>
-    <button aria-label="Kvällsglöd" title="Kvällsglöd (4)" style="--sun:#ff8a62"></button>
-   </div><button id="pondHint" title="Ledtråd (H)" aria-label="Ledtråd om hägern">?</button></div>
+<div id="pondStrip" hidden><div id="pondHours" role="group" aria-label="Time of day">
+    <button aria-label="Dawn mist" title="Dawn mist (1)" style="--sun:#dfbeda"></button>
+    <button aria-label="Forenoon" title="Forenoon (2)" style="--sun:#a2e2cf"></button>
+    <button aria-label="Midday light" title="Midday light (3)" style="--sun:#ffdf76"></button>
+    <button aria-label="Evening glow" title="Evening glow (4)" style="--sun:#ff8a62"></button>
+   </div><button id="pondHint" title="Clue (H)" aria-label="Clue about the heron">?</button></div>
 <button id="pathButton" hidden><span id="pathTitle"></span><span class="pathDetails"><svg viewBox="0 0 40 40"><use href="#i-star"/></svg><span id="pathAction"></span><span id="pathRange"></span></span></button>
-<button id="menu" class="icon top" aria-label="Pausa" title="Meny (Esc)"><svg><use href="#i-menu"/></svg></button>
-<button id="loupe" hidden class="icon" aria-label="Förstoringsglas" aria-pressed="false" title="Förstoringsglas (V)"><svg viewBox="0 0 32 32"><circle cx="13" cy="13" r="9.5"/><path d="M20 20L28 28M8.5 13h9"/><path class="enlarge" d="M13 8.5v9"/></svg></button>
-<button id="eyes" class="icon" aria-label="Håll för att blunda" title="Håll för att blunda (R)"><svg><use href="#i-eye"/></svg></button>
+<button id="menu" class="icon top" aria-label="Pause" title="Menu (Esc)"><svg><use href="#i-menu"/></svg></button>
+<button id="loupe" hidden class="icon" aria-label="Magnifying glass" aria-pressed="false" title="Magnifying glass (V)"><svg viewBox="0 0 32 32"><circle cx="13" cy="13" r="9.5"/><path d="M20 20L28 28M8.5 13h9"/><path class="enlarge" d="M13 8.5v9"/></svg></button>
+<button id="eyes" class="icon" aria-label="Hold to close your eyes" title="Hold to close your eyes (R)"><svg><use href="#i-eye"/></svg></button>
 <div id="joystick"><div></div></div><div id="go"><button id="act" hidden></button></div>
 <button id="openTrail" hidden></button>
 <div id="gardenTools" hidden>
- <button id="inkBridge" title="Märke på bron (5)">Bron</button>
- <button id="inkWater" title="Märke i vattnet (6)">Vattnet</button>
- <button id="undoGarden" title="Ångra (Backsteg)">Ångra</button>
- <button id="leaveDesk" title="Fortsätt vandra (Esc)" aria-label="Fortsätt vandra"><svg><use href="#i-close"/></svg></button>
+ <button id="inkBridge" title="Mark on the bridge (5)">The bridge</button>
+ <button id="inkWater" title="Mark in the water (6)">The water</button>
+ <button id="undoGarden" title="Undo (Backspace)">Undo</button>
+ <button id="leaveDesk" title="Keep walking (Esc)" aria-label="Keep walking"><svg><use href="#i-close"/></svg></button>
 </div>
 <div id="broadway" hidden>
-  <button id="scoreWay" title="Följ målet (H)">
+  <button id="scoreWay" title="Follow the goal (H)">
     <span><small id="scoreNavPhase"></small><strong id="scoreNavTitle"></strong></span>
     <svg id="scoreArrow" viewBox="0 0 24 24"><path d="M12 21V3M4 11l8-8 8 8"/></svg>
     <span id="scoreRange"></span>
@@ -61,15 +61,15 @@
     <div id="scorePaper">
       <div id="scoreSteps" aria-hidden="true"></div>
       <div class="scoreTop"><b id="scoreNumber"></b><h2 id="scoreTitle" tabindex="-1"></h2>
-        <button id="scoreClose" aria-label="Till gatan" title="Till gatan (Esc)">×</button></div>
+        <button id="scoreClose" aria-label="To the street" title="To the street (Esc)">×</button></div>
       <div id="scoreWords"><b>Piet Mondrian</b><span id="scoreLine" lang="en"></span><span id="scoreTranslation"></span></div>
       <div class="scoreTrack"><strong>Piet<span id="scoreDirection" aria-hidden="true"></span></strong><div id="pietRow"></div></div>
-      <div class="scoreTrack"><strong>Du</strong><div id="myRow"></div></div>
+      <div class="scoreTrack"><strong>You</strong><div id="myRow"></div></div>
       <p id="scoreTask" aria-live="polite"></p>
       <div id="scoreButtons">
-        <button id="scorePlay" title="Lyssna (L)"></button>
-        <button id="myPlay">Hör min rad</button>
-        <button id="scoreUndo" title="Ångra (Backsteg)">Ångra</button>
+        <button id="scorePlay" title="Listen (L)"></button>
+        <button id="myPlay">Hear my row</button>
+        <button id="scoreUndo" title="Undo (Backspace)">Undo</button>
         <button id="scoreNext"></button>
       </div>
     </div>
@@ -77,10 +77,10 @@
   <div id="scoreConsole">
     <span id="streetHint" hidden></span>
     <div id="scorePads"></div>
-    <button id="scoreTempo" aria-label="Byt tempo" title="Byt tempo (T)">
+    <button id="scoreTempo" aria-label="Change tempo" title="Change tempo (T)">
       <span><b id="tempoBpm"></b> BPM</span><span id="beatMeter" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     </button>
-    <button id="scoreSound" title="Ljud"><svg><use href="#i-sound"/></svg></button>
+    <button id="scoreSound" title="Sound"><svg><use href="#i-sound"/></svg></button>
   </div>
 </div>
 <div id="note" role="status"></div>
@@ -91,21 +91,21 @@
 <div id="mast"><div class="crest">
 <svg viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg"><g stroke="currentColor" fill="none" stroke-width="1"><circle cx="60" cy="40" r="25"/><circle cx="60" cy="40" r="21" stroke-dasharray="1 4"/><path d="M2 40H38M82 40h36M60 0v15m0 50v15M42 22l-5-5m41 5 5-5M42 58l-5 5m41-5 5 5"/></g><use href="#i-star" x="42" y="22" width="36" height="36"/></svg></div>
 <h1>Efterbild</h1>
-<div class="edition small">Fem målningar</div>
-<div id="startbar"><button id="begin" class="gold" disabled>Öppnar museet …</button><div id="studioLinks"><button id="select" class="text" disabled>Välj tavla</button><button id="studyLink" class="text" disabled>Prova pusslen</button></div><button id="new" class="text" hidden>Nytt spel</button></div>
+<div class="edition small">Five paintings</div>
+<div id="startbar"><button id="begin" class="gold" disabled>Opening the museum …</button><div id="studioLinks"><button id="select" class="text" disabled>Choose painting</button><button id="studyLink" class="text" disabled>Try the puzzles</button></div><button id="new" class="text" hidden>New game</button></div>
 </div>
 <div id="topError" hidden></div>
-<div class="edge"><button class="text" id="introHelp">Så spelar du</button><button class="icon sound" title="Ljud" aria-label="Ljud"><svg><use href="#i-sound"/></svg></button></div></section>
-<section id="dialogue" hidden><div id="lines"><div class="small" id="speaker"></div><p id="quote"></p><div id="translation"></div><button id="keepLetter" class="thin" hidden>Behåll brevet</button><button id="next" class="thin"></button></div></section>
-<section id="panel" class="veil" hidden><div id="sheet"><button id="leave" class="icon exit" aria-label="Stäng"><svg><use href="#i-close"/></svg></button><div id="page"></div></div></section>
-<section id="journal" hidden><div class="notebook"><div class="tabs"><button class="tab">Anteckningar</button><button class="tab">Karta</button><button class="tab">Skisser</button><button class="tab">Ateljé</button><button id="shut" class="icon" aria-label="Stäng"><svg><use href="#i-close"/></svg></button></div><div id="folio"></div></div></section>
+<div class="edge"><button class="text" id="introHelp">How to play</button><button class="icon sound" title="Sound" aria-label="Sound"><svg><use href="#i-sound"/></svg></button></div></section>
+<div id="caption" role="status"></div><div id="wash"></div><section id="dialogue" hidden><div id="lines"><div class="small" id="speaker"></div><p id="quote"></p><div id="translation"></div><div id="answers" hidden></div><button id="keepLetter" class="thin" hidden>Keep the letter</button><button id="next" class="thin"></button></div></section>
+<section id="panel" class="veil" hidden><div id="sheet"><button id="leave" class="icon exit" aria-label="Close"><svg><use href="#i-close"/></svg></button><div id="page"></div></div></section>
+<section id="journal" hidden><div class="notebook"><div class="tabs"><button class="tab">Notes</button><button class="tab">Map</button><button class="tab">Sketches</button><button class="tab">Studio</button><button id="shut" class="icon" aria-label="Close"><svg><use href="#i-close"/></svg></button></div><div id="folio"></div></div></section>
 <section id="art" hidden>
 <canvas id="drawing"></canvas><div id="paintHead"><div id="purpose" class="small"></div><div id="direction"></div></div>
-<button class="icon exit" aria-label="Avbryt" id="cancel"><svg><use href="#i-close"/></svg></button>
-<div id="rack"><div id="paints"></div><div id="tools"><button id="implement" class="thin">Pensel</button><button id="undo" class="thin">Ångra</button><button id="finish" class="gold">Signera</button></div></div>
-<div id="signature" hidden><div class="small" id="sigLabel">Dra ditt eget märke</div><canvas id="sign" width="570" height="226"></canvas><div id="sigs"><button id="back" class="text">Tillbaka</button><button id="undoMark" class="text" aria-label="Ångra sista strecket i märket">Ångra</button><button id="clear" class="text">Sudda</button><button id="confirm" class="gold" disabled>Ge liv</button></div></div>
+<button class="icon exit" aria-label="Cancel" id="cancel"><svg><use href="#i-close"/></svg></button>
+<div id="rack"><div id="paints"></div><div id="tools"><button id="implement" class="thin">Brush</button><button id="undo" class="thin">Undo</button><button id="finish" class="gold">Sign</button></div></div>
+<div id="signature" hidden><div class="small" id="sigLabel">Draw your own mark</div><canvas id="sign" width="570" height="226"></canvas><div id="sigs"><button id="back" class="text">Back</button><button id="undoMark" class="text" aria-label="Undo the last line of the mark">Undo</button><button id="clear" class="text">Clear</button><button id="confirm" class="gold" disabled>Bring to life</button></div></div>
 </section>
-<noscript>Spelet kräver JavaScript.</noscript>
-<script>window.addEventListener('error',function(e){if(!document.getElementById('cover').hidden){const b=document.getElementById('topError');b.hidden=false;b.textContent='Kunde inte starta. '+(e.message||'Kontrollera anslutningen.')}})</script>
+<noscript>The game needs JavaScript.</noscript>
+<script>window.addEventListener('error',function(e){if(!document.getElementById('cover').hidden){const b=document.getElementById('topError');b.hidden=false;b.textContent='Could not start. '+(e.message||'Check the connection.')}})</script>
 <script type="module" src="efterbild.js"></script>
 </body></html>

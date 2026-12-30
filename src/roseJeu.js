@@ -370,10 +370,10 @@ export function roseJeu(ctx){
    }
  }
  function hint(level=1){
-   if(level===1)return 'I daggen står trädgården upp och ner. Hur faller ljuset?';
-   if(level===2)return 'Måla i daggen. När solen står högt når båda strålarna rosen.';
-   if(selected>=0&&drops[selected].keys)return 'Välj droppe med ← → och vrid strålen med ↑ ↓ i middagsljus.';
-   return 'I middagsljus, dra från dropparnas mitt. Vänster ↙ och höger ↘.';
+   if(level===1)return 'In the dew the garden is upside down. How does the light fall?';
+   if(level===2)return 'Paint in the dew. When the sun is high both rays reach the rose.';
+   if(selected>=0&&drops[selected].keys)return 'In midday light: pick a drop with ← →, turn the ray with ↑ ↓.';
+   return 'Midday light: drag from inside the drops. Left ↙, right ↘.';
  }
  function down(px,py){
    if(done||drag)return;

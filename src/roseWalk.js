@@ -18,17 +18,17 @@ const inside=(x,z)=>abs(x)<3.15&&z> -45.6&&z< -37.35;
 const count=(a={})=>a.studies?.roses?3:clamp(a.openAir?.roses?.count||0,0,2);
 function hint(a,n=1){
  const order=pollen(a),done=count(a);
- if(done===3)return 'Den vita rosen är violett. Båda färgerna finns kvar i vingarna.';
- if(order.length<2)return 'I rabatterna öster och väster om allén öppnar sig två olika rosor vid var sin timme.';
+ if(done===3)return 'The white rose is violet. Both colours are still in the wings.';
+ if(order.length<2)return 'In the beds east and west of the avenue two different roses open, each at its own hour.';
  const warm=order[done]==='korall';
  const clues=done===2?[
-   'De två spåren pekar mot samma ros. Vad väntar den på?',
-   'När solen står högst försvinner skuggan mellan färgerna.',
-   'Gå till den vita rosen mitt under bågen. Stå stilla där i middagsljus.'
+   'The two traces point to the same rose. What is it waiting for?',
+   'When the sun is highest the shadow between the colours disappears.',
+   'Go to the white rose right under the arch. Stand still there in midday light.'
  ]:[
-   done?'Fjärilen minns den andra färgen också.':'Vilken rabatt besökte jag först? Fjärilen minns.',
-   'I droppen är öst och väst ombytta. Var hamnar ljuset från den andra sidan?',
-   warm?'Välj förmiddag och gå till de korallröda kronbladen till vänster på gången.':'Välj kvällsglöd och gå till de blå kronbladen till höger på gången.'
+   done?'The butterfly remembers the other colour too.':'Which bed did I visit first? The butterfly remembers.',
+   'In the drop, east and west are swapped. Where does the light from the other side land?',
+   warm?'Choose forenoon and go to the coral-red petals on the left of the path.':'Choose evening glow and go to the blue petals on the right of the path.'
  ];
  return clues[clamp(n-1,0,2)]
 }
@@ -48,19 +48,19 @@ function walk(){
      quiet+=dt;
      if(quiet>=.52&&previous!=='bloom'){
        quiet=0;previous='bloom';
-       return {result:{flower:'violett',first:order[0]},note:'Violett. En färg som ingen av dem bar ensam.'}
+       return {result:{flower:'violett',first:order[0]},note:'Violet. A colour neither of them carried alone.'}
      }
      return
    }
    quiet=0;
-   if(near(x,z,rose))return done===2&&hour!==2?observe('shadow','Den vita rosen står ännu i skugga.'):observe('');
+   if(near(x,z,rose))return done===2&&hour!==2?observe('shadow','The white rose is still in shade.'):observe('');
    const drop=arch.find(q=>near(x,z,q));
    if(!drop||done===2||done===1&&order[0]===drop.ink)return observe('');
-   if(order[done]!==drop.ink)return observe('away','Fjärilen dröjer på andra sidan.');
-   if(drop.hour!==hour)return observe('shade','Daggen har färg. Gruset är ännu blekt.');
+   if(order[done]!==drop.ink)return observe('away','The butterfly lingers on the other side.');
+   if(drop.hour!==hour)return observe('shade','The dew has colour. The gravel is still pale.');
    const air=a.openAir??={};
    air.roses={count:done+1};
-   return observe('petal'+done,done?'Två färger söker sig mot den vita rosen.':drop.ink==='korall'?'Ett korallrött kronblad steg från gruset.':'Ett blått kronblad steg från gruset.')
+   return observe('petal'+done,done?'Two colours reach for the white rose.':drop.ink==='korall'?'A coral-red petal rose from the gravel.':'A blue petal rose from the gravel.')
  }
 }
 

@@ -88,6 +88,10 @@ Målningen och din påbörjade signatur ligger kvar om du går ifrån dem under 
 
 Fjorton bybor har egna ärenden, röster och åsikter om himlen. Ställ dig intill någon för att prata. På åtta ställen har färgen inte torkat. Väster om höjden tar målningen slut och bara duk och blyerts är kvar.
 
+### Samtal och fyra dolda målningar
+
+Spelet är på engelska. När du talar med någon zoomar bilden in, bakgrunden blir oskarp och du väljer mellan tre svar. Byborna minns hur du svarade. Fyra av dem saknar något: Anselm en lykta, Élise en man som aldrig blev ritad, Théodule en stjärna och Gaspard en guldkant. Hittar du det öppnas en annan av Vincents tavlor, och i den sista får du se honom med bandage i Gula huset i Arles. I dalen är örat läkt.
+
 ### Ljud
 
 Rösterna och effekterna är inspelade med ElevenLabs. `src/phrases.js` innehåller manus och `src/soundbank.js` anger var varje replik börjar. `src/soundscape.js` väljer musik efter plats och händelse. Musiken skrivs av `python3 scripts/score.py <mapp>`.

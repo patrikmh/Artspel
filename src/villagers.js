@@ -537,7 +537,7 @@ export function neighbours(at,land,shadow,oil=studies(),mouths={}){
    const breath=sin(t*1.76+kind);
    const up=.5+.5*sin(.91*t+kind+1.3*drift(.31*t,kind+60));
    body.scale.y=scale*(1+.0035*breath);
-   const level=kind||reduced?0:Math.max(0,mouths['Kvinnan vid brunnen']||0),calm=reduced?0:1;
+   const level=kind||reduced?0:Math.max(0,mouths['The woman by the well']||0),calm=reduced?0:1;
    said+=(level-said)*(1-Math.exp(-dt*22));
    // A stressed syllable dips the chin, once, and the head finds its way back.
    if(level<.2)armed=true;if(armed&&level>.42&&t-beat>.5){armed=false;beat=t}
@@ -587,8 +587,8 @@ export function neighbours(at,land,shadow,oil=studies(),mouths={}){
    head.rotation.z=calm*.09*drift(t*.42,kind+69)-leanX*2
   }
  }
- const potter=neighbour(0,'Kvinnan vid brunnen',-4.2,-11,.38,.95);
- const farmer=neighbour(1,'Apelsinplockaren',-10.75,-15.58,.98,1);
- const girl=neighbour(2,'Solrosen',-9.57,-14.78,-2.16,.687);
+ const potter=neighbour(0,'The woman by the well',-4.2,-11,.38,.95);
+ const farmer=neighbour(1,'The orange picker',-10.75,-15.58,.98,1);
+ const girl=neighbour(2,'The sunflower',-9.57,-14.78,-2.16,.687);
  return (...args)=>{potter(...args);farmer(...args);girl(...args)}
 }

@@ -511,7 +511,7 @@ export function makeWinter(scene,art){
         if(i>2&&i<11)sails.quad(W(d,.038),W(d+.315,.038),W(d+.315,.615),W(d,.651),0x876f4c,0xccac79);
       }
     }
-    glaze(sails.mesh(blades,'Väderkvarnens segel'),tempera,2.4,1.08);
+    glaze(sails.mesh(blades,'The windmill’s sails'),tempera,2.4,1.08);
     smudge(x,z,2.9,1.8,'#67583ca5');
   }
   // A hanging inn sign above the fire. A dark stag, its branching
@@ -845,7 +845,7 @@ export function makeWinter(scene,art){
     const tail=new Paint();
     const tip=t=>[-size*.418*t,size*(-.21*sin(t*PI*.86)+.18*t*cos(i*2.7)),size*.16*t*t*sin(i*.88)];
     for(let k=0;k<5;k++)tail.pole(tip(k/5),tip((k+1)/5),.041-.006*k,color,.035-.006*k,4);
-    const brush=tail.mesh(scene,'Svans');
+    const brush=tail.mesh(scene,'Tail');
     brush.position.set(...p(-.26,.483,0));brush.rotation.order='YXZ';
     layers.push((t,s)=>{
       const notice=1-smooth((hypot((s.x??32)-x,(s.z??32)-z)-1.4)/4);

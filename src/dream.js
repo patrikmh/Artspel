@@ -143,7 +143,7 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
     const slice=(u,v)=>[x+cos(a)*u,y+v,z+sin(a)*u];
     stars.face(slice(-r,0),slice(0,r*1.65),slice(r,0),slice(0,-r*1.65),pick([0xfff2d2,0xfde5aa,0xf4f8fc]))
   }
-  const night=stars.finish(scene,'Stjärnor från en annan timme');night.material.transparent=true;night.material.depthWrite=false;
+  const night=stars.finish(scene,'Stars from another hour');night.material.transparent=true;night.material.depthWrite=false;
 
   scene.add(new T.HemisphereLight(0xffefd5,0xe19366,1.25));
   const daylight=new T.DirectionalLight(0xffdfaa,2.52);daylight.position.set(-7,4.2,-4.32);scene.add(daylight);
@@ -263,7 +263,7 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
     if(abs(x-(z-11)*.19)>R(.54,5.3))continue;
     cliffs.face([x,-.535,z],[x+w,-.535,z],[x+w,-.535,z+.19],[x,-.535,z+.19],0xffe7a5)
   }
-  cliffs.finish(scene,'Klipporna på andra sidan bukten');
+  cliffs.finish(scene,'The cliffs across the bay');
   const visitors=[],impressions=makeCompanions(scene,height,visitors);
   const inlet=mapped(2048,2048,(g,w,h)=>{
     g.setTransform(32,0,0,32,1024,1024);
@@ -402,7 +402,7 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
     moonStrings.block(x,y-l,0,.022,l,.022,0xd18d35);
     moonStrings.block(x,y-l,0,.077,.20,.077,i%3?0xffefb5:0xb33e24);
   }
-  moonStrings.finish(moon,'Borttappade minuter');
+  moonStrings.finish(moon,'Lost minutes');
   // Each very narrow arch holds a different hour. A set of steps grows
   // towards its own horizon and comes to a halt halfway to the next arch.
   const periods=[
@@ -517,7 +517,7 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
     mesh(pivot,archWire,gold,0,centreH,.251);
     mesh(pivot,new T.TorusGeometry(ri-.012,.028,6,48,PI),metal,0,centreH,.245);
     bits.block(0,h-.51,.013,.24,.63,.66,0xe59a42);
-    bits.finish(pivot,'Ögonblick '+(j+1));
+    bits.finish(pivot,'Moment '+(j+1));
     const orb=mesh(pivot,new T.SphereGeometry(.198,16,10),j===2?silver:gold,0,h+.25,.01);
     const steps=batch(),marks=batch(),treads=[];
     // A slender brass clock follows the curve of the stone, unnumbered.
@@ -534,7 +534,7 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
       for(const y of [.42,centreH-.35])
         mesh(pivot,new T.CylinderGeometry(.107,.127,.089,12),gold,r,y,.281)
     }
-    marks.finish(pivot,'En halv urtavla');
+    marks.finish(pivot,'Half a clock face');
     let dir=j===0?-1:1;
     for(let k=0;k<22;k++){
       const u=k/21,px=dir*(ri+.48+u*3.53+sin(PI*u)*.73),pz=-1+2.31*sin(u*4.4+j*.79);
@@ -543,7 +543,7 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
       steps.block(px,py,pz,1.04-.37*u,.135,.548*(1-.45*u),k%2?0xe8a85c:0xedc178,u*2.35);
       if(k%2===0)steps.block(px,py-2.64*u-.23,pz,.032,2.64*u+.23,.032,0x6a392a);
     }
-    const stair=steps.finish(root,'Trappan som förlorade sin vägg');
+    const stair=steps.finish(root,'The stairs that lost their wall');
     stair.raycast=()=>{};
     stair.material.transparent=true;
     stair.material.forceSinglePass=true;
@@ -588,10 +588,10 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
   hand.face([-.16,0,.134],[.16,0,.134],[0,2.01,-.63],[0,2.01,-.63],0x925020,0xffebad);
   hand.face([.16,0,.134],[.004,0,-1.47],[0,2.01,-.63],[0,2.01,-.63],0x652c24,0x9b4832);
   hand.face([-.16,0,.134],[.004,0,-1.47],[0,2.01,-.63],[0,2.01,-.63],0xdb8941,0xffcf6c);
-  hand.finish(pointer,'Solvisare');
+  hand.finish(pointer,'Sundial hand');
   const shade=group(dial,0,.06,0),silhouette=batch();
   silhouette.face([-.18,0,.14],[.18,0,.14],[.004,0,-3.06],[0,0,-3.06],0x251821,0x180f1e);
-  silhouette.finish(shade,'Den fria skuggan');
+  silhouette.finish(shade,'The free shadow');
   colliders.push({x:0,z:-.46,w:.37,d:1.47});
   const satellites=group(dial,0,2.321,-.36);
   const jewel=mesh(satellites,new T.SphereGeometry(.192,22,18),gold);
@@ -774,7 +774,7 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
     lids.face(p,q,t,t,0x231821,0x361c19);
     lids.face(t,[t[0]+.009,t[1],t[2]],[x+.97*l,y-.9*l,z+.73*l],[x+.97*l,y-.9*l,z+.73*l],0x21171b)
   }
-  lids.finish(sleeper,'Ögonfransarna');
+  lids.finish(sleeper,'The eyelashes');
   strip(sleeper,0x382527,Array.from({length:11},(_,i)=>[-1.64+.065*i,.417+.264*sin(.27*i+.23),1.09+.18*sin(.3*i)]),.031);
   // A closed fob watch, enamelled in red, lies on the terrace by the tree.
   const lid=mapped(256,256,(g,W,H)=>{
@@ -838,7 +838,7 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
     stones.face(u,v,b,b,0x402032,0x7d4031);stones.face(v,p,b,b,0x7b3b22,0x987c5b);
     stones.face([x-l,y+.009,z],[x+l,y+.009,z],[x+l*2.17,y+.009,z+l*.68],[x+.09*l,y+.009,z+.5*l],0x592f2d);
   }
-  stones.finish(scene,'Stenarnas efterskugga');
+  stones.finish(scene,'The stones’ after-shadow');
 
   // A crushed arch springs from the point at which the next one settles.
   // Both intrados and outer rim are modelled, so the arches stay legible
@@ -873,7 +873,7 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
       ruins.face(point(a,f+.237,-.173),point(b,f+.237,-.173),point(b,f+.237,.173),point(a,f+.237,.173),0xffcf81,0xd38c4a);
     }
   }
-  const arcade=ruins.finish(scene,'Baksidan av horisonten');
+  const arcade=ruins.finish(scene,'The back of the horizon');
 
   // A chalk promontory in profile, facing the empty bay. Model the entire
   // volume from brow to nape. From the west it becomes a narrow stack.
@@ -977,7 +977,7 @@ export function makeDream(scene,art,portrait,headland,mirage,initialHour={}) {
     const shadow=contact(x+.95,y+.05,z+.64,4.76,.18);
     shadow.rotation.order='YXZ';shadow.rotation.y=-.51;
   }
-  sticks.finish(scene,'Röda duken');
+  sticks.finish(scene,'The red cloth');
   const A=linen.attributes.position;
   const sitting=makeSitting(scene,portrait||art,height,colliders,{mesh,group,batch,strip,mapped,contact,gold,metal});
   const supper=makeSupper(scene,height,colliders);

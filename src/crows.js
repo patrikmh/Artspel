@@ -98,7 +98,7 @@ const start=[124,298],finish=[868,217];
 const flock=[[807,240,.42,.04],[866,179,.67,-.17],[911,264,.63,.1],[935,130,.39,-.08],[882,305,.27,.11],[778,162,.3,.11],[954,217,.3,-.03],[744,273,.29,.12]];
 const storms=[[379,291,107],[612,218,87]];
 const blue=[2,3];
-const how='Måla blå vind från den ensamma kråkan till flocken. Runda ovädren.';
+const how='Paint blue wind from the lone crow to the flock. Go round the storms.';
 const near=([x,y],[u,v],r)=>hypot(x-u,y-v)<=r;
 // First intersection, including a fast flick all the way through a cell.
 function entry([x,y],[u,v],[sx,sy],r){
@@ -113,7 +113,7 @@ const flight=study(paths=>{
  let best={error:how,step:0};
  for(const run of trails(paths,blue,start)){
   if(!near(run[0],start,88)){
-   if(!best.step)best.error='Börja på den ensamma kråkan till vänster.';
+   if(!best.step)best.error='Start at the lone crow on the left.';
    continue
   }
   let blocked;
@@ -137,10 +137,10 @@ const flight=study(paths=>{
    if(blocked)break
   }
   const track=route(path);
-  if(!blocked)best={step:2,track,error:'Fortsätt där du slutade, ända fram till flocken.'};
+  if(!blocked)best={step:2,track,error:'Go on from where you stopped, all the way to the flock.'};
   else{
-   const side=blocked===storms[0]?'vänstra':'högra';
-   best={step:1,blocked,track,error:'Den '+side+' virveln fångade kråkan. Börja om vid fjädern och runda den.'}
+   const side=blocked===storms[0]?'left':'right';
+   best={step:1,blocked,track,error:'The '+side+' whirl caught the crow. Start again at the feather and go round it.'}
   }
  }
  return best
@@ -292,8 +292,8 @@ function draw(g,paths,night,frame){
  g.restore()
 }
 export const puzzle={
- place:'Vetefältet',prompt:'För kråkan tillbaka till flocken',how,
- ok:'Flocken är samlad',give:'släppa kråkorna fria',ink:2,colors:blue,
+ place:'The wheat field',prompt:'Bring the crow back to the flock',how,
+ ok:'The flock is together',give:'set the crows free',ink:2,colors:blue,
  example:()=>[Array.from({length:65},(_,i)=>{
   const t=i/64;
   return [.124+t*.744,.497-.134*t+.365*sin(t*PI),2]

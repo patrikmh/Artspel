@@ -55,14 +55,14 @@ const readMill=study(paths=>{
  }
  const n=cloth.filter(Boolean).length;
  if(n===4)return {kind:'ink',cloth};
- const error=straight?'Följ kanten på duken, en bit vid sidan om träet.':
-  n>1?n+' av 4 segel tar vind. Samma sida om varje vinge.':'Fäst pärlemor mellan mässingsknapparna. På vilken sida av träet sitter det hela seglet?';
+ const error=straight?'Follow the edge of the canvas, a little to the side of the wood.':
+  n>1?n+' of 4 sails catch the wind. The same side of every arm.':'Fix mother-of-pearl between the brass buttons. On which side of the wood is the whole sail?';
  return {cloth,error,partial:n>1,ink:1}
 });
 export const mill={
- place:'Väderkvarnen · Segelduken',prompt:'Få alla fyra vingar att bära',
- ink:1,colors:[1],give:'sätta kvarnen i rörelse',ok:'Vinden tar i seglen',
- how:'Måla med pärlemor mellan de två knapparna på varje bar vinge. Du kan dra rakt eller låta kanten bukta som på det hela seglet.',
+ place:'The windmill · The sailcloth',prompt:'Make all four arms carry',
+ ink:1,colors:[1],give:'set the mill turning',ok:'The wind takes the sails',
+ how:'Paint in mother-of-pearl between the two buttons on each bare arm. You can go straight, or let the edge curve as it does on the whole sail.',
  example:()=>[1,2,3].map(i=>sample(t=>sail(i,t),1)),
  check:paths=>report(readMill(paths)),
  draw:(g,paths,night,frame)=>millScene(g,readMill(paths),frame,sailPoint)
@@ -89,18 +89,18 @@ const readWell=study(paths=>{
   tried||=a.tried;
   if(a.done){lifted=i;break}
  }
- if(lifted<0)return {error:tried?'Repet måste löpa över trissan, utan att skära genom träet.':'Ett ändfäste på hinken. Det andra på lodet.',ink:5};
+ if(lifted<0)return {error:tried?'The rope must run over the pulley without cutting through the wood.':'One end tied to the bucket. The other to the weight.',ink:5};
  const stream=through(paths.slice(lifted+1),[2,3],lip,jug,([x,y])=>{
   const t=(x-lip[0])/(jug[0]-lip[0]);
   return t>-.17&&t<1.17&&y>65&&y<494&&(t<.15||t>.69||y<278)
  },false,72);
  if(stream.done)return {kind:'ink',lifted:true,poured:true,ropeEnd:lifted};
- return {lifted:true,ropeEnd:lifted,partial:true,ink:2,error:stream.tried?'Lyft vattenbågen över kanten och sluta i krukans öppning.':'Hinken är uppe. Hur når vattnet krukan?'}
+ return {lifted:true,ropeEnd:lifted,partial:true,ink:2,error:stream.tried?'Lift the arc of water over the edge and end in the mouth of the jug.':'The bucket is up. How does the water reach the jug?'}
 });
 export const well={
- place:'Brunnen · Krukan',prompt:'Hämta vatten åt kvinnan',
- ink:5,colors:[5,2,3],give:'fylla krukan',ok:'En hel himmel i en kruka',
- how:'Dra bränd sienna från hinkens öra över trissan till lodet. Måla sedan en blå båge från den lyfta hinken till krukan.',
+ place:'The well · The jug',prompt:'Fetch water for the woman',
+ ink:5,colors:[5,2,3],give:'fill the jug',ok:'A whole sky in a jug',
+ how:'Draw burnt sienna from the bucket’s handle over the pulley to the weight. Then paint a blue arc from the lifted bucket to the jug.',
  example:()=>[sample(rope,5,92),sample(pour,2)],
  check:paths=>report(readWell(paths)),
  // Reel the painted rope around the pulley without changing saved gestures.
@@ -150,8 +150,8 @@ const readLetter=study(paths=>{
    const [x,y]=seals[last],[u,v]=seals[next];
    const off=track.some(([a,b])=>abs((a-x)*(v-y)-(b-y)*(u-x))>72*hypot(u-x,v-y));
    if(k<0||off||used.has(k)){
-    error=used.has(k)?'Samma veck två gånger. Ångra eller börja om vid en annan stjärna.':
-      'Stanna på ett veck ända till nästa stjärna. Ingen knut finns där linjerna korsas.';
+    error=used.has(k)?'The same fold twice. Undo, or start again at another star.':
+      'Stay on one fold all the way to the next star. There is no knot where the lines cross.';
     break
    }
    used.add(k);last=next;track=[];error='';
@@ -160,12 +160,12 @@ const readLetter=study(paths=>{
   if(error)last=-1
  }
  return {last,used,error:error||(used.size?
-  used.size+' av 8 veck. Fortsätt från den lysande stjärnan.':'Bara två stjärnor har ett udda antal veck. Var kan en resa börja och sluta?'),partial:!!used.size}
+  used.size+' of 8 folds. Go on from the shining star.':'Only two stars have an odd number of folds. Where can a journey begin and end?'),partial:!!used.size}
 });
 export const letter={
- place:'Postbacken · Till Theo',prompt:'Följ varje veck precis en gång',
- ink:0,colors:[0],give:'öppna brevet',ok:'En väg genom hela brevet',
- how:'Börja i ett nedre hörn. Följ vecken med solgult utan att gå tillbaka över ett streck. Du får lyfta vid stjärnorna.',
+ place:'Letter Hill · To Theo',prompt:'Follow every fold exactly once',
+ ink:0,colors:[0],give:'open the letter',ok:'One way through the whole letter',
+ how:'Start in a lower corner. Follow the folds in sun yellow without going back over a line. You may lift at the stars.',
  example:letterExample,check:paths=>report(readLetter(paths)),
  draw:(g,paths,night,frame)=>letterScene(g,readLetter(paths),frame,seals,folds)
 };
@@ -184,18 +184,18 @@ const readDawn=study(paths=>{
   if(through(sky,[0],arc(0),arc(1),([x,y])=>x>274&&x<726&&y>55&&y<368&&
    (x<435||x>565||y<220)).done){dawn=i;break}
  }
- if(dawn<0)return {ink:0,error:'Var går solen upp? Låt guldet nå över horisonten mellan de två ljusen.'};
+ if(dawn<0)return {ink:0,error:'Where does the sun rise? Let the gold reach above the horizon between the two lights.'};
  const rest=paths.slice(dawn+1);
  if(through(rest,[4],stem(0),stem(1),([x,y])=>x>369&&x<631&&y>233).done)
    return {kind:'ink',sun:true,vision:'flower'};
  if(through(rest,[2,3],reflection(0),reflection(1),([x,y])=>x>267&&x<729&&y<561&&y>238&&
    (x<430||x>570||y>389)).done)return {kind:'ink',sun:true,vision:'water'};
- return {sun:true,partial:true,error:'Pojken lägger fram grönt och blått. Vad kan en sol bli om den får växa? Eller spegla sig?'}
+ return {sun:true,partial:true,error:'The boy lays out green and blue. What can a sun become if it is allowed to grow? Or to be mirrored?'}
 });
 export const dawn={
- place:'Fönstret · Två händer',prompt:'Ge Vincent en morgon',ink:0,colors:[0,2,3,4],
- give:'lämna det sista draget åt Vincent',ok:'Pojken fortsätter på ditt streck',
- how:'En gul båge ovanför horisonten. Välj sedan en grön stjälk från mitten ner till jorden eller en blå spegling av bågen.',
+ place:'The window · Two hands',prompt:'Give Vincent a morning',ink:0,colors:[0,2,3,4],
+ give:'leave the last stroke to Vincent',ok:'The boy goes on from your line',
+ how:'A yellow arc above the horizon. Then choose a green stem from the middle down to the earth, or a blue reflection of the arc.',
  example:(ink=4)=>[sample(arc,0),ink===2||ink===3?sample(reflection,ink):sample(stem,4)],
  check:paths=>report(readDawn(paths)),
  draw:(g,paths,night,frame)=>dawnScene(g,readDawn(paths),frame)

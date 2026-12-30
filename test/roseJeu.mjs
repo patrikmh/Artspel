@@ -12,9 +12,9 @@ const g=new Proxy({
 globalThis.document={createElement:()=>({getContext:()=>g})};
 
 for(const [w,h] of [[1363,936],[390,844],[844,350],[320,640]]){
- for(const first of ['korall','blå']){
-   const paint=[],sfx=[],reduced=first==='blå';
-   const pollen=Object.freeze([first,first==='korall'?'blå':'korall']);
+ for(const first of ['korall','blue']){
+   const paint=[],sfx=[],reduced=first==='blue';
+   const pollen=Object.freeze([first,first==='korall'?'blue':'korall']);
    const ctx={g,w,h,t:0,dt:.1,reduced,light:1,keys:new Set(),draft:{},pollen,
      finish:result=>paint.push(result),tone:key=>sfx.push(key),brush:finite,
      say:()=>assert.fail('automatic tip'),progress:()=>assert.fail('automatic instruction')};
@@ -43,7 +43,7 @@ for(const [w,h] of [[1363,936],[390,844],[844,350],[320,640]]){
    assert.deepEqual(sfx,[]);assert.deepEqual(ctx.draft,{});
    assert.deepEqual(paint,[]);
    for(const n of [1,2,3])assert.ok(p.hint(n).length<=65);
-   assert.match(p.hint(3),/middagsljus/);
+   assert.match(p.hint(3),/midday light/i);
 
    // The west lens catches the evening, and the east lens the morning.
    for(const [side,hour] of [[-1,3],[1,0]]){

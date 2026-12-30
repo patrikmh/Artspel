@@ -4,13 +4,13 @@ import {puzzle as quay} from '../src/quay.js';
 
 const [a,b]=bridge.example(),[left,middle,right]=quay.example();
 const low=[[.21,.475,5],[.79,.475,5]];
-assert.match(bridge.check([low]).error,/Lyktan tar i/);
-assert.match(bridge.check([a]).error,/droppar/);
-assert.match(bridge.check([a,b.slice(0,20)]).error,/vänster/);
+assert.match(bridge.check([low]).error,/lantern touches/);
+assert.match(bridge.check([a]).error,/dripping/);
+assert.match(bridge.check([a,b.slice(0,20)]).error,/left/);
 assert.equal(bridge.check([low,a,b]).kind,'ink');
 assert.equal(quay.check([left]).ink,2);
 const gap=[left,middle.slice(0,8),middle.slice(23),right];
-assert.match(quay.check(gap).error,/2 av 3.*glipan.*isblått/);
+assert.match(quay.check(gap).error,/2 of 3.*gap.*ice blue/);
 assert.equal(quay.check([...gap,middle.slice(7,24).reverse()]).kind,'ink');
 
 // Record the two boards in paper coordinates, with separate contexts for

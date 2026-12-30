@@ -6,7 +6,7 @@ const archive = node?.textContent ? JSON.parse(node.textContent) : null;
 export function assetURL(name) {
   if (!archive) return 'assets/' + name;
   const url = archive.files[name];
-  if (!url) throw new Error('Resurs saknas i spelfilen: ' + name);
+  if (!url) throw new Error('Missing from the game file: ' + name);
   return url;
 }
 

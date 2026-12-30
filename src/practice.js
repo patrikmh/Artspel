@@ -2,16 +2,16 @@ import {studyPreview} from './paint.js';
 
 // No world is entered and no story flags are changed in the open studio.
 const list=[
- ['light','Lyktan'],['bridge','Stenbron'],['quay','Hamnen'],['wind','Vimplarna'],
- ['crows','Vetefältet'],['mill','Väderkvarnen'],['well','Brunnen'],['almond','Mandelblom'],
- ['grove','Cypresserna'],['letter','Brevet till Theo'],['orbit','Stjärnbanan'],
- ['chart','Elva ljus'],['star','Pojkens sol'],['pond','Två händer'],['dawn','Morgon i fönstret']
+ ['light','The lamp'],['bridge','The stone bridge'],['quay','The harbour'],['wind','The pennants'],
+ ['crows','The wheat field'],['mill','The windmill'],['well','The well'],['almond','Almond Blossom'],
+ ['grove','The cypresses'],['letter','The letter to Theo'],['orbit','The star’s orbit'],
+ ['chart','Eleven lights'],['star','The boy’s sun'],['pond','Two hands'],['dawn','Morning in the window']
 ];
 export function studio({draw,panel,show,back,night,sound}){
  const previews=new Map(),finished=new Map();
  let scroll=0;
  function choose(){
-  panel('Stjärnenatt','<p>Öva fritt. Din berättelse ligger kvar precis som du lämnade den.</p><div id="studies"></div>',[['Tillbaka',back]],back);
+  panel('The Starry Night','<p>Practise freely. Your story stays exactly as you left it.</p><div id="studies"></div>',[['Back',back]],back);
   const holder=document.getElementById('studies'),sheet=document.getElementById('sheet');
   const pending=[];
   for(const [tag,name] of list){
@@ -22,8 +22,8 @@ export function studio({draw,panel,show,back,night,sound}){
    text.textContent=name+(finished.has(tag)?'  ✓':'');
    b.append(c,text);holder.appendChild(b);
    if(partial){
-    const tab=document.createElement('small');tab.textContent='Utkast';b.append(tab);
-    b.setAttribute('aria-label',name+' · Fortsätt måla')
+    const tab=document.createElement('small');tab.textContent='Draft';b.append(tab);
+    b.setAttribute('aria-label',name+' · Keep painting')
    }
    if(!partial&&previews.has(tag))c.getContext('2d').putImageData(previews.get(tag),0,0);
    else pending.push(()=>{

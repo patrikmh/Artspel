@@ -140,7 +140,7 @@ export function makeLetterBoat(scene,x,z,y){
  const shell=new T.BufferGeometry();
  shell.setAttribute('position',new T.Float32BufferAttribute(verts,3));
  shell.setAttribute('color',new T.Float32BufferAttribute(colors,3));shell.setIndex(indices);
- add(root,'Valnöt, guld och två nålsögon',shell,{vertexColors:true});
+ add(root,'Walnut, gold and two needle eyes',shell,{vertexColors:true});
 
  // Paper is folded along shared creases. Store both states of each corner,
  // so that no seams come apart when the two wings fan out.
@@ -203,7 +203,7 @@ export function makeLetterBoat(scene,x,z,y){
  origami.setAttribute('color',new T.Float32BufferAttribute(wash,3));
  origami.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  origami.boundingSphere=new T.Sphere(V(0,1.408,0),1.69);
- add(root,'Svalans veck',origami,{vertexColors:true,map:paper});
+ add(root,'The swallow’s fold',origami,{vertexColors:true,map:paper});
 
  // The contact shadow belongs to the shore. A lifted hull leaves it behind.
  const shade=texture(256,128,g=>{
@@ -211,7 +211,7 @@ export function makeLetterBoat(scene,x,z,y){
    fade.addColorStop(0,'#1b0e1bee');fade.addColorStop(.52,'#241022ad');fade.addColorStop(1,'#29132a00');
    g.translate(128,64);g.scale(128,64);g.fillStyle=fade;g.fillRect(-1,-1,2,2)
  });
- const shadow=add(scene,'Båtens skugga',new T.PlaneGeometry(2.34,1).rotateX(-PI/2),
+ const shadow=add(scene,'The boat’s shadow',new T.PlaneGeometry(2.34,1).rotateX(-PI/2),
    {map:shade,transparent:true,opacity:.8,depthWrite:false});
  shadow.renderOrder=1; // Above the transparent tide pool in both renderers.
  shadow.raycast=()=>{};shadow.position.set(x+.063,y+.031,z+.035);

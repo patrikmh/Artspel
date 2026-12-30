@@ -569,7 +569,7 @@ export function makeLake(scene,height,colliders,kit){
  const reflect=[],necks=[];
  const birds=[-6,0,6].map((delta,j)=>{
    const x=X+delta,root=group(scene,x,Y,Z);
-   root.name='Svan '+(j+1);
+   root.name='Swan '+(j+1);
    colliders.push({x,z:Z,w:2.86,d:2.54});
    mesh(root,body,ivory);
    necks.push(gesture(root,head,sleep,mesh,ivory));

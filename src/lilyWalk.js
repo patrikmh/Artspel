@@ -15,26 +15,26 @@ const paints=[
 ];
 function hint(a,n){
  const b=a?.openAir?.moment,east=count(b,1),west=count(b,2);
- const hints=a?.studies?.moment?['Hon har hittat sin plats.']:b?.sun>=2?[
-   'Det är bara i spegeln som vingarna blivit varma.',
-   'När solen sjunker får de två paren vingar samma färg.',
-   'Gå över de gyllene vingarna i vattnet i kvällsglöd. Gå därifrån mitt ut på näckrosbladet.'
+ const hints=a?.studies?.moment?['She has found her place.']:b?.sun>=2?[
+   'It is only in the mirror that the wings have grown warm.',
+   'When the sun sinks, the two pairs of wings take the same colour.',
+   'Walk across the golden wings in the water in evening glow. From there, walk to the middle of the lily pad.'
  ]:b?.sun===1?[
-   'Det glittrar i mina fotspår.',
-   'Två par vingar. De som ligger på vattnet är alldeles kalla.',
-   'Gå med ljuset till vingarna i vattnet nedanför bladet. Välj kvällsglöd och gå över vingarna till bladets mitt.'
+   'There is a glitter in my footprints.',
+   'Two pairs of wings. The ones on the water are quite cold.',
+   'Carry the light to the wings in the water below the pad. Choose evening glow and walk across the wings to the middle of the pad.'
  ]:east>=5?[
-   'Ena sidan bär. Den andra är tunn som dimma.',
-   'Den sista värmen för dagen stannar på bladets västra sida.',
-   'I kvällsglöd, gå i en halvcirkel längs den vänstra kanten, från ena spetsen av ljuset till den andra.'
+   'One side holds. The other is thin as mist.',
+   'The last warmth of the day stays on the west side of the pad.',
+   'In evening glow, walk in a half circle along the left edge, from one tip of the light to the other.'
  ]:west>=5?[
-   'Den ena halvan av bladet har fått färg. Den andra väntar.',
-   'Morgonen stryker över den östra sidan.',
-   'Välj förmiddag och följ den högra kanten med fötterna. Gå i en båge längs hela halvan.'
+   'One half of the pad has its colour. The other is waiting.',
+   'The morning brushes the east side.',
+   'Choose forenoon and follow the right edge with your feet. Walk in an arc along the whole half.'
  ]:[
-   'Hon behöver något som bär. Eller lite värme.',
-   'Lågt ljus får bladets kanter att lysa. Där jag går stannar färgen kvar.',
-   'Gå i en båge längs bladets högra kant på förmiddagen och den vänstra i kvällsglöd. Eller hämta solglittret i middagsljus.'
+   'She needs something that will hold her. Or a little warmth.',
+   'Low light makes the edges of the pad glow. Where I walk, the colour stays.',
+   'Walk in an arc along the right edge of the pad in the forenoon, and the left in evening glow. Or fetch the glitter of the sun in midday light.'
  ];
  return hints[min(hints.length,max(1,n||1))-1]
 }
@@ -66,7 +66,7 @@ function motion(ripples){
    let event;
    if(nearSun&&b.sun===0){
      b.sun=1;b.line=[sun.slice()];
-     event={note:'En smula sol följde med mig.'}
+     event={note:'A crumb of sun came with me.'}
    }
    if(b.sun===1||b.sun===3){
      // A route interrupted by a visit elsewhere resumes with a fresh
@@ -76,15 +76,15 @@ function motion(ripples){
    }
    if(b.sun===1&&onEcho){
      b.sun=hour===3?3:2;retain(b.line,...eye);
-     event={note:'I spegeln fick hon gyllene vingar.'}
+     event={note:'In the mirror she was given golden wings.'}
    }else if(b.sun===2&&onEcho&&hour===3){
      b.sun=3;retain(b.line,...eye);
-     event={note:'Värmen följer med mig igen.'}
+     event={note:'The warmth follows me again.'}
    }
    if(b.sun===3&&hour!==3)b.sun=2;
    if(b.sun===3&&d<.72){
      retain(b.line,...core);ripples?.strike(...core,.71);
-     return {note:'Värmen nådde genom vattenytan.',result:result(b,'sun')}
+     return {note:'The warmth reached through the surface.',result:result(b,'sun')}
    }
    // Swept foot positions fill consecutive sectors. Going over the
    // same bright patch repeatedly never paints the rest of the leaf.
@@ -113,10 +113,10 @@ function motion(ripples){
      if(now>before){
        if(now>=5&&count(b,3-area)>=5){
          ripples?.strike(...core,.65);
-         return {note:'Bladet håller. Hon vilar.',result:result(b,'leaf')}
+         return {note:'The pad holds. She is resting.',result:result(b,'leaf')}
        }
-       if(before<5&&now>=5)event??={note:'En halv näckros. Ljuset når inte längre.'};
-       else if(!before)event??={note:area===1?'Mina steg lämnar grönt på bladet.':'Ett stråk av bärnsten blir kvar.'};
+       if(before<5&&now>=5)event??={note:'Half a water lily. The light reaches no further.'};
+       else if(!before)event??={note:area===1?'My steps leave green on the pad.':'A streak of amber stays behind.'};
      }
    }
    if(event)ripples?.strike(x,z,.35);

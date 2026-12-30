@@ -265,7 +265,7 @@ export function watermill({scene,height,g,smudge,road,hit,cottage,elm,tempera}){
     }
     for(let k=0;k<11;k++)pendant(rand(-.207,.207),rand(.028,.057),rand(.134,.353));
     for(let k=0;k<=i;k++)pendant((k-i*.5)*.136,.129-.021*i,.874-.075*cos(7*k+i));
-    return glaze(frost.mesh(scene,'Ishänge '+(i+1)),tempera,1.71,1.39);
+    return glaze(frost.mesh(scene,'Icicles '+(i+1)),tempera,1.71,1.39);
   });
   rim.pole([-.896,0,0],[.912,0,0],.176,tar,.18,8);
   rim.oval(-.87,0,0,.08,.173,.173,0xb3925e,8);
@@ -273,7 +273,7 @@ export function watermill({scene,height,g,smudge,road,hit,cottage,elm,tempera}){
     const w=2*PI*j/4;
     rim.oval(...V(w,.111,-.935),.026,.041,.041,tar,5);
   }
-  const moving=glaze(rim.mesh(scene,'Kvarnhjulet'),tempera,2.4,1.26);
+  const moving=glaze(rim.mesh(scene,'The mill wheel'),tempera,2.4,1.26);
   moving.position.set(...axle);
   hit(24.42,6.12,1.03,4.27);
   touch(24.32,6.48,'#14231dd5',1.64,3.8);
@@ -322,13 +322,13 @@ export function watermill({scene,height,g,smudge,road,hit,cottage,elm,tempera}){
     rime.dash([x,y,gateZ+.112],[x,.36,gateZ+.321],.013,snow,.022);
   }
   hit(23.72,gateZ,2.46,.21);
-  const valve=glaze(sluice.mesh(scene,'Vattenluckan'),tempera,1.63,1.23);
-  const frozen=glaze(rime.mesh(scene,'Isnålar'),tempera,2.46,1.37);
+  const valve=glaze(sluice.mesh(scene,'The water hatch'),tempera,1.63,1.23);
+  const frozen=glaze(rime.mesh(scene,'Ice needles'),tempera,2.46,1.37);
   for(let j=0;j<122;j++){
     const z=j%2?rand(6.31,7.8):rand(9.23,10.43),x=rand(23.13,24.77),h=low(z)+rand(.058,.17);
     foam.dash([x,h,z],[x+rand(-.119,.12),h,z+rand(.13,.41)],rand(.011,.038),choose([snow,ice,0xc6cab9]),.004,snow,up);
   }
-  const rapids=foam.mesh(scene,'Skum i kvarnrännan');
+  const rapids=foam.mesh(scene,'Foam in the mill race');
 
   // Under the bundle of black brushwood an old man leans on a hazel
   // staff. The ochre binding and little twigs break up the dark outline.
@@ -358,7 +358,7 @@ export function watermill({scene,height,g,smudge,road,hit,cottage,elm,tempera}){
     const p=[u,span(u)+.081,12.42+s*.21+rand(-.15,.15)];
     mason.oval(...p,.094,.009,.038,0xc0ad8e,5);
   }
-  glaze(mason.mesh(scene,'De två valven'),tempera,2.95,1.29);
+  glaze(mason.mesh(scene,'The two arches'),tempera,2.95,1.29);
 
   // The flow is synchronized to the same clock as the skaters. A frozen
   // painting therefore holds the position of all its moving parts.

@@ -66,7 +66,7 @@ export function drive(scene,height,horse,sled,tack,legs,breath){
     const edge=i=>[x+w*cos(i*PI/9),0,h*sin(i*PI/9)+.11];
     for(let i=0;i<18;i++)wash.tri([x,0,.07],edge(i),edge(i+1),0x554539,0x897755);
   }
-  const shade=wash.mesh(scene,'Spår i snön',{transparent:true,opacity:.43,depthWrite:false});
+  const shade=wash.mesh(scene,'Tracks in the snow',{transparent:true,opacity:.43,depthWrite:false});
   shade.frustumCulled=tack.frustumCulled=false;
   const shadow=shade.geometry.attributes.position,base=shadow.array.slice();
   const place=(mesh,x,z,a,half)=>{

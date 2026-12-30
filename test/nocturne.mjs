@@ -39,7 +39,7 @@ const position = part => part.getWorldPosition(new T.Vector3());
 
 assert.equal(frameSpeaker(camera, valley, 'bridge'), false);
 talk(0, 'vincent', 0);
-const brush = get('Vincents pensel');
+const brush = get('Vincent’s brush');
 const resting = position(brush);
 assert.ok(brush.visible);
 talk(.2, 'vincent', 3, true);
@@ -68,7 +68,7 @@ assert.ok(Math.abs(bucket.position.y - top) < .001);
 
 state.star = true;
 talk(6, 'boy', 0);
-const pencil = get('Blyertspennan');
+const pencil = get('The pencil');
 const drawing = get('Hans egen sol');
 const sheet = get('Vincent visar morgonen');
 const ledge = get('Penseln på fönsterbrädan');
@@ -107,11 +107,11 @@ for (const [width, height] of [[390, 844], [844, 390], [1280, 720], [900, 600], 
   camera.aspect = width / height;
   camera.fov = camera.aspect < .9 ? 68 : camera.aspect > 2 ? 57 : 55;
   camera.updateProjectionMatrix();
-  for (const [site, name, y] of [['vincent', 'Vincent', 1.6], ['boy', 'Vincent som barn', 1.44], ['woman', 'Kvinnan vid brunnen', 1.48]]) {
+  for (const [site, name, y] of [['vincent', 'Vincent', 1.6], ['boy', 'Vincent as a child', 1.44], ['woman', 'The woman by the well', 1.48]]) {
     talk(10, site, 0, false, true);
     const head = position(get(name)).add(new T.Vector3(0, y, 0)).project(camera);
     assert.ok(Math.abs(head.x) < 1 && Math.abs(head.y) < 1 && Math.abs(head.z) < 1, name);
-    if (camera.aspect >= 1.5) assert.ok(head.x < .1, name + ' clear of the dialogue');
+    assert.ok(Math.abs(head.x) < .5 && head.y > -.05, name + ' above the words');
   }
 }
 scene.traverse(object => {

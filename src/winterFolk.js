@@ -505,7 +505,7 @@ function paintFigure(scene,tempera,id){
    boot:part(()=>boot(p)),upper:part(()=>sleeve(p,id,s,true)),lower:part(()=>sleeve(p,id,s,false)),
    hand:part(()=>hand(p,id,s))
  }));
- const mesh=glaze(p.mesh(scene,'Vinterfolk · '+id),tempera,1.74,1.16);
+ const mesh=glaze(p.mesh(scene,'Winter people · '+id),tempera,1.74,1.16);
  mesh.visible=false;mesh.scale.setScalar(scale);
  mesh.geometry.boundingSphere=new T.Sphere(new T.Vector3(0,1.16,0),1.85);
  const attr=mesh.geometry.attributes.position,rest=attr.array.slice();
@@ -665,7 +665,7 @@ export function winterFolk(scene,tempera,height){
    fig.end=shadows.v.length;
    return fig;
  });
- const wash=shadows.mesh(scene,'Bybornas skuggor',{transparent:true,opacity:.32,depthWrite:false,forceSinglePass:true});
+ const wash=shadows.mesh(scene,'The villagers’ shadows',{transparent:true,opacity:.32,depthWrite:false,forceSinglePass:true});
  wash.frustumCulled=false;
  const attr=wash.geometry.attributes.position,rest=attr.array.slice();
  attr.setUsage(T.DynamicDrawUsage);

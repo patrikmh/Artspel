@@ -62,7 +62,7 @@ function boards(scene,h){
    p.oval(x+.11,h+.038,v,.061+.034*Math.cos(i),.074,.089,i%2?snow:0xb6b8a8,5);
    if(i%3===0)p.pole([x,h+.09,z],[x+.038,h+.334,z-.086],.024,dark,.014,4);
  }
- p.mesh(scene,'Sargen och snövallen');
+ p.mesh(scene,'The board and the snowbank');
 }
 
 export function stockGame(scene,height){
@@ -72,7 +72,7 @@ export function stockGame(scene,height){
  disk.pole([0,.14,0],[0,.44,0],.039,0x402517,.059);
  disk.oval(0,.445,0,.067,.039,.061,0xf4cb7a,8);
  disk.oval(-.1,.014,.051,.343,.005,.211,0x2a3731,8);
- const piece=disk.mesh(scene,'Slagträ');
+ const piece=disk.mesh(scene,'Beater');
  for(let i=0;i<22;i++)path.dash([0,.043,i/22],[0,.043,(i+.54)/22],.033,0xffe6a1,.021,0xfffbdb,[0,1,0]);
  for(let i=0;i<16;i++){
    const at=a=>[.169*Math.cos(a*Math.PI/8),.049,.169*Math.sin(a*Math.PI/8)];
@@ -80,9 +80,9 @@ export function stockGame(scene,height){
    const a=i*2.4,r=.169+.038*(i%6);
    spray.dash([r*Math.cos(a),.089,r*Math.sin(a)],[1.55*r*Math.cos(a),.19+.079*(i%3),1.55*r*Math.sin(a)],.034,0xfffbea,.007);
  }
- const trail=path.mesh(scene,'Kastriktning'),after=trail.clone();
+ const trail=path.mesh(scene,'Direction of throw'),after=trail.clone();
  after.name='Studsvinkel';scene.add(after);
- const cursor=mark.mesh(scene,'Siktpunkt'),chips=spray.mesh(scene,'Issplitter');
+ const cursor=mark.mesh(scene,'Aim'),chips=spray.mesh(scene,'Ice splinters');
  const h=height(5,-24.5)+.01;
  boards(scene,h);
  const segment=(line,x,z,u,v)=>{
@@ -123,7 +123,7 @@ export function winterThrow({s,cam,show,back,note,save,sound,height}){
  }
  function startGame(){
    misses=0;aim(0,3.25);pointer=null;show('stock');host.hidden=false;
-   field.textContent='Studsa mot sargen och stanna i en ring. Dra och släpp eller använd piltangenterna och mellanslag.';
+   field.textContent='Bounce off the board and stop inside a ring. Drag and release, or use the arrow keys and the space bar.';
  }
  function release(){if(shot&&!shot.moving){pointer=null;shot.moving=true;sound.rustle()}}
  function close(){pointer=null;shot=null;host.hidden=true;back()}
@@ -136,15 +136,15 @@ export function winterThrow({s,cam,show,back,note,save,sound,height}){
      const key=shot.landing,w=s.winter;
      setField(w,key);w.branch=key==='blue'?'pair':'toy';
      close();save();sound.rustle();
-     note(key==='blue'?'Blå sida. Anneke ser upp från sin väv.':'Gul sida. Flickan följer isstocken med blicken.',3900);
+     note(key==='blue'?'The blue side. Anneke looks up from her weaving.':'The yellow side. The girl follows the stone with her eyes.',3900);
    }else{
      misses++;
-     const hint=shot.blocked?'Snövallen stoppar raka kast. Sikta förbi en av träsargerna.':
-       !shot.bank?'För siktpunkten utanför sargen, i höjd med ringen.':
-       shot.z<3.6?'För kort. Sikta lite längre ned på isen.':
-       shot.z>4.4?'För långt. Flytta siktpunkten uppåt.':
-       Math.abs(shot.x)<4.75?'Sikta längre utanför sargen.':'Sikta lite närmare sargen.';
-     field.textContent=hint+(misses>=2?' När du träffar sargen syns studsen i förväg.':'');
+     const hint=shot.blocked?'The snowbank stops straight throws. Aim past one of the wooden boards.':
+       !shot.bank?'Move the aim outside the board, level with the ring.':
+       shot.z<3.6?'Too short. Aim a little further down the ice.':
+       shot.z>4.4?'Too long. Move the aim upwards.':
+       Math.abs(shot.x)<4.75?'Aim further outside the board.':'Aim a little closer to the board.';
+     field.textContent=hint+(misses>=2?' When you hit the board, the bounce is shown in advance.':'');
      aim(dx,dz);
    }
  }

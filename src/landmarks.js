@@ -145,7 +145,7 @@ function field(parent,{height,pigment}){
     const r=R(.28,1.26),a=floor(x,z,.123),b=floor(x+r,z+k*r+.07,.122),d=add(mid(a,b),.046,.058,-.073);
     rock.skim(a,d,b,R(.056,.136),c,2,.19,.09,tint(c,.83),.54)
   }
-  rock.mesh(parent,'Jordens tre stigar');
+  rock.mesh(parent,'The three paths of the earth');
   for(let i=0;i<9800;i++){
     const x=R(-20,19),z=R(-17,17);
     if(hypot(x*.053,z*.061)>R(.77,1.19))continue;
@@ -178,7 +178,7 @@ function field(parent,{height,pigment}){
     }
     corn.push([b,grain.p.length/3,x,z,y,k]);
   }
-  const stalks=animated(grain.mesh(parent,'Ockra i motvind'));
+  const stalks=animated(grain.mesh(parent,'Ochre in a headwind'));
   let lastWave=-100;
   // Broad ridged paint laid across the tops, in the direction of the wind.
   for(let i=0;i<870;i++){
@@ -186,7 +186,7 @@ function field(parent,{height,pigment}){
     const y=h(x,z)+R(.53,.804);
     tops.pull([x,y,z],[x+.28,y+.18,z-.06],[x+.51,y+.18,z+.07],.071,pick(ochre),2,.85,.11,0xffe264)
   }
-  tops.mesh(parent,'Veteax');
+  tops.mesh(parent,'Ears of wheat');
   const feather=new Oil(),flock=[];
   for(let i=0;i<47;i++){
     const b=feather.p.length/3;
@@ -202,7 +202,7 @@ function field(parent,{height,pigment}){
     }
     flock.push({b,wing,e:feather.p.length/3,x,y,z,size,a:R(0,turn),freq:R(.42,.79)});
   }
-  const birds=animated(feather.mesh(parent,'Kråkor över fältet'));
+  const birds=animated(feather.mesh(parent,'Crows over the field'));
   return (t,q,cam,d)=>{
     if(t>lastWave&&t-lastWave<(d>32?.09:.022))return;
     lastWave=t;
@@ -290,7 +290,7 @@ function observatory(parent,{height,pigment}){
     }
     if(i%3===0)metal.bar(add(p(a,2.87),0,.051,0),add(p(a,3.24),0,.05,0),.031,pick(gold))
   }
-  wood.mesh(parent,'Staffli av kastanj');metal.mesh(parent,'Stjärnhusets gradskiva');
+  wood.mesh(parent,'An easel of chestnut');metal.mesh(parent,'The dial of the star house');
   const arms=new Oil(pigment),stars=new Oil();
   for(let j=0;j<256;j++){
     const theta=R(0,turn),r=R(.13,2.76),length=R(.19,.62)/max(.37,r)*1.6;
@@ -307,7 +307,7 @@ function observatory(parent,{height,pigment}){
     }
     fire(arc,point(.45+k*1.14),planet,27,0,k%2===0);
     fire(arc,point(2.94+k*1.32),planet*.34,14,0,false);
-    const orbit=arc.mesh(parent,'Vandrande stjärnor');orbit.position.set(...O);
+    const orbit=arc.mesh(parent,'Wandering stars');orbit.position.set(...O);
     tilts.push(orbit)
   }
   fire(stars,[0,0,.36],.564,28);
@@ -316,8 +316,8 @@ function observatory(parent,{height,pigment}){
     stars.pull([.48*cos(a),.48*sin(a),.265],[r*.89*cos(a+.23),r*.89*sin(a+.23),.42],[r*cos(a+.69),r*sin(a+.69),.235],R(.019,.074),pick(gold),4,.89,.075,0xfff0a0)
   }
   const pearl=new Oil();fire(pearl,[0,0,0],.18,13,0,true);
-  const comet=pearl.mesh(parent,'En stjärna utanför sin bana');
-  const rotor=arms.mesh(parent,'Virveln mellan cirklarna'),sun=stars.mesh(parent,'Den sista stjärnan');
+  const comet=pearl.mesh(parent,'A star out of its orbit');
+  const rotor=arms.mesh(parent,'The whirl between the circles'),sun=stars.mesh(parent,'The last star');
   rotor.position.set(...O);sun.position.set(...O);
   return (t,q)=>{
     const d=1.86+q*3.22,theta=t*.32+q*.77;
@@ -393,7 +393,7 @@ function harbour(parent,{height,pigment}){
     if(i%3!==0)continue;
     harbour.bar([x,y,z],[x,1.5,z],.086,night);light(x-.08,1.544,z,R(.22,.313))
   }
-  harbour.mesh(parent,'Stadens sista lyktor');
+  harbour.mesh(parent,'The last lamps of the town');
   const deck=.52-parent.position.y;
   for(let j=0;j<27;j++){
     const x=3.7+j*.289,dx=.276;
@@ -438,9 +438,9 @@ function harbour(parent,{height,pigment}){
     quay.pull(a,add(a,.17,t*.7,-.02),add(a,dx,t,.07),.047,pick([0x94702b,0x466235,0x152535,0x254437]),2,.49,.048,0xc0ad51);
     if(i%5===0)quay.bar(add(a,dx,t-.114,.04),add(a,dx+.082,t+.135,.074),.04,0xa86b2e)
   }
-  quay.mesh(parent,'Den knarrande bryggan');
+  quay.mesh(parent,'The creaking jetty');
   // Groups turn on in succession, following the line of the wharf.
-  const cityLights=gold.mesh(parent,'Gasljus');
+  const cityLights=gold.mesh(parent,'Gaslight');
   const lights=new Oil(),bulbs=[];
   for(const [x,z,r,u] of lamps){
     if(x<33)continue;
@@ -448,7 +448,7 @@ function harbour(parent,{height,pigment}){
     fire(lights,[x-.057,u,z],r*1.17,12,.25);
     bulbs.push({start,end:lights.p.length,x:x-.057,z,y:u,offset:.71*sat((z+46)/78)})
   }
-  const plumes=animated(lights.mesh(parent,'Lyktorna tänds i tur och ordning'));
+  const plumes=animated(lights.mesh(parent,'The lanterns are lit one after another'));
   const glimmer=new Oil();
   for(const [x,z,r,u] of lamps) {
     const k=r*(x>32?R(2.31,4.07):1.81),c=pick(amber);
@@ -459,7 +459,7 @@ function harbour(parent,{height,pigment}){
       glimmer.face(P(a,k*.38),P(b,k*.38),P(b,k),P(a,k),c,tint(c,.02))
     }
   }
-  const warm=glimmer.mesh(parent,'Ljus i skymning');
+  const warm=glimmer.mesh(parent,'Light at dusk');
   warm.material.transparent=true;warm.material.opacity=.161;warm.material.blending=T.AdditiveBlending;warm.material.depthWrite=false;warm.material.forceSinglePass=true;
   for(const [x,z,r] of lamps)for(let k=0;k<57;k++){
     const f=R()**.88,L=x>33?min(36,31+39*r):4.4;
@@ -469,7 +469,7 @@ function harbour(parent,{height,pigment}){
     if(j<7||abs(Z)>34&&j<13)continue;
     water.tri([j,dy,Z-.5*len],[j,dy,Z+.5*len],[j+.18,dy+.036,Z+.34*len],tint(c,1-.48*f),0xe2be48)
   }
-  const flicker=water.mesh(parent,'Brutna speglingar'),blink=animated(flicker);
+  const flicker=water.mesh(parent,'Broken reflections'),blink=animated(flicker);
   const flotilla=[];
   for(const [x,z,s,a] of [[8.11,-3.39,.92,.19],[9.74,4.54,.87,-.14],[14.78,-8.7,1.23,.42],[23.43,12.62,.92,.28],[29.24,-3.51,.69,1.22]]){
     const hull=new Oil(pigment),sail=new Oil();
@@ -495,7 +495,7 @@ function harbour(parent,{height,pigment}){
     sail.tri([.22,5.08,-.96],[.22,4.71,-.96],[.13,4.761,-1.815],0xb6241e,0xffb235);
     fire(sail,[-.34,.73,1.6],.104,9,.25);
     const boat=new T.Group();parent.add(boat);
-    hull.mesh(boat,'Den röda segelbåten');sail.mesh(boat,'Lanterna');flotilla.push({x,z,s,a,boat})
+    hull.mesh(boat,'The red sailing boat');sail.mesh(boat,'Lanterna');flotilla.push({x,z,s,a,boat})
   }
   return (t,q)=>{
     cityLights.material.color.setRGB(.28+.74*q,.24+.78*q,.32+.65*q);
@@ -632,9 +632,9 @@ function grove(parent,{height,pigment}){
     const p=[x,h(x,z)+.093,z];
     flowers.face(p,add(p,.058,.013,.043),add(p,.151,.034,.033),add(p,.134,.021,-.054),pick(white),0xffdbc2)
   }
-  carpet.mesh(parent,'Lundens mossa');sky.mesh(parent,'Turkos vårvind');
-  wood.mesh(parent,'Mandelträd');
-  const crown=flowers.mesh(parent,'Mandelblom');
+  carpet.mesh(parent,'Moss of the grove');sky.mesh(parent,'Turquoise spring wind');
+  wood.mesh(parent,'Almond trees');
+  const crown=flowers.mesh(parent,'Almond Blossom');
   const after=new Oil();
   for(let i=0;i<366;i++){
     const a=R(0,turn),p=add(pick(buds),.105*cos(a),.067,.105*sin(a));
@@ -645,7 +645,7 @@ function grove(parent,{height,pigment}){
       after.face(p,add(q,-f-.036,g,.054),q,add(q,f-.036,-g,-.04),0xe8988d,pick(white))
     }
   }
-  const bloomPulse=after.mesh(parent,'Ett nytt flor');
+  const bloomPulse=after.mesh(parent,'A new blossoming');
   bloomPulse.material.transparent=true;bloomPulse.material.depthWrite=false;bloomPulse.material.forceSinglePass=true;
   const falling=new Oil(),leaves=[];
   for(let j=0;j<430;j++){
@@ -653,7 +653,7 @@ function grove(parent,{height,pigment}){
     leaves.push({x,z,r,a:R(0,turn),freq:R(.079,.193),off:R(),base:h(x,z)+.096});
     falling.face([0,0,0],[0,0,0],[0,0,0],[0,0,0],pick(white),0xfffcee)
   }
-  const petals=animated(falling.mesh(parent,'Kronbladsregn'));
+  const petals=animated(falling.mesh(parent,'Rain of petals'));
   return (t,q,cam)=>{
     crown.material.color.setRGB(.93+.37*q,.92+.291*q,1.05+.28*q);
     bloomPulse.visible=q>.02;bloomPulse.material.opacity=q;
@@ -714,7 +714,7 @@ function windmill(parent,{pigment}){
  tower.bar([0,8.1,-4],[0,8.1,-.38],.32,umber);
  tower.bar([0,11.92,-4.42],[0,13.07,-4.42],.062,ochre);
  tower.tri([0,13,-4.42],[2,12.33,-4.32],[0,12.24,-4.42],0xc94031,0xec942c);
- tower.mesh(parent,'Väderkvarnen på åsen');
+ tower.mesh(parent,'The windmill on the ridge');
  rotor.position.set(0,8.1,-.38);parent.add(rotor);
  for(let j=0;j<4;j++){
    const a=.98-j*PI/2,c=cos(a),s=sin(a);
@@ -739,7 +739,7 @@ function windmill(parent,{pigment}){
    }
  }
  fire(spars,[0,0,.29],.37,21);
- spars.mesh(rotor,'Kvarnens axel');const canvas=linen.mesh(rotor,'Tre segel av linne');
+ spars.mesh(rotor,'The mill axle');const canvas=linen.mesh(rotor,'Three sails of linen');
  let angle=0;
  return (t,k,cam,d,dt,reduced)=>{
   canvas.visible=k>.005;
@@ -768,7 +768,7 @@ function postbox(parent,{pigment}){
  const a=[-.48,1.55,-1.95],b=[.48,1.55,-1.95],c=[.48,1.07,-1.65],d=[-.48,1.07,-1.65];
  paper.face(a,b,c,d,0xffedb2,0xeeb26e);paper.tri(a,b,[0,1.23,-1.68],0xffffc4,0xba7441);
  fire(paper,[0,1.26,-1.63],.083,12);
- body.mesh(parent,'Postskåpet');const letter=paper.mesh(parent,'Brevet till Theo');
+ body.mesh(parent,'The post box');const letter=paper.mesh(parent,'The letter to Theo');
  return (t,k,cam,d,dt,reduced)=>{letter.rotation.x=reduced?0:sin(t*2)*.012;letter.position.y=-.12*k}
 }
 function keepsake(scene,stage,id,m){
@@ -779,7 +779,7 @@ function keepsake(scene,stage,id,m){
    const a=turn*i/14,u=turn*(i+1)/14;
    body.tri([0,.825,0],[.54*cos(a),.83,.54*sin(a)],[.54*cos(u),.83,.54*sin(u)],0x896142,0xdcae61)
  }
- body.mesh(group,'Olivträ');
+ body.mesh(group,'Olive trees');
  const line=(x,y,u,v,r,c)=>b.bar([x,y,.03],[u,v,.03],r,c);
  const light=0xffdb73,blue=0x5dadde;
  if(id==='ear'){
@@ -810,7 +810,7 @@ function keepsake(scene,stage,id,m){
    }
  }
  const relic=b.mesh(group,m.title),glow=new Oil();
- fire(glow,[0,1.99,0],.075,12);const glint=glow.mesh(group,'Glimt');
+ fire(glow,[0,1.99,0],.075,12);const glint=glow.mesh(group,'Glint');
  return (t,s,cam,reduced)=>{
    group.visible=hypot(s.x-m.x,s.z-m.z)<34;
    if(!group.visible)return;

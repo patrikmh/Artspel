@@ -125,7 +125,7 @@ export function outerCoast(scene,height,colliders,kit){
    town.block(X,y+3.41,Z,1.3,.14,1.34,0x9e573b);
    mesh(scene,new T.ConeGeometry(.92,1.9,4),metal,X,y+4.62,Z)
  }
- town.finish(scene,'Tre byar som delar samma kyrka');
+ town.finish(scene,'Three villages that share a church');
  // Four compass roses. Their radial strokes echo the museum clocks.
  for(const [id,[x,z]] of Object.entries(studyPlaces)){
    const stone=batch(),y=height(x,z)+.034;

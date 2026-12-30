@@ -25,7 +25,7 @@ function rose(parent,kit){
    };
    for(let i=0;i<9;i++)for(let j=0;j<18;j++)petals.face(point(i,j),point(i,j+1),point(i+1,j+1),point(i+1,j),c(i,j),c(i+1,j+1),c(i+1,j))
  }
- petals.finish(head,'Rosen utan stjälk');return head
+ petals.finish(head,'The rose without a stem');return head
 }
 function irisMap(g,w,h){
  let seed=73;
@@ -108,7 +108,7 @@ export function makeIris(scene,height,colliders,kit){
      for(let j=0;j<32;j++)stone.face(point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1),c(i,j),c(i+1,j+1),c(i,j+1))
    }
    rim.push(point(72,0));
-   const egg=stone.finish(arm,'Skalet'),uv=[];
+   const egg=stone.finish(arm,'The shell'),uv=[];
    for(let i=0;i<72;i++)for(let j=0;j<32;j++)
      uv.push(i/72,j/32,(i+1)/72,j/32,(i+1)/72,(j+1)/32,i/72,(j+1)/32);
    egg.geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
@@ -151,7 +151,7 @@ export function makeIris(scene,height,colliders,kit){
    const p=(j,r)=>[r*cos(TAU*j/72),r*sin(TAU*j/72),0],a=i%6?1.67:1.88;
    crown.face(p(i-.43,1.52),p(i+.43,1.52),p(i,a),p(i,a),0xffefb8,0xe9a339)
  }
- crown.finish(halo,'Ringen sluts');
+ crown.finish(halo,'The ring closes');
  const orb=group(root,0,y(7),7);
  mesh(orb,new T.SphereGeometry(.91,44,28),new T.MeshPhongMaterial({color:0x160f20,specular:0x876156,shininess:66}));
  mesh(orb,new T.SphereGeometry(.113,14,10),0xfffbd1,.4,.41,-.69);
@@ -183,7 +183,7 @@ export function makeIris(scene,height,colliders,kit){
    for(const d of [-1,1])strip(stand,wood,[[0,3.17,0],[.27*d,3.61,.14*d],[.46*d,4.51,.19*d]],.064,9);
    shade.face([x-.05,.042,40],[x+.05,.042,40],[x+5.25,.04,43.35],[x+5.1,.04,43.35],0x33172a)
  }
- shade.finish(scene,'Tunna skuggor');
+ shade.finish(scene,'Thin shadows');
  colliders.push({x:-30,z:40,w:6.11,d:1.55});
  let opened=0,meridian;
  function tick(t,q,cam,dt){

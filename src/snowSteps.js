@@ -11,7 +11,7 @@ export function snowSteps(scene,height,walks){
    prints.dash([0,0,-.116],[0,0,.09],.056,0x443222,.043,0x675742,up);
    prints.dash([.047,0,-.1],[.046,0,.069],.013,0xffefd0,.009,0xc0ad89,up);
  }
- const mesh=prints.mesh(scene,'De senaste stegen',{transparent:true,opacity:.36,depthWrite:false,forceSinglePass:true});
+ const mesh=prints.mesh(scene,'The latest steps',{transparent:true,opacity:.36,depthWrite:false,forceSinglePass:true});
  mesh.frustumCulled=false;
  const attr=mesh.geometry.attributes.position,rest=attr.array.slice();
  const past=[],recent=new Map();
@@ -72,7 +72,7 @@ export function churchyard(scene,height,tempera){
    bough.dash(stem(u,v,.17-a*.12),stem(u+.119,v+d*.115,.13-a*.13),.04,j%3?0x263e27:0x334023,.004,0x949056);
    if(j%2)bough.oval(...stem(u+.034,v+.02,.205-a*.13),.036,.033,.03,0xb63113,5);
  }
- glaze(p.mesh(scene,'Jans kors'),tempera,1.65,1.15);
- const leaves=bough.mesh(scene,'Margriets järnek');
+ glaze(p.mesh(scene,'Jan’s cross'),tempera,1.65,1.15);
+ const leaves=bough.mesh(scene,'Margriet’s holly');
  return w=>{leaves.visible=w.minute>=590};
 }

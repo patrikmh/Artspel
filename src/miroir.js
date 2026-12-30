@@ -127,7 +127,7 @@ export function eauJeu(c){
    draft.leaves=leaves.slice(-16).map(({side,points})=>({side,points:points.slice(-175)}));
    draft.ring=ring.slice();draft.charged=charged
  };
- const note=()=>c.progress(charged?'Under ytan glöder ett par vingar.':ring.some(Boolean)?'Färgen ligger kvar när ljuset vandrar.':'Två par vingar. Bara det ena rör vid vattnet.');
+ const note=()=>c.progress(charged?'Below the surface a pair of wings is glowing.':ring.some(Boolean)?'The colour stays when the light wanders on.':'Two pairs of wings. Only one of them touches the water.');
  function reset(resume=false){
    held=null;source=null;line=[];level=0;last=tip=failed=null;
    ring=resume&&draft.ring?draft.ring.slice():Array(16).fill(0);
@@ -273,8 +273,8 @@ export function eauJeu(c){
  }
  return {draw,down,move,up,key,reset,cancel(){held=source=tip=null;line=[]},hint(n){
    level=n;
-   if(charged)return n===1?'I det låga ljuset rör sig något under ytan.':n===2?'Vänta på kvällens guld. Var finns det andra paret vingar?':'Välj kvällsglöd. Dra från vingarna i vattnet upp till trollsländan, eller tryck mellanslag.';
-   return n===1?'Se vilken kant av bladet som lyser. Vad händer med den när dagen går?':n===2?'Färgen fäster där ljuset faller snett. Eller låna sol till det som speglas i vattnet.':'Måla bladets högra kant i förmiddagsljus och vänster kant i kvällsglöd. Du kan också använda → och ←.'
+   if(charged)return n===1?'In the low light something moves below the surface.':n===2?'Wait for the evening’s gold. Where is the other pair of wings?':'Choose evening glow. Drag from the wings in the water up to the dragonfly, or press space.';
+   return n===1?'See which edge of the pad is lit. What happens to it as the day passes?':n===2?'The colour holds where the light falls aslant. Or borrow sun for what is mirrored in the water.':'Paint the right edge of the pad in forenoon light and the left edge in evening glow. You can also use → and ←.'
  }}
 }
 
@@ -306,7 +306,7 @@ function signature(c){
    current=null;stamped=false;
    if(!resume&&c.draft)delete c.draft.ink;
    c.confirm('');
-   c.progress('Rita ditt märke i tavlan. Vill du stanna på bron eller följa spegelbilden?');
+   c.progress('Draw your mark in the painting. Do you want to stay on the bridge or follow the reflection?');
    if(lines.length)update()
  }
  reset(true);
@@ -315,8 +315,8 @@ function signature(c){
    const samples=lines.flat(),extent=samples.reduce((n,[x,y])=>n+dist([x,y],samples[0]),0);
    stamped=extent>.083&&samples.length>=3&&lines.some(line=>line.length>1);
    if(c.draft)c.draft.ink=inkLines(lines);
-   c.confirm(stamped?'Signera':'');
-   if(stamped)c.progress(under()?'Ditt märke hör till vattnet.':'Ditt märke hör till bron.');
+   c.confirm(stamped?'Sign':'');
+   if(stamped)c.progress(under()?'Your mark belongs to the water.':'Your mark belongs to the bridge.');
  }
  function under(){
    const samples=lines.flat();
@@ -324,7 +324,7 @@ function signature(c){
  }
  function down(x,y){
    const p=xy(x,y);
-   if(p.some(u=>u<-.04||u>1.04)){c.say('Måla på den lilla duken i staffliet.');return}
+   if(p.some(u=>u<-.04||u>1.04)){c.say('Paint on the small canvas on the easel.');return}
    current=p.map(sat);lines.push([current]);if(lines.length>16)lines.shift()
  }
  function move(x,y){
@@ -337,11 +337,11 @@ function signature(c){
  function up(x,y){
    if(!current)return;
    move(x,y);current=null;update();
-   if(!stamped)c.say('Gör ett litet penseldrag på duken.')
+   if(!stamped)c.say('Make a small brushstroke on the canvas.')
  }
  function accept(){
    if(stamped)c.finish({strokes:inkLines(lines),water:under()});
-   else c.say('Rita ett märke i tavlan, eller välj ett med ↑ eller ↓.')
+   else c.say('Draw a mark in the painting, or choose one with ↑ or ↓.')
  }
  function key(code){
    if(code==='Backspace'||code==='Delete'){
@@ -377,7 +377,7 @@ function signature(c){
    }
  }
  return {down,up,move,key,draw,reset,accept,cancel(){current=null;update()},hint(n){
-   level=n;return n===1?'Överst finns bron, nederst finns en annan himmel. Välj var du vill finnas kvar.':'Gör ett eget penseldrag på duken. Välj Signera när du är nöjd. ↑ eller ↓ ger ett färdigt märke.'
+   level=n;return n===1?'At the top is the bridge, at the bottom another sky. Choose where you want to remain.':'Make a brushstroke of your own on the canvas. Choose Sign when you are happy. ↑ or ↓ gives a ready-made mark.'
  }}
 }
 
@@ -391,7 +391,7 @@ export function memories(book={}){
  return [
    {x:.186,y:.256,hour:wing?3:0,ink:wing?gold:pear,name:'vingarna',mark:'wing',start:.41},
    {x,y:.22,hour:1,ink:silk,name:'halsduken',mark:'scarf',start:.81},
-   {x:.808,y:.35,hour:2,ink:first?['#762c5b','#fc7471','#ffcf77','#f8cae2']:blue,name:'fjärilen',mark:'rose',start:.61}
+   {x:.808,y:.35,hour:2,ink:first?['#762c5b','#fc7471','#ffcf77','#f8cae2']:blue,name:'the butterfly',mark:'rose',start:.61}
  ]
 }
 function souvenir(g,kind,x,y,r,t,ink){
@@ -428,7 +428,7 @@ export function tableJeu(c){
    locked=list.map((p,i)=>!!(resume&&draft.locked?.[i]));
    horizontal=list.map((p,i)=>locked[i]?p.x:resume&&Number.isFinite(draft.x?.[i])?draft.x[i]:p.start);
    drag=null;wonAt=-10;
-   if(!complete())c.progress('Tre minnen från trädgården. I vattnet ligger de isär.');
+   if(!complete())c.progress('Three memories from the garden. In the water they lie apart.');
    remember()
  }
  initialise(true);
@@ -436,7 +436,7 @@ export function tableJeu(c){
    if(abs(horizontal[i]-list[i].x)>.042){remember();return}
    horizontal[i]=list[i].x;locked[i]=true;wonAt=c.t;c.tone(i+7);remember();
    if(complete())pen.reset();
-   else c.progress(locked.filter(Boolean).length===1?'En spegling har blivit stilla.':'Två speglingar har blivit stilla.')
+   else c.progress(locked.filter(Boolean).length===1?'One reflection has grown still.':'Two reflections have grown still.')
  }
  function down(x,y){
    if(complete())return pen.down(x,y);
@@ -504,13 +504,13 @@ export function tableJeu(c){
    hint(n){
      if(complete())return pen.hint(n);
      const i=current();
-     if(n===1)return 'Se vad som rör sig i vattnet när timmen växlar.';
-     if(n===2)return 'Varje minne har sin egen timme. Stryk i sidled i vattnet tills speglingen hamnar under sitt motiv.';
+     if(n===1)return 'See what moves in the water when the hour changes.';
+     if(n===2)return 'Each memory has its own hour. Stroke sideways in the water until the reflection lies under its motif.';
      if(i<0){
        const left=list.find((p,k)=>!locked[k]);
-       return 'Välj '+['förmiddag','gryningsdis','middagsljus','kvällsglöd'][left.hour]+' och leta efter '+left.name+'.'
+       return 'Choose '+['forenoon','gryningsdis','middagsljus','evening glow'][left.hour]+' and look for '+left.name+'.'
      }
-     return 'Dra i vattnet åt '+(horizontal[i]>list[i].x?'vänster':'höger')+' tills speglingen ligger rakt under '+list[i].name+'. Piltangenterna fungerar också.'
+     return 'Drag in the water to the '+(horizontal[i]>list[i].x?'left':'right')+' until the reflection lies straight under '+list[i].name+'. The arrow keys work too.'
    }
  }
 }

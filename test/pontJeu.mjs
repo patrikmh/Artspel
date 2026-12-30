@@ -30,13 +30,13 @@ for(const [w,h,reduced] of [[1363,936,false],[390,844,false],[844,350,true],[320
    for(let n=1;n<4;n++)assert.ok(p.hint(n).length<=65);
  };
  const tap=u=>{p.down(touch(u),h*.3);p.up(touch(u),h*.3)};
- assert.match(cue,/halsduk/);tick();
+ assert.match(cue,/scarf/);tick();
  // Perfect reflection outside dawn. Dawn away from the bead is also inert.
  tap(-.6);tick(2);c.light=2;tap(.6);tick();c.light=3;tap(-.6);tick(2);
  c.light=1;tick();assert.deepEqual(tones,[]);assert.deepEqual(c.draft,{});
  tap(0);tick(1.5);assert.deepEqual(tones,[5]);
  tap(.6);tick(1.6);assert.deepEqual(c.draft,{});
- tap(-.6);tick(3);assert.equal(c.draft.phase,1);assert.match(cue,/två par steg/);
+ tap(-.6);tick(3);assert.equal(c.draft.phase,1);assert.match(cue,/two pairs of steps/);
  // The old solution no longer works in noon light. Nor can evening alone
  // solve it, even walking over the rose in both directions.
  c.light=2;tap(.4);tick();tap(1);tick();tap(.4);tick();
@@ -44,7 +44,7 @@ for(const [w,h,reduced] of [[1363,936,false],[390,844,false],[844,350,true],[320
  c.light=3;p.down(touch(.4),h*.3);p.move(w,h*.35);tick(2);p.up(w,h*.35);
  assert.deepEqual(tones,[5,7,2,9]);
  c.light=0;tick();c.light=1;tick();
- assert.deepEqual(tones,[5,7,2,9]);assert.match(p.hint(3),/middagsljus/);
+ assert.deepEqual(tones,[5,7,2,9]);assert.match(p.hint(3),/midday light/);
  tap(.4);tick(2);assert.deepEqual(wins,[]);
  // Releasing too early fails safely. Retrying, no clock or precise timing.
  c.light=2;tick();tap(1);tick();tap(.4);tick(2);assert.deepEqual(wins,[]);
@@ -53,7 +53,7 @@ for(const [w,h,reduced] of [[1363,936,false],[390,844,false],[844,350,true],[320
  const trace=Math.round(100*.4*range)/100;
  assert.deepEqual(wins,[trace]);assert.deepEqual(tones.slice(-4),[2,9,6,12]);
  // On returning to the painting, continue with the second pair of flowers.
- p=pontJeu(c);assert.match(cue,/två par steg/);tick();
+ p=pontJeu(c);assert.match(cue,/two pairs of steps/);tick();
  c.light=3;tap(1);tick(2);c.light=2;p.key('Space');tick(3);
  assert.deepEqual(wins,[trace,trace]);
  // Reset during the first blossom, release a cancelled drag, then solve
@@ -62,7 +62,7 @@ for(const [w,h,reduced] of [[1363,936,false],[390,844,false],[844,350,true],[320
  c.light=1;tick();p.key('Enter');tick(.8);assert.equal(c.draft.phase,1);
  p.reset();assert.deepEqual(c.draft,{});
  p.down(0,0);p.cancel();p.move(0,0);p.up(0,0);tick(3);
- assert.deepEqual(wins,[trace,trace]);assert.match(cue,/halsduk/);
+ assert.deepEqual(wins,[trace,trace]);assert.match(cue,/scarf/);
  for(let j=0;j<3;j++)p.key('ArrowLeft');
  tick(3);assert.equal(c.draft.phase,1);
  c.light=3;c.keys.add('KeyD');tick(2);c.keys.clear();tick();

@@ -2,9 +2,9 @@ import {studyPlaces,studyNames,readMirages,nextStudy,completed,legend} from './m
 // The exits are a directed cycle. All three are usable before meeting
 // the painter, so the player can learn the rule by walking through them.
 export const arches=[
- {id:'past',title:'I går',x:-15.41,z:1.56,w:4.53,h:7.44,a:1.42,exit:[-8.23,-.52],numeral:'I'},
- {id:'noon',title:'I dag',x:-13.68,z:9.43,w:3.54,h:5.25,a:2.05,exit:[-7.12,9.61],numeral:'II'},
- {id:'future',title:'I morgon',x:15.51,z:1.18,w:4.21,h:6.25,a:-1.38,exit:[8.26,-.46],numeral:'III'}
+ {id:'past',title:'Yesterday',x:-15.41,z:1.56,w:4.53,h:7.44,a:1.42,exit:[-8.23,-.52],numeral:'I'},
+ {id:'noon',title:'Today',x:-13.68,z:9.43,w:3.54,h:5.25,a:2.05,exit:[-7.12,9.61],numeral:'II'},
+ {id:'future',title:'Tomorrow',x:15.51,z:1.18,w:4.21,h:6.25,a:-1.38,exit:[8.26,-.46],numeral:'III'}
 ];
 // Shared by the actual colliders and the manual crossing trigger.
 export function archBounds({x,z,w,a,id}){
@@ -16,15 +16,15 @@ export function approachDoor(hit,x,z,dx,dz){
  return u*dx+v*dz>.71*Math.hypot(u,v)*Math.hypot(dx,dz)?hit.door:null
 }
 export const coastSites={
- moment:[-2.66,-6.42,'Tala med Dalí',3.24],
- dial:[0,0,'Lossa skuggan',3.42],
- ...Object.fromEntries(arches.map(({id,x,z,title})=>[id,[x,z,'Stig in · '+title,3.8]])),
- tea:[4.8,-8.8,'Undersök koppen',3.12],
- boat:[-10.64,-12.23,'Undersök seglet',2.94],
- watch:[-4.73,7.77,'Stanna sekunden',1.72],
- gate:[0,12.75,'Tillbaka till museet',1.68],...studyPlaces
+ moment:[-2.66,-6.42,'Talk to Dalí',3.24],
+ dial:[0,0,'Free the shadow',3.42],
+ ...Object.fromEntries(arches.map(({id,x,z,title})=>[id,[x,z,'Step in · '+title,3.8]])),
+ tea:[4.8,-8.8,'Examine the cup',3.12],
+ boat:[-10.64,-12.23,'Examine the sail',2.94],
+ watch:[-4.73,7.77,'Stop the second',1.72],
+ gate:[0,12.75,'Back to the museum',1.68],...studyPlaces
 };
-export const coastNames={moment:'Salvador Dalí',dial:'Soluret',tea:'Bordet för två',boat:'Röda seglet',watch:'Fickuret',gate:'Museet',...studyNames,
+export const coastNames={moment:'Salvador Dalí',dial:'The sundial',tea:'The table for two',boat:'The red sail',watch:'The pocket watch',gate:'The museum',...studyNames,
  ...Object.fromEntries(arches.map(a=>[a.id,a.title]))};
 export const phaseOf=s=>s.hour?.phase??(s.discoveries?.[5]?5:0);
 export const coastGoal=s=>phaseOf(s)===5?
@@ -58,26 +58,26 @@ export function coastHint(s){
  const q=s.hour;
  if(q?.phase===5){
    const id=coastGoal(s);
-   if(id==='moment')return 'Det fjärde ögat är öppet. Någon ser dig från porträttet.';
-   if(legend[id])return studyNames[id]+' · '+legend[id]+' Välj platsen på kartan.'
+   if(id==='moment')return 'The fourth eye is open. Somebody is watching you from the portrait.';
+   if(legend[id])return studyNames[id]+' · '+legend[id]+' Choose the place on the map.'
  }
  return [
-   'Ett porträtt väntar bortom olivträdet, till vänster om soluret.',
-   'Lossa solurets skugga. Bara den kan bära gårdagen.',
-   q?.doors&4?'Du har redan gått till i går. I skissboken står det vilket valv du tog.':q?.doors&3?'Varje valv leder ett dygn framåt. Efter i morgon börjar allt om.':'Bär skuggan till i går. Varje valv leder en dag framåt. Vilket väljer du?',
-   'Vid bordet bortom soluret rinner teet uppåt. Skrapa bort guldet på koppen.',
-   'Sprickan är tillbaka. Återvänd till Dalí. Bara han kan ta bort sin signatur.',
-   'En enda minut har gått. Du kan stanna vid havet eller gå genom ramen till museet.'
+   'A portrait is waiting beyond the olive tree, to the left of the sundial.',
+   'Free the shadow of the sundial. Only that can carry yesterday.',
+   q?.doors&4?'You have already been to yesterday. The sketchbook says which arch you took.':q?.doors&3?'Each arch leads one day forward. After tomorrow it all begins again.':'Carry the shadow to yesterday. Each arch leads one day forward. Which one do you choose?',
+   'At the table beyond the sundial the tea runs upwards. Scrape the gold off the cup.',
+   'The crack is back. Return to Dalí. Only he can remove his signature.',
+   'One single minute has passed. You can stay by the sea, or go through the frame to the museum.'
  ][phaseOf(s)]
 }
 export function coastLabel(s,id){
  const q=s.hour;
- if(studyPlaces[id]&&completed(q,id))return 'Se målningen igen';
- if(id==='boat')return q.letter===3?'Se ut över havet':q.letter===2?'Läs brevet igen':q.frozen?'Bryt sigillet':'Undersök seglet';
- if(id==='watch'&&q.frozen)return 'Släpp sekunden';
- if(id==='dial'&&q.released&&q.phase!==1)return 'Läs soluret';
- if(id==='tea'&&q.phase===3)return 'Granska guldet';
- if(id==='tea'&&q.phase>3)return 'Se på sprickan';
+ if(studyPlaces[id]&&completed(q,id))return 'See the painting again';
+ if(id==='boat')return q.letter===3?'Look out over the sea':q.letter===2?'Read the letter again':q.frozen?'Break the seal':'Examine the sail';
+ if(id==='watch'&&q.frozen)return 'Let the second go';
+ if(id==='dial'&&q.released&&q.phase!==1)return 'Read the sundial';
+ if(id==='tea'&&q.phase===3)return 'Examine the gold';
+ if(id==='tea'&&q.phase>3)return 'Look at the crack';
  return coastSites[id][2]
 }
 export function borrowShadow(q){

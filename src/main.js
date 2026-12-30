@@ -49,10 +49,12 @@ import {edge} from './soundscape.js';
 import {makeTownsfolk,syllables} from './townsfolk.js';
 import {makeWetPaint} from './wetpaint.js';
 import {makeStrokeCat} from './strokecat.js';
-import {voices} from './cast.js';
-import {makeBubbles} from './bubbles.js';
+import {voices,cast} from './cast.js';
+import {replies,farewells,tones} from './conversations.js';
+import {makeReverie,makeRelics,relics} from './reveries.js';
+import {makeYellowHouse,makeGoldenEdge} from './yellowhouse.js';
 import {makeSound} from './audio.js';
-import {starrySky,shadow,clamp,artObject,details,texture,canvas} from './objects.js';
+import {starrySky,shadow,shine,clamp,artObject,details,texture,canvas} from './objects.js';
 import {studio} from './practice.js';
 import {initPainting} from './paint.js';
 import {initBook} from './journal.js';
@@ -88,7 +90,7 @@ function compare(e){
 const canvasRest=attachContemplation($('hud'),view,compare);
 let reachStarted=-Infinity;
 const mod=(a,b)=>a+atan2(sin(b-a),cos(b-a)),mix=(a,b,t)=>a+(b-a)*t,distance=(x,z)=>hypot(s.x-x,s.z-z);
-let trying=false,town,wet,cat,unfinished,bubbles,neighbour=null,heroSays=null,vincentSpeech=null,strolled=false,yaw=s.yaw||0,pitch=0,facing=yaw,speed=0,moveX=0,moveZ=0,eye=false,held=0,closed=0,travel=null,hot=null,walkTo=null,aim=null,prompt='',atStart=0,resolution=1,dialogueDone=null,dialog=[],dpos=0,elapsed=0,sceneTime=0,indicator=null,bookPage=0;
+let trying=false,town,wet,cat,unfinished,neighbour=null,heroSays=null,vincentSpeech=null,strolled=false,yaw=s.yaw||0,pitch=0,facing=yaw,speed=0,moveX=0,moveZ=0,eye=false,held=0,closed=0,travel=null,hot=null,walkTo=null,aim=null,prompt='',atStart=0,resolution=1,dialogueDone=null,dialog=[],dpos=0,elapsed=0,sceneTime=0,indicator=null,bookPage=0;
 let pauseReturn='cover',press=null,noteTimer,locTimer,confirmReset=false,startedTime,coverFirst=true;
 const sight=makeSight({s,save,show,back,sound,point,wake:delay=>canvasRest.wake(delay)});
 const coast=makeCoast({s,show,lines,back,teleport,save,sound,note,near,reduced,panel,pause});
@@ -134,7 +136,7 @@ function gardenFocus(id){
  outlook=id||null;plumePointer=null;penDown=false;walkTo=null;hintDepth=0;flightAt=-Infinity;
  document.body.classList.toggle('wading',!!id);
  $('pondStrip').hidden=!id;$('daylight').hidden=!!id||s.world!==2;$('loupe').hidden=!!id||s.world!==2;
- $('pondHint').setAttribute('aria-label',id==='heron'?'Ledtråd om hägern':'Ledtråd');
+ $('pondHint').setAttribute('aria-label',id==='heron'?'Clue about the heron':'Clue');
  $('gardenTools').hidden=true;$('openTrail').hidden=true;
  canvasRest.wake();
  if(id){
@@ -142,9 +144,9 @@ function gardenFocus(id){
    yaw=pitch=0;facing=id==='heron'?atan2(6.3-s.x,s.z-1.8):0;
    paletteHours();pathButton.hidden=true;
    if(!s.noGuide){
-     const intro={moment:'Ett par vingar strax ovanför ytan. Ett till därunder.',pont:'Vem av oss tog det första steget?',roses:'Daggdropparna speglar rabatterna.',table:'Efter regnet låg dammen framför huset.',heron:'Peka i vattnet för att gå. Pröva ljuset.'};
+     const intro={moment:'A pair of wings just above the surface. Another below it.',pont:'Which of us took the first step?',roses:'The dewdrops mirror the flower beds.',table:'After the rain the pond lay in front of the house.',heron:'Point at the water to walk. Try the light.'};
      const a=activeGarden();
-     if(!a.studies?.[id]&&!(id==='heron'&&a.flight?.liberated))note(atDesk()?'Måla ditt märke på duken.':intro[id],3400)
+     if(!a.studies?.[id]&&!(id==='heron'&&a.flight?.liberated))note(atDesk()?'Paint your mark on the canvas.':intro[id],3400)
    }
  }else{
    setLoupe(false);note('');
@@ -155,8 +157,8 @@ function beginWalk(id){
  if(!id||!stage.walks[id])return;
  if(!readyToWalk(s,id)){
    const next=id==='roses'?missingBloom(s.giverny):missingStudy(s);
-   note(id==='roses'?'Fjärilen söker färg i rabatterna öster och väster om allén.':
-     ({moment:'I regnvattnet saknas ett par vingar.',pont:'Ingen syns ännu på den speglade bron.',roses:'En fjäril utan färg. Jag såg den i allén.'})[next],4000);
+   note(id==='roses'?'The butterfly is looking for colour in the beds east and west of the avenue.':
+     ({moment:'A pair of wings is missing from the rainwater.',pont:'Nobody is on the mirrored bridge yet.',roses:'A butterfly without colour. I saw it on the avenue.'})[next],4000);
    return
  }
  gardenFocus(id)
@@ -225,10 +227,10 @@ function waterStep(dt){
     canvasRest.wake(reduced.matches?1.5:9.75);
     stage.ripples.strike(6.3,1.8,.87);sound.rustle();
  }else if(event!=='washed'){
-   const tips={blue:'Blått följer mig.',coral:'Ett stråk av korallrött.',pale:'Färgen dröjer här, men den fäster inte.',fixed:'Det första spåret ligger kvar.',wings:'Båda färgerna ligger kvar. Spegeln darrar.'};
+   const tips={blue:'Blue follows me.',coral:'A streak of coral red.',pale:'The colour lingers here, but it does not hold.',fixed:'The first trace is still there.',wings:'Both colours are still there. The mirror trembles.'};
    if(!s.noGuide)note(tips[event],event==='wings'?3450:2450);
    if(event!=='pale'){stage.ripples.strike(s.x,s.z,.51);sound.drop(({blue:4,coral:7,fixed:9,wings:11})[event])}
- }else if(leaving&&!s.noGuide)note('Det våta spåret löstes upp.',2100);
+ }else if(leaving&&!s.noGuide)note('The wet trace dissolved.',2100);
  save()
 }
 function walkEvent(id,event){
@@ -257,8 +259,8 @@ function gardenStep(dt){
 }
 function signHere(){
  const a=activeGarden(),result=stage.walks.table.sign(a);
- if(!result){note('Rita direkt på duken eller välj ett märke för bron eller vattnet.');return}
- walkEvent('table',{result,note:result.water?'Mitt märke rör sig i vattnet.':'Mitt märke stannade kvar på bron.'})
+ if(!result){note('Draw straight on the canvas, or choose a mark for the bridge or the water.');return}
+ walkEvent('table',{result,note:result.water?'My mark is moving in the water.':'My mark stayed on the bridge.'})
 }
 function walkControls(){
  const desk=atDesk(),a=activeGarden(),done=outlook&&outlook!=='heron'&&a.studies?.[outlook];
@@ -268,13 +270,13 @@ function walkControls(){
  next.hidden=!done||s.noGuide||id==='gate';
  if(!next.hidden&&next.dataset.place!==id){
    next.dataset.place=id;
-   next.textContent='Gå till '+(id==='roses'?'Grande Allée':stops[id].toLowerCase())
+   next.textContent='Go to '+(id==='roses'?'Grande Allée':stops[id].toLowerCase())
  }
 }
 function save(){
  if(!started||travel)return;
  s.yaw=yaw;
- try{localStorage.setItem(key,JSON.stringify(s))}catch{if(!s.saveWarned){s.saveWarned=1;note('Lagringen är full. Den här resan finns kvar i den öppna fliken.')}}
+ try{localStorage.setItem(key,JSON.stringify(s))}catch{if(!s.saveWarned){s.saveWarned=1;note('Storage is full. This journey is kept in the open tab.')}}
 }
 function note(msg,d=3800){
  if(msg)canvasRest.wake(Math.max(0,d/1000-.82));
@@ -304,29 +306,88 @@ function show(m){
  prompt='';$('act').hidden=true
 }
 function back(){sound.scape.quiet();show(started?'play':'cover');if(started)save()}
-function lines(pages,done=null,endText='Fortsätt'){
+function lines(pages,done=null,endText='Continue'){
  if(!pages.length)return;
- $('dialogue').classList.toggle('conversation',s.world===1&&(town?.talking||['vincent','boy','woman'].includes(near(s))));
- dialog=pages;dpos=0;dialogueDone=done;show('dialogue');
+ $('dialogue').classList.toggle('conversation',s.world===1&&(!!room||town?.talking||['vincent','boy','woman'].includes(near(s))));
+ dialog=answerable(pages);dpos=0;dialogueDone=done;show('dialogue');
  $('next').dataset.last=endText;
  renderLine()
 }
-function renderLine(){
- const [name,english,translation]=dialog[dpos];
- $('speaker').innerText=name;$('quote').innerText=english;$('translation').innerText=translation;
- $('lines').scrollTop=0;
- if(s.world===1&&english){if(town?.talking)town.line(english);else if(voices[name])vincentSpeech={who:name,t:0,line:sound.speak(voices[name],english)}}
- coast.page(dpos===dialog.length-1);
- $('next').innerText=dpos===dialog.length-1?$('next').dataset.last:'Nästa';
+// Lines in the story that ask for an answer, the first time they are heard.
+const openings={'Suppose somebody else held my brush for a while.':'vincent','I’m trying to draw the morning. All I get is his night.':'boy','I can hear my bucket. I can’t see the rope. Could you light the lamp?':'woman'};
+const folk=id=>(s.folk??={})[id]??={n:0};
+function answerable(pages){
+  return pages.map(p=>{const id=s.world===1&&!p[3]&&openings[p[1]];return id&&!folk(id).tone?[...p.slice(0,3),asked(id,replies[id].ask,p[0])]:p});
 }
-function next(){
- if(mode!=='dialogue')return;
+const asked=(id,list,name)=>list.map(([text,reply],i)=>({text,pages:[[name,reply,'']],pick(){folk(id).tone=tones[i];save()}}));
+let advance=0;
+function renderLine(){
+  const [name,english,translation,answers]=dialog[dpos],mine=name==='You';clearTimeout(advance);
+  $('speaker').innerText=mine?'':name;$('quote').innerText=english;$('translation').innerText=english?'':translation;
+  $('dialogue').classList.toggle('mine',mine);
+  $('lines').scrollTop=0;
+  if(s.world===1&&english){
+    if(mine){sound.speak(voices.hero,english,1);advance=setTimeout(()=>mode==='dialogue'&&next(),1000*(sound.scape.seconds(voices.hero,english)||1.4)+260)}
+    else if(town?.talking)town.line(english);else if(voices[name])vincentSpeech={who:name,t:0,line:sound.speak(voices[name],english)};
+    else if(room){const who=cast.find(c=>c.short===name);if(who)sound.speak(who.voice,english)}
+  }
+  coast.page(dpos===dialog.length-1);
+  const box=$('answers');box.replaceChildren();box.hidden=!answers;$('next').hidden=!!answers||mine;
+  if(!english&&dialog[dpos][4]){$('next').hidden=true;advance=setTimeout(()=>mode==='dialogue'&&next(),dialog[dpos][4])}
+  if(answers)for(const a of answers){const b=document.createElement('button');b.textContent=a.text;b.onclick=e=>{e.stopPropagation();reply(a)};box.append(b)}
+  $('next').innerText=dpos===dialog.length-1?$('next').dataset.last:'Next';
+}
+function reply(a){
+  if(mode!=='dialogue'||!a)return;a.pick?.();
+  dialog.splice(dpos+1,0,['You',a.text,''],...(typeof a.pages==='function'?a.pages():a.pages||[]));next(true);
+}
+addEventListener('keydown',e=>{const list=mode==='dialogue'&&dialog[dpos]?.[3];if(list&&/^[1-3]$/.test(e.key)){e.preventDefault();reply(list[e.key-1])}});
+// The room behind the painting. It is built the first time somebody goes there.
+let house=null,room=null,golden=null,atEdge=false,lost=null,atLost=null;
+function reverie(build,name,R,back){
+  if(room)return;const wash=$('wash');wash.classList.add('on');sound.portal();sound.scape.sting('found',.7);clearInput();
+  setTimeout(()=>{
+    house=build();room={t:0};const V=R.room,tell=q=>[name,q,''],at=V.length>3?2:1;
+    const pages=[['','','',null,5200],...V.map((q,i)=>i===at?[...tell(q),R.roomAsk.map(([text,reply])=>({text,pages:[tell(reply)]}))]:tell(q))];
+    lines(pages,()=>{
+      wash.classList.add('on');show('transit');
+      setTimeout(()=>{room=null;if(house.passing)release(house.scene);house=null;show('play');lean.on=false;lean.u=1;back();save();wash.classList.remove('on')},800);
+    },'Go back');
+    setTimeout(()=>wash.classList.remove('on'),120);
+  },780);
+}
+// A visited picture gives its canvases back to the machine.
+function release(world){world.traverse(o=>{o.geometry?.dispose();const m=o.material;if(m){m.map?.dispose();m.dispose()}})}
+let bedroom=null;
+const throughTheGold=()=>reverie(()=>bedroom??=makeYellowHouse({shine,shadow}),'Vincent',replies.vincent,()=>{folk('gaspard').found??=1;s.x=-40.6;s.z=20;facing=yaw=PI/2});
+const findLost=id=>reverie(()=>Object.assign(makeReverie(id,{shine}),{passing:true}),cast.find(c=>c.id===id).short,replies[id],()=>{folk(id).found??=1;facing=yaw+=PI});
+// A chat with a neighbour: something they have on their mind, three ways to
+// answer it, and next time they know who is standing there.
+function chat(id){
+  town.talk(id,s.x,s.z);
+  const who=cast.find(c=>c.id===id),m=folk(id),R=replies[id],set=n=>who.talk[n%who.talk.length].map(([en])=>[who.short,en,'']);
+  const rest=()=>farewells.map((text,i)=>({text,pages:()=>{
+    if(i===1)m.tone='warm';if(i||m.n>=who.talk.length*2)return [];
+    const p=set(m.n++);save();if(m.n<who.talk.length)p[p.length-1][3]=rest();return p;
+  }}));
+  const pages=[];
+  if(m.found===1){m.found=2;pages.push([who.short,R.found[0],''])}
+  let clue='';const topic=m.n%who.talk.length;
+  if(id==='gaspard'&&topic===1&&!m.gold){m.gold=true;clue='Gaspard walked straight west until he hit gold. Perhaps it is still there.'}
+  if(relics[id]?.from===topic&&!m.quest&&!m.found){m.quest=true;clue=relics[id].clue}
+  if(m.tone&&!m.known){m.known=true;pages.push([who.short,R.again[m.tone==='bold'?1:0],''])}
+  pages.push(...set(m.n++));
+  pages[pages.length-1][3]=m.tone?rest():asked(id,R.ask,who.short);
+  save();lines(pages,()=>{town.release();if(clue)note(clue,6500)},'Goodbye');
+}
+function next(forced){
+ if(mode!=='dialogue'||dialog[dpos]?.[3]&&forced!==true)return;
  if(++dpos<dialog.length){renderLine();return}
  back();const then=dialogueDone;dialogueDone=null;then?.();
  if(mode==='play'&&s.world===1)$('paint').hidden=!s.vincent
 }
-$('next').onclick=next;
-const hotkeys=interactiveTouch?'Dra med vänster tumme för att gå. Svep med höger för att se dig omkring. Tryck på ett namn för att interagera.':'Gå med WASD eller piltangenterna. Dra för att se dig omkring eller vrid med Q och E. Gå nära och tryck på mellanslag för att interagera.';
+$('next').onclick=()=>next();
+const hotkeys=interactiveTouch?'Drag with your left thumb to walk. Swipe with your right to look around. Tap a name to interact.':'Walk with WASD or the arrow keys. Drag to look around, or turn with Q and E. Go close and press space to interact.';
 function panel(title,body,buttons,go=back){
  show('panel');$('page').innerHTML='<div class="small">Efterbild</div><h2>'+title+'</h2>'+body;
  for(let [text,fn,style] of buttons){const b=document.createElement('button');b.textContent=text;b.className=style||'thin';b.onclick=fn;$('page').appendChild(b)}
@@ -334,7 +395,7 @@ function panel(title,body,buttons,go=back){
 }
 function instructions(){
  const go=started?pause:back;
- panel('Så spelar du','<p>'+hotkeys+'</p><p>Stå stilla en stund så blir vyn en målning. Rör musen eller tryck en gång för att få tillbaka kontrollerna.</p><p>Gå in genom ramarna eller använd Välj tavla. Stjärnenatt är det längre kapitlet. På Broadway spelar du med Piet Mondrian. På Dalís strand talar du med ett självporträtt. Tryck på målet eller H för att gå dit. Vid de tre valven får du själv välja väg. Vid tebordet drar du palettkniven över guldet. Öppna kartan för att utforska fyra utsikter och Fjärilsskeppet. Vid varje utsikt provar du med knapparna eller 1–3. Z ångrar, H ger en ledtråd och Esc tar dig tillbaka. I Jägarna i snön hittar du Pieter bakom värdshuset. Tryck på klockan eller T för att vänta eller följa en av åtta bybor. Prova att följa släden eller besök spången väster om nedre dammen. När du följer någon byter du tempo med F, hoppar till nästa syssla med mellanslag och byter person med B. Esc tar dig tillbaka. Tryck på kartan för att vandra till en plats. Håll inne ögonsymbolen eller R för att se förlagan när du är inne i en målning. I Dalís värld ser du en bild från spelet. Öppna skissboken för ledtrådar. Välj ett mål på kartan för att gå dit. Styr själv för att avbryta.</p><p>'+(interactiveTouch?'Håll ögonsymbolen för att blunda. Måla med penseln i verktygsfältet.':'<kbd>B</kbd> Skissbok　<kbd>M</kbd> Karta　<kbd>P</kbd> Måla<br><kbd>G</kbd> Välj tavla　<kbd>C</kbd> Byt instrument hos Mondrian<br><kbd>R</kbd> Håll för att blunda　<kbd>Esc</kbd> Meny')+'</p><p>I Näckrosor finns fem pussel i trädgården. Välj ett motiv med M och följ stigen. Prova olika ljus med solknappen, L eller 1–4. V visar en närbild. H ger ledtrådar när du är vid ett motiv. Tryck Esc för att fortsätta vandra.</p><p>På Broadway är du rektangeln i mitten. Rör dig för att spela. Tonhöjden ändras när du går uppåt eller nedåt. Byt instrument med färgknapparna eller 1–3. Tryck på tempot eller T för att byta hastighet. Följ pilen eller tryck på målet för att gå till Piet. Härma, flytta och spegla hans toner. Välj fyra egna till er duett.</p><p>I de fyra tredimensionella tavlorna kan du zooma med mushjulet eller två fingrar. Tryck Z för att växla mellan närbild och normal vy.</p><p>I Stjärnenatt leder färgspåret till Vincent. Tala med honom så får du en pensel. Tryck på uppdraget eller H för att gå dit. Vid ett motiv kan du trycka på penseln eller P. Måla, välj Signera, rita ditt märke och välj Ge liv. Vid kyrkan får vinden två riktningar. Vid bron kan du lägga flera tunna lager eller använda palettkniven. Välj Ledtråd om du fastnar. Visa drag låter dig se ett exempel. Tryck på Lyft och sedan på ett streck för att ta bort just det. Lämnar du duken ligger utkastet kvar tills du stänger spelet. Byt färg på paletten eller med 1–6. Tryck på verktygets namn för att byta mellan pensel, palettkniv och finger. Ångra med knappen eller Ctrl/⌘ Z. Skissboken visar nästa steg och minns dina fynd. Både hamnen och vetefältet hör ihop med kvarnen. Bland cypresserna kan du måla fram ett minne på två olika sätt. Under Ateljé kan du öva igen eller ångra det senaste signerade verket.</p>',[['Tillbaka',go,'gold']],go)
+ panel('How to play','<p>'+hotkeys+'</p><p>Stand still for a while and the view becomes a painting. Move the mouse or tap once to bring the controls back.</p><p>Walk in through the frames or use Choose painting. The Starry Night is the longer chapter. On Broadway you play with Piet Mondrian. On Dalí’s beach you talk to a self-portrait. Tap the goal or press H to walk there. At the three arches you choose your own way. At the tea table you draw the palette knife across the gold. Open the map to explore four views and the Butterfly Ship. At each view you experiment with the buttons or 1–3. Z undoes, H gives a clue and Esc takes you back. In The Hunters in the Snow you find Pieter behind the inn. Tap the clock or press T to wait, or to follow one of eight villagers. Try following the sledge, or visit the footbridge west of the lower pond. While following somebody you change the pace with F, skip to the next errand with space and change person with B. Esc takes you back. Tap the map to walk to a place. Hold the eye symbol or R to see the original when you are inside a painting. In Dalí’s world you see an image from the game. Open the sketchbook for clues. Choose a goal on the map to walk there. Steer yourself to cancel.</p><p>'+(interactiveTouch?'Hold the eye symbol to close your eyes. Paint with the brush in the toolbar.':'<kbd>B</kbd> Sketchbook　<kbd>M</kbd> Map　<kbd>P</kbd> Paint<br><kbd>G</kbd> Choose painting　<kbd>C</kbd> Change instrument with Mondrian<br><kbd>R</kbd> Hold to close your eyes　<kbd>Esc</kbd> Menu')+'</p><p>Water Lilies has five puzzles in the garden. Choose a motif with M and follow the path. Try different light with the sun button, L or 1–4. V shows a close-up. H gives clues when you are at a motif. Press Esc to go on walking.</p><p>On Broadway you are the rectangle in the middle. Move to play. The pitch changes as you go up or down. Change instrument with the colour buttons or 1–3. Tap the tempo or press T to change speed. Follow the arrow or tap the goal to walk to Piet. Copy, move and mirror his notes. Choose four of your own for your duet.</p><p>In the four three-dimensional paintings you can zoom with the mouse wheel or two fingers. Press Z to switch between close-up and normal view.</p><p>In The Starry Night the trail of paint leads to Vincent. Talk to him and he gives you a brush. Tap the task or press H to walk there. At a motif you can tap the brush or press P. Paint, choose Sign, draw your mark and choose Bring to life. At the church the wind gets two directions. At the bridge you can lay several thin layers or use the palette knife. Choose Clue if you get stuck. Show strokes lets you see an example. Tap Lift and then a stroke to remove just that one. If you leave the canvas, the draft stays until you close the game. Change colour on the palette or with 1–6. Tap the tool’s name to switch between brush, palette knife and finger. Undo with the button or Ctrl/⌘ Z. The sketchbook shows the next step and remembers what you find. Both the harbour and the wheat field belong with the mill. Among the cypresses you can paint a memory in two different ways. Under Studio you can practise again or undo the latest signed work.</p>',[['Back',go,'gold']],go)
 }
 function pause(){
  save();
@@ -342,25 +403,25 @@ function pause(){
  if(s.world===2){
    const id=outlook||studies.find(k=>stage.walks[k].inside(s.x,s.z))||near(s);
    if(studies.includes(id)&&(s.giverny.studies?.[id]||s.giverny.openAir?.[id]||s.giverny.drafts?.[id])){
-     repeat.push(['Börja om · '+studyNames[id],()=>{resetWalk(s.giverny,id);point(id)}])
+     repeat.push(['Start over · '+studyNames[id],()=>{resetWalk(s.giverny,id);point(id)}])
    }
  }
- if(s.world===2&&s.giverny.flight?.liberated)repeat.push(['Följ hägern igen',()=>{delete s.giverny.flight;point('heron')}]);
- if(s.world===2&&s.giverny.studies&&!s.firstGarden)repeat.push(['Ny vandring i Giverny',()=>{beginVisit(s);back();point('moment')}]);
- if(s.world===2&&s.firstGarden)repeat.push(['Byt till den andra vandringen',()=>{swapVisits(s);back();note(hint(s),3800)}]);
- panel('Paus','<p>'+hint(s)+'</p>',[['Fortsätt',back,'gold'],...repeat,['Välj tavla',choose],['Karta',()=>book(1)],[s.keepMoving?'Slå på stillbilder':'Stäng av stillbilder',()=>{s.keepMoving=!s.keepMoving;back()}],...(s.world===1?[[s.noGuide?'Visa vägledning':'Dölj vägledning',()=>{s.noGuide=!s.noGuide;back()}]]:[]),...(s.world===5?[[s.hideHours?'Visa vägledning':'Dölj vägledning',()=>{s.hideHours=!s.hideHours;back()}],['Spela om minuten',coast.restart]]:[]),['Så spelar du',instructions],[sound.enabled?'Stäng av ljudet':'Slå på ljudet',()=>{toggleSound();pause()}],[s.world?'Tillbaka till museet':'Till salens mitt',()=>{if(s.world){back();enter()}else{teleport(0,6.4,0);back()}}],...(s.world===4?[['Spela om Broadway',restartCity]]:[]),['Om verket',credits],['Börja om',resetRequest,'text']])
+ if(s.world===2&&s.giverny.flight?.liberated)repeat.push(['Follow the heron again',()=>{delete s.giverny.flight;point('heron')}]);
+ if(s.world===2&&s.giverny.studies&&!s.firstGarden)repeat.push(['New walk in Giverny',()=>{beginVisit(s);back();point('moment')}]);
+ if(s.world===2&&s.firstGarden)repeat.push(['Switch to the other walk',()=>{swapVisits(s);back();note(hint(s),3800)}]);
+ panel('Rest','<p>'+hint(s)+'</p>',[['Continue',back,'gold'],...repeat,['Choose painting',choose],['Map',()=>book(1)],[s.keepMoving?'Turn still pictures on':'Turn still pictures off',()=>{s.keepMoving=!s.keepMoving;back()}],...(s.world===1?[[s.noGuide?'Show guidance':'Hide guidance',()=>{s.noGuide=!s.noGuide;back()}]]:[]),...(s.world===5?[[s.hideHours?'Show guidance':'Hide guidance',()=>{s.hideHours=!s.hideHours;back()}],['Replay the minute',coast.restart]]:[]),['How to play',instructions],[sound.enabled?'Turn sound off':'Turn sound on',()=>{toggleSound();pause()}],[s.world?'Back to the museum':'To the middle of the gallery',()=>{if(s.world){back();enter()}else{teleport(0,6.4,0);back()}}],...(s.world===4?[['Replay Broadway',restartCity]]:[]),['About the work',credits],['Start over',resetRequest,'text']])
 }
-function credits(){panel('Om verket','<p>Fem tavlor. Fem spelbara världar. Mötena med Vincent, byborna, Pieter, Piet och Dalí är fiktiva. Alla repliker är skrivna för spelet.</p><p>Stjärnenatt och Självporträtt av Vincent van Gogh. Näckrosor av Claude Monet. Jägarna i snön av Pieter Bruegel den äldre. Broadway Boogie Woogie av Piet Mondrian. Minnets envishet av Salvador Dalí. Reproduktioner från Wikimedia Commons. Dalís motiv visas med en rendering från spelet. Världarna är fria tolkningar.</p><p>Typografi · Cormorant Garamond<br>3D · Three.js</p>',[['Tillbaka',pause,'gold']],pause)}
+function credits(){panel('About the work','<p>Five paintings. Five playable worlds. The meetings with Vincent, the villagers, Pieter, Piet and Dalí are fictional. Every line was written for the game.</p><p>The Starry Night and Self-Portrait by Vincent van Gogh. Water Lilies by Claude Monet. The Hunters in the Snow by Pieter Bruegel the Elder. Broadway Boogie Woogie by Piet Mondrian. The Persistence of Memory by Salvador Dalí. Reproductions from Wikimedia Commons. Dalí’s motif is shown as a rendering from the game. The worlds are free interpretations.</p><p>Typography · Cormorant Garamond<br>3D · Three.js</p>',[['Back',pause,'gold']],pause)}
 function restartCity(){
- panel('Spela om Broadway?','<p>Du börjar om vid Gula torget. Bara dina toner, steg och er duett i skissboken ersätts.</p>',
- [['Behåll min resa',pause,'gold'],['Spela om Broadway',()=>{
+ panel('Replay Broadway?','<p>You start again at the Yellow Square. Only your notes, steps and duet in the sketchbook are replaced.</p>',
+ [['Keep my journey',pause,'gold'],['Replay Broadway',()=>{
    s.score=readScore();s.discoveries[4]=false;s.hue=2;teleport(0,0,0);
    tintPlayer();music.enter();sceneTime=0;back()
  }]],pause)
 }
 function resetRequest(){
  const go=started?pause:back;
- panel('Börja om?','<p>Dina skisser, målningar och framsteg i den här webbläsaren raderas.</p>',[['Behåll mitt spel',go,'gold'],['Radera och börja om',()=>{
+ panel('Start over?','<p>Your sketches, paintings and progress in this browser will be erased.</p>',[['Keep my game',go,'gold'],['Erase and start over',()=>{
    started=false; // Prevent pagehide and visibilitychange from saving the old journey again.
    try{localStorage.removeItem(key)}catch{}
    location.reload()
@@ -369,10 +430,10 @@ function resetRequest(){
 function ending(){
  const next=Object.keys(margins).find(k=>!s.finds?.[k]);
  const flower=s.art.some(a=>a.tag==='dawn'&&a.vision==='flower');
- panel('Morgon i fönstret','<p>'+(flower?'En solros lutar sig ut mot ljuset.':'En andra sol darrar i vattnet.')+' Under bilden står två namn. Det ena är Vincent. Det andra är ditt märke.</p><p>Från höjden kan du se era penseldrag i himlen. De fyra andra målningarna väntar i museet.</p>',[
-  ['Se himlen från höjden',()=>{teleport(0,22,.012);back();canvasRest.wake(3)},'gold'],['Stanna i dalen',back],...(next?[[places[next][2],()=>point(next)]]:[]),['Återvänd till museet',()=>{back();enter()}]])
+ panel('Morning in the window','<p>'+(flower?'A sunflower leans out towards the light.':'A second sun trembles in the water.')+' Under the picture are two names. One is Vincent. The other is your mark.</p><p>From the hill you can see your brushstrokes in the sky. The four other paintings are waiting in the museum.</p>',[
+  ['See the sky from the hill',()=>{teleport(0,22,.012);back();canvasRest.wake(3)},'gold'],['Stay in the valley',back],...(next?[[places[next][2],()=>point(next)]]:[]),['Return to the museum',()=>{back();enter()}]])
 }
-function toggleSound(){const on=sound.toggle();document.querySelectorAll('.sound').forEach(e=>{e.classList.toggle('off',!on);e.setAttribute('aria-label',on?'Stäng av ljud':'Sätt på ljud')})}
+function toggleSound(){const on=sound.toggle();document.querySelectorAll('.sound').forEach(e=>{e.classList.toggle('off',!on);e.setAttribute('aria-label',on?'Turn sound off':'Turn sound on')})}
 document.querySelector('.sound').onclick=toggleSound;$('introHelp').onclick=instructions;$('menu').onclick=pause;$('new').onclick=resetRequest;
 function book(page=0){
  if(!started||travel)return;
@@ -438,12 +499,12 @@ function gardenWay(){
    const byRose=beds[hot]&&!pollen(s.giverny).includes(beds[hot].ink);
    pathButton.hidden=mode!=='play'||s.noGuide||eye||cam.userData.loupe&&!walk||!walk&&(byRose||near(s)===id||id==='gate');
    if(pathButton.hidden)return;
-   const text=stops[id],action=walk?'Stanna':'Gå dit';
+   const text=stops[id],action=walk?'Stay':'Walk there';
    if(lastTip!==text+action){
      lastTip=text+action;
      $('pathTitle').textContent=text;$('pathAction').textContent=action;
      pathButton.classList.toggle('walking',!!walk);
-     pathButton.setAttribute('aria-label',walk?'Stanna':'Gå till '+text);
+     pathButton.setAttribute('aria-label',walk?'Stay':'Go to '+text);
    }
    $('pathRange').textContent=Math.ceil(distance(...here(s)[id]))+' m';
 }
@@ -467,7 +528,7 @@ function setLoupe(active){
  const button=$('loupe');
  cam.userData.loupe=active;
  button.setAttribute('aria-pressed',String(active));
- const name=active?'Tillbaka till vandraren':'Förstoringsglas';
+ const name=active?'Back to the wanderer':'Magnifying glass';
  button.setAttribute('aria-label',name);button.title=name+' (V)';
  if(!active&&cam.zoom!==1){cam.zoom=1;cam.updateProjectionMatrix()}
 }
@@ -491,7 +552,7 @@ function toggleLoupe(){
    yaw=flower.yaw;frameFlower();
  }else if(active){if(!aimAtDetail(near(s)))pitch=clamp(pitch,-.42,.58)}
  else pitch=clamp(pitch,-.36,.71);
- if(active){walkTo=null;note('Dra för att se dig omkring. Zooma in för att följa färgen.',2600)}
+ if(active){walkTo=null;note('Drag to look around. Zoom in to follow the paint.',2600)}
  else note('');
 }
 $('loupe').onclick=toggleLoupe;
@@ -516,8 +577,8 @@ function updateWay(t){
  guide.tick(s,mark,t,reduced.matches);
  if(!visible)return;
  const [title,action]=lesson(s,id);
- const text=auto?places[walk][2].replace(/^Väck kråkorna$/,'Vetefältet').replace(/^Sätt himlen i rörelse$/,'Observatoriet').replace(/^Tänd hamnens ljus$/,'Hamnen').replace(/^Låt mandelträden blomma$/,'Mandellunden'):title;
- const caption=auto?'Stanna':action;
+ const text=auto?places[walk][2].replace(/^Wake the crows$/,'The wheat field').replace(/^Set the sky in motion$/,'The observatory').replace(/^Light the harbour$/,'The harbour').replace(/^Make the almond trees bloom$/,'The almond grove'):title;
+ const caption=auto?'Stay':action;
  const token=text+caption;
  if(lastTip!==token){
    lastTip=token;$('pathTitle').textContent=text;$('pathAction').textContent=caption;
@@ -545,11 +606,11 @@ function undoArt(){
    valley.crossing(false);
    if(s.world===1&&blocked(s.x,s.z))teleport(21,-13,PI/2)
  }
- back();note('Det senaste verket är borttaget.');save();
+ back();note('The latest work has been removed.');save();
 }
 function paint(tag){
  if(s.world!==1||!s.vincent||travel)return;
- if(tag==='free'&&s.art.filter(k=>k.tag==='free').length>=16){note('Ateljén är full. Ångra ett verk i skissboken.');return}
+ if(tag==='free'&&s.art.filter(k=>k.tag==='free').length>=16){note('The studio is full. Undo a work in the sketchbook.');return}
  if(tag==='grove')yaw=1.95;
  else if(excursions[tag]){yaw=excursions[tag][0]}
  else if(tag!=='free'){
@@ -563,8 +624,8 @@ function penAction(){
  const id=near(s);
  if(id&&id!=='gate'&&id!=='vincent'&&!margins[id]&&!complete(s,studyAt(id))){doAction();return}
  if(!s.light&&!s.noGuide){
-   panel('Tänd lyktan','<p>Vid lyktan i byn kan du använda penseln direkt. Titta efter en liten gnista.</p>',
-     [['Gå till lyktan',()=>point('light'),'gold'],['Måla fritt här',()=>{back();paint('free')}],['Tillbaka',back]]);
+   panel('Light the lamp','<p>By the lamp in the village you can use the brush straight away. Look for a little spark.</p>',
+     [['Go to the lamp',()=>point('light'),'gold'],['Paint freely here',()=>{back();paint('free')}],['Back',back]]);
    return
  }
  paint('free')
@@ -608,7 +669,7 @@ function painted(work){
  addArtwork(work);if(s.world!==1)sound.portal();back();
  if(tag==='dawn'){act('boy');return}
  const msg=signed(tag,s);
- if(msg)lines(msg);else note({sun:'En ny sol över dalen',wind:'Ett vinddrag av färg',cypress:'En cypress rotar sig i färgen',ink:'Ett nytt penseldrag'}[kind],2400)
+ if(msg)lines(msg);else note({sun:'A new sun over the valley',wind:'A breath of painted wind',cypress:'A cypress takes root in the paint',ink:'A new brushstroke'}[kind],2400)
 }
 function teleport(x,z,a){
  s.x=x;s.z=z;facing=yaw=a;pitch=0;speed=moveX=moveZ=0;if(hero)hero.root.rotation.y=-facing
@@ -616,16 +677,16 @@ function teleport(x,z,a){
 function choose(){
  if(travel||!ready)return;
  const go=()=>{back();if(started)heading(works[s.world].title)};
- panel('Välj tavla','<div id="catalog"></div>',[],go);
+ panel('Choose painting','<div id="catalog"></div>',[],go);
  for(let i=1;i<=5;i++){
    const k=works[i],b=document.createElement('button');
    b.className='folioWork';b.setAttribute('aria-label',k.by+' · '+k.title);
    const done=i===1?s.finished:s.discoveries[i];
-   b.innerHTML='<img alt="" src="'+assetURL(k.src+'.jpg')+'"><span><small>'+k.by+'</small><strong>'+k.title+'</strong><em>'+ (done?'✓ ':'' )+(i===1?'Huvudkapitel':k.note)+'</em></span>';
+   b.innerHTML='<img alt="" src="'+assetURL(k.src+'.jpg')+'"><span><small>'+k.by+'</small><strong>'+k.title+'</strong><em>'+ (done?'✓ ':'' )+(i===1?'Main chapter':k.note)+'</em></span>';
    b.onclick=()=>{if(!started)awaken();back();enter(i)};
    $('catalog').appendChild(b)
  }
- const b=document.createElement('button');b.className='thin';b.textContent='Till museet';
+ const b=document.createElement('button');b.className='thin';b.textContent='To the museum';
  b.onclick=()=>{if(!started)awaken();back();if(s.world)enter(0);else teleport(0,6.4,0)};
  $('page').appendChild(b)
 }
@@ -633,8 +694,7 @@ $('collection').onclick=$('select').onclick=choose;
 function tintPlayer(){
  hero.style(s.world,parseInt(instruments[s.hue].hex.slice(1),16))
 }
-function switchScene(...a){bubbles?.clear();return switchScene_(...a)}
-function switchScene_(){
+function switchScene(){
  setLoupe(false);detailView.reset();cam.userData.closeView=0;
  if(!studios[s.world]){
    const lab=new T.Scene();
@@ -651,7 +711,7 @@ function switchScene_(){
  scene.add(hero.root,contact,ground.body);tintPlayer();updateEcho();
  $('vignette').style.opacity=[1,.94,'',.52,0,.54][s.world];
  document.body.dataset.world=s.world;
- const eyesTitle=s.world===5?'Håll för att se spelmotivet':s.world?'Håll för att se originalet':'Håll för att blunda';
+ const eyesTitle=s.world===5?'Hold to see the game’s motif':s.world?'Hold to see the original':'Hold to close your eyes';
  $('eyes').setAttribute('aria-label',eyesTitle);$('eyes').title=eyesTitle+' (R)';
  cam.up.set(0,1,0);sceneTime=0;
 }
@@ -676,14 +736,16 @@ function tickTransition(dt){
  if(q.t>2.05){
    travel=null;fx.clearRect(0,0,veil.width,veil.height);back();heading(works[s.world].title);
    if(s.world===1&&!s.vincent&&s.noGuide)note(hint(s),5500);
-   if(s.world===5)note(interactiveTouch?'Välj en utsikt eller fjärilsskeppet på kartan.':'M · Karta över viken och fjärilsskeppet',4500);
+   if(s.world===5)note(interactiveTouch?'Choose a view or the Butterfly Ship on the map.':'M · Map of the bay and the Butterfly Ship',4500);
    else if(s.world===2&&!s.noGuide||s.world===3&&!s.discoveries[3])note(hint(s),5200)
  }
 }
 function doAction(){
  if(mode==='dialogue'){next();return}
  if(mode!=='play'||eye||closed>.3)return;walkTo=null;
- if(neighbour&&!outlook){const id=neighbour;neighbour=null;lines(town.talk(id,s.x,s.z),()=>town.release(),'Gå vidare');return}
+ if(atEdge){throughTheGold();return}
+ if(atLost){findLost(atLost);return}
+ if(neighbour&&!outlook){const id=neighbour;neighbour=null;chat(id);return}
  const id=near(s);
  if(!outlook&&s.world===2&&stage.walks.table.ready(activeGarden(),s.x,s.z))return gardenFocus('table');
  if(outlook)return atDesk()?signHere():gardenFocus(null);
@@ -720,13 +782,13 @@ function doAction(){
        facing=yaw=atan2(beds[id].x-s.x,s.z+49.04);pitch=-.11;
        sound.drop(id==='east'?7:10);reachStarted=sceneTime;
        if(cam.userData.loupe)setLoupe(false);
-       note(pollen(a).length===2?'Två färger följer mig nu.':'Ett stänk av färg följde med mig.',2500);
+       note(pollen(a).length===2?'Two colours follow me now.':'A splash of colour came with me.',2500);
        save()
      }else{
        sound.rustle();
        const pose=frameGarden(s.x,s.z,id);
        if(pose){setLoupe(true);yaw=pose.yaw;pitch=pose.pitch}
-       note(outcome==='known'?impressions[id]:id==='east'?'På knoppens östsida ligger en strimma av korall.':'En blå kant. Ljuset viker undan.',3100)
+       note(outcome==='known'?impressions[id]:id==='east'?'On the east side of the bud is a streak of coral.':'A blue edge. The light moves away.',3100)
      }
      return
    }
@@ -737,14 +799,14 @@ function doAction(){
      teleport(0,down?-10.21:-6,0);if(!down)leaveTrace(s.giverny,0);
      if(cam.userData.loupe)aimAtDetail(id);
      save();sound.portal();
-     note(down?'Rosenbågarna visar vägen till huset.':book.table?.water?'Följ din spegelbild. Vem av er vänder först?':'Din spegelbild blev kvar. Du kan spela om mötet i pausmenyn.',3900);return
+     note(down?'The rose arches show the way to the house.':book.table?.water?'Follow your reflection. Which of you turns first?':'Your reflection stayed behind. You can replay the meeting from the pause menu.',3900);return
    }
    visit(s,id);
    if(id==='salon'){facing=yaw=0;pitch=-.26}
    if(id==='east'||id==='west'){facing=yaw=id==='east'?-.82:.82;pitch=.12}
    if(cam.userData.loupe)aimAtDetail(id);
    save();sound.portal();
-   note(id==='salon'?'Kvällsglöd. Se hur färgerna speglas i fönstren.':impressions[id],4200);return
+   note(id==='salon'?'Evening glow. See the colours mirrored in the windows.':impressions[id],4200);return
  }
  if(s.world===1&&excursions[id]){
    [yaw,pitch]=excursions[id];facing=yaw;act(id);return
@@ -809,7 +871,7 @@ function keyboard(e){
  }
  if(outlook&&outlook!=='heron'&&k==='KeyR'){
    if(atDesk()&&s.giverny.openAir.table.ink.length)return drawOnEasel('clear');
-   resetWalk(s.giverny,outlook);hintDepth=0;note('Ett nytt försök.');save();return
+   resetWalk(s.giverny,outlook);hintDepth=0;note('Another try.');save();return
  }
  if(k==='KeyZ'&&hasPortrait(s.world)){detailView.toggle();return}
  if(k==='KeyV'){toggleLoupe();return}
@@ -995,7 +1057,7 @@ function move(dt){
  speed=hypot(s.x-x0,s.z-z0)/Math.max(.0001,dt);
  if(s.world===2)gardenStep(dt);
  if(s.world===2&&speed<.1&&stage.onPont(s.x,s.z))leaveTrace(s.giverny,s.x);
- if(walkTo&&speed<.025&&!(s.world===1&&wet?.state.grip<.9)){walkTo=null;note('Vägen är skymd. Prova att gå runt.',2100)}
+ if(walkTo&&speed<.025&&!(s.world===1&&wet?.state.grip<.9)){walkTo=null;note('The way is blocked. Try walking round.',2100)}
  // In the paintings a quiet moment comes first, then the finished picture.
  if(speed>.3)strolled=true;
  else if(strolled&&speed<.05){strolled=false;if(s.world===1||s.world===3||s.world===5)canvasRest.wake(6)}
@@ -1006,37 +1068,58 @@ function move(dt){
  if(!s.world&&abs(s.x)>11.86&&slots.includes(close)&&abs(s.z-here(s)[close][1])<1.98&&abs(s.x)>abs(x0)){enter(slotWorld(close,s));return}
  if(s.world===4){
    const index=stationList.findIndex(a=>a.id===close);
-   if(index>=0)label=index<s.score.progress?'Hör duetten':index>s.score.progress?'Spela först vid '+stationList[s.score.progress].title:'Spela med Piet';
+   if(index>=0)label=index<s.score.progress?'Hear the duet':index>s.score.progress?'First play at '+stationList[s.score.progress].title:'Play with Piet';
    if(close===goal(s))label='';
  }else if(s.world===5&&close)label=coastLabel(s,close);
  if(!s.world&&abs(s.x)<3.16&&s.z<=-10.23){enter();return}
  if(s.world===1&&(!walkTo?.id||walkTo.id==='gate')&&abs(s.x)<1.17&&abs(s.z-27)<.37&&s.z>z0){enter();return}
- if(s.world===1&&close==='vincent')label='Tala med Vincent';
+ if(s.world===1&&close==='vincent')label='Talk to Vincent';
  if(s.world===1&&close&&close!=='gate'&&close!=='vincent'&&!margins[close]){
    const tag=studyAt(close),canPaint=!complete(s,tag)&&!missing(s,tag);
-   if(close==='boy')label=canPaint?'Måla med pojken':'Tala med pojken';
-   else if(close==='woman'&&!canPaint)label='Tala med kvinnan';
-   else if(canPaint)label=({wind:'Måla vinden',light:'Måla i lyktan',well:'Måla vid brunnen',
-     bridge:'Måla bron',pond:'Måla i vattnet',grove:'Måla i glipan',mill:'Måla seglen',letter:'Måla på brevet',
-     crows:'Måla en flyktväg',orbit:'Måla stjärnljus',chart:'Måla stjärnbilder',almond:'Måla grenar',quay:'Måla ljus'})[tag];
-   else label=complete(s,tag)?'Minns platsen':'Undersök platsen';
+   if(close==='boy')label=canPaint?'Paint with the boy':'Talk to the boy';
+   else if(close==='woman'&&!canPaint)label='Talk to the woman';
+   else if(canPaint)label=({wind:'Paint the wind',light:'Paint in the lamp',well:'Paint by the well',
+     bridge:'Paint the bridge',pond:'Paint in the water',grove:'Paint in the gap',mill:'Paint the sails',letter:'Paint on the letter',
+     crows:'Paint a way out',orbit:'Paint starlight',chart:'Paint constellations',almond:'Paint branches',quay:'Paint light'})[tag];
+   else label=complete(s,tag)?'Remember the place':'Examine the place';
    $('paint').classList.toggle('ready',canPaint)
  }else $('paint').classList.remove('ready');
- if(!close&&goal(s)==='book')label='Förbind skisserna';
+ if(!close&&goal(s)==='book')label='Join the sketches';
  if(s.world===3)label=winterLabel(s.winter,close);
- if(outlook)label=atDesk()?'Signera':'Fortsätt vandra';
- else if(s.world===2&&stage.walks.table.ready(activeGarden(),s.x,s.z))label='Ta upp penseln';
- else if(s.world===2&&studies.includes(close)&&close!=='pont')label=({moment:'Följ trollsländan',table:'Betrakta staffliet',roses:'Följ fjärilen'})[close];
+ if(outlook)label=atDesk()?'Sign':'Keep walking';
+ else if(s.world===2&&stage.walks.table.ready(activeGarden(),s.x,s.z))label='Take up the brush';
+ else if(s.world===2&&studies.includes(close)&&close!=='pont')label=({moment:'Follow the dragonfly',table:'Look at the easel',roses:'Follow the butterfly'})[close];
  if(walkTo?.id)label='';
  const who=s.world===1&&town&&!wet.state.stuck?town.near(s.x,s.z):null;
- neighbour=who&&(!close||close!==goal(s)&&hypot(town.place(who).x-s.x,town.place(who).z-s.z)<1.5)&&!walkTo?.id?who:null;
- if(neighbour){label='Tala med '+town.name(neighbour);$('paint').classList.remove('ready')}
+ neighbour=who&&(!close||hypot(town.place(who).x-s.x,town.place(who).z-s.z)<(close===goal(s)?1.5:2.05))&&!walkTo?.id?who:null;
+ atEdge=s.world===1&&!!golden?.near(s)&&mode==='play';if(atEdge){label='Touch the gold';$('paint').classList.remove('ready')}
+ atLost=s.world===1&&mode==='play'&&!atEdge?lost?.near(s):null;if(atLost){label=relics[atLost].act;$('paint').classList.remove('ready')}
+ if(neighbour&&!atEdge&&!atLost){label='Talk to '+town.name(neighbour);$('paint').classList.remove('ready')}
  if(label!==prompt){
   prompt=label;$('act').hidden=!label;
   $('act').innerHTML='<kbd>␣</kbd>'+label;
  }
  hot=close;
  if(elapsed-lastSaved>3){save();lastSaved=elapsed}
+}
+// Leaning in to listen. The eye glides from wherever it was to the face, the
+// surroundings lose their edges on the way, and afterwards it glides back out.
+const lean={on:false,u:1,k:0,pos:new T.Vector3(),turn:new T.Quaternion(),was:new T.Vector3(),wasTurn:new T.Quaternion()};
+function approach(dt){
+  const on=s.world===1&&mode==='dialogue'&&(!!town?.talking||$('dialogue').classList.contains('conversation'));
+  if(s.world!==1||reduced.matches){lean.on=on;lean.u=1;lean.k=on?1:0}
+  else{
+    if(on!==lean.on){lean.on=on;lean.u=0;lean.pos.copy(lean.was);lean.turn.copy(lean.wasTurn)}
+    if(lean.u<1){
+      lean.u=min(1,lean.u+dt/(on?1.15:.85));const e=lean.u**3*(lean.u*(6*lean.u-15)+10);
+      cam.position.lerpVectors(lean.pos,cam.position,e);cam.quaternion.slerpQuaternions(lean.turn,cam.quaternion.clone(),e);
+      cam.position.y=max(cam.position.y,valley.height(cam.position.x,cam.position.z)+.4);
+      if(on)hero.root.visible=e<.22&&lean.pos.distanceTo(cam.position)<1.6;else hero.root.visible=e>.55;
+      cam.updateMatrixWorld();
+    }
+    lean.k+=((on?1:0)-lean.k)*(1-exp(-dt*(on?2.6:4.5)));
+  }
+  lean.was.copy(cam.position);lean.wasTurn.copy(cam.quaternion);cam.userData.portrait=lean.k<.004?0:lean.k;
 }
 function moveCam(dt,bob,nearGate){
  if(s.world===3&&mode==='observe'){hero.root.visible=false;december.watch.camera(cam,stage,dt);return}
@@ -1183,7 +1266,7 @@ function moveCam(dt,bob,nearGate){
 // flat source in the paintings. The whole canvas always fits the viewport.
 function remember(g,w,h,t){
  const id=s.world,img=images[id].image;
- const caption=id===5?'Spelstudie efter Salvador Dalí':works[id].by+'  ·  '+works[id].year;
+ const caption=id===5?'Game study after Salvador Dalí':works[id].by+'  ·  '+works[id].year;
  const fit=min((w-32)/img.width,(h-106)/img.height);
  if(fit<=0)return;
  const W=img.width*fit,H=img.height*fit,x=(w-W)*.5,y=(h-H)*.5-9;
@@ -1315,7 +1398,12 @@ function frame(now){
  if(!frozen){
    // A previous transitional zoom must not feed back into the destination.
    if(glide&&!outlook&&cam.zoom!==1){cam.zoom=1;cam.updateProjectionMatrix()}
-   moveCam(dt,.013*sin(elapsed*1.6)*(1-still),nearGate);finishDrift(dt)
+   moveCam(dt,.013*sin(elapsed*1.6)*(1-still),nearGate);
+   if(room){
+     room.t+=dt;hero.root.visible=false;const talking=mode==='dialogue'&&dpos>0;house.frame(cam,room.t,talking);
+     if(house.hands)house.hands.mouth.Vincent=sound.scape.level(voices.Vincent)??undefined;house.tick(elapsed,cam,talking?{site:'memory',line:dpos,last:false,voice:dialog[dpos]?.[0]||''}:null,reduced.matches);
+     house.scene.userData.clock=elapsed;cam.userData.portrait=house.hands?.55*clamp((room.t-5)/2):0;
+   }else approach(dt);finishDrift(dt)
  }
  if(s.world>1){
   if(s.world===3)december.guide(walkTo?.id,pathButton,mode==='play'&&!eye);
@@ -1330,7 +1418,7 @@ function frame(now){
   stage.tick(t,{...state,x:s.x,z:s.z,speed,eyes:closed,shot:december.stock.shot,winter:s.winter,reduced:reduced.matches},cam)
   if(s.world===2)gardenWay()
  }else if(s.world===1){
-  sky(cam,elapsed,s.wind,s.afterglow,s);valley.tick(elapsed,s,cam,reduced.matches);landmarks(elapsed,s,cam,reduced.matches);updateWay(sceneTime);guide.trail.material.opacity=.93*(1-still);
+  sky(cam,elapsed,s.wind,s.afterglow,s);valley.tick(elapsed,s,cam,reduced.matches);landmarks(elapsed,s,cam,reduced.matches);updateWay(sceneTime);guide.strength(.95-.95*still);
   villageScene.userData.clock=reduced.matches?0:elapsed;
   if(town.talking&&mode!=='dialogue')town.release();
   if(vincentSpeech){vincentSpeech.t+=dt;const q=vincentSpeech.line.find(a=>vincentSpeech.t<a.at+a.len),heard=sound.scape.level(voices[vincentSpeech.who]);objTick.mouth[vincentSpeech.who]=heard??(q?vincentSpeech.t>q.at?q.open*sin(PI*(vincentSpeech.t-q.at)/q.len):0:0);if(!q&&!(heard>0)){objTick.mouth[vincentSpeech.who]=undefined;vincentSpeech=null}}
@@ -1341,8 +1429,7 @@ function frame(now){
     if(own&&work.since>own[1]&&work.since<own[1]+2.5){
       const line=town.director.draw('vincent'+work.work,own[0].map(i=>phrases.vincent.hum[i]),160);
       if(line)town.director.propose({who:'vincent',line,kind:'act',key:'vincent'+work.work,d:dv,reach:10.5,play:()=>{
-        mutteredAt=work.work;const [text,under]=line,length=sound.scape.seconds(voices.Vincent,text)||2.5;
-        bubbles.extra={key:'vincent',text,under,age:0,life:length+.9,x:-3,y:valley.height(-3,15)+2.05,z:15};
+        mutteredAt=work.work;const [text]=line,length=sound.scape.seconds(voices.Vincent,text)||2.5;
         const at=hearing(-3,15);vincentSpeech={who:'Vincent',t:0,line:sound.speak(voices.Vincent,text,.8*at[0],at[1])};return length;
       }});
     }
@@ -1354,13 +1441,12 @@ function frame(now){
     for(const p of town.people)if(p.speak){const at=hearing(p.x,p.z);sound.scape.place(p.def.voice,(p.loud||.7)*at[0],at[1],at[2])}
   }
   if(!frozen){
-   wet.tick(elapsed,{x:s.x,z:s.z,speed,trying},hero);cat.tick(elapsed,s,cam,speed);unfinished.tick(elapsed,{x:s.x,z:s.z,speed},reduced.matches);
+   wet.tick(elapsed,{x:s.x,z:s.z,speed,trying},hero);cat.tick(elapsed,s,cam,speed);unfinished.tick(elapsed,{x:s.x,z:s.z,speed},reduced.matches);golden.tick(elapsed,s,!!s.folk?.gaspard?.gold);lost.tick(elapsed,s,cam);
    // The picture only comes to rest where nobody is left to move in it.
    const c=cat.cat,company=town.people.some(p=>!p.hidden&&hypot(p.x-s.x,p.z-s.z)<9)||hypot(s.x+3,s.z-15)<9||hypot(s.x+20,s.z+23.9)<8||hypot(s.x+4.2,s.z+11)<8||c.paint>.3&&hypot(c.x-s.x,c.z-s.z)<7;
    if(mode==='play'&&!eye&&!s.keepMoving&&company||c.mode==='come'||c.mode==='purr'||wet.state.stuck)canvasRest.wake(.4);
    if(heroSays){heroSays.age+=dt;Object.assign(heroSays,{x:s.x,y:hero.root.position.y+2.08,z:s.z});if(heroSays.age>heroSays.life)heroSays=null}
-   if(bubbles.extra){bubbles.extra.age+=dt;if(bubbles.extra.age>bubbles.extra.life)bubbles.extra=null}
-   bubbles.hero=heroSays;bubbles.show=mode==='play'&&still<.2;
+   $('caption').classList.toggle('on',!!heroSays&&mode==='play');if(heroSays)$('caption').textContent=heroSays.text;
    // The director keeps everybody quiet while a page, a menu or a study is open.
    town.director.hold(mode!=='play'||eye);
    town.tick(elapsed,Object.assign(me,{x:s.x,z:s.z,facing,speed}),cam,reduced.matches);
@@ -1377,7 +1463,7 @@ function frame(now){
  sound.update(dt,s.world,nearGate,speed,closed,s.world===2?.7*clamp((8-stage.bank(s.x,s.z))/8):s.world===1?clamp((10-distance(26,-13))/10):0,s.world===3?{x:s.x,z:s.z,winter:s.winter,time:sceneTime}:null,hero.footprints,s.world<2?soundState():null);
  contact.visible=hero.root.visible&&s.world!==4&&!(s.world===2&&stage.wet(s.x,s.z));
  ground.update(s,stage,speed,dt,contact.visible,hero);
- stage.traces?.(sceneTime,s.x,s.z,hero.footprints);
+ stage.traces?.(sceneTime,s.x,s.z,hero.footprints,speed,wet?.state);
  // The adaptive walk resolution should never determine the detail of
  // a finished print. Keep the larger buffer through all four exposures.
  const highDetail=lens&&motionScale()<1&&(s.world===1||s.world===2)&&still===1;
@@ -1385,8 +1471,9 @@ function frame(now){
    elevated=highDetail;
    renderer.setPixelRatio(pixelDensity()*(highDetail?1:motionScale()));
  }
- if(lens)lens(scene,cam,s.world,mode==='dialogue');
- else renderer.render(scene,cam);
+ const stageNow=room?house.scene:scene;
+ if(lens)lens(stageNow,cam,s.world,mode==='dialogue');
+ else renderer.render(stageNow,cam);
  if(s.world===2&&still===1)oilPrint.finish(renderer.domElement,scene.userData.hour);
  if(mode==='art')artStill=true;
  if(mode==='fold'){coast.crossing(dt,fx);return}
@@ -1462,7 +1549,7 @@ function portalShader(map){
 function awaken(){
  if(!ready||started)return;
  if(sound.enabled)sound.start();started=true;switchScene();show('play');save();heading(works[s.world].title);
- if(s.world!==4&&(s.world!==1||s.noGuide))note(haveSave?hint(s):interactiveTouch?'Vänster tumme går. Svep till höger för att se dig omkring.':'Gå med WASD eller piltangenterna. Dra för att se dig omkring.',5000);
+ if(s.world!==4&&(s.world!==1||s.noGuide))note(haveSave?hint(s):interactiveTouch?'Your left thumb walks. Swipe on the right to look around.':'Walk with WASD or the arrow keys. Drag to look around.',5000);
  last=performance.now();requestAnimationFrame(frame)
 }
 async function init(){
@@ -1498,13 +1585,12 @@ async function init(){
  hero=makeFigure();hero.root.rotation.y=-facing;contact=shadow(museumScene,0,0,0,1.3,1.05);
  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,10)));
  masonry.wrapS=masonry.wrapT=T.RepeatWrapping;
- valley=makeValley(villageScene,masonry,!!renderer.software,mountains);sky=starrySky(villageScene,art,night);objTick=details(villageScene,valley,portrait);
- bubbles=makeBubbles();
+ valley=makeValley(villageScene,masonry,!!renderer.software,mountains);sky=starrySky(villageScene,art,night);valley.brushed=!renderer.software;objTick=details(villageScene,valley,portrait);
  const heroSay=line=>{const [text,under]=bilingual(line);heroSays={key:'hero',text,under,age:0,life:2.4+text.length*.045};if(town){sound.scape.quiet();town.director.claim(sound.scape.seconds(voices.hero,text)||2,7)}sound.speak(voices.hero,text,.9)};
- wet=makeWetPaint(villageScene,valley,{sound,say:heroSay});unfinished=makeUnfinished(villageScene,valley,{say:heroSay});cat=makeStrokeCat(villageScene,valley,{sound,say:heroSay});
+ wet=makeWetPaint(villageScene,valley,{sound,say:heroSay});unfinished=makeUnfinished(villageScene,valley,{say:heroSay});golden=makeGoldenEdge(villageScene,valley);lost=makeRelics(villageScene,valley,{shine});cat=makeStrokeCat(villageScene,valley,{sound,say:heroSay});
  town=makeTownsfolk(villageScene,valley,objTick.oil,{stained:()=>wet.state.recent>0,voice:(v,text,volume)=>{
    const p=town?.people.find(p=>p.def.voice===v),d=0;if(p)p.loud=volume;if(town?.talking)return sound.speak(v,text,volume);const at=p?hearing(p.x,p.z):[1,0];return sound.speak(v,text,volume*at[0],at[1])},
-   bubbles:(list,cam)=>bubbles.set(list,cam),level:v=>sound.scape.level(v),seconds:(v,text)=>sound.scape.seconds(v,text)});
+   level:v=>sound.scape.level(v),seconds:(v,text)=>sound.scape.seconds(v,text)});
  valley.crossing(hasStudy(s,'bridge'));landmarks=makeLandmarks(villageScene,valley);guide=makeGuide(villageScene,valley);
  studios.push([museumScene,museum],[villageScene,valley]);
  s.art.forEach(addArtwork);
@@ -1520,9 +1606,9 @@ async function init(){
    if(s.world===3)teleport(...firstSnow);else teleport(0,[6.4,22,10,10,0,10][s.world],s.world===1?.012:0)
  }
  updateEcho();ready=true;
- $('studyLink').disabled=$('select').disabled=false;$('begin').disabled=false;$('begin').textContent=haveSave?'Fortsätt':'Stig in';$('new').hidden=!haveSave;$('begin').onclick=awaken
+ $('studyLink').disabled=$('select').disabled=false;$('begin').disabled=false;$('begin').textContent=haveSave?'Continue':'Step in';$('new').hidden=!haveSave;$('begin').onclick=awaken
 }
 init().catch(err=>{
- console.error(err);$('begin').innerText='Ladda om';$('begin').disabled=false;$('begin').onclick=()=>location.reload();
- $('topError').hidden=false;$('topError').textContent=String(err).includes('WebGL')?'Öppna spelet i en webbläsare med WebGL 2 aktiverat.':'Spelet kunde inte läsas in. '+err.message
+ console.error(err);$('begin').innerText='Reload';$('begin').disabled=false;$('begin').onclick=()=>location.reload();
+ $('topError').hidden=false;$('topError').textContent=String(err).includes('WebGL')?'Open the game in a browser with WebGL 2 enabled.':'The game could not be loaded. '+err.message
 })

@@ -13,7 +13,7 @@ globalThis.document={createElement(){
   return {getContext:()=>ctx};
 }};
 const hero=makeFigure(),shadow=makeGrounding(),p=hero.root.position;
-const {head}=hero.silhouette,brush=hero.root.getObjectByName('Vincents pensel');
+const {head}=hero.silhouette,brush=hero.root.getObjectByName('Vincent’s brush');
 const slope=(x,z)=>.16*x+.11*z,flat=()=>0;
 let t=0;
 function frame(world,speed,dt,env,gesture=speed?'walk':'idle'){

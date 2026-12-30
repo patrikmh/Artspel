@@ -27,7 +27,7 @@ for(const pair of [green,gold]){
  go('grove');assert.equal(opened,'grove');
  hang(s,{tag:opened,...check(pair)});
  const text=signed(opened,s);
- assert.match(text[0][1],pair===green?/ansikten/:/skålen/);
+ assert.match(text[0][1],pair===green?/faces/:/bowl/);
  opened=null;go('grove');assert.ok(!opened);
  const saved=JSON.parse(JSON.stringify(s));
  unhang(saved);

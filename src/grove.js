@@ -58,11 +58,11 @@ function check(paths){
  if(faces||vessel)return {kind:'ink',vision:faces?'faces':'cup',color:faces?'#579363':'#ffcb41'};
  const gold=counts[2]+counts[3]>counts[0]+counts[1];
  const k=gold?2:0,right=done[k]||!done[k+1]&&counts[k]>counts[k+1];
- const side=right?'högra':'vänstra',n=k+Number(right);
- let error=gold?'Följ skålens '+side+' insida i solgult.':'Dra cypressgrönt mellan eldflugorna i '+side+' trädet.';
- if(done[k]||done[k+1])error=(gold?'Halva skålen glöder. ':'En blick möter din. ')+error;
- else if(spill)error='Låt grönt stanna i träden och gult i öppningen mellan dem.';
- else if(counts[n])error='Fortsätt där det fortfarande glimmar. '+error;
+ const side=right?'right':'left',n=k+Number(right);
+ let error=gold?'Follow the '+side+' inside in sun yellow.':'Draw cypress green between the fireflies in the '+side+' tree.';
+ if(done[k]||done[k+1])error=(gold?'Half the bowl is glowing. ':'A gaze meets yours. ')+error;
+ else if(spill)error='Let green stay in the trees and yellow in the opening between them.';
+ else if(counts[n])error='Go on where it still glimmers. '+error;
  const partial=counts.some(Boolean);
  return {error,ink:partial?(gold?0:4):undefined,partial}
 }
@@ -185,7 +185,7 @@ function draw(g,paths,night,frame){
  }
 }
 export const puzzle={
- place:'Cypresserna · Efterbild',prompt:'Vad döljer sig i lunden?',ink:4,colors:[4,0],
- how:'Följ eldflugorna med grönt i båda träden. Eller måla skålens båda sidor i solgult.',
- ok:'Ett minne kommer tillbaka',give:'bevara minnet',draw,check,example
+ place:'The cypresses · Afterimage',prompt:'What is hiding in the grove?',ink:4,colors:[4,0],
+ how:'Follow the fireflies with green in both trees. Or paint both sides of the bowl in sun yellow.',
+ ok:'A memory comes back',give:'keep the memory',draw,check,example
 };

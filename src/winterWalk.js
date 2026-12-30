@@ -69,46 +69,46 @@ export function winterWalk({s,lines,panel,show,back,save,note,sound,teleport,res
    if(!meet(w,who))return;
    persist();back();
    if(who==='child')speak(who,
-    ['Pojken','You never stand still when I get to the hands.','Du står aldrig still när jag kommer till händerna.'],
+    ['The boy','You never stand still when I get to the hands.','Du står aldrig still när jag kommer till händerna.'],
     p('How long have you been drawing me?','Hur länge har du ritat av mig?'),
-    ['Pojken','Every day.','Varje dag.'],
-    n('På höjden står pallen tom. För första gången faller det snö över papperet.'));
+    ['The boy','Every day.','Varje dag.'],
+    n('On the hill the stool stands empty. For the first time, snow falls on the paper.'));
    else if(who==='toy')speak(who,
     ['Willem','I made the ears too long.','Jag gjorde öronen för långa.'],
     ['Lise','He needs them. How else will he hear me call from home?','Han behöver dem. Hur ska han annars höra mig när jag ropar hemifrån?'],
-    n('Hon lägger hästen i sin ficka och tar hans hand.'),
+    n('She puts the horse in her pocket and takes his hand.'),
     p('I had always put them on opposite shores.','Jag har alltid satt dem på varsin strand.'));
    else if(who==='pair')speak(who,
     ['Anneke','I brought your scarf back.','Jag tog med din halsduk.'],
     ['Pieterkin','It was meant for you.','Den var till dig.'],
-    n('Kyrkan slår. Båda står kvar. Pieter väntar tills deras skuggor har vuxit ihop.'));
+    n('The church bell rings. They both stay. Pieter waits until their shadows have grown together.'));
    else if(who==='hunt')speak(who,
     ['Joos','Do you mind coming in with me?','Kan du följa med mig in?'],
     p('What shall I tell them about the hunt?','Vad ska jag säga till dem om jakten?'),
     w.catchAt?['Joos','The truth. Someone saw that my bag was empty.','Sanningen. Någon såg att väskan var tom.']:
     ['Joos','The truth. There is bread enough for you, too.','Sanningen. Det finns bröd så det räcker till dig också.'],
-    n('Pieter torkar av sina stövlar på tröskeln. Inifrån hörs någon skjuta undan en stol.'));
+    n('Pieter wipes his boots on the threshold. Inside, somebody pushes back a chair.'));
    else speak(who,
-    ['Värdinnan','He used to cut the crust for me. My teeth, you see.','Han brukade skära av skorpan åt mig. Det är tänderna, förstår du.'],
-    n('Pieter bryter brödet. Han lägger den mjuka halvan vid hennes skål.'),
+    ['The innkeeper’s wife','He used to cut the crust for me. My teeth, you see.','Han brukade skära av skorpan åt mig. Det är tänderna, förstår du.'],
+    n('Pieter breaks the bread. He puts the soft half by her bowl.'),
     p('What was his name?','Vad hette han?'),
-    ['Värdinnan','Jan. I was beginning to think no one would ask.','Jan. Jag började tro att ingen skulle fråga.']);
+    ['The innkeeper’s wife','Jan. I was beginning to think no one would ask.','Jan. Jag började tro att ingen skulle fråga.']);
  }
  function painter(w){
    if(w.end)return speak(w.end,n({
-     child:'I kanten av teckningen har Pieter skrivit pojkens namn.',
-     supper:'Ett namn har skrivits dit bredvid den tomma pallen. Jan.',
-     pair:'I kanten står två klockslag. Det andra är överstruket.',
-     hunt:'Pieter har ritat en dörr. Den står på glänt.',
-     toy:'Lise har ritat dit en häst bredvid namnet Willem.'
+     child:'In the margin of the drawing Pieter has written the boy’s name.',
+     supper:'A name has been written beside the empty stool. Jan.',
+     pair:'In the margin are two times. The second is crossed out.',
+     hunt:'Pieter has drawn a door. It stands ajar.',
+     toy:'Lise has drawn a horse beside the name Willem.'
    }[w.end]));
    if(!w.met){
      w.met=true;persist();
      speak('pieter',
        p(w.day>1?'The dogs have found the very same tracks again.':'Three hunters. Eight dogs. A spot of red on the ice.',w.day>1?'Hundarna har hittat precis samma spår igen.':'Tre jägare. Åtta hundar. En röd fläck på isen.'),
        p('I know where everyone belongs. I cannot tell you a single name.','Jag vet var varenda människa hör hemma. Jag kan inte säga ett enda namn.'),
-       n('Nere på isen korsar en röd kappa sitt eget spår. Bakom värdshuset sitter en pojke. Västerut dukar någon ett bord.'),
-       n('Tryck på klockan för att följa en av åtta bybor. I skissboken samlar du deras ord. Du kan också trycka direkt på någon som går förbi.'));
+       n('Down on the ice a red coat crosses its own track. Behind the inn sits a boy. In the west somebody is laying a table.'),
+       n('Tap the clock to follow one of eight villagers. The sketchbook collects their words. You can also tap anyone who walks past.'));
      return;
    }
    const offers=Object.keys(chapters).filter(key=>ready(w,key));
@@ -116,18 +116,18 @@ export function winterWalk({s,lines,panel,show,back,save,note,sound,teleport,res
      speak('pieter',p('The little one behind the inn keeps looking up here. And I count two bowls at the house to the west.','Den lille bakom värdshuset tittar hela tiden hit upp. Och jag räknar två skålar vid huset i väster.'),n(winterHint(s)));
      return;
    }
-   const invitations={child:'Visa honom pojkens teckning',supper:'Följ honom till bordet',toy:'Följ trähästen hem',pair:'Följ två spår över isen',hunt:'Gå hem med jägaren'};
+   const invitations={child:'Show him the boy’s drawing',supper:'Follow him to the table',toy:'Follow the wooden horse home',pair:'Follow two tracks across the ice',hunt:'Walk home with the hunter'};
    const choices=offers.map(key=>[invitations[key],()=>ending(w,key),'gold']);
-   choices.push(['Stanna kvar i dalen',back]);
-   panel('Vem ska Pieter möta?','<p>Du kan visa honom en människa innan dagen tar slut. Kyrkklockan kan väcka samma morgon igen.</p>',choices);
+   choices.push(['Stay in the valley',back]);
+   panel('Who should Pieter meet?','<p>You can show him one person before the day ends. The church bell can wake the same morning again.</p>',choices);
  }
  function reset(){
-   const more=watch&&!s.winter.end&&s.winter.minute<night?[['Vänta eller följ en bybo',watch.menu]]:[];
-   panel('Samma vintermorgon?','<p>Bara du och Pieter minns. Anteckningarna om byborna finns kvar i boken. Spåren, kolet och brödet försvinner.</p>',[
-     ['Låt klockan slå',()=>{
+   const more=watch&&!s.winter.end&&s.winter.minute<night?[['Wait or follow a villager',watch.menu]]:[];
+   panel('The same winter morning?','<p>Only you and Pieter remember. Your notes about the villagers stay in the book. The tracks, the charcoal and the bread disappear.</p>',[
+     ['Let the bell ring',()=>{
        s.winter=readWinter(nextMorning(s.winter));restore();teleport(...firstSnow);sound.toll();back();persist();
-       note('Samma tre jägare. Samma åtta hundar. Dag '+s.winter.day+'.');
-     },'gold'],...more,['Låt dagen fortsätta',back]]);
+       note('The same three hunters. The same eight dogs. Day '+s.winter.day+'.');
+     },'gold'],...more,['Let the day go on',back]]);
  }
  const watch=people?winterWatch({s,panel,show,back,note,save,sound,people,reset}):null;
  const stock=height?winterThrow({s,cam,show,back,note,save,sound,height}):null;
@@ -149,30 +149,30 @@ export function winterWalk({s,lines,panel,show,back,save,note,sound,teleport,res
  }
  function load(w){
    const i=slot(w);
-   if(i<0)return speak('horse',n('De sista medarna har lämnat djupa spår i snön. Kusken kommer tillbaka i morgon.'));
+   if(i<0)return speak('horse',n('The last runners have left deep tracks in the snow. The driver will be back tomorrow.'));
    function choose(load){
      loadCart(w,load);
      w.branch=load==='lime'?'toy':'supper';
      persist();sound.rustle();
-     speak('horse',n((load==='wood'?'Kluven ved till ugnen':'En hel lindgren till snidaren')+' · '+clock(runs[i])),n(load==='wood'?'Från släden ser man ända bort till hjulet. Kusken stannar till och lyssnar efter kvarnen.':'Willem måste hinna göra hästen färdig till spelet. Lise brukar stanna till vid någon av vimplarna.'));
+     speak('horse',n((load==='wood'?'Split wood for the oven':'A whole lime branch for the carver')+' · '+clock(runs[i])),n(load==='wood'?'From the sledge you can see all the way to the wheel. The driver stops and listens for the mill.':'Willem has to finish the horse in time for the game. Lise usually stops at one of the pennants.'));
    }
-   const current={wood:'Vedträna ligger i en prydlig trave.',lime:'Lindgrenen ligger kvar med barken på.'};
-   panel('Släden går '+clock(runs[i]),'<p>”Jag har bara plats för en gren. Ska jag klyva den åt bagerskan? Snidaren bad mig spara den hel.”</p><p>'+(sleighPose(w.minute).away?'Släden är ute på sin runda. Lägg nästa lass vid bommen. ':'')+(current[w.loads[i]]||'En yxa vilar mot bommen.')+'</p>',[
-     ['Klyv till ved',()=>choose('wood')],['Spara lindgrenen',()=>choose('lime')],['Låt lasset vara',back]]);
+   const current={wood:'The firewood lies in a neat stack.',lime:'The lime branch is still there with its bark on.'};
+   panel('The sledge leaves '+clock(runs[i]),'<p>“I only have room for one branch. Shall I split it for the baker? The carver asked me to keep it whole.”</p><p>'+(sleighPose(w.minute).away?'The sledge is out on its round. Put the next load by the gate. ':'')+(current[w.loads[i]]||'An axe leans on the gate.')+'</p>',[
+     ['Split it for firewood',()=>choose('wood')],['Keep the lime branch',()=>choose('lime')],['Leave the load alone',back]]);
  }
  function mitten(w){
-   if(w.catchAt&&w.hunt)return speak('hunters',n(w.flag&&w.catchAt===570?'Med två abborrar i väskan är Joos på väg hit. Han behöver inte längre be om bröd.':'Hundarna nosar på ett blankt fiskfjäll. Joos har något att bära hem i kväll.'));
-   if(w.loaf)return speak('hunters',n(w.loaf==='hunt'?'Bagerskan fick syn på vanten. Den gamla kvinnan väntar fortfarande på sitt bröd.':'Bagerskan har redan valt vägen västerut. Joos vänder på den tomma väskan.'));
-   panel('En röd vante','<p>”När jag kommer till dörren viftar hundarna alltid på svansen. Det är det svåraste.”</p><p>Joos sneglar mot värdshuset. Från ugnen syns stolpen där vanten brukar hänga.</p>',[
-     [w.flag?'Ta ner vanten':'Häng upp vanten',()=>{
+   if(w.catchAt&&w.hunt)return speak('hunters',n(w.flag&&w.catchAt===570?'With two perch in the bag, Joos is on his way here. He no longer needs to ask for bread.':'The dogs sniff at a shiny fish scale. Joos has something to carry home tonight.'));
+   if(w.loaf)return speak('hunters',n(w.loaf==='hunt'?'The baker caught sight of the mitten. The old woman is still waiting for her bread.':'The baker has already chosen the way west. Joos turns his empty bag inside out.'));
+   panel('A red mitten','<p>“When I come to the door the dogs always wag their tails. That is the hardest part.”</p><p>Joos glances towards the inn. From the oven you can see the post where the mitten usually hangs.</p>',[
+     [w.flag?'Take down the mitten':'Hang up the mitten',()=>{
        w.flag=!w.flag;w.branch='supper';persist();sound.rustle();
-       speak('hunters',n(w.flag?'En röd fläck syns ända upp till ugnen.':'Stolpen står bar igen.'));
-     }],['Följ Joos',()=>watch.quick('hunter')],['Se efter andra spår',()=>{w.branch='hunt';persist();speak('hunters',n('Ett par fiskfjäll har fastnat i en hunds päls. Hon drar mot spången väster om nedre dammen.'))}],['Gå vidare',back]]);
+       speak('hunters',n(w.flag?'A spot of red shows all the way up to the oven.':'The post stands bare again.'));
+     }],['Follow Joos',()=>watch.quick('hunter')],['Look for other tracks',()=>{w.branch='hunt';persist();speak('hunters',n('A few fish scales are caught in a dog’s coat. She pulls towards the footbridge west of the lower pond.'))}],['Move on',back]]);
  }
  function game(w){
-   if(w.minute>=960)return speak('stock',n('Spelet är slut. Spåren går fortfarande att följa från stranden.'));
-   panel('Vem följer spelet?','<p>Vid tolv och fyra bestämmer det sista kastet var folk samlas. På isen står en gul vimpel och en blå.</p><p>'+(w.field==='gold'?'Spelet drar åt gult.':w.field==='blue'?'Spelet drar åt blått.':'Lise räknar hästar i snön. En kvinna håller en blå schal tätt intill sig.')+'</p>',[
-     ['Kasta isstock',stock.startGame,'gold'],['Följ Lise',()=>watch.quick('daughter')],['Följ Anneke',()=>watch.quick('weaver')],['Gå vidare',back]]);
+   if(w.minute>=960)return speak('stock',n('The game is over. The tracks can still be followed from the shore.'));
+   panel('Who is following the game?','<p>At twelve and four the last throw decides where people gather. A yellow pennant and a blue one stand on the ice.</p><p>'+(w.field==='gold'?'The game is drifting towards yellow.':w.field==='blue'?'The game is drifting towards blue.':'Lise counts horses in the snow. A woman holds a blue shawl close around her.')+'</p>',[
+     ['Throw the ice stock',stock.startGame,'gold'],['Follow Lise',()=>watch.quick('daughter')],['Follow Anneke',()=>watch.quick('weaver')],['Move on',back]]);
  }
  function interact(id){
    const w=s.winter;
@@ -180,17 +180,17 @@ export function winterWalk({s,lines,panel,show,back,save,note,sound,teleport,res
    if(!id){note(winterHint(s));return}
    if(w.end&&id!=='church'&&id!=='pieter'){
      const echoes={
-       child:w.end==='child'?'Pojken håller kvar blicken på Pieter medan handen letar sig fram över träet.':'Ett kolstreck har fastnat på pojkens kind.',
-       supper:w.end==='supper'?'Ljuset har brunnit ner. De har ännu inte slutat prata.':w.bread?'Brödet har kallnat på bordet.':'Hon lägger skeden till rätta en sista gång.',
-       stock:w.pair?'Två spår går tätt intill varandra över isen.':'Bara en skåra återstår på isen.',
-       hunters:w.hunt?'Hundarna har tagit vägen hem.':'Jägarens hund vilar nosen på hans stövel.',
-       horse:'Ett korn rimfrost har fastnat i stoets ögonfransar.',
-       hearth:'Glöden lyser genom askan.',
-       ford:w.repairedAt!=null?'Tre flöten vaggar i strömmen.':'Linorna ligger kvar i en knut.',
-       wheel:w.mill?'Hjulet går fortfarande.':'En droppe hänger under den sista istappen.',
-       sluice:'Vattnet hörs genom isen.',
-       mill:'Byn ryms i en handflata härifrån.',
-       moment:'Den röda kappan försvinner bland de andra.'
+       child:w.end==='child'?'The boy keeps his eyes on Pieter while his hand feels its way across the wood.':'A line of charcoal has stuck to the boy’s cheek.',
+       supper:w.end==='supper'?'The candle has burned down. They still haven’t finished talking.':w.bread?'The bread has gone cold on the table.':'She straightens the spoon one last time.',
+       stock:w.pair?'Two tracks run close together across the ice.':'Only one groove is left on the ice.',
+       hunters:w.hunt?'The dogs have gone home.':'The hunter’s dog rests its nose on his boot.',
+       horse:'A grain of frost has caught in the mare’s eyelashes.',
+       hearth:'The embers shine through the ash.',
+       ford:w.repairedAt!=null?'Three floats rock in the current.':'The lines still lie in a knot.',
+       wheel:w.mill?'The wheel is still turning.':'A drop hangs from the last icicle.',
+       sluice:'The water can be heard through the ice.',
+       mill:'From here the village fits in the palm of a hand.',
+       moment:'The red coat disappears among the others.'
      };
      return speak(id==='moment'?'skate':id,n(echoes[id]));
    }
@@ -200,71 +200,71 @@ export function winterWalk({s,lines,panel,show,back,save,note,sound,teleport,res
     case 'hearth':
      if(w.branch==='supper'&&w.mill&&breadRun(w)>=0&&!w.bread&&w.minute<breadTime(w)){
        const left=breadTime(w)-w.minute;
-       speak(id,n(left>135?'Katelijne väntar på släden. Hon har lagt några torra kvistar till rätta i askan.':left>120?'Veden sprakar. En plats i snön har sopats ren för mjölsäcken.':left>60?'Mjölet har kommit. Bagerskan vänder sig mot jägarstigen och torkar av händerna.':w.loaf==='hunt'?'Korgen är borta. Ett ensamt spår viker av mot jägarstigen.':'Två smulor i snön. Spåren går västerut.'),
-        n('Med klockan kan du följa Katelijne och se vart hon går.'));
+       speak(id,n(left>135?'Katelijne is waiting for the sledge. She has laid a few dry twigs ready in the ash.':left>120?'The wood crackles. A space has been swept in the snow for the sack of flour.':left>60?'The flour has come. The baker turns to the hunters’ path and dries her hands.':w.loaf==='hunt'?'The basket is gone. A lone track turns off towards the hunters’ path.':'Two crumbs in the snow. The tracks go west.'),
+        n('With the clock you can follow Katelijne and see where she goes.'));
        break;
      }
-     if(!w.charcoal){w.charcoal=true;sound.rustle();speak(id,n('En kall kolbit lossnar ur askan. På baksidan av huset hörs ett envist skrapande.'))}
-     else speak(id,n('Kvinnan håller båda händerna över elden. Det luktar vått ylle.'));
+     if(!w.charcoal){w.charcoal=true;sound.rustle();speak(id,n('A cold piece of charcoal comes loose from the ash. Behind the house there is a stubborn scraping.'))}
+     else speak(id,n('The woman holds both hands over the fire. It smells of wet wool.'));
      break;
     case 'child':
      w.branch='child';
-     if(!w.figureEight)speak(id,['Pojken','How did she cross her own tracks without stopping?','Hur korsade hon sina egna spår utan att stanna?'],n('Han snurrar fingret två varv i luften och pekar mot den röda kappan på övre dammen.'));
-     else if(!w.charcoal)speak(id,['Pojken','I wore the last piece down to my nail. They burn so much good wood on the other side.','Den sista biten tog slut vid nageln. De bränner så mycket fint trä på andra sidan.']);
+     if(!w.figureEight)speak(id,['The boy','How did she cross her own tracks without stopping?','Hur korsade hon sina egna spår utan att stanna?'],n('He twirls his finger twice in the air and points to the red coat on the upper pond.'));
+     else if(!w.charcoal)speak(id,['The boy','I wore the last piece down to my nail. They burn so much good wood on the other side.','Den sista biten tog slut vid nageln. De bränner så mycket fint trä på andra sidan.']);
      else{
        w.coal=true;
-       speak(id,['Pojken','I can draw the whole village from memory. It is the man on the hill I need to see.','Jag kan rita hela byn ur minnet. Det är mannen på höjden jag måste se.'],
-        n('Kolstrecken följer vägen tillbaka till mannen ovanför värdshuset.'));
+       speak(id,['The boy','I can draw the whole village from memory. It is the man on the hill I need to see.','Jag kan rita hela byn ur minnet. Det är mannen på höjden jag måste se.'],
+        n('The charcoal lines follow the way back to the man above the inn.'));
      }
      break;
     case 'supper':
      w.branch='supper';
      if((w.minute>475&&w.minute<686||w.minute>795&&w.minute<945&&!(w.loaf==='supper'&&breadTime(w)===780))&&!w.bread){
-       speak(id,n(w.minute<686?'Båda stolarna står tomma. Ett spår går från bordet mot kyrkan. Med klockan kan jag följa Margriet.':'Margriets spår leder till ritbrädan. Hon har lagt en ren duk över skålarna.'),n(w.mill?'Kvarnhjulet går. Kommer Katelijne den här vägen i dag?':'En mjölsäck hänger upp och ned på tork. Vattnet hörs borta vid kvarnen, men hjulet är tyst.'));
-     }else if(!w.mill)speak(id,['Värdinnan','Two bowls, no bread. I used to hear the wheel from here.','Två skålar, inget bröd. Förr kunde jag höra hjulet ända hit.'],n('Bortom dammen ligger en vattenkvarn. Bäcken rinner men kvarnen är tyst.'));
-     else if(w.loaf==='hunt')speak(id,n('Bagerskan såg något rött vid stigen. Änkan rätar till en sked vid den tomma platsen.'));
-     else if(w.loaf!=='supper'||w.minute<breadTime(w))speak(id,n(breadRun(w)>=0?'Änkan väntar. Följ Katelijne via klockan för att se vart hon tar vägen.':slot(w)<0?'Sista släden har gått. I morgon får vi pröva att få ved och mjöl till ugnen i tid.':'Hjulet går. Änkan pekar mot släden borta vid nedre dammen. ”Vad hjälper det med mjöl om ugnen är kall?”'));
+       speak(id,n(w.minute<686?'Both chairs are empty. A track leads from the table to the church. With the clock I can follow Margriet.':'Margriet’s tracks lead to the drawing board. She has laid a clean cloth over the bowls.'),n(w.mill?'The mill wheel is turning. Will Katelijne come this way today?':'A flour sack hangs upside down to dry. You can hear the water over by the mill, but the wheel is silent.'));
+     }else if(!w.mill)speak(id,['The innkeeper’s wife','Two bowls, no bread. I used to hear the wheel from here.','Two bowls, no bread. I used to hear the wheel all the way from here.'],n('Beyond the pond is a watermill. The stream is running but the mill is silent.'));
+     else if(w.loaf==='hunt')speak(id,n('The baker saw something red by the path. The widow straightens a spoon at the empty place.'));
+     else if(w.loaf!=='supper'||w.minute<breadTime(w))speak(id,n(breadRun(w)>=0?'The widow is waiting. Follow Katelijne from the clock to see where she goes.':slot(w)<0?'The last sledge has gone. Tomorrow we can try to get wood and flour to the oven in time.':'The wheel is turning. The widow points to the sledge by the lower pond. “What good is flour if the oven is cold?”'));
      else{
        w.bread=true;
-       speak(id,['Värdinnan','I have not sat down to eat with anyone since he died.','Jag har inte suttit till bords med någon sedan han dog.'],
-        n('Hon delar det nybakade brödet i två delar och ser upp mot höjden.'));
+       speak(id,['The innkeeper’s wife','I have not sat down to eat with anyone since he died.','I have not sat at a table with anyone since he died.'],
+        n('She breaks the fresh bread in two and looks up at the hill.'));
      }
      break;
     case 'moment':
      w.track=0;w.skating=true;restore();
-     note('Följ den röda kappans åtta. Åk genom de ljusa ringarna med spaken, tangenterna eller tryck på isen.',4200);
+     note('Follow the red coat’s figure eight. Skate through the bright rings with the stick, the keys, or by tapping the ice.',4200);
      break;
     case 'ford':
      w.branch='hunt';
      if(w.repairedAt==null){
        focus=id;show('frost');hints=0;
        sheet.hidden=false;tools.hidden=false;leave.hidden=true;
-       caption.textContent='Vrid fiskarna mot byglarna av mässing. Tryck på vindorna eller använd 1, 2 och 3.';
+       caption.textContent='Turn the fish towards the brass loops. Tap the winches or use 1, 2 and 3.';
      }else{
        const who=w.catchAt&&w.hunt?'hunter':'fisher';
-       panel('Tre flöten','<p>'+(w.catchAt?(w.hunt?'Två abborrar ligger i Joos väska.':'Fotspåren viker av från vattnet.'):w.minute<915?'Pieterkin vittjar nätet 09.30 och 15.15.':'Han har redan gått hem för dagen.')+'</p>',[
-         [who==='hunter'?'Följ Joos':'Följ Pieterkin',()=>watch.quick(who)],['Gå vidare',back]]);
+       panel('Three floats','<p>'+(w.catchAt?(w.hunt?'Two perch are in Joos’s bag.':'The footprints turn away from the water.'):w.minute<915?'Pieterkin checks the net at 09.30 and 15.15.':'He has already gone home for the day.')+'</p>',[
+         [who==='hunter'?'Follow Joos':'Follow Pieterkin',()=>watch.quick(who)],['Move on',back]]);
      }
      break;
     case 'wheel':
-     if(w.mill)speak(id,n('Vattnet faller från skovel till skovel. Från kvarnen går spår mot elden.'));
-     else if(w.cracks===7)speak(id,n('Hjulet är fritt. Luckan vid stenbron håller ännu kvar vattnet.'));
+     if(w.mill)speak(id,n('The water falls from paddle to paddle. Tracks lead from the mill to the fire.'));
+     else if(w.cracks===7)speak(id,n('The wheel is free. The hatch by the stone bridge still holds the water back.'));
      else{
        w.branch='supper';focus=id;show('frost');
-       tools.hidden=true;leave.hidden=false;sheet.hidden=false;caption.textContent='Vilket fäste tynger hjulet mest? Slå på isen eller använd 1, 2 och 3.';
+       tools.hidden=true;leave.hidden=false;sheet.hidden=false;caption.textContent='Which lump weighs most on the wheel? Strike the ice or use 1, 2 and 3.';
      }
      break;
     case 'sluice':
      if(lift(w)){
        sound.portal();w.branch='supper';
-       speak(id,n('Luckan ger efter. Axeln knakar. Mjölnaren vinkar åt en pojke som väntat med en säck.'),n('En halvtimme efter släden går mjölnaren med sin säck. Vid ugnen behövs torr ved när han kommer fram.'));
-     }else if(w.mill)speak(id,n('Hjulets jämna slag hörs över båda dammarna.'));
-     else{w.branch='supper';speak(id,n('Handtaget fjädrar tillbaka. Mellan skovlarna sitter tre klungor av is.'))}
+       speak(id,n('The hatch gives. The axle creaks. The miller waves to a boy who has been waiting with a sack.'),n('Half an hour after the sledge the miller sets off with his sack. The oven needs dry wood when he gets there.'));
+     }else if(w.mill)speak(id,n('The steady beat of the wheel is heard across both ponds.'));
+     else{w.branch='supper';speak(id,n('The handle springs back. Three lumps of ice are stuck between the paddles.'))}
      break;
     case 'hunters':mitten(w);break;
     case 'stock':game(w);break;
     case 'horse':load(w);break;
-    case 'mill':speak(id,n('Här uppe är vinden hård. Nere vid bäcken syns det andra hjulet vid stenbron.'),n('Mjölnaren har ristat tre streck i räcket. Sedan två. Sist ett ensamt streck.'));break;
+    case 'mill':speak(id,n('The wind is hard up here. Down by the stream you can see the other wheel by the stone bridge.'),n('The miller has carved three lines in the rail. Then two. Last, a single line.'));break;
     case 'church':reset();break;
     default:return;
    }
@@ -281,20 +281,20 @@ export function winterWalk({s,lines,panel,show,back,save,note,sound,teleport,res
      sound.rustle();
      if(!w.skating){
        sound.portal();restore();persist();
-       note('Åttan ligger kvar i isen. Pojken bakom värdshuset försöker rita av den.',4900);
+       note('The figure eight is still in the ice. The boy behind the inn tries to copy it.',4900);
      }
    }else if(Math.hypot((s.x-4)/8.71,(s.z+7.5)/5.91)>1.05){
-     stopSkating();note('Du lämnade isen. Börja ett nytt åk mitt på dammen.');
+     stopSkating();note('You left the ice. Start again in the middle of the pond.');
    }
  }
  const sheet=document.createElement('div'),caption=document.createElement('span'),leave=document.createElement('button');
  Object.assign(sheet.style,{position:'fixed',inset:'0',zIndex:'22',touchAction:'none',cursor:'crosshair',
   background:'linear-gradient(180deg,#17211ba6,transparent 19%,transparent 80%,#17181688)',textAlign:'center',color:'#fff6db',padding:'var(--t) 16px',font:'500 clamp(17px,2.6vw,23px)/1.2 Ink, Georgia, serif'});
- leave.textContent='Gå tillbaka';leave.className='thin';
+ leave.textContent='Go back';leave.className='thin';
  Object.assign(leave.style,{position:'absolute',bottom:'var(--b)',left:'50%',transform:'translateX(-50%)',minWidth:'150px'});
  const tools=document.createElement('nav');
  Object.assign(tools.style,{position:'absolute',bottom:'var(--b)',left:'2%',width:'96%'});
- const options=[['Ångra','undo'],['Börja om','reset'],['Ledtråd','hint'],['Tillbaka','exit']];
+ const options=[['Undo','undo'],['Start over','reset'],['Clue','hint'],['Back','exit']];
  let hints=0;
  for(const [text,action] of options){
    const b=document.createElement('button');b.textContent=text;b.className='thin';
@@ -311,9 +311,9 @@ export function winterWalk({s,lines,panel,show,back,save,note,sound,teleport,res
    if(i==='hint'){
      const next=hintPath(w.dials);
      caption.textContent=[
-       'Den vita nosen ska vila i den gyllene bygeln. Titta på grannhjulet när du vrider.',
-       'De yttre drar mitten med sig. Mitten drar båda de yttre åt motsatt håll.',
-       'Prova '+['vänster vinda','mittenvindan','höger vinda'][next[0]]+'. Som minst återstår '+next.length+' drag.'
+       'The white nose should rest in the golden loop. Watch the wheel beside it as you turn.',
+       'The outer ones pull the middle with them. The middle pulls both outer ones the opposite way.',
+       'Try '+['left winch','the middle winch','right winch'][next[0]]+'. At least '+next.length+' moves.'
      ][Math.min(2,hints++)];return;
    }
    if(!crank(w,i))return;
@@ -321,21 +321,21 @@ export function winterWalk({s,lines,panel,show,back,save,note,sound,teleport,res
    if(w.repairedAt!=null){
      sound.portal();
      const time=catches.find(m=>m>w.minute);
-     caption.textContent=time?'Flötena lyfter. Pieterkin kommer förbi '+clock(time)+'.':'Flötena lyfter. De båda turerna är redan över för i dag.';
+     caption.textContent=time?'The floats rise. Pieterkin comes by '+clock(time)+'.':'The floats rise. Both rounds are already over for today.';
      tools.hidden=true;leave.hidden=false;
-   }else caption.textContent=i==='reset'?'Linorna är tillbaka där de började.':'Följ linorna. Vilka vindor dras med när du vrider på en annan?';
+   }else caption.textContent=i==='reset'?'The lines are back where they started.':'Follow the lines. Which winches are pulled along when you turn another?';
  }
  function knock(i){
    if(focus==='ford')return turn(i);
    const result=strike(s.winter,i);
-   if(result==='empty'){caption.textContent='Följ de ljusa strimmorna av is ovanför axeln.';return}
+   if(result==='empty'){caption.textContent='Follow the bright streaks of ice above the axle.';return}
    if(result==='slip'){
      sound.crack();persist();
-     caption.textContent=s.winter.tries>1?'Räkna de långa istapparna. Börja med flest.':'Isen sätter sig igen. Var hänger de längsta istapparna tätast?';return
+     caption.textContent=s.winter.tries>1?'Count the long icicles. Start with the most.':'The ice sets again. Where do the longest icicles hang closest?';return
    }
    sound.crack();persist();
-   if(s.winter.cracks===7){close();note('Hjulet är fritt. Lyft det röda handtaget vid stenbron.',4500)}
-   else caption.textContent=s.winter.cracks===1||s.winter.cracks===2||s.winter.cracks===4?'Två isfästen kvar.':'Ett sista isfäste.';
+   if(s.winter.cracks===7){close();note('The wheel is free. Lift the red handle by the stone bridge.',4500)}
+   else caption.textContent=s.winter.cracks===1||s.winter.cracks===2||s.winter.cracks===4?'Two lumps of ice left.':'One last lump of ice.';
  }
  leave.onclick=close;
  sheet.onpointerdown=e=>{
@@ -354,7 +354,7 @@ export function winterWalk({s,lines,panel,show,back,save,note,sound,teleport,res
    const hidden=!visible||!!w.skating||(!walk&&(near(s)===id||s.noGuide||id==='gate'));
    if(pathButton.hidden!==hidden)pathButton.hidden=hidden;
    if(hidden)return;
-   const action=walk?'Stanna':'Gå dit',title=winterTitles[id];
+   const action=walk?'Stay':'Walk there',title=winterTitles[id];
    const label=(id,value)=>{
      const node=document.getElementById(id);
      if(node.textContent!==value)node.textContent=value;
@@ -362,7 +362,7 @@ export function winterWalk({s,lines,panel,show,back,save,note,sound,teleport,res
    label('pathTitle',title);
    label('pathAction',action);
    pathButton.classList.toggle('walking',!!walk);
-   const caption=walk?action:'Gå till '+title;
+   const caption=walk?action:'Go to '+title;
    if(pathButton.getAttribute('aria-label')!==caption)pathButton.setAttribute('aria-label',caption);
    const [x,z]=winterSites[id];
    label('pathRange',Math.ceil(Math.hypot(x-s.x,z-s.z))+' m');
