@@ -122,9 +122,11 @@ body.still #caption,body.remember #caption{visibility:hidden}
 /* The memories: seen from the side, played with two thumbs or five keys. */
 #memory{--night:#0b1530;--cream:#fff6df;--sun:#ffc93c;z-index:5;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
 #memory button{font:700 17px/1.1 system-ui,sans-serif;touch-action:none}
-#memTitle{position:absolute;left:0;right:0;top:34%;text-align:center;color:#fff6df;pointer-events:none;opacity:0;transition:opacity 1.1s;text-shadow:0 2px 3px #050b18,0 0 26px #050b18,0 0 60px #050b18}
-#memTitle.on{opacity:1}
-#memTitle h2{font-size:clamp(38px,8vmin,78px)}#memTitle p{font:500 clamp(17px,2.6vmin,24px)/1.3 Georgia,serif;margin-top:6px}
+/* The label under a picture. It has to be read against linen, coal and stars alike. */
+#memTitle{position:absolute;left:50%;top:17%;width:max-content;max-width:calc(100% - 32px);transform:translate(-50%,10px);padding:15px 30px 16px;text-align:center;background:#fbefcf;color:#15203a;border-top:5px solid #c98a24;box-shadow:0 10px 30px #050b1880;pointer-events:none;opacity:0;transition:opacity .9s,transform 1.1s cubic-bezier(.2,.8,.3,1)}
+#memTitle.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:560px){#memTitle{top:27%}}
+#memTitle h2{font-size:clamp(32px,6.4vmin,60px);line-height:1.04}#memTitle p{font:500 clamp(17px,2.4vmin,22px)/1.3 Georgia,serif;margin-top:5px}
 #memSay{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--t) + 2px);width:max-content;max-width:min(640px,calc(100% - 150px));padding:9px 18px 11px;border-radius:8px;background:#0b1530;color:#fff6df;font:500 clamp(17px,2.7vmin,23px)/1.32 Georgia,"Noto Serif",serif;text-align:center;pointer-events:none;box-shadow:0 5px 18px #050b1880}
 #memSay b{display:block;color:#ffc93c;font:700 13px/1.3 system-ui,sans-serif;margin-bottom:2px}
 #memTip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--b) + 6px);max-width:min(520px,calc(100% - 32px));width:max-content;padding:9px 16px;border-radius:8px;background:#fbefcf;color:#15203a;font:650 16px/1.3 system-ui,sans-serif;text-align:center;pointer-events:none;box-shadow:0 4px 14px #050b1870}
@@ -145,6 +147,7 @@ body.still #caption,body.remember #caption{visibility:hidden}
 body.recalling #vignette{opacity:.3!important}
 #memCard{position:absolute;right:var(--r);top:calc(var(--t) + 60px);width:min(290px,calc(100% - 32px));padding:14px 17px 13px;background:#fbefcf;color:#15203a;border:5px solid #c98a24;outline:1px solid #7a4a12;box-shadow:0 10px 26px #050b1890;pointer-events:none;animation:memCard .5s cubic-bezier(.2,.9,.3,1.2)}
 #memCard b{display:block;font:500 23px/1.12 Ink,Georgia,serif;margin-bottom:5px}#memCard span{display:block;font:500 16px/1.36 Georgia,serif}#memCard i{display:block;font:700 13px/1.2 system-ui,sans-serif;color:#7a3c12;margin-top:8px}
+#memCard{display:flex;flex-direction:column}#memCard canvas{order:-1;width:100%;height:auto;margin-bottom:11px;border:1px solid #c9a76a}
 @keyframes memCard{from{transform:translateY(-14px) rotate(2deg);opacity:0}}
 @media (max-width:560px){#memCard{top:calc(var(--t) + 150px)}}
 @media (prefers-reduced-motion:reduce){#memCard{animation:none}}
@@ -153,3 +156,14 @@ body.recalling #vignette{opacity:.3!important}
 #memory.film #memSay{top:auto;bottom:calc(var(--b) + 10px)}
 #memory.film #memCard{right:auto;left:var(--l);top:var(--t)}#memory.film #memCard i:empty{display:none}
 @media (max-width:560px){#memory.film #memSay{bottom:calc(var(--b) + 34px)}#memory.film #memCard{top:auto;bottom:calc(var(--b) + 26px);left:16px;right:16px;width:auto}}
+/* The sketchbook: who has had a good morning, and what was lying about in the memories. */
+#folio .jb-round{list-style:none;margin:0;padding:0;width:100%;font:500 16px/1.4 Georgia,serif;color:#4a2f22}#folio .jb-round li{padding:5px 0;border-bottom:1px solid #82513130}
+@media (min-width:681px){#folio .jb-notes>.paper:first-child{position:sticky;top:0;align-self:start}}
+#folio .jb-found{grid-column:1/-1;border-top:1px solid #8a64394d;border-left:0!important;box-shadow:none!important}
+#folio .jb-found h3{margin:10px 0 -12px}
+#folio .jb-sheets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;width:100%}
+#folio .jb-sheets figure{margin:0}#folio .jb-sheets canvas{display:block;width:100%;height:auto;border:1px solid #a98657;box-shadow:0 3px 9px #3a241433}
+#folio .jb-sheets figcaption{margin-top:9px;font:500 16px/1.4 Georgia,serif;color:#4a2f22}#folio .jb-sheets b{display:block;font:600 19px/1.2 Ink,Georgia,serif;color:#3a2114;margin-bottom:3px}
+#folio .jb-sheets .lost div{display:grid;place-items:center;aspect-ratio:10/7;border:1px dashed #a9865799;font:500 40px Ink,Georgia,serif;color:#8a6439}
+@media (max-width:680px){#folio .jb-sheets{grid-template-columns:1fr}#folio .jb-sheets .lost div{aspect-ratio:10/3}}
+@media (max-height:470px){#memCard canvas{display:none}}

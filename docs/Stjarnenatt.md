@@ -58,3 +58,25 @@ Personerna, replikerna, föremålen och mötet mellan två åldrar av Vincent ä
 | Fönstret utan by | Vistelsen på Saint-Paul-de-Mausole i Saint-Rémy 1889–1890 och byn som tillkom i målningen. | [Van Gogh Museum](https://www.vangoghmuseum.nl/en/art-and-stories/vincents-life-1853-1890/hospitalization) och [MoMA](https://www.moma.org/collection/works/79802) |
 | En vagga i ett nötskal | Mandelblom målades i samband med brorsonen Vincent Willems födelse 1890. | [Van Gogh Museum](https://www.vangoghmuseum.nl/en/art-and-stories/children/van-gogh-colouring-pages/colouring-page-almond-blossom) |
 | En enda morgonstjärna | Venus i Stjärnenatt och Vincents arbete med nattbilden under dagtid. | [MoMA](https://www.moma.org/collection/works/79802) |
+
+## Källor till Vincents minnen
+
+Samtalen är påhittade, men det han berättar om sitt liv ska gå att belägga. Breven citeras efter nummer i Van Gogh Museums utgåva.
+
+| Vad som sägs | Källa |
+| --- | --- |
+| Sjuhundra meter ner, barn som lastar kol, gamla hästar, dagsljuset stort som en stjärna | [Brev 151](https://vangoghletters.org/en/let151) |
+| Sängen till gruvarbetarna, halmen och kyrkans dom om värdighet | [New World Encyclopedia](https://www.newworldencyclopedia.org/entry/Vincent_van_Gogh) |
+| En vecka till fots för att se en målare han inte vågade tala med | [Brev 158](https://vangoghletters.org/vg/letters/let158/letter.html) |
+| Den lilla gula vagnen på den våta vägen när han var elva | [Brev 90](https://vangoghletters.org/vg/letters/let090/print.html) |
+| Fyra dagar på kaffe och bröd | [Brev 699](https://vangoghletters.org/vg/letters/let699/letter.html) |
+| Gauguin, Monet och solrosorna | [Brev 721](https://vangoghletters.org/en/let721) |
+| Skatboet i den höga akacian på kyrkogården | [Brev 741](https://vangoghletters.org/en/let741) |
+| Det muromgärdade vetefältet och soluppgången genom gallret | [Brev 776](https://vangoghletters.org/en/let776) |
+| Cypresserna som ingen hade målat så som han såg dem | [Brev 783](https://vangoghletters.org/en/let783) |
+| Den röda vingården, Anna Boch och fyrahundra franc | [The Red Vineyard](https://en.wikipedia.org/wiki/The_Red_Vineyard) |
+| Mandelblom till brorsonen | [Van Gogh Museum](https://vangoghmuseum.nl/en/collection/s0176V1962) |
+| Omkring niohundra målningar på tio år och fler än sexhundra brev till Theo | [HistoryHit](https://www.historyhit.com/facts-about-vincent-van-gogh/) |
+| Konstnär vid tjugosju | [Van Gogh Museum](https://www.vangoghmuseum.nl/en/art-and-stories/vincents-life-1853-1890) |
+| Rhône målad på natten i gaslyktans sken | [TheCollector](https://www.thecollector.com/van-gogh-starry-night-rhone/) |
+| Utsikten från fönstret, minst tjugoen gånger | [The Starry Night](https://en.wikipedia.org/wiki/The_Starry_Night) |

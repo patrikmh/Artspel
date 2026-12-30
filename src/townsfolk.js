@@ -506,9 +506,10 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     const bob=m*(w.bounce*-cos(2*load)*(run?-1:1)-limp*.05)+now[21];
     const sway=m*w.sway*-cos(load),list=m*(.05+w.sway*.6)*cos(load+.3);
     rig.frame.position.y=0;
-    const hipY=.9+bob-.012*m-.5*abs(now[19])*.3;
+    // On a chair: the seat takes the weight, and short legs swing in the air.
+    const sits=p.puppet?.sit||0,hipY=.9+bob-.012*m-.5*abs(now[19])*.3-.17*sits;
     // Bending down, the hips go back so that nobody falls on their nose.
-    const seat=-.30*max(0,now[0]-.17)*(1-m);p.seat=(p.seat||0)+(seat-(p.seat||0))*(1-exp(-dt*12));
+    const seat=-.30*max(0,now[0]-.17)*(1-m)-.30*sits;p.seat=(p.seat||0)+(seat-(p.seat||0))*(1-exp(-dt*12));
     rig.hips.position.set(sway+now[19]+now[20]*.12,hipY,p.seat);
     rig.hips.rotation.set(m*.03*cos(2*a+.5),m*.15*sin(a)*(1-run*.3)+now[20]*.25,list+now[19]*1.25);
     if(w.march)rig.hips.rotation.y*=.4;
@@ -553,6 +554,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
         }
         if(p.act==='dance')lift+=.06*max(0,sin(p.clock*7+i*PI));
       }
+      if(sits){z=mix(z,.12+.10*sin(p.clock*3.1+i*2.6),sits);x=mix(x,side*.085,sits);lift+=sits*(.13+.05*max(0,sin(p.clock*3.1+i*2.6)));toe=mix(toe,-.25,sits)}
       z=max(-.5,min(.5,z));
       const gx=p.x+(c*x+sn*z)*h,gz=p.z+(c*z-sn*x)*h,ground=max(-.3,min(.3,(land.height(gx,gz)-y)/h));
       const g=p.feet[i];g.X=x;g.Z=z;g.toe=toe;g.fy=ground+lift+.085+(toe<0?-toe*.09:toe*.05);

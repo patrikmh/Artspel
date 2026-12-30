@@ -4,7 +4,11 @@ import {gardenPage,gardenStyle,studied,subjects} from './carnet.js';
 import {winterMap,winterNotes} from './decemberBook.js';
 import {coastMap,coastNotes} from "./coastJournal.js";
 import {miniature} from './paint.js';
-import {goal,places,hasStudy,trips,nightStep,night,complete} from './story.js';
+import {goal,places,hasStudy,trips,nightStep,night,complete,morning} from './story.js';
+import {memories,drawings} from './kinship.js';
+import {levels} from './leap.js';
+import {sketchTo} from './drawings.js';
+import {whereabouts,greetedBy} from './mornings.js';
 import {excursions} from './guide.js';
 import {works,slots,slotWorld,miniMap} from './works.js';
 import {stationList,instruments,currentPhase,cityBounds,response} from './score.js';
@@ -319,14 +323,20 @@ function notesPage(s){
  if(s.returned)notes.push('Vincent remembers the sun from before he painted the night.');
  if(s.linked)notes.push('Two hands, one movement. How do I give the boy a stroke of his own?');
  if(s.crows)notes.push('In the wheat the wings drew black strokes against the gold.');
+ if(s.confide)notes.push('Before he painted, Vincent went down a coal mine to preach. He came up with a pencil.');
+ if(s.doubt)notes.push('Twelve chairs for one friend. The boy and I sat down in two of them, so that somebody would have.');
+ if(s.theo)notes.push('There was a Vincent before him. He walked past his own name every Sunday.');
  if(s.chart)notes.push('In the telescope I saw eleven lights become a sail, a wing and a branch.');
  if(s.orbit)notes.push('High above the village is a sky of brass and wet paint.');
  if(s.quay)notes.push('In the harbour the lanterns were lit in the water. A boat set out.');
  if(s.almond)notes.push('The wind carried petals from the almond trees.');
  if(hasStudy(s,'pond'))notes.push('In the water one hand went to the star and one to the flower.');
+ if(s.stone)notes.push('We climbed all the way up to the stone. It was smaller than the boy had thought. Then Vincent let go of his hand.');
  if(s.finished&&s.dawn)notes.push(s.art?.some(a=>a.tag==='dawn'&&a.vision==='flower')?'On the windowsill grows a sunflower.':'The boy’s morning stays in the water.');
+ if(s.epilogue)notes.push('He signs his pictures Vincent. Now I know the other reason.');
+ if(s.allAwake)notes.push('Seventeen good mornings. Brother Matthieu rang the bell for it.');
  const finds=Object.entries(margins).filter(([id])=>s.finds?.[id]);
- const history=s.world===1?'<div class="small">Ur konsthistorien · '+finds.length+' / 4</div>'+
+ const history=s.world===1?'<div class="small">From art history · '+finds.length+' / 4</div>'+
    (finds.length?finds.map(([,m])=>'<p class="jb-note"><b>'+m.title+'</b><br><span class="jb-caption">'+m.date+'</span><br>'+m.fact+'</p>').join(''):
     '<p class="jb-caption">Look for a lone spark on a small pedestal along the paths.</p>'):'';
  if(!notes.length)notes.push('I remember the colour of the scarf. Why don’t I remember the face?');
@@ -334,18 +344,38 @@ function notesPage(s){
  const heading=s.world>1?works[s.world].title:s.world?'The Starry Night':s.finished?'Back in the gallery':'The museum';
  const lead=s.world>1?works[s.world].lead:s.finished?'Which of the strokes was his own?':s.boy?'There is a sun inside this night.':s.vincent?'What can you see from the valley?':'Somebody has left a frame open.';
  const picture=s.world>1?['','','pond','right','square','hour'][s.world]:s.boy?'sun':s.wind?'wind':s.vincent?'vincent':'gate';
- return `<div class="spread"><div class="paper">
+ const gallery=found(s),n=Object.values(s.drawings||{}).flat().length;
+ return `<div class="spread jb-notes"><div class="paper">
    <div class="small">Efterbild</div><h2>${heading}</h2>${sketch(picture)}
    <p class="jb-hand" style="font-size:clamp(23px,3vw,30px);line-height:1.13">${lead}</p>
    <div class="jb-rule"></div>
  ${s.world===1?'<div class="small">'+night.filter(n=>complete(s,n.key)).length+' / '+night.length+' · '+nightStep(s).title+'</div>':''}
  <p id="jb-hint"></p>
-   <div class="row"><button class="thin" data-tab="1">Show the map</button><button class="thin" data-tab="2">Draw</button></div>
- </div><div class="paper"><div class="small">In the margin</div>
+   <div class="row"><button class="thin" data-tab="1">Show the map</button><button class="thin" data-tab="2">Draw</button>${gallery?'<button class="thin" data-go="jb-found">Drawings · '+n+' of 9</button>':''}</div>
+ </div><div class="paper">${roundList(s)}<div class="small">In the margin</div>
  ${notes.reverse().map(n=>'<p class="jb-note">'+n+'</p>').join('')}
  ${history}
  ${notes.length<3?sketch(s.world?'grove':'mirror'):''}
- </div></div>`;
+ </div>${gallery}</div>`;
+}
+
+// Who has had a good morning, and where the others are.
+function roundList(s){
+ if(s.world!==1||!morning(s)||s.allAwake)return '';
+ const all=Object.entries(whereabouts),left=all.filter(([id])=>!greetedBy(s,id)),done=all.length-left.length;
+ return '<div class="small">Good mornings · '+done+' / '+all.length+'</div><ul class="jb-round">'+left.map(([,[name,at]])=>'<li><b>'+name+'</b> '+at+'</li>').join('')+'</ul>';
+}
+// The sheets that were lying about in the memories, three in each.
+function found(s){
+ const walked=Object.keys(memories).filter(id=>s[memories[id].flag]||s.drawings?.[id]?.length||s.recall?.[id]!==undefined);
+ if(s.world!==1||!walked.length)return '';
+ const n=Object.values(s.drawings||{}).flat().length;
+ return '<div class="paper jb-found"><div class="small">Drawings from the memories · '+n+' / 9</div>'+walked.map(id=>{
+  const mine=s.drawings?.[id]||[];
+  return '<h3>'+memories[id].title+'</h3><p class="jb-caption">'+memories[id].place+'</p><div class="jb-sheets">'+levels[id].finds.map(([k])=>mine.includes(k)?
+   '<figure><canvas width="560" height="392" data-sheet="'+k+'" role="img" aria-label="'+drawings[k][0]+'"></canvas><figcaption><b>'+drawings[k][0]+'</b>'+drawings[k][1]+'</figcaption></figure>':
+   '<figure class="lost"><div aria-hidden="true">?</div><figcaption>Still lying in there somewhere.</figcaption></figure>').join('')+'</div>'+
+   (s[memories[id].flag]?'<button class="thin" data-memory="'+id+'">Walk through it again</button>':'')}).join('')+'</div>';
 }
 
 function preview(c,lines,isMark){
@@ -537,7 +567,7 @@ function duetControls(host,startDuet){
  return stop
 }
 
-export function initBook({state,save,close,target,step,undoArt,startDuet,night,practice}){
+export function initBook({state,save,close,target,step,undoArt,startDuet,night,practice,relive=()=>{}}){
  const host=document.getElementById('folio');
  const tabs=[...document.querySelectorAll('#journal .tab')];
  const css=document.createElement('style');css.textContent=style+gardenStyle;document.head.append(css);
@@ -560,6 +590,9 @@ export function initBook({state,save,close,target,step,undoArt,startDuet,night,p
      host.innerHTML=notesPage(state);
      host.querySelector('#jb-hint').textContent=step();
      for(const b of host.querySelectorAll('[data-tab]'))b.onclick=()=>show(+b.dataset.tab);
+     for(const c of host.querySelectorAll('[data-sheet]'))sketchTo(c,c.dataset.sheet);
+     for(const b of host.querySelectorAll('[data-memory]'))b.onclick=()=>relive(b.dataset.memory);
+     for(const b of host.querySelectorAll('[data-go]'))b.onclick=()=>host.querySelector('.'+b.dataset.go)?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
    }
    if(i===1||i===0&&state.world===5)for(const a of host.querySelectorAll('[data-id]'))a.onclick=()=>target(a.dataset.id);
    const signature=host.querySelector('.jb-duet-sign');

@@ -1301,7 +1301,7 @@ function coat(parent,mat){
   m.frustumCulled=false;
   const detail=relief(m,sides,9,mat,false,294);
   const trail=new Float32Array(6);
-  return (t,stride,run,legs,turn,dt,wind=0)=>{
+  return (t,stride,run,legs,turn,dt,wind=0,lap=0)=>{
     const l=legs[0].kz,r=legs[1].kz;
     const curl=lag(trail,0,-.153*turn+.079*wind+.019*stride*sin(5*t),10,dt);
     const rear=lag(trail,2,.095*stride+.091*run+.048*abs(wind),13,dt);
@@ -1324,7 +1324,7 @@ function coat(parent,mat){
       const drop=mat.userData.mode===5?f*f*(.045+.146*(.5+.5*sin(Math.atan2(x,z)*7+1.6*sin(.83*t)+2*y))**3):0;
       p.setXYZ(i,x+.06*drop*sin(t*3)+f*(.005*sin(2*t)+stride*(.017*light+.1*x))
           +f*f*(curl+.077*ripple+.014*wind*light)+.25*flare*x+z*twist,
-        y-drop+stride*f*(.016*light+.038*run)+.37*flare+curl*x*f*.72+.15*twist*(side-.5),
+        y-drop+lap*(.30*f*f+.05*f)+stride*f*(.016*light+.038*run)+.37*flare+curl*x*f*.72+.15*twist*(side-.5),
         z+f*(.007*light+stride*mix(.025,-.009,blend))+sweep*(.94+.13*run)-(.017*stride+.009*run)*weight*blend*fabric+drop*.15+flare
           +.097*f*ripple*(side-.5)-x*twist)
     }
@@ -1515,7 +1515,7 @@ export function makeFigure(){
   const yank=spring(11,.33),pace=spring(17,1),stir=spring(10,1),veer=spring(11,1),plus=x=>.5*(x+sqrt(x*x+.045));
   let airborne=0,falling=0,gazeDown=0,firstFoot=false,resting=true;
   const heed=spring(7.4,.88),heedUp=spring(6.2,.95),kneel=spring(4.6,.86);
-  let hail,hailAt=-9,stoop=0,noticing=0;
+  let hail,hailAt=-9,stoop=0,seated=0,noticing=0;
   const ring=v(), shoulder=v(), waist=v(0,1.008,0), gait=[{},{}];
   const bagLag=new Float32Array(8);
   const sweepX=spring(10.5,.3),sweepY=spring(15,.36),sweepZ=spring(9,.36);
@@ -1585,8 +1585,8 @@ export function makeFigure(){
     looking=ease(looking,+(gesture==='look'));listen=ease(listen,+(gesture==='listen'));
     holding=ease(holding,+!!env?.brush);
     // Down on her heels for whoever is small enough to need it.
-    stoop=sat(kneel.to(env?.pet&&s<.1?1:0,dt));
-    const free=quiet*(1-writing)*(1-reaching)*(1-listen)*(1-looking)*(1-eyes)*(1-water)*(1-stoop);
+    stoop=sat(kneel.to(env?.pet&&s<.1?1:0,dt));seated=sat(env?.sit||0);
+    const free=quiet*(1-writing)*(1-reaching)*(1-listen)*(1-looking)*(1-eyes)*(1-water)*(1-stoop)*(1-seated);
     // The eyes and head choose the new heading before the feet get there.
     const ahead=env?.heading===undefined?0:env.heading-root.rotation.y;
     const lead0=T.MathUtils.clamp(Math.atan2(sin(ahead),cos(ahead)),-1,1)*sat(s*1.4);
@@ -1604,7 +1604,7 @@ export function makeFigure(){
       +.074*settle+.009*calm*drift(.55*t,20)*quiet-.034*act.bank;
     body.position.y=motion*(.004+pulse*mix(-.024,.050,run))-.007*writing;
     body.position.y*=mix(.67,1,calm)*(1-.38*water-.17*deck);
-    body.position.y-=act.dip+.335*stoop;body.position.z=.075*stoop;
+    body.position.y-=act.dip+.335*stoop+.27*seated;body.position.z=.075*stoop+.20*seated;movement.sit=seated;
     // Humming moves the hips, the cold bends the knees. Before the feet are set.
     {const k=world===4?0:act.act,h=act.habit;if(h==='hum'){body.position.x+=.028*k*sin(3.1*t);body.position.y-=.008*k*abs(sin(3.1*t))}else if(h==='warm')body.position.y-=.016*k;else if(h==='heel')body.position.y-=.010*k*(1-sin(2.4*t));else if(h==='dust')body.position.y-=.022*k}
     // Caught in wet paint: heave, lose balance, find it again.
@@ -1655,7 +1655,7 @@ export function makeFigure(){
         -.33*offer-.124*watch+act.pitch-.03*act.effort*quiet-.16*motion*grade-.044*water*motion-.008*breath,
       chest+.094*writing-.091*turn+.21*offer+.053*watch*sin(.73*t)-.59*lead+.23*attention,
       -.066*weightShift+.07*turn+.115*act.bank+.016*calm*drift(.47*t,21)*(.4+.6*quiet)-.125*settle+.039*offer+.013*wind+.147*lead);
-    upper.rotation.y+=.24*seenX-.05*wave;upper.rotation.z+=.035*wave;upper.rotation.x-=.40*stoop+.02*wave;
+    upper.rotation.y+=.24*seenX-.05*wave;upper.rotation.z+=.035*wave;upper.rotation.x-=.40*stoop+.02*wave+.05*seated;
     upper.rotation.x-=airborne*(.20-.17*falling)+.30*max(0,env?.squash||0);node.rotation.x+=airborne*(.10-.26*max(0,falling));
     upper.rotation.x-=.30*tug;upper.rotation.z+=.13*lean*tug;upper.rotation.y+=.16*lean*tug;
     upper.position.copy(waist).applyEuler(upper.rotation).negate().add(waist);
@@ -1807,7 +1807,7 @@ export function makeFigure(){
       arms[i].sleeve();
       if(brush)brush.visible=writing>.3||!!env?.brush;
     }
-    skirt(t,motion,run,gait,act.whirl,frame,wind);
+    skirt(t,motion,run,gait,act.whirl,frame,wind,seated);
     flutter(t,motion*(.52+.48*run),.15+.52*style+calm*(.204*sin(.82*t)+.107*sin(1.343*t)),act.whirl,body.position.y,frame,
       wind*cos(root.rotation.y),calm,swing);
     looks.move(t,world);

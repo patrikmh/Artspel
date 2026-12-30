@@ -188,7 +188,7 @@ export function makeSoundscape(){
       bed('flame',s.light?f*.5*inside:0,fp);bed('linen',l*.5*inside,lp);
       // The night has its own air, the first morning has another.
       const morning=q.day||0,away=!!q.place;
-      bed('night',away?0:(.5-.32*w-.3*out)*inside*(1-morning));bed('birds',away?0:(.62-.2*w-.35*out)*inside*morning,.35*sin(t*.045));bed('fiddle',fiddle*.8*inside,q.fiddlePan||0,fiddle<.45?2400:0);
+      bed('night',away?0:(.5-.32*w-.3*out)*inside*(1-morning));bed('birds',away?q.place.birds?.[0]||0:(.62-.2*w-.35*out)*inside*morning,.35*sin(t*.045));bed('fiddle',fiddle*.8*inside,q.fiddlePan||0,fiddle<.45?2400:0);
       if(!away&&morning>.6&&mode==='play'){cockAt-=dt;if(cockAt<0){cockAt=55+60*random();const [k,kp]=near(s,-24,-16,80,yaw);hit('rooster',{volume:.05+.4*k,pan:kp,vary:.04,tone:k<.5?2600:0})}}
       if(!away&&(mode==='play'||mode==='dialogue')){
         cawAt-=dt;if(cawAt<0&&w>.05){cawAt=3.5+8*random()*(1.5-w);hit('caw',{volume:.18+.5*w,pan:max(-1,min(1,wp+random()*.9-.45)),vary:.1})}

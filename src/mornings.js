@@ -23,6 +23,9 @@ export const greeting='Good morning!';
 export const sunrise=['I always stopped just before this.','Good morning, Vincent.'];
 export const roofs='So that is what colour the roofs are.';
 export const awake=s=>Object.keys(mornings).filter(id=>s.folk?.[id]?.morning).length+(s.epilogue?1:0);
+// Where to look for them, for the page in the sketchbook.
+export const whereabouts={vincent:['Vincent','on the hill'],woman:['The woman','by the well'],boy:['The boy','at his window'],anselm:['Anselm','among the lamps in the village'],odile:['Odile','in the square'],matthieu:['Matthieu','by the church'],hortense:['Hortense','where the washing hangs, by the bridge'],baptiste:['Baptiste','arguing by the mill pond'],margot:['Margot','winning, by the mill pond'],luc:['Luc','in the wheat field'],colette:['Colette','in the wheat field'],gaspard:['Gaspard','in the grove, looking at the ground'],elise:['Élise','in the harbour'],fantine:['Fantine','under the almond trees'],sylvain:['Sylvain','by the windmill'],theodule:['Théodule','at the observatory'],corbin:['Corbin','on Letter Hill']};
+export const greetedBy=(s,id)=>id==='vincent'?!!s.epilogue:!!s.folk?.[id]?.morning;
 export const everybody=Object.keys(mornings).length+1;
 // Some things are only said at night.
-export const nightly=/\b(evening|tonight|night|goodnight|moons?|stars?|dark|lamps?|eleven|ten|counting|swirl\w*|whirl|calm|wet|dry)\b/i;
+export const nightly=/\b(evening|tonight|night|goodnight|moons?|stars?|dark|lamps?|eleven|ten|counting|swirl\w*|whirl|calm|wet|dry|burn)\b/i;

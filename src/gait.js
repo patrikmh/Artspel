@@ -172,6 +172,8 @@ export function makeGait(root,body,legs){
       // down both feet reach for the ground.
       if(state.air>.002){const q=state.air,f=state.sink,lead=i===state.leap;
         x=blend(x,side*.085,q);z=blend(z,lead?blend(-.25,-.17,f):blend(.36,.13,f),q);lift=blend(lift,lead?blend(.43,.10,f):blend(.27,.05,f),q);toe=blend(toe,lead?blend(-.12,.12,f):blend(-.85,-.22,f),q);a.locked=false;a.held=false}
+      // On a chair both soles are on the floor, in front of the knees’ own place.
+      if(state.sit>.002){const q=state.sit;x=blend(x,side*.082,q);z=blend(z,-.27-.03*side,q);lift*=1-q;toe*=1-q;heading=blend(heading,-side*.1,q);a.locked=false;a.held=false}
       z=clamp(z,-.5,.517);
       const wx=p.x+c*x*scale.x+s*z*scale.z,wz=p.z+c*z*scale.z-s*x*scale.x;
       if(tick>0&&a.known){a.vx=(wx-a.wx)/tick;a.vz=(wz-a.wz)/tick}
