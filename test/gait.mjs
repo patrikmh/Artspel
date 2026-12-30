@@ -155,3 +155,20 @@ try{
   delete globalThis.Audio;
 }
 console.log('Stride, slopes, shadow, brush, slow frames, snow and heel sounds verified.');
+
+// A running stride still has suspension, but the head should remain
+// readable and the ribcage should not whip from side to side.
+hero.style(1);hero.style(0);p.set(0,0,0);
+hero.root.rotation.y=0;
+const probe=new T.Vector3();
+let high=-Infinity,low=Infinity,twist=0,previousYaw;
+for(let i=0;i<180;i++){
+  frame(0,4.7,1/60,{ground:flat});
+  if(i<60)continue;
+  const y=head.getWorldPosition(probe).y,angle=head.parent.rotation.y;
+  high=Math.max(high,y);low=Math.min(low,y);
+  if(previousYaw!==undefined)twist=Math.max(twist,Math.abs(angle-previousYaw)*60);
+  previousYaw=angle;
+}
+assert.ok(high-low>.045&&high-low<.105,'running head travel '+(high-low));
+assert.ok(twist>1&&twist<2.8,'running shoulder speed '+twist);

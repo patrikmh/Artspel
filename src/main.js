@@ -801,7 +801,7 @@ function undoArt(){
  const a=unhang(s);if(!a){back();return}
  removeObject(gallery.pop());
  if(a.tag==='bridge'){
-   valley.crossing(false);
+   valley?.crossing(false);
    if(s.world===1&&blocked(s.x,s.z))teleport(21,-13,PI/2)
  }
  back();note('The latest work has been removed.');save();
@@ -892,7 +892,9 @@ $('collection').onclick=$('select').onclick=choose;
 function tintPlayer(){
  hero.style(s.world,parseInt(instruments[s.hue].hex.slice(1),16))
 }
+let buildValley;
 function switchScene(){
+ if(s.world===1&&!studios[1])buildValley();
  setLoupe(false);detailView.reset();cam.userData.closeView=0;
  if(!studios[s.world]){
    const lab=new T.Scene();
@@ -1531,8 +1533,22 @@ function resize(){
 }
 window.addEventListener('resize',resize);
 let last=0,frames=0,avg=0,artStill=false,landscapeLag=0;
+// Some embedded previews accept rAF but never fire it. Keep one frame
+// pending and race it with a timer only while the document is visible.
+let delayed=false;
+function scheduleFrame(){
+ let pending=true,timer;
+ const id=requestAnimationFrame(now=>{
+  if(!pending)return;
+  pending=false;clearTimeout(timer);delayed=false;frame(now)
+ });
+ timer=setTimeout(()=>{
+  if(!pending||document.hidden)return;
+  pending=false;cancelAnimationFrame(id);delayed=true;frame(performance.now())
+ },delayed?34:650)
+}
 function frame(now){
- requestAnimationFrame(frame);
+ scheduleFrame();
  let raw=min(.65,(now-last)/1000);last=now;
  if(document.hidden||!ready||!started||['panel','journal','cover','knife'].includes(mode))return;
  if(mode==='art'&&artStill&&(renderer.software||$('art').classList.contains('board')))return;
@@ -1762,17 +1778,38 @@ function awaken(){
  if(!ready||started)return;
  if(sound.enabled)sound.start();started=true;switchScene();show('play');save();heading(works[s.world].title);
  if(s.world!==4&&(s.world!==1||s.noGuide))note(haveSave?hint(s):interactiveTouch?'Your left thumb walks. Swipe on the right to look around.':'Walk with WASD or the arrow keys. Drag to look around.',5000);
- last=performance.now();requestAnimationFrame(frame)
+ last=performance.now();scheduleFrame()
 }
 function heroSay(line){const [text,under]=bilingual(line);heroSays={key:'hero',text,under,age:0,life:2.4+text.length*.045};if(town){sound.scape.quiet();town.director.claim(sound.scape.seconds(voices.hero,text)||2,7)}sound.speak(voices.hero,text,.9)}
+async function loading(label){
+ $('begin').textContent=label;
+ await new Promise(resolve=>setTimeout(resolve,16))
+}
 async function init(){
+ await loading('Mixing colours …');
  const loader=new T.TextureLoader();
- const [art,monet,hunt,portrait,boogie,dream,night,masonry,salvador,creus,mountains,mirage]=await Promise.all(['night','nymph','hunters','portrait','boogie','dream','firmament','maison','salvador','creus','alpilles','mirage'].map(async name=>{
-   const tex=await loader.loadAsync(assetURL(name+'.jpg'));tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex
- }));
+ async function load(name){
+  let timer;
+  try{
+   const tex=await Promise.race([loader.loadAsync(assetURL(name+'.jpg')),new Promise((_,reject)=>{
+    timer=setTimeout(()=>reject(new Error('Loading '+name+' timed out.')),30000)
+   })]);
+   tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex
+  }finally{clearTimeout(timer)}
+ }
+ const art=await load('night');
+ draw=initPainting({state:s,night:art.image,onFinish:painted,onCancel:back,bristle:sound.bristle});
+ $('studyLink').onclick=studio({draw,show,panel,back,night:art.image,sound});
+ $('studyLink').disabled=false;
+ await loading('Loading paintings …');
+ const [monet,hunt,portrait,boogie,dream,night,masonry,salvador,creus,mountains,mirage]=await Promise.all(['nymph','hunters','portrait','boogie','dream','firmament','maison','salvador','creus','alpilles','mirage'].map(load));
+ await loading('Preparing light …');
  portraitArt=salvador;capeArt=creus;mirageArt=mirage;
- const el=document.createElement('canvas'),context=el.getContext('webgl2',{antialias:false,powerPreference:'high-performance',alpha:false});
- renderer=context?new T.WebGLRenderer({canvas:el,context,antialias:false,alpha:false}):await makeRaster({printPixels:1350000,pixelRatio:Math.min(2,devicePixelRatio)});
+ try{
+  const el=document.createElement('canvas'),context=el.getContext('webgl2',{antialias:false,powerPreference:'high-performance',alpha:false});
+  if(context)renderer=new T.WebGLRenderer({canvas:el,context,antialias:false,alpha:false})
+ }catch(err){console.warn('WebGL',err)}
+ if(!renderer)renderer=await makeRaster({printPixels:1350000,pixelRatio:Math.min(2,devicePixelRatio)});
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NoToneMapping;renderer.setClearColor(0x1b2b48);
  view.appendChild(renderer.domElement);oilPrint=makePrint(view);cam.userData.deferOil=true;resize();
  if(!renderer.software)lens=makeLens(renderer);ground=makeGrounding();
@@ -1786,6 +1823,7 @@ async function init(){
    g.fillStyle='#d6ac68';g.fillRect((w-W)/2-4,(h-H)/2-4,W+8,H+8);
    g.drawImage(image,(w-W)/2,(h-H)/2,W,H)
  })));
+ await loading("Opening the museum …");
  museum=makeMuseum(museumScene,art,mounted,(()=>{
    // Studies for the new bays: other corners of the same pictures.
    const part=(t,x,y,k)=>{const c=t.clone();c.repeat.set(k,k);c.offset.set(x,y);c.needsUpdate=true;return c};
@@ -1796,7 +1834,8 @@ async function init(){
  portalShader(art);museum.change(s.changes);
  echo=makeFigure();echo.root.position.set(0,.35,hallEnd-.04);echo.root.scale.set(.98,1.13,.035);museumScene.add(echo.root);
  hero=makeFigure();hero.root.rotation.y=-facing;contact=shadow(museumScene,0,0,0,1.3,1.05);
- await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,10)));
+ studios[0]=[museumScene,museum];
+ buildValley=()=>{
  masonry.wrapS=masonry.wrapT=T.RepeatWrapping;
  valley=makeValley(villageScene,masonry,!!renderer.software,mountains);sky=starrySky(villageScene,art,night);valley.brushed=!renderer.software;objTick=details(villageScene,valley,portrait);
  wet=makeWetPaint(villageScene,valley,{sound,say:heroSay});unfinished=makeUnfinished(villageScene,valley,{say:heroSay});golden=makeGoldenEdge(villageScene,valley);lost=makeRelics(villageScene,valley,{shine});cat=makeStrokeCat(villageScene,valley,{sound,say:heroSay});
@@ -1804,14 +1843,14 @@ async function init(){
    const p=town?.people.find(p=>p.def.voice===v),d=0;if(p)p.loud=volume;if(town?.talking)return sound.speak(v,text,volume);const at=p?hearing(p.x,p.z):[1,0];return sound.speak(v,text,volume*at[0],at[1])},
    level:v=>sound.scape.level(v),seconds:(v,text)=>sound.scape.seconds(v,text)});
  valley.crossing(hasStudy(s,'bridge'));landmarks=makeLandmarks(villageScene,valley);guide=makeGuide(villageScene,valley);
- studios.push([museumScene,museum],[villageScene,valley]);
+ studios[1]=[villageScene,valley];
+ };
  s.art.forEach(addArtwork);
  showBook=initBook({state:s,night:art.image,save,
    practice:tag=>{show('art');paintingNow=tag;draw(tag,()=>book(3))},relive:id=>{back();enterMemory(id,()=>{},true)},close:back,target:point,step:()=>hint(s),undoArt,
    startDuet:(...args)=>playPrint(s.score,sound,...args)});
- draw=initPainting({state:s,night:art.image,onFinish:painted,onCancel:back,bristle:sound.bristle});
- $('studyLink').onclick=studio({draw,show,panel,back,night:art.image,sound});
  act=story({s,lines,paint,enter,book,ending,save,change:updateEcho,memory:enterMemory,greeted,dawn:firstMorning});
+ if(s.world===1)await loading("Returning to the valley …");
  switchScene();
  // Keep progress when a prop added in a later version covers a saved position.
  if(haveSave&&blocked(s.x,s.z)){
