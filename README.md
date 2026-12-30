@@ -114,7 +114,15 @@ Vincents huvud är mätt efter självporträttet från september 1889 (`src/face
 
 ### Ljud
 
-Rösterna och effekterna är inspelade med ElevenLabs. `src/phrases.js` innehåller manus och `src/soundbank.js` anger var varje replik börjar. `src/soundscape.js` väljer musik efter plats och händelse. Musiken skrivs av `python3 scripts/score.py <mapp>`.
+Rösterna och effekterna är inspelade med ElevenLabs. Musiken spelas av samplade riktiga instrument (VSCO 2 CE och VCSL, CC0): flygel, harpa, klockspel, stråkar, klarinett, flöjt, oboe och horn.
+
+- `src/phrases.js` är manus. Varje replik är en egen liten mp3 inuti `v-*.mp3`. `src/soundbank.js` anger första byten, längden i sekunder och antalet byte. Nya repliker läggs till sist i filen, så att de gamla aldrig kodas om.
+- `src/soundscape.js` är mixern. Den väljer musik och rum efter plats, låter steg och röster dela efterklang, spelar varje miljö i två förskjutna lager och sänker musiken när någon talar.
+- `src/audio.js` håller i sista reglaget med en begränsare. Syntetiska ljud hörs bara tills inspelningarna har laddats.
+- `scripts/score.py` är partituret: `python3 scripts/score.py <mapp med biblioteken> <utmapp> [stycke]`.
+- Spelaren har tre reglage under Rest → Sound.
+
+Nivåerna är mätta i spelet: tal nära omkring -17 LUFS, musik och miljö åtta till tio enheter under. Kontroll: `node test/soundscape.mjs` och `node test/mix.mjs`.
 
 ## Broadway Boogie Woogie
 
@@ -198,7 +206,7 @@ Himlen finns färdig i `dist/assets/firmament.jpg`. För en separat omritning, k
 - `src/story.js` innehåller dialog, villkor och ledtrådar. `src/path.js` planerar gångvägar.
 - `src/nocturne.js` och `src/sitters.js` ger personerna i natten ansikten, gester och föremål. `src/gait.js` samordnar stegen med underlaget.
 - `src/nightStudies.js` och `src/nightPaper.js` tolkar och målar kvarnen, brunnen, brevet och gryningen. `src/chart.js` och `src/stellation.js` delar elva stjärnpositioner i `src/starMap.js`.
-- `src/audio.js` blandar omgivningsljud med syntetiserade steg, hjärtslag och kontaktljud. Nattmiljön är skapad för spelet.
+- `src/audio.js` och `src/soundscape.js` spelar röster, steg, miljöer och musik. Se avsnittet Ljud.
 - `test/paths.mjs` provar gångvägar med olika tidssteg, `test/chapter.mjs` testar villkoren för målning och kapitlets olika steg.
 
 - `src/works.js` knyter målningarna till kartan och de flyttbara ramarna.

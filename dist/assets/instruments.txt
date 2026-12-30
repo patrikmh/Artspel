@@ -1,0 +1,5 @@
+The music is played with recordings of real instruments from two libraries by
+Versilian Studios: VSCO 2 Community Edition and the Versilian Community Sample
+Library. Both are dedicated to the public domain under CC0 1.0.
+https://github.com/sgossner/VSCO-2-CE
+https://github.com/sgossner/VCSL

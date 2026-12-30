@@ -86,7 +86,7 @@ music.update(4,1);
 const attenuated=backing.value;
 assert.ok(attenuated>0&&attenuated<station);
 music.boogieFocus(false);
-close(backing.value,.11);
+close(backing.value,.18);
 assert.ok(backing.value>attenuated);
 music.update(4,1e-8);
 close(backing.value,street);

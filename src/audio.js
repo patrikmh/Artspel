@@ -3,25 +3,35 @@ import {onIce} from './december.js';
 import {makeBoogieAudio} from './boogieAudio.js';
 import {syllables} from './townsfolk.js';
 import {makeSoundscape,isRecorded} from './soundscape.js';
-// Walk sounds are procedural. The piano trio plays only inside the abstract work.
+// Everything that is heard passes here: recordings first, and a small synthetic
+// stand-in for the seconds before they have arrived.
 export function makeSound(){
- let enabled=true, ctx,master,noise,stream,wind,brush=0,beat=0,grind=0;
- let insectLevel=0,windLevel=.05;
+ let enabled=true, ctx,master,noise,wind,brush=0,beat=0,grind=0;
+ let windLevel=.05;const LOUD=.82;
  const blocks=makeBoogieAudio(),scape=makeSoundscape();
- const insects=new Audio(assetURL('night.mp3'));insects.loop=true;insects.volume=0;
  const start=()=>{
    if(!ctx)try{
      ctx=new (window.AudioContext||window.webkitAudioContext)();
-     master=ctx.createGain();master.gain.value=.65;master.connect(ctx.destination);
+     // A phone on silent still plays the game, like a film.
+     try{if(globalThis.navigator?.audioSession)navigator.audioSession.type='playback'}catch{}
+     master=ctx.createGain();master.gain.value=enabled?LOUD:0;
+     // A hand on the last fader. It rests until many sounds meet, and then
+     // nothing breaks up in a small loudspeaker.
+     if(ctx.createDynamicsCompressor){
+       const guard=ctx.createDynamicsCompressor(),trim=ctx.createGain();
+       guard.threshold.value=-8;guard.knee.value=6;guard.ratio.value=14;guard.attack.value=.002;guard.release.value=.16;
+       trim.gain.value=.78;master.connect(guard);guard.connect(trim);trim.connect(ctx.destination);
+     }else master.connect(ctx.destination);
      noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);
      const buf=noise.getChannelData(0);for(let i=0;i<buf.length;i++)buf[i]=Math.random()*2-1;
      const flow=ctx.createBufferSource(), lo=ctx.createBiquadFilter();flow.buffer=noise;flow.loop=true;lo.type='lowpass';lo.frequency.value=300;
      wind=ctx.createGain();wind.gain.value=.05;flow.connect(lo);lo.connect(wind);wind.connect(master);flow.start();
      blocks.connect(ctx,master);scape.connect(ctx,master);
-     stream=ctx.createMediaElementSource(insects);insects.volume=1;const g=ctx.createGain();g.gain.value=0;stream.connect(g);g.connect(master);stream=g;
+     // A call or another app can take the loudspeaker. The next touch takes it back.
+     globalThis.document?.addEventListener?.('pointerdown',()=>{if(enabled&&!away&&ctx.state!=='running')ctx.resume().catch(()=>{})},{passive:true});
    }catch{}
-   if(ctx)ctx.resume().catch(()=>{});insects.play().catch(()=>{})
- };
+   if(ctx)ctx.resume().catch(()=>{})
+ };let away=false;
  function noisePulse(f,vol,duration,delay=0,q=.51,pan=0){
    if(!ctx||!enabled)return;const t=ctx.currentTime+delay;
    const src=ctx.createBufferSource(),fil=ctx.createBiquadFilter(),amp=ctx.createGain();
@@ -40,6 +50,7 @@ export function makeSound(){
  function footfall(surface,intensity=1,pan=0,delay=0){
    if(!enabled||!ctx||!master||!noise||ctx.state==='suspended'||!(intensity>0))return;
    if(surface!=='water'&&surface!=='bridge'&&surface!=='gravel')return;
+   if(scape.footstep({surface:{water:'wade',bridge:'wood',gravel:'gravel'}[surface],force:.55+.5*clamp(intensity,0,1),pan,delay}))return;
    const between=(a,b)=>a+(b-a)*Math.random();
    const force=clamp(intensity,0,1),pitch=between(.91,1.08),now=ctx.currentTime+.004+delay;
    const bus=ctx.createGain();bus.gain.value=Math.sqrt(force)*between(.88,1.02);
@@ -96,6 +107,7 @@ export function makeSound(){
  // Clockwork travels across the stereo field as the traveller crosses the beach.
  function minute(what,x=0){
    if(!ctx||!enabled)return;
+   if(scape.hit(what==='tick'||what==='tock'?'tick':what,what==='cup'?{volume:.6}:what==='dial'?{volume:.75}:{volume:.5,pan:clamp(-x*.066,-.85,.85),rate:what==='tock'?.86:1,vary:.01}))return;
    if(what==='cup'){
      for(const [hz,vol,duration] of [[1695,.036,.86],[3818,.012,.51],[758,.024,.32]]){
        const osc=ctx.createOscillator(),level=ctx.createGain(),t=ctx.currentTime;
@@ -182,10 +194,10 @@ export function makeSound(){
    if(ctx.currentTime<brush)return;
    brush=ctx.currentTime+.057;noisePulse([3200,1750,700][k],clamp(.05+.02*v,.05,.16),.14,0,.7);if(enabled&&navigator.vibrate&&k===1&&v<.35)navigator.vibrate(4)
  }
- let lastCreak=-1,fireAt=0,bladeAt=0;
+ let lastCreak=-1,fireAt=0,bladeAt=0,side=1;
  // A single cast bell. Its inharmonic partials fade independently.
  function toll(){
-   if(!ctx||!enabled)return;
+   if(!ctx||!enabled)return;if(scape.hit('bell',{volume:.42,rate:1.26,vary:.004,pan:-.2}))return;
    noisePulse(1450,.078,.082,0,1.9);
    for(const [hz,vol,life] of [[169,.061,4.7],[336,.083,3.8],[405,.037,2.4],[515,.022,2.1],[672,.041,1.6],[919,.014,.84],[1317,.006,.56]]){
      const t=ctx.currentTime,osc=ctx.createOscillator(),level=ctx.createGain();
@@ -198,6 +210,7 @@ export function makeSound(){
  }
  let lastClack=-1;
  function crack(){
+   if(!enabled||scape.hit('crack',{volume:.85}))return;
    noisePulse(4100,.24,.086,0,1.4);noisePulse(1650,.17,.19,.042,2.1);thud(316,.1,.17)
  }
  function update(dt,world,near,speed,eyes,water=0,s,footprints=[],s0=null){
@@ -210,21 +223,21 @@ export function makeSound(){
      if(impact!==lastClack){
        const pond=Math.max(0,1-Math.hypot(s.x-5,s.z+24.65)/14);
        if(pond&&impact>=0&&lastClack===impact-1){
-         thud(473,.12*pond,.103);noisePulse(1840,.15*pond,.066,0,2.7);
+         if(!enabled||scape.hit('knock',{volume:.6*pond,pan:.3}));else{thud(473,.12*pond,.103);noisePulse(1840,.15*pond,.066,0,2.7)}
        }
        lastClack=impact;
      }
-     if(fire&&t>fireAt){
+     if(!scape.has('s-lands')&&fire&&t>fireAt){
        fireAt=t+.041+.25*Math.random();
        noisePulse(1200+2600*Math.random(),fire*(.04+Math.random()*.13),.086);
        noisePulse(350,.101*fire,.55)
      }
-     if(s.winter.mill&&wheel&&t>lastCreak){
+     if(!scape.has('s-lands')&&s.winter.mill&&wheel&&t>lastCreak){
        lastCreak=t+.65;thud(179,.067*wheel,.37);noisePulse(663,.11*wheel,.61,.04,1.6);noisePulse(1177,.058*wheel,.29,.12,4)
      }
      if(speed>.2&&onIce(s.x,s.z)){
        if(t>bladeAt){
-         bladeAt=t+.39;noisePulse(4100,.111,.48,0,1.83);noisePulse(2300,.068,.37,.036,2.6);
+         side=-side;const long=scape.hit('glide',{volume:.5,pan:.3*side,vary:.1});bladeAt=t+(long?.46+.3*Math.random():.39);if(!long){noisePulse(4100,.111,.48,0,1.83);noisePulse(2300,.068,.37,.036,2.6)}
        }
        speed=0;
      }
@@ -235,13 +248,8 @@ export function makeSound(){
    const t=ctx.currentTime;
    // Let Web Audio smooth changes. Tiny differences in eye position or the
    // breeze needn't create an automation event on every animation frame.
-   const insectsAt=Math.round(500*(world<2&&scape.ready?0:world===1?1:world===2?.33:world?0:near*.7)*(.58-.48*eyes))/500;
-   const breeze=world===4?.012:world<2&&scape.ready?.012+.01*Math.sin(t*.84):(world?.057:.018)+.08*water+.014*Math.sin(t*.84);
+   const breeze=world===4?.012:scape.ready?.01+.008*Math.sin(t*.84):(world?.057:.018)+.08*water+.014*Math.sin(t*.84);
    const windAt=Math.round(500*(breeze+.19*eyes))/500;
-   if(stream?.gain&&insectsAt!==insectLevel){
-     insectLevel=insectsAt;
-     stream.gain.setTargetAtTime(insectLevel,t,world===4?.13:.5)
-   }
    if(wind&&windAt!==windLevel){
      windLevel=windAt;
      wind.gain.setTargetAtTime(windLevel,t,.11)
@@ -264,14 +272,16 @@ export function makeSound(){
  const {boogieTime,boogiePause,playBlock,tempo,resetBoogie,cancelBlocks,boogieFocus,previewBlock,stopPreview}=blocks;
  function drop(step=0){
    if(!ctx||!enabled||!noise)return;
-   const f=step>80?step:480*2**(step/12);
+   // The recorded drops are tuned like the small notes they replaced.
+   const f=step>80?step:480*2**(step/12);if(scape.hit('plip',{volume:.75,rate:clamp(f/760,.6,1.9),vary:.02}))return;
    thud(f,.088,.26);thud(1.96*f,.025,.123,.021);
    noisePulse(1950,.055,.26,0,1.3);
  }
- return {scape,speak,squelch,meow,purr,fiddle,footfall,drop,clock:boogieTime,boogieTime,boogiePause,playBlock,tempo,resetBoogie,cancelBlocks,boogieFocus,previewBlock,stopPreview,
+ const knock=(volume=.6,pan=0)=>{if(enabled&&scape.hit('knock',{volume,pan}))return;rustle()},glide=()=>{if(enabled&&scape.hit('glide',{volume:.55,take:4}))return;rustle()};
+ return {scape,knock,glide,speak,squelch,meow,purr,fiddle,footfall,drop,clock:boogieTime,boogieTime,boogiePause,playBlock,tempo,resetBoogie,cancelBlocks,boogieFocus,previewBlock,stopPreview,
   start,update,crack,toll,bristle,rustle,minute,portal:()=>{if(enabled&&scape.ready){scape.hit('portal',{volume:.9,vary:.03});return}noisePulse(810,.21,1.74);noisePulse(287,.42,2,.56);noisePulse(2200,.10,1.8,.86)},
-  toggle(){enabled=!enabled;blocks.mute(!enabled);if(master)master.gain.setTargetAtTime(enabled?.65:0,ctx.currentTime,.009);if(enabled)start();else{insects.pause()}return enabled},
+  toggle(){enabled=!enabled;blocks.mute(!enabled);if(master)master.gain.setTargetAtTime(enabled?LOUD:0,ctx.currentTime,.009);if(enabled)start();return enabled},
   get enabled(){return enabled},
-  sleep(h){blocks.hide(h);if(!ctx)return;if(h){insects.pause();ctx.suspend().catch(()=>{})}else if(enabled)start()}
+  sleep(h){away=h;blocks.hide(h);if(!ctx)return;if(h){ctx.suspend().catch(()=>{})}else if(enabled)start()}
  }
 }

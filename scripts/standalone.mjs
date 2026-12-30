@@ -38,7 +38,7 @@ for (const name of readdirSync(join(root, 'dist/assets')).sort()) {
   files[name] = 'data:' + mime[ext] + ';base64,' + bytes.toString('base64');
 }
 
-for (const name of ['soft.wasm','night.mp3','boogie.mp3','night.jpg','cormorant.ttf']) {
+for (const name of ['soft.wasm','s-foley.mp3','boogie.mp3','night.jpg','cormorant.ttf']) {
   assert(files[name], 'Saknar ' + name);
 }
 const font = files['cormorant.ttf'];

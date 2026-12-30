@@ -611,9 +611,15 @@ function pause(){
  if(s.world===2&&s.giverny.flight?.liberated)repeat.push(['Follow the heron again',()=>{delete s.giverny.flight;point('heron')}]);
  if(s.world===2&&s.giverny.studies&&!s.firstGarden)repeat.push(['New walk in Giverny',()=>{beginVisit(s);back();point('moment')}]);
  if(s.world===2&&s.firstGarden)repeat.push(['Switch to the other walk',()=>{swapVisits(s);back();note(hint(s),3800)}]);
- panel('Rest','<p>'+hint(s)+'</p>',[['Continue',back,'gold'],...repeat,['Choose painting',choose],['Map',()=>book(1)],[s.keepMoving?'Turn still pictures on':'Turn still pictures off',()=>{s.keepMoving=!s.keepMoving;back()}],...(s.world===1&&s.finished&&s.stone?[[s.nightAgain?'Let it be morning':'Let it be night again',()=>{s.nightAgain=!s.nightAgain;back()}],...(morning(s)&&lens?[['See the sunrise again',()=>{back();firstMorning()}]]:[])]:[]),...(s.world===1?[[s.noGuide?'Show guidance':'Hide guidance',()=>{s.noGuide=!s.noGuide;back()}]]:[]),...(s.world===5?[[s.hideHours?'Show guidance':'Hide guidance',()=>{s.hideHours=!s.hideHours;back()}],['Replay the minute',coast.restart]]:[]),['How to play',instructions],[sound.enabled?'Turn sound off':'Turn sound on',()=>{toggleSound();pause()}],[s.world?'Back to the museum':'To the middle of the gallery',()=>{if(s.world){back();enter()}else{teleport(0,6.4,0);back()}}],...(s.world===4?[['Replay Broadway',restartCity]]:[]),['About the work',credits],['Start over',resetRequest,'text']])
+ panel('Rest','<p>'+hint(s)+'</p>',[['Continue',back,'gold'],...repeat,['Choose painting',choose],['Map',()=>book(1)],[s.keepMoving?'Turn still pictures on':'Turn still pictures off',()=>{s.keepMoving=!s.keepMoving;back()}],...(s.world===1&&s.finished&&s.stone?[[s.nightAgain?'Let it be morning':'Let it be night again',()=>{s.nightAgain=!s.nightAgain;back()}],...(morning(s)&&lens?[['See the sunrise again',()=>{back();firstMorning()}]]:[])]:[]),...(s.world===1?[[s.noGuide?'Show guidance':'Hide guidance',()=>{s.noGuide=!s.noGuide;back()}]]:[]),...(s.world===5?[[s.hideHours?'Show guidance':'Hide guidance',()=>{s.hideHours=!s.hideHours;back()}],['Replay the minute',coast.restart]]:[]),['How to play',instructions],['Sound',soundPanel],[s.world?'Back to the museum':'To the middle of the gallery',()=>{if(s.world){back();enter()}else{teleport(0,6.4,0);back()}}],...(s.world===4?[['Replay Broadway',restartCity]]:[]),['About the work',credits],['Start over',resetRequest,'text']])
 }
-function credits(){panel('About the work','<p>Five paintings. Five playable worlds. The meetings with Vincent, the villagers, Pieter, Piet and Dalí are fictional. Every line was written for the game.</p><p>The Starry Night and Self-Portrait by Vincent van Gogh. Water Lilies by Claude Monet. The Hunters in the Snow by Pieter Bruegel the Elder. Broadway Boogie Woogie by Piet Mondrian. The Persistence of Memory by Salvador Dalí. Reproductions from Wikimedia Commons. Dalí’s motif is shown as a rendering from the game. The worlds are free interpretations.</p><p>Typography · Cormorant Garamond<br>3D · Three.js</p>',[['Back',pause,'gold']],pause)}
+// Three faders, because a wet evening on the bus is not a dark room at home.
+function soundPanel(){
+ const names={voices:'Voices',music:'Music',sounds:'Sounds'},now=sound.scape.mix();
+ panel('Sound','<div class="faders">'+Object.entries(names).map(([k,t])=>`<label for="mix-${k}">${t}<input id="mix-${k}" type="range" min="0" max="100" step="5" value="${Math.round(now[k]*100)}"></label>`).join('')+'</div>',[['Back',pause,'gold'],[sound.enabled?'Turn sound off':'Turn sound on',()=>{toggleSound();soundPanel()}]],pause);
+ for(const k in names){const f=$('mix-'+k);f.oninput=()=>{sound.scape.mix(k,f.value/100)};f.onchange=()=>{try{localStorage.setItem(key+'-mix',JSON.stringify(sound.scape.mix()))}catch{}if(k==='voices')sound.speak(voices.hero,'I trace.',1);else if(k==='sounds')sound.scape.hit('bell',{volume:.5})}}
+}
+function credits(){panel('About the work','<p>Five paintings. Five playable worlds. The meetings with Vincent, the villagers, Pieter, Piet and Dalí are fictional. Every line was written for the game.</p><p>The Starry Night and Self-Portrait by Vincent van Gogh. Water Lilies by Claude Monet. The Hunters in the Snow by Pieter Bruegel the Elder. Broadway Boogie Woogie by Piet Mondrian. The Persistence of Memory by Salvador Dalí. Reproductions from Wikimedia Commons. Dalí’s motif is shown as a rendering from the game. The worlds are free interpretations.</p><p>Voices and sounds · ElevenLabs<br>Instruments · Versilian Studios, VSCO 2 and VCSL<br>Typography · Cormorant Garamond<br>3D · Three.js</p>',[['Back',pause,'gold']],pause)}
 function restartCity(){
  panel('Replay Broadway?','<p>You start again at the Yellow Square. Only your notes, steps and duet in the sketchbook are replaced.</p>',
  [['Keep my journey',pause,'gold'],['Replay Broadway',()=>{
@@ -632,6 +638,7 @@ function resetRequest(){
 // No page to read at the end. It gets light.
 function ending(){if(morning(s))firstMorning();else{back();note(hint(s),5200)}}
 function toggleSound(){const on=sound.toggle();document.querySelectorAll('.sound').forEach(e=>{e.classList.toggle('off',!on);e.setAttribute('aria-label',on?'Turn sound off':'Turn sound on')})}
+try{for(const [k,v] of Object.entries(JSON.parse(localStorage.getItem(key+'-mix'))||{}))sound.scape.mix(k,v)}catch{}
 document.querySelector('.sound').onclick=toggleSound;$('introHelp').onclick=instructions;$('menu').onclick=pause;$('new').onclick=resetRequest;
 function book(page=0){
  if(!started||travel)return;
@@ -1667,7 +1674,7 @@ function frame(now){
   if(echo.root.visible){echo.tick(elapsed*.8,dt,0,.4,'paint');echo.root.position.x=sin(elapsed*.55)*.34}
   if(surface){surface.uniforms.clock.value=elapsed;surface.uniforms.gate.value=nearGate;surface.uniforms.shift.value=s.x/14}
  }
- sound.update(dt,s.world,nearGate,speed,closed,s.world===2?.7*clamp((8-stage.bank(s.x,s.z))/8):s.world===1?clamp((10-distance(26,-13))/10):0,s.world===3?{x:s.x,z:s.z,winter:s.winter,time:sceneTime}:null,hero.footprints,s.world<2?soundState():null);
+ sound.update(dt,s.world,nearGate,speed,closed,s.world===2?.7*clamp((8-stage.bank(s.x,s.z))/8):s.world===1?clamp((10-distance(26,-13))/10):0,s.world===3?{x:s.x,z:s.z,winter:s.winter,time:sceneTime}:null,hero.footprints,soundState());
  contact.visible=hero.root.visible&&s.world!==4&&!(s.world===2&&stage.wet(s.x,s.z));
  ground.update(s,stage,speed,dt,contact.visible,hero);
  stage.traces?.(sceneTime,s.x,s.z,hero.footprints,speed,wet?.state);
@@ -1729,6 +1736,7 @@ function hearing(x,z){
 // What the ears need to know: the ground underfoot, who speaks, what is near.
 const surfaceAt=()=>{
   if(!s.world)return museum.surface?.(s.x,s.z)||'marble';
+  if(s.world===3)return 'snow';if(s.world===5)return 'sand';
   if(wet?.state.stuck||wet?.state.grip<.8)return 'goo';
   if(edge(s.x,s.z)>.3)return 'canvas';
   if(hypot(s.x-78,s.z+41)<9||s.bridge&&hypot(s.x-26,s.z+13)<4.5)return 'wood';
@@ -1736,7 +1744,7 @@ const surfaceAt=()=>{
 };
 const soundState=()=>{
   const player=town?.place('sylvain');
-  return {s,mode,started,yaw,day:s.world===1&&!room?lightNow||0:0,surface:surfaceAt(),speaker:mode==='dialogue'?dialog[dpos]?.[0]:'',study:paintingNow,effort:hero.acting?.effort||0,
+  return {s,mode,started,yaw,day:s.world===1&&!room?lightNow||0:0,surface:surfaceAt(),indoors:!!room,speaker:mode==='dialogue'?dialog[dpos]?.[0]:'',study:paintingNow,effort:hero.acting?.effort||0,
     lamps:museum.lamps,fiddlePan:player?clamp(((player.x-s.x)*cos(yaw)+(player.z-s.z)*sin(yaw))/8,-.8,.8):0};
 };
 let paintingNow='';

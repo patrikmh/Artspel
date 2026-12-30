@@ -4,7 +4,7 @@ import {assetURL} from './assets.js';
 export const BOOGIE_BPM = 108;
 const phrase = 64 * 60 / BOOGIE_BPM;
 const scale = [0, 2, 4, 7, 9, 12, 14, 16];
-const gains = [0, .56, .57, .60];
+const gains = [0, .72, .70, .70];
 const validRate = rate => rate === .75 || rate === 1 || rate === 1.25;
 const validNote = (hue, pitch) => [1,2,3].includes(hue) && Number.isFinite(pitch);
 const pitchIndex = pitch => ((Math.round(pitch) % scale.length) + scale.length) % scale.length;
@@ -50,7 +50,7 @@ export function makeTimbre(ctx, hue) {
 }
 
 export function makeBoogieAudio() {
-  let ctx, output, bed, source, instruments;
+  let ctx, output, bed, source, instruments, recorded;
   let active = false, paused = false, muted = false, hidden = false;
   let focused = false, lids = 0;
   let seconds = 0, speed = 1, stamp = null, simulated = null;
@@ -60,6 +60,7 @@ export function makeBoogieAudio() {
 
   function prepareInstruments() {
     if (!instruments) instruments = [null, ...[1,2,3].map(h => makeTimbre(ctx,h))];
+    if (recorded) { instruments[1] = recorded[0]; instruments[2] = recorded[1]; recorded = null; }
   }
 
   function connect(context, master) {
@@ -74,13 +75,26 @@ export function makeBoogieAudio() {
         advance();
         startBed();
       }).catch(() => {});
+    // A plucked double bass and a grand piano, both on D. The strings that
+    // makeTimbre invents play until these have arrived, or if they never do.
+    fetch(assetURL('s-band.mp3'))
+      .then(response => { if (response.ok === false) throw new Error('s-band'); return response.arrayBuffer(); })
+      .then(bytes => ctx.decodeAudioData(bytes))
+      .then(reel => {
+        if (!(reel.duration > 2.2)) return;
+        recorded = [[0, 1], [1.1, 1.25]].map(([at, length]) => {
+          const rate = reel.sampleRate, clip = ctx.createBuffer(1, Math.round(length * rate), rate);
+          clip.getChannelData(0).set(reel.getChannelData(0).subarray(Math.round(at * rate), Math.round((at + length) * rate)));
+          return clip;
+        });
+      }).catch(() => {});
   }
 
   // Give the call and response room above the trio. A short attack clears
   // space for the first note, while the return to the street takes longer.
   function mixBed() {
     if (!source) return;
-    const target = (.32 - .21 * lids) * (focused ? .625 : 1);
+    const target = (.52 - .34 * lids) * (focused ? .5 : 1);
     if (source.target === target) return;
     const decay = target > source.target ? .12 : .045;
     source.level.gain.setTargetAtTime(target, ctx.currentTime, decay);

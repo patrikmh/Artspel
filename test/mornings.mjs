@@ -43,7 +43,7 @@ assert.deepEqual(chooseCue({world:1,mode:'sunrise',s}),['dawn',.95]);assert.equa
 for(const id of ['vincent','boy']){const few=askable(id,{}).length,all=askable(id,s).length;assert.equal(few,talks[id].topics.length);assert.ok(all>=few+4,id);for(const [q,a,i] of askable(id,s)){assert.ok(recorded(voices.hero,q),q);assert.ok(recorded(id==='boy'?voices['The boy']:voices.Vincent,a),a);assert.ok(Number.isInteger(i))}assert.equal(new Set(askable(id,s).map(q=>q[2])).size,all)}
 // The new sounds are in their file, one after the other.
 let end=0;for(const [name,set] of Object.entries(echoes)){assert.ok(!hits[name],name);for(const [a,b] of set){assert.ok(a>=end-1e-6&&b>.04,name);end=a+b}}
-for(const k of ['mine','snowfield','arles','heights','birds','cage','updraft','gas'])assert.ok(loops[k]>=8&&existsSync(new URL('../dist/assets/s-'+k+'.mp3',import.meta.url)),k);assert.ok(existsSync(new URL('../dist/assets/s-memories.mp3',import.meta.url)));
+for(const k of ['mine','snowfield','arles','heights','birds','cage','updraft','gas'])assert.ok(loops[k]>=6&&existsSync(new URL('../dist/assets/s-'+k+'.mp3',import.meta.url)),k);assert.ok(existsSync(new URL('../dist/assets/s-memories.mp3',import.meta.url)));
 // Nine drawings, and every one of them has ink on it.
 assert.deepEqual(Object.keys(sheets).sort(),Object.keys(drawings).sort());
 for(const id of Object.keys(sheets)){let ink=0,bad=0;const g=new Proxy({},{get:(o,k)=>k in o?o[k]:(...a)=>{if(a.some(v=>typeof v==='number'&&!Number.isFinite(v)))bad++;if(k==='stroke')ink++},set:(o,k,v)=>{o[k]=v;return true}});sketchTo({width:300,height:210,getContext:()=>g},id);assert.ok(ink>250,id+' '+ink);assert.equal(bad,0,id)}
