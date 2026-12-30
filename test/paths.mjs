@@ -5,6 +5,8 @@ import { makeValley } from '../src/valley.js';
 import { makeLandmarks } from '../src/landmarks.js';
 import { makeRoute, waypointRadius } from '../src/path.js';
 import { near, places } from '../src/story.js';
+import { cast } from '../src/cast.js';
+import { relics } from '../src/reveries.js';
 
 // The only DOM dependency of the geometry builders is procedural canvas paint.
 globalThis.document = {
@@ -162,3 +164,18 @@ valley.crossing(false);
 for(const x of [21,31])assert.ok(!blocked(x,-13)&&!blocked(x,-14.93));
 assert.ok(!deck.visible&&blocked(26,-13)&&blocked(49,-110)&&blocked(-68,88.4));
 console.log('Crossing changes the route, height, render and collision, including undo.');
+
+// Everybody in the valley stands somewhere one can walk to, near the work of
+// the day, and so does everything they have lost.
+for(const c of cast)for(const [x,z] of c.plan){
+  assert.ok(!blocked(x,z),c.id+' stands inside something at '+[x,z]);
+  assert.ok(makeRoute(1,obstacles,start,[x,z,'',.7]).length,c.id+' cannot be reached');
+}
+for(const [id,r] of Object.entries(relics)){
+  const spot=[0,1,2,3,4,5,6,7].map(i=>[r.x+1.6*Math.cos(i*.785),r.z+1.6*Math.sin(i*.785)]).find(([x,z])=>!blocked(x,z)&&makeRoute(1,obstacles,start,[x,z,'',.4]).length);
+  assert.ok(spot,id+': nobody can get there');
+}
+const crowd=(x,z,r)=>cast.filter(c=>c.plan.some(p=>Math.hypot(p[0]-x,p[1]-z)<r)).length;
+assert.ok(crowd(0,0,16)<=4,'too many people at the start');
+for(const id of ['light','bridge','mill','letter','pond','crows','orbit','quay','almond','grove'])assert.ok(crowd(places[id][0],places[id][1],14)>=1,'nobody lives by '+id);
+console.log('Villagers, lost things and the way to them verified.');

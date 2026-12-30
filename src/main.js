@@ -51,6 +51,7 @@ import {makeWetPaint} from './wetpaint.js';
 import {makeStrokeCat} from './strokecat.js';
 import {voices,cast} from './cast.js';
 import {replies,farewells,tones} from './conversations.js';
+import {makeReverie,makeRelics,relics} from './reveries.js';
 import {makeYellowHouse,makeGoldenEdge} from './yellowhouse.js';
 import {makeSound} from './audio.js';
 import {starrySky,shadow,shine,clamp,artObject,details,texture,canvas} from './objects.js';
@@ -328,6 +329,7 @@ function renderLine(){
   if(s.world===1&&english){
     if(mine){sound.speak(voices.hero,english,1);advance=setTimeout(()=>mode==='dialogue'&&next(),1000*(sound.scape.seconds(voices.hero,english)||1.4)+260)}
     else if(town?.talking)town.line(english);else if(voices[name])vincentSpeech={who:name,t:0,line:sound.speak(voices[name],english)};
+    else if(room){const who=cast.find(c=>c.short===name);if(who)sound.speak(who.voice,english)}
   }
   coast.page(dpos===dialog.length-1);
   const box=$('answers');box.replaceChildren();box.hidden=!answers;$('next').hidden=!!answers||mine;
@@ -341,20 +343,24 @@ function reply(a){
 }
 addEventListener('keydown',e=>{const list=mode==='dialogue'&&dialog[dpos]?.[3];if(list&&/^[1-3]$/.test(e.key)){e.preventDefault();reply(list[e.key-1])}});
 // The room behind the painting. It is built the first time somebody goes there.
-let house=null,room=null,golden=null,atEdge=false;
-function throughTheGold(){
+let house=null,room=null,golden=null,atEdge=false,lost=null,atLost=null;
+function reverie(build,name,R,back){
   if(room)return;const wash=$('wash');wash.classList.add('on');sound.portal();sound.scape.sting('found',.7);clearInput();
-  const V=replies.vincent;
   setTimeout(()=>{
-    house??=makeYellowHouse({shine,shadow});room={t:0};
-    const [a,b,c,d]=V.room,tell=q=>['Vincent',q,''];
-    lines([['','','',null,5200],tell(a),tell(b),tell(c).concat([V.roomAsk.map(([text,reply])=>({text,pages:[tell(reply)]}))]),tell(d)],()=>{
-      wash.classList.add('on');const m=folk('gaspard');m.found??=1;save();
-      show('transit');setTimeout(()=>{room=null;show('play');lean.on=false;lean.u=1;s.x=-40.6;s.z=20;facing=yaw=PI/2;wash.classList.remove('on')},800);
+    house=build();room={t:0};const V=R.room,tell=q=>[name,q,''],at=V.length>3?2:1;
+    const pages=[['','','',null,5200],...V.map((q,i)=>i===at?[...tell(q),R.roomAsk.map(([text,reply])=>({text,pages:[tell(reply)]}))]:tell(q))];
+    lines(pages,()=>{
+      wash.classList.add('on');show('transit');
+      setTimeout(()=>{room=null;if(house.passing)release(house.scene);house=null;show('play');lean.on=false;lean.u=1;back();save();wash.classList.remove('on')},800);
     },'Go back');
     setTimeout(()=>wash.classList.remove('on'),120);
   },780);
 }
+// A visited picture gives its canvases back to the machine.
+function release(world){world.traverse(o=>{o.geometry?.dispose();const m=o.material;if(m){m.map?.dispose();m.dispose()}})}
+let bedroom=null;
+const throughTheGold=()=>reverie(()=>bedroom??=makeYellowHouse({shine,shadow}),'Vincent',replies.vincent,()=>{folk('gaspard').found??=1;s.x=-40.6;s.z=20;facing=yaw=PI/2});
+const findLost=id=>reverie(()=>Object.assign(makeReverie(id,{shine}),{passing:true}),cast.find(c=>c.id===id).short,replies[id],()=>{folk(id).found??=1;facing=yaw+=PI});
 // A chat with a neighbour: something they have on their mind, three ways to
 // answer it, and next time they know who is standing there.
 function chat(id){
@@ -366,11 +372,13 @@ function chat(id){
   }}));
   const pages=[];
   if(m.found===1){m.found=2;pages.push([who.short,R.found[0],''])}
-  if(id==='gaspard'&&m.n%who.talk.length===1)m.gold=true;
+  let clue='';const topic=m.n%who.talk.length;
+  if(id==='gaspard'&&topic===1&&!m.gold){m.gold=true;clue='Gaspard walked straight west until he hit gold. Perhaps it is still there.'}
+  if(relics[id]?.from===topic&&!m.quest&&!m.found){m.quest=true;clue=relics[id].clue}
   if(m.tone&&!m.known){m.known=true;pages.push([who.short,R.again[m.tone==='bold'?1:0],''])}
   pages.push(...set(m.n++));
   pages[pages.length-1][3]=m.tone?rest():asked(id,R.ask,who.short);
-  save();lines(pages,()=>town.release(),'Goodbye');
+  save();lines(pages,()=>{town.release();if(clue)note(clue,6500)},'Goodbye');
 }
 function next(forced){
  if(mode!=='dialogue'||dialog[dpos]?.[3]&&forced!==true)return;
@@ -736,6 +744,7 @@ function doAction(){
  if(mode==='dialogue'){next();return}
  if(mode!=='play'||eye||closed>.3)return;walkTo=null;
  if(atEdge){throughTheGold();return}
+ if(atLost){findLost(atLost);return}
  if(neighbour&&!outlook){const id=neighbour;neighbour=null;chat(id);return}
  const id=near(s);
  if(!outlook&&s.world===2&&stage.walks.table.ready(activeGarden(),s.x,s.z))return gardenFocus('table');
@@ -1082,9 +1091,10 @@ function move(dt){
  else if(s.world===2&&studies.includes(close)&&close!=='pont')label=({moment:'Follow the dragonfly',table:'Look at the easel',roses:'Follow the butterfly'})[close];
  if(walkTo?.id)label='';
  const who=s.world===1&&town&&!wet.state.stuck?town.near(s.x,s.z):null;
- neighbour=who&&(!close||close!==goal(s)&&hypot(town.place(who).x-s.x,town.place(who).z-s.z)<1.5)&&!walkTo?.id?who:null;
+ neighbour=who&&(!close||hypot(town.place(who).x-s.x,town.place(who).z-s.z)<(close===goal(s)?1.5:2.05))&&!walkTo?.id?who:null;
  atEdge=s.world===1&&!!golden?.near(s)&&mode==='play';if(atEdge){label='Touch the gold';$('paint').classList.remove('ready')}
- if(neighbour&&!atEdge){label='Talk to '+town.name(neighbour);$('paint').classList.remove('ready')}
+ atLost=s.world===1&&mode==='play'&&!atEdge?lost?.near(s):null;if(atLost){label=relics[atLost].act;$('paint').classList.remove('ready')}
+ if(neighbour&&!atEdge&&!atLost){label='Talk to '+town.name(neighbour);$('paint').classList.remove('ready')}
  if(label!==prompt){
   prompt=label;$('act').hidden=!label;
   $('act').innerHTML='<kbd>␣</kbd>'+label;
@@ -1391,8 +1401,8 @@ function frame(now){
    moveCam(dt,.013*sin(elapsed*1.6)*(1-still),nearGate);
    if(room){
      room.t+=dt;hero.root.visible=false;const talking=mode==='dialogue'&&dpos>0;house.frame(cam,room.t,talking);
-     house.hands.mouth.Vincent=sound.scape.level(voices.Vincent)??undefined;house.tick(elapsed,cam,talking?{site:'memory',line:dpos,last:false,voice:dialog[dpos]?.[0]||''}:null,reduced.matches);
-     house.scene.userData.clock=elapsed;cam.userData.portrait=.55*clamp((room.t-5)/2);
+     if(house.hands)house.hands.mouth.Vincent=sound.scape.level(voices.Vincent)??undefined;house.tick(elapsed,cam,talking?{site:'memory',line:dpos,last:false,voice:dialog[dpos]?.[0]||''}:null,reduced.matches);
+     house.scene.userData.clock=elapsed;cam.userData.portrait=house.hands?.55*clamp((room.t-5)/2):0;
    }else approach(dt);finishDrift(dt)
  }
  if(s.world>1){
@@ -1431,7 +1441,7 @@ function frame(now){
     for(const p of town.people)if(p.speak){const at=hearing(p.x,p.z);sound.scape.place(p.def.voice,(p.loud||.7)*at[0],at[1],at[2])}
   }
   if(!frozen){
-   wet.tick(elapsed,{x:s.x,z:s.z,speed,trying},hero);cat.tick(elapsed,s,cam,speed);unfinished.tick(elapsed,{x:s.x,z:s.z,speed},reduced.matches);golden.tick(elapsed,s,!!s.folk?.gaspard?.gold);
+   wet.tick(elapsed,{x:s.x,z:s.z,speed,trying},hero);cat.tick(elapsed,s,cam,speed);unfinished.tick(elapsed,{x:s.x,z:s.z,speed},reduced.matches);golden.tick(elapsed,s,!!s.folk?.gaspard?.gold);lost.tick(elapsed,s,cam);
    // The picture only comes to rest where nobody is left to move in it.
    const c=cat.cat,company=town.people.some(p=>!p.hidden&&hypot(p.x-s.x,p.z-s.z)<9)||hypot(s.x+3,s.z-15)<9||hypot(s.x+20,s.z+23.9)<8||hypot(s.x+4.2,s.z+11)<8||c.paint>.3&&hypot(c.x-s.x,c.z-s.z)<7;
    if(mode==='play'&&!eye&&!s.keepMoving&&company||c.mode==='come'||c.mode==='purr'||wet.state.stuck)canvasRest.wake(.4);
@@ -1577,7 +1587,7 @@ async function init(){
  masonry.wrapS=masonry.wrapT=T.RepeatWrapping;
  valley=makeValley(villageScene,masonry,!!renderer.software,mountains);sky=starrySky(villageScene,art,night);valley.brushed=!renderer.software;objTick=details(villageScene,valley,portrait);
  const heroSay=line=>{const [text,under]=bilingual(line);heroSays={key:'hero',text,under,age:0,life:2.4+text.length*.045};if(town){sound.scape.quiet();town.director.claim(sound.scape.seconds(voices.hero,text)||2,7)}sound.speak(voices.hero,text,.9)};
- wet=makeWetPaint(villageScene,valley,{sound,say:heroSay});unfinished=makeUnfinished(villageScene,valley,{say:heroSay});golden=makeGoldenEdge(villageScene,valley);cat=makeStrokeCat(villageScene,valley,{sound,say:heroSay});
+ wet=makeWetPaint(villageScene,valley,{sound,say:heroSay});unfinished=makeUnfinished(villageScene,valley,{say:heroSay});golden=makeGoldenEdge(villageScene,valley);lost=makeRelics(villageScene,valley,{shine});cat=makeStrokeCat(villageScene,valley,{sound,say:heroSay});
  town=makeTownsfolk(villageScene,valley,objTick.oil,{stained:()=>wet.state.recent>0,voice:(v,text,volume)=>{
    const p=town?.people.find(p=>p.def.voice===v),d=0;if(p)p.loud=volume;if(town?.talking)return sound.speak(v,text,volume);const at=p?hearing(p.x,p.z):[1,0];return sound.speak(v,text,volume*at[0],at[1])},
    level:v=>sound.scape.level(v),seconds:(v,text)=>sound.scape.seconds(v,text)});
