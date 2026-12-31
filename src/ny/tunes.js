@@ -106,3 +106,8 @@ export function slowTune(){
     const tune=[[7,,,9,7,,4,],[2,,,4,,,,],[9,,,12,9,,7,],[4,,,,,,,],[5,,,9,12,,9,],[14,,12,,9,,,],[11,,,14,11,,7,],[7,,,,5,4,2,]][bar%8][e];if(tune!==undefined)b.upright(60+tune,when,{vel:.50+.12*q.hot,dur:beat*(e?1:1.7),pan:.12});
     seen(q,{at:when,e})};return q;
 }
+// ——— What one hears through a cellar door ———
+export function doorTune(id){
+  if(id==='vanguard')return tapeTune({h:[1,3,5],v:[2,6,11],hue:{'3,6':'white'}});if(id==='bluenote'){const t=danceTune({steps:40}),play=t.play;let k=6;t.play=(n,when,beat,b)=>{play(n,when,beat,b);if(n%2===0&&floor(n/8)%4!==3){k=max(0,min(12,k+pick([-1,-1,1,1,2,-2])));t.step(b,when,{idx:k,corner:0,beat,n})}};return t}
+  const q={events:[]};let line=licks[0];q.play=(n,when,beat,b)=>{const bar=floor(n/8),e=n%16,root=36+blues[bar%12],next=36+blues[(bar+1)%12];if(n%2===0)b.bass(walk(root,next,floor(n/2)%4),when,{vel:.74,dur:beat*.86});ride(b,n,when,beat,{vel:.5});if(e===0)line=pick(licks);if(floor(bar/2)%3!==2)for(const [at,len,k] of line)if(at===e)b.tenor(root%12+48+k,when,{vel:.68,dur:beat*len*.47});if(e===3||e===10)for(const k of [4,10,14])b.upright(root+12+k,when,{vel:.42,dur:beat*.35,pan:-.2});seen(q,{at:when})};return q;
+}

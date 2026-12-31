@@ -9,13 +9,13 @@ export const SWING=.63;
 export const eighth=(n,swing=SWING)=>floor(n/2)+(n%2?swing:0);
 export const blues=[0,0,0,0,5,5,0,0,7,5,0,7],hz=m=>440*2**((m-69)/12);
 export function makeBand(sound){
-  let ctx=null,bus=null,wet=null,hall=null,duck=null;const buffers=new Map(),shift=new Map(),playing=new Set(),voices={};
+  let ctx=null,door_=null,through=null,bus=null,wet=null,hall=null,duck=null;const buffers=new Map(),shift=new Map(),playing=new Set(),voices={};
   function connect(){
-    if(ctx)return true;const s=sound.graph?.();if(!s?.ctx)return false;ctx=s.ctx;bus=ctx.createGain();bus.gain.value=.9;duck=ctx.createGain();bus.connect(duck);duck.connect(s.music||s.master);
-    wet=ctx.createGain();wet.gain.value=.16;hall=ctx.createConvolver();hall.buffer=room(.75);wet.connect(hall);hall.connect(duck);return true;
+    if(ctx)return true;const s=sound.graph?.();if(!s?.ctx)return false;ctx=s.ctx;bus=ctx.createGain();bus.gain.value=.9;duck=ctx.createGain();door_=ctx.createBiquadFilter();door_.type='lowpass';door_.frequency.value=20000;door_.Q.value=.4;through=ctx.createGain();bus.connect(door_);door_.connect(through);through.connect(duck);duck.connect(s.music||s.master);
+    wet=ctx.createGain();wet.gain.value=.16;hall=ctx.createConvolver();hall.buffer=room(.75);wet.connect(hall);hall.connect(door_);return true;
   }
   function room(seconds,bright=5200){const rate=ctx.sampleRate,n=floor(seconds*rate),b=ctx.createBuffer(2,n,rate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let low=0;for(let i=0;i<n;i++){const t=i/rate,k=1-exp(-6.283*bright*(.2+.8*exp(-3*t/seconds))/rate);low+=k*(random()*2-1-low);d[i]=low*exp(-6.9*t/seconds)*min(1,t/.004)}for(const [t,a] of [[.0071,.5],[.0113,-.4],[.0191,.32],[.0277,-.25]])d[floor((t+c*.0013)*rate)]+=a*3}return b}
-  const space=(seconds,amount=.16)=>{if(!connect())return;hall.buffer=null;try{hall.buffer=room(seconds)}catch{const h=ctx.createConvolver();h.buffer=room(seconds);wet.disconnect();hall.disconnect();hall=h;wet.connect(h);h.connect(duck)}wet.gain.value=amount};
+  const space=(seconds,amount=.16)=>{if(!connect())return;hall.buffer=null;try{hall.buffer=room(seconds)}catch{const h=ctx.createConvolver();h.buffer=room(seconds);wet.disconnect();hall.disconnect();hall=h;wet.connect(h);h.connect(door_)}wet.gain.value=amount};
   // The files carry a click at the start: it says how far the packing moved them.
   function load(name){
     if(!connect())return Promise.reject(Error('no sound yet'));if(!buffers.has(name)){const q=fetch(assetURL('ny-'+name+'.mp3')).then(r=>{if(!r.ok)throw Error(name);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).then(b=>{if(bank[name]){const d=b.getChannelData(0),n=min(d.length,floor(.2*b.sampleRate));let p=0,at=0;for(let i=0;i<n;i++)if(abs(d[i])>p){p=abs(d[i]);at=i}shift.set(name,p>.2?at/b.sampleRate-.0503:0)}q.ready=b;return b});q.catch(()=>buffers.delete(name));buffers.set(name,q)}return buffers.get(name);
@@ -24,7 +24,7 @@ export function makeBand(sound){
   function strike(name,clip,when,{vel=1,rate=1,pan=0,send=.5,dur=null,release=.08,tone=0,bend=0,attack=0}={}){
     const b=buffers.get(name)?.ready;if(!b||!clip)return null;const t=max(ctx.currentTime+.001,when),src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=b;src.playbackRate.value=rate;if(bend){src.playbackRate.setValueAtTime(rate*2**(bend/12),t);src.playbackRate.exponentialRampToValueAtTime(rate,t+.09)}
     if(attack){g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vel,t+attack)}else g.gain.setValueAtTime(vel,t);let end=g;if(tone){const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=tone;g.connect(f);end=f}if(pan&&ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=pan;end.connect(p);end=p}
-    src.connect(g);end.connect(bus);if(send){const s=ctx.createGain();s.gain.value=send;end.connect(s);s.connect(wet)}const L=clip[1]/rate,stop=dur?min(L,dur):L;if(dur&&dur<L){g.gain.setValueAtTime(vel,t+dur);g.gain.setTargetAtTime(0,t+dur,release/3)}
+    src.connect(g);end.connect(name==='street'?duck:bus);if(send&&name!=='street'||send&&through.gain.value>.98){const s=ctx.createGain();s.gain.value=send;end.connect(s);s.connect(wet)}const L=clip[1]/rate,stop=dur?min(L,dur):L;if(dur&&dur<L){g.gain.setValueAtTime(vel,t+dur);g.gain.setTargetAtTime(0,t+dur,release/3)}
     src.start(t,max(0,clip[0]+(shift.get(name)||0)-.001),(stop+release*1.6)*rate);const q={src,g,t,name};playing.add(q);src.onended=()=>{playing.delete(q);g.disconnect()};return q;
   }
   // The nearest recorded note, pulled into tune.
@@ -52,6 +52,8 @@ export function makeBand(sound){
   // Which beat it is right now, with a fraction. Null when nobody plays.
   const now=()=>clock?max(0,(ctx.currentTime-clock.t0)/clock.beat):null;
   const level=(v,t=.3)=>{if(duck)duck.gain.setTargetAtTime(v,ctx.currentTime,t)};
+  // Heard through a door: how much of it, and how muffled. The street's own noises go the same way, so it is only used for music.
+  const door=(gain=1,tone=20000,t=.25)=>{if(!door_)return;door_.frequency.setTargetAtTime(tone,ctx.currentTime,t);through.gain.setTargetAtTime(gain,ctx.currentTime,t)};
   // ——— Records ———
   const machines=new Map();
   function record(name,{horn=true,vol=.5,pan=0,at=0,loop=false}={}){
@@ -65,7 +67,7 @@ export function makeBand(sound){
   let air=null;
   function breathe(v,tone=20000){if(!connect())return;if(!air){if(v<=0)return;air={g:ctx.createGain(),f:ctx.createBiquadFilter()};air.g.gain.value=0;air.f.type='lowpass';air.f.frequency.value=tone;air.f.connect(air.g);air.g.connect(sound.graph().sounds||sound.graph().master);load('air').then(b=>{if(!air)return;air.src=ctx.createBufferSource();air.src.buffer=b;air.src.loop=true;air.src.loopStart=.6;air.src.loopEnd=.6+28;air.src.connect(air.f);air.src.start(0,.6+random()*28)}).catch(()=>{air=null})}air.g.gain.setTargetAtTime(v,ctx.currentTime,.4);air.f.frequency.setTargetAtTime(tone,ctx.currentTime,.3)}
   const silence=()=>{stop(.3);for(const q of [...machines.values()])q.stop(.3);if(air){air.g.gain.setTargetAtTime(0,ctx.currentTime,.2);const a=air;air=null;try{a.src?.stop(ctx.currentTime+1.2)}catch{}}};
-  const api={...inst,drum,street,strike,start,stop,plan,now,level,load,ready,record,machines,breathe,space,silence,voices,connect,get ctx(){return ctx},get clock(){return clock},get time(){return ctx?ctx.currentTime:0}};return api;
+  const api={...inst,drum,street,strike,start,stop,plan,now,level,door,load,ready,record,machines,breathe,space,silence,voices,connect,get ctx(){return ctx},get clock(){return clock},get time(){return ctx?ctx.currentTime:0}};return api;
 }
 // ——— What a rhythm section does without being asked ———
 const boogie=[[0,4,7,9,10,9,7,4],[0,12,4,12,7,12,9,12],[0,7,9,7,10,7,9,7],[0,0,4,4,7,7,9,9]];

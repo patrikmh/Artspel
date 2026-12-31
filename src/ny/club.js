@@ -26,6 +26,8 @@ export function quiet(){
     plan(){if(!c)return;const now=t();for(let i=0;i<8;i++){const when=c.t0+eighth(c.step,c.swing)*c.beat;if(now-when>1.2){c.t0+=now-when;continue}if(when>now+.22)break;const q=c;c.tune.play(c.step++,when,c.beat,api);if(q!==c)return}}};return api;
 }
 export const sounds={vanguard:['upright','bass','kit','street'],smalls:['upright','bass','kit','tenor','street'],bluenote:['grand','bass','kit','street']};
+// Everybody who will be down there, fetched while one is still in the street.
+export const company=id=>['hero','pietin',...Object.keys(band_[id]).map(k=>bodies[k]||k)];
 const band_={vanguard:{ada:'keys',leroy:'bass',pinky:'drums'},smalls:{june:'horn',grandson:'bass',marcus:'drums',hero:'keys'},bluenote:{ellis:'keys',mika:'bass',hale:'drums'}},bodies={grandson:'leroy',hale:'marcus',piet:'pietin'};
 export function makeClub(id,kit,{band,made={},guests=[],voice,level,seconds,say,note,save,reduced=()=>false,touch=false,feet=()=>{}}={}){
   const R={vanguard,smalls,bluenote}[id](kit),{scene,stuff}=R,u=stuff.u;u.uSky.value.setRGB(...R.sky);u.uGlow.value.setRGB(...R.glow);u.uHaze.value.setRGB(...R.haze);
