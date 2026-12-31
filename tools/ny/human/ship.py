@@ -23,4 +23,4 @@ def muscles():
         v=shape(macros(1,.6,.5,.5,.5,.5,e));n0=normals(v,f)
         for d in channels(eth):
             n=normals(v+d,f)-n0;i=np.nonzero(np.abs(d).max(1)>.0035)[0];q=np.round(d[i]*G/2e-6).clip(-32767,32767).astype('<i2');m=np.round(n[i]*90).clip(-127,127).astype('i1');head['sets'].append(len(i));out+=[np.diff(i,prepend=0).astype('<u2').tobytes(),q.T.tobytes(),m.T.tobytes()]
-    h=json.dumps(head).encode();b=len(h).to_bytes(4,'little')+h+b''.join(out);z=gzip.compress(b,9);open(OUT+'muscles.bin','wb').write(z);print('muscles',len(z)//1024,'kB',head)
+    h=json.dumps(head).encode();b=len(h).to_bytes(4,'little')+h+b''.join(out);z=gzip.compress(b,9);open(OUT+'muscles.bin','wb').write(z);import base64;json.dump(base64.b64encode(z).decode(),open('/home/claude/artspel/dist/assets/folk/muscles.json','w'));print('muscles',len(z)//1024,'kB',head)

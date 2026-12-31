@@ -18,7 +18,7 @@ export const manner={
   hero:{speed:1.62,stride:.35,bounce:.018,sway:.014,lean:.05,swing:.46,hunch:.0,run:[2.05,2.9,.40]},piet:{speed:1.12,stride:.31,sway:.010,bounce:.010,lean:.02,swing:.34,hunch:.02,run:[1.75,2.5,.36]},
   plain:{speed:1.15,stride:.32,bounce:.016,sway:.018,lean:.04,swing:.42,hunch:.02}};
 export const voiceOf=id=>'ny-'+id;
-export const person=(index,id,{body=id,name=id,walk='plain',plan,yaw,dry=false}={})=>({id,body,name,short:name,dry,build:{real:true,h:index[body].h||1.05,w:1,age:index[body].age||.4,cape:body==='ruth',coat:{hero:.553,piet:.478,tomasz:.625}[body]||0,hem:['ruth','harriet'].includes(body)?.455:0,skin:0,hair:0},walk:typeof walk==='string'?manner[walk]:walk,voice:voiceOf(id),plan:plan||[[0,0,'idle',1e6]],yaw,talk:[[['…','…']]],hum:[]});
+export const person=(index,id,{body=id,name=id,walk='plain',plan,yaw,dry=false}={})=>({id,body,name,short:name,dry,build:{real:true,h:index[body].h||1.05,w:1,age:index[body].age||.4,cape:body==='ruth',hat_:{clarence:.030,abe:.040,tomasz:.040,sal:.040}[body]||0,cap:{abe:.88,tomasz:.84,sal:.86}[body]||0,coat:{hero:.553,piet:.478,tomasz:.625}[body]||0,hem:['ruth','harriet'].includes(body)?.455:0,skin:0,hair:0},walk:typeof walk==='string'?manner[walk]:walk,voice:voiceOf(id),plan:plan||[[0,0,'idle',1e6]],yaw,talk:[[['…','…']]],hum:[]});
 // When no sound can be heard the beat goes on all the same.
 export function quiet(){
   const t=()=>performance.now()/1000,no=()=>null;let c=null;const api={upright:no,grand:no,bass:no,tenor:no,drum:no,street:no,strike:no,level:no,load:()=>Promise.resolve(),ready:()=>true,get time(){return t()},get clock(){return c},
@@ -149,7 +149,7 @@ export function makeClub(id,kit,{band,made={},guests=[],voice,level,seconds,say,
   };
   club.tick=(dt,cam,talk)=>{
     time+=dt;u.uTime.value=time;ear.plan();const chat=club.view==='talk';stoop+=((chat?0:1)-stoop)*(1-exp(-dt*4));if(chat||club.stood!==false)for(const k in R.talk||{})if(who[k]&&!(id==='bluenote'&&club.phase==='play'))who[k].puppet.yaw=chat?R.talk[k]:stand[k][3];club.stood=chat;for(let i=0;i<due.length;i++)if(due[i][0]<=time){const [f]=due.splice(i--,1);f[1]()}
-    for(const p of folk.people){const q=p.puppet,on=talk&&talk.who===p.def.id;q.look=chat&&p.def.id===club.speaker?max(-1.1,min(1.1,(R.sides?.[p.def.id]??.42)*.72)):0;q.talking=!!on;q.level=level?.(voiceOf(p.def.id))||0;p.stage=on?{text:talk.text,seconds:talk.seconds,age:talk.age}:{};if(on)p.beat=(p.beat||0)}
+    for(const p of folk.people){const q=p.puppet,on=talk&&talk.who===p.def.id;q.look=chat&&p.def.id===club.speaker?max(-1.1,min(1.1,(R.sides?.[p.def.id]??.42)*.72)):0;q.free=p.def.id==='piet';q.talking=!!on;q.level=level?.(voiceOf(p.def.id))||0;p.stage=on?{text:talk.text,seconds:talk.seconds,age:talk.age}:{};if(on)p.beat=(p.beat||0)}
     const beat=ear.now();folk.tick(time,{x:who.hero.x,z:who.hero.z,speed:0,facing:0,talk},cam,reduced());for(const p of folk.people)p.rig.root.updateMatrixWorld(true);
     for(const k in plays)plays[k].tick(ear.time,dt,beat,k==='horn'&&chat);for(const c of crowd)c.tick(ear.time,dt,beat);game.tick(dt,beat);
     cat?.tick(time,dt);

@@ -66,3 +66,34 @@ export function hatches(){
   for(const h of houses){if(!(h.shop>=0)||h.seed%3)continue;M.home(h.x,KERB+.002,h.z,h.t[0],h.t[1]);const u=min(h.w-1.9,.5+(h.seed%4)*.5);if(u<.2)continue;M.use(MAT.plate,0x9a9da0,h.seed);for(const k of [0,.78])M.box(u+k,-.02,.25,u+k+.74,.016,1.5,'u');M.use(MAT.iron,0x2a2c2e,2);M.box(u-.05,-.02,.20,u+1.57,.010,1.55,'u');for(const k of [.68,.84])M.tube([[u+k,.016,.82],[u+k,.035,.85],[u+k,.035,.93],[u+k,.016,.96]],.006,5);for(const k of [.0,1.50])for(const w of [.45,1.28])M.box(u+k,.014,w,u+k+.05,.026,w+.10,'u')}
   return M;
 }
+// Behind the houses. Nobody walks there, but on the way in one sees it from
+// above: fences, a tree, washing that was forgotten, a bulb over a back door.
+export function yards(){
+  const M=new Mason(1<<15),trees=[],bulbs=[],by={};for(const h of houses)(by[h.block]??=[]).push(h);
+  const hit=(x,z,me)=>by[me.block].some(h=>{if(h===me)return false;const dx=x-h.x,dz=z-h.z,u=dx*h.t[0]+dz*h.t[1],w=-dx*h.t[1]+dz*h.t[0];return u>-.3&&u<h.w+.3&&w<.3&&w>-h.deep-.4});
+  const grounds=[[0x2c361c,MAT.plaster],[0x4a4630,MAT.plaster],[0xa09a88,MAT.walk],[0x20301a,MAT.plaster],[0x7c5a48,MAT.brick]];
+  for(const h of houses){
+    const b=blocks[h.block];if(!b||!h.w||h.w>30)continue;const at=(u,w)=>[h.x+h.t[0]*u-h.t[1]*w,h.z+h.t[1]*u+h.t[0]*w],s=h.seed*7919%997/997,q=(h.seed*104729%991)/991;let D=11.5;
+    for(;D>2.5;D-=.75){const p=[.2,.5,.8].map(k=>at(h.w*k,-h.deep-D));if(p.every(([x,z])=>(b.outer?true:inside(b.pts,x,z))&&!hit(x,z,h)))break}
+    if(D<=2.5)continue;const d=h.deep,[tint,mat]=grounds[(h.seed>>2)%5];M.home(h.x,0,h.z,h.t[0],h.t[1]);
+    M.use(mat,tint,h.seed);M.face([0,.05,-d],[h.w,.05,-d],[h.w,.05,-d-D],[0,.05,-d-D],[0,1,0],[[0,0],[h.w,0],[h.w,D],[0,D]],[.35,.35,.9,.9]);
+    // A flagged path down the middle of the better kept ones.
+    if(s>.35){M.use(MAT.walk,0xa8a296,h.seed+1);const u=h.w*(.25+.5*q);M.face([u-.5,.07,-d],[u+.5,.07,-d],[u+.5,.07,-d-D*.8],[u-.5,.07,-d-D*.8],[0,1,0],[[0,0],[1,0],[1,D],[0,D]],[.4,.4,1,1])}
+    M.use(MAT.wood,[0x4a4038,0x38342e,0x5a5046][h.seed%3],h.seed);M.box(-.05,0,-d-D,.05,1.7,-d,'u');M.box(0,0,-d-D-.05,h.w,1.7,-d-D+.05,'u');
+    if(q>.55){M.use(MAT.wood,0x54483c,h.seed+5);const u=h.w*.1;M.box(u,0,-d-D+.3,u+1.9,2.1,-d-D+2.1,'u')}
+    if(D>5.5&&s>.42)trees.push([...at(h.w*(.3+.4*q),-d-D*.62),q]);
+    if(s<.30&&!b.outer)bulbs.push([...at(h.w*(.3+.4*q),-d-.35),2.5+q,q]);
+    // A line between two posts, with sheets on it.
+    if(s>.62&&D>5){const w=-d-D*.42;M.use(MAT.cloth,[0xc9c4b8,0xb8bcc4,0xc4b49c][h.seed%3],h.seed);for(let k=0;k<3;k++){const u=h.w*(.12+.27*k);M.face([u,1.0,w],[u+h.w*.2,1.0,w],[u+h.w*.2,2.0,w-.2],[u,2.0,w-.2],[0,.6,.8],[[0,0],[1,0],[1,1],[0,1]])}}
+  }
+  // Deeper in: sheds, workshops, a stable that is a garage now.
+  for(const b of blocks){
+    if(b.outer||b.id===PARK||b.id===SQUARE)continue;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of b.pts){x0=min(x0,p[0]);x1=max(x1,p[0]);z0=min(z0,p[1]);z1=max(z1,p[1])}const s0=b.sides[0],l=hypot(s0.b[0]-s0.a[0],s0.b[1]-s0.a[1])||1,t=[(s0.b[0]-s0.a[0])/l,(s0.b[1]-s0.a[1])/l],me={block:b.id};if(!by[b.id])continue;
+    let k=0;for(let x=x0+4;x<x1;x+=8.5)for(let z=z0+4;z<z1;z+=8.5){k++;const q=(Math.abs(Math.sin(k*12.9898+b.id*7.1)*43758.5453))%1,r=(q*97)%1,p=[x+(q-.5)*3,z+(r-.5)*3];if(!inside(b.pts,...p))continue;let far=true;for(let a=0;a<8&&far;a++)if(hit(p[0]+cos(a*PI/4)*12.5,p[1]+sin(a*PI/4)*12.5,me)||!inside(b.pts,p[0]+cos(a*PI/4)*9,p[1]+sin(a*PI/4)*9))far=false;if(!far)continue;
+      M.home(p[0],0,p[1],t[0],t[1]);const w=2.6+3*r,d=2.4+3.4*q,H=2.8+2.6*((r*31)%1);
+      if(q<.62){M.use(MAT.brick,[0x8a5a48,0x9a8c7c,0x6c5448][k%3],k);M.box(-w/2,0,-d/2,w/2,H,d/2,'u');M.use(MAT.roof,[0xc0c0c0,0x8a8a8a,0xa89888][k%3],k);M.box(-w/2-.12,H,-d/2-.12,w/2+.12,H+.12,d/2+.12,'')}
+      else if(q<.84)trees.push([p[0],p[1],r]);
+      M.use(...[[MAT.plaster,0x2c361c],[MAT.walk,0xa09a88],[MAT.brick,0x7c5a48]][k%3],k);M.face([-4.2,.045,4.2],[4.2,.045,4.2],[4.2,.045,-4.2],[-4.2,.045,-4.2],[0,1,0],[[0,0],[8.4,0],[8.4,8.4],[0,8.4]],[.8,.8,.8,.8])}
+  }
+  return {M,trees,bulbs};
+}

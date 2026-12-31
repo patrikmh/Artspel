@@ -1012,7 +1012,7 @@ function cityFrame(dt,raw){
  if(stick.id!==null){x=stick.x;y=stick.y}if(keys.has('KeyQ'))city.drag(-dt*300,0,900,innerHeight);if(keys.has('KeyE'))city.drag(dt*300,0,900,innerHeight);if(mode!=='play'||travel)x=y=0;
  // A new grain empties the canvas, so it is changed before the picture is made.
  if(regrain!==null){renderer.setPixelRatio(cityGrain()*(prefs.quality==='high'?1:regrain));regrain=null}
- city.input(x,y,keys.has('ShiftLeft')||keys.has('ShiftRight'));city.frame(dt,raw);
+ city.input(x,y,keys.has('ShiftLeft')||keys.has('ShiftRight'));city.frame(dt,raw);if(travel?.push)lastFrame();
  // The same rest for the eye as elsewhere: a few steps, and only the picture is left.
  const walks=mode==='play'&&!city.club&&city.hero.speed>.4;strolled4=walks?strolled4+dt:0;document.body.classList.toggle('strolling',walks&&strolled4>3.6);
  sound.update(dt,1,0,0,0,0,null,[],{...soundState(),mode:mode==='ask'?'dialogue':mode});if(elapsed-lastSaved>3){save();lastSaved=elapsed}
@@ -1021,6 +1021,10 @@ function cityPointer(type,e){
  const nx=e.clientX/innerWidth*2-1,ny=1-e.clientY/innerHeight*2;if(type==='down'){if(mode!=='play'||drag.id!==null)return;drag.id=e.pointerId;drag.x=e.clientX;drag.y=e.clientY;drag.d=0;drag.own=city.pointer('down',nx,ny);view.setPointerCapture(e.pointerId);return}
  if(e.pointerId!==drag.id)return;if(type==='move'){if(drag.own){city.pointer('move',nx,ny);return}const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.d+=abs(dx)+abs(dy);drag.x=e.clientX;drag.y=e.clientY;if(drag.d>6)city.drag(dx*prefs.look,dy*prefs.look,innerWidth,innerHeight);return}
  drag.id=null;if(drag.own){city.pointer('up',nx,ny);drag.own=false;return}if(type==='up'&&drag.d<=8&&mode==='play')city.tap(nx,ny);
+}
+// The last picture on this side, kept while the other side is being opened.
+function lastFrame(){
+ if(travel.swapped||travel.t<=travel.swap||travel.shot)return;const c=document.createElement('canvas');c.width=veil.width;c.height=veil.height;c.getContext('2d').drawImage(renderer.domElement,0,0,c.width,c.height);travel.shot=c;
 }
 function switchScene(){
  setLoupe(false);detailView.reset();cam.userData.closeView=0;
@@ -1047,12 +1051,17 @@ function switchScene(){
 function enter(to=s.world?0:1){
  if(s.world===3&&s.winter.skating)december.stopSkating();
  if(travel||!started)return;
- travel={t:0,swapped:false,from:s.world,to};show('transit');sound.portal();if(navigator.vibrate)navigator.vibrate(12);
+ travel={t:0,swapped:false,from:s.world,to,swap:.94,end:2.05};show('transit');if(navigator.vibrate)navigator.vibrate(12);
+ // To and from New York it is one single shot: up to the canvas, and through it.
+ const real=!renderer.software&&roomy&&!reduced.matches&&!room&&!echo.root.visible;
+ if(to===4&&!s.world&&real){const [x,z]=here(s)[slotFor(4,s)],k=Math.sign(x);travel.push={x:12.44*k,z,k,from:[s.x,s.z],turn:facing};travel.swap=3.1;travel.end=4.3;walkTo=null}
+ else{sound.portal();if(s.world===4&&!to&&city){const up=city.depart();if(up){travel.push={x:0,z:0,k:0,back:true};travel.swap=up;travel.end=up+2.7}}}
 }
 function tickTransition(dt){
  const q=travel;q.t+=dt;
- if(q.t>.94&&!q.swapped){
-   q.swapped=true;s.world=q.to;
+ if(q.push&&!q.push.back&&!q.swapped)approachCanvas(dt);
+ if(q.t>q.swap&&!q.swapped&&(!q.push||q.shot)){
+   q.swapped=true;s.world=q.to;q.at=q.t;
    if(s.world===1){teleport(0,22,.012);s.visited=true}
    else if(s.world===3)teleport(...firstSnow);
    else if(s.world>1)teleport(0,s.world===4?0:10,0);
@@ -1060,14 +1069,38 @@ function tickTransition(dt){
     const [x,z]=here(s)[slotFor(q.from,s)];
     teleport((z===5?7.43:7.85)*Math.sign(x),z,Math.sign(x)*PI/2);
    }else teleport(0,-7.2,PI);
-   switchScene()
+   if(q.push?.back){const [x,z]=here(s)[slotFor(4,s)];Object.assign(q.push,{x:12.44*Math.sign(x),z,k:Math.sign(x)})}
+   switchScene();
+   // What was on the glass last keeps moving towards us while it gives way.
+   if(q.shot){const big=q.push.back?.80:1.55;fx.drawImage(q.shot,0,0,veil.width,veil.height);q.film=[veil.animate([{transform:'scale(1)'},{transform:`scale(${big})`}],{duration:1150,easing:'cubic-bezier(.3,.2,.6,1)',fill:'forwards'})]}
  }
- if(q.t>2.05){
-   travel=null;fx.clearRect(0,0,veil.width,veil.height);back();heading(works[s.world].title);
+ if(q.swapped&&q.film&&!q.fading&&q.frames>1){q.fading=true;q.film.push(veil.animate([{opacity:1},{opacity:0}],{duration:q.push.back?620:780,easing:'ease-in-out',fill:'forwards'}))}
+ if(q.swapped)q.frames=(q.frames||0)+1;
+ if(q.t>q.end){
+   q.film?.forEach(a=>a.cancel());travel=null;fx.clearRect(0,0,veil.width,veil.height);back();heading(works[s.world].title);
    if(s.world===1&&!s.vincent&&s.noGuide)note(hint(s),5500);
    if(s.world===5)note(interactiveTouch?'Choose a view or the Butterfly Ship on the map.':'M · Map of the bay and the Butterfly Ship',4500);
    else if(s.world===2&&!s.noGuide||s.world===3&&!s.discoveries[3])note(hint(s),5200)
  }
+}
+// The traveller walks up to the picture with a hand out, and we go with them.
+function approachCanvas(dt){
+ const q=travel.push,t=travel.t,u=smoothly((t-.05)/1.25),to=[q.x-q.k*1.55,q.z+(q.k<0?.38:-.38)],px=s.x,pz=s.z;
+ s.x=mix(q.from[0],to[0],u);s.z=mix(q.from[1],to[1],u);const v=dt?hypot(s.x-px,s.z-pz)/dt:0;speed=v>.12?Math.min(v,3.2):0;
+ const walk=Math.atan2(s.x-px,-(s.z-pz)),face=q.k*PI/2,aim=speed>.4&&u<.8?walk:face;facing+=(mod(facing,aim)-facing)*(1-exp(-dt*7));
+ if(!q.rang&&t>1.45){q.rang=true;sound.portal()}
+}
+const smoothly=x=>(x=clamp(x),x*x*(3-2*x)),eased=x=>(x=clamp(x),x*x*x*(x*(x*6-15)+10));
+const push_={P:new T.Vector3(),M:new T.Vector3(),Q:new T.Quaternion(),m:new T.Matrix4(),n:new T.Vector3(),up:new T.Vector3(0,1,0)};
+// k: 0 is where the lens would be anyway, 1 is a hand's breadth from the paint.
+function pushIn(k){
+ const q=travel.push,p=push_;if(k<=0||!q.k)return;
+ // A crossing of two yellow lines, a little above the middle of the canvas.
+ const z=q.z+q.k*.24,y=3.18;p.P.set(q.x-q.k*mix(2.5,1.9,smoothly((k-.7)/.3)),y,z);p.M.set(s.x-q.k*.9,2.05,s.z+q.k*.95);
+ const a=eased(k),b=1-a;p.n.copy(cam.position);cam.position.multiplyScalar(b*b).addScaledVector(p.M,2*a*b).addScaledVector(p.P,a*a);
+ p.m.lookAt(p.P,p.n.set(q.x,y,z),p.up);p.Q.setFromRotationMatrix(p.m);cam.quaternion.slerp(p.Q,smoothly(k*1.25));
+ cam.fov=mix(cam.fov,40,a);cam.updateProjectionMatrix();cam.updateMatrixWorld();cam.userData.focus=mix(cam.userData.focus||6,Math.abs(q.x-cam.position.x),smoothly(k*1.6));
+ hero.root.visible=hypot(cam.position.x-s.x,cam.position.z-s.z)>.62;
 }
 function doAction(){
  if(mode==='dialogue'){next();return}
@@ -1649,8 +1682,10 @@ function remember(g,w,h,t){
 }
 
 function effects(t){
+ if(travel?.push&&travel.swapped)return;
  veil.style.opacity='';
  const w=veil.width,h=veil.height;fx.clearRect(0,0,w,h);
+ if(travel?.push)return;
  if(travel){crossing(fx,w,h,travel,images);return}
  if(!s.world&&!reduced.matches)dust(fx,w,h,t,cam);
  document.body.classList.toggle('remember',s.world>0&&closed>.21&&!travel);
@@ -1714,6 +1749,8 @@ function frame(now){
    closed=mix(closed,eye?1:0,1-exp(-5*dt));const reps=Math.ceil(dt/.05);for(let n=0;n<reps&&mode==='play';n++)move(dt/reps)
  }
  if(travel)tickTransition(dt);
+ // The streets have just opened: they have an eye and a frame of their own.
+ if(city)return;
  if(mode==='study')sight.tick(dt);
  // The playing field and the lens settle together. Keep the metronome
  // independent so a held note can ring out after the last visible step.
@@ -1747,7 +1784,7 @@ function frame(now){
  // The deck arches across X. Keep the contact shade flat against its planks.
  contact.rotation.z=s.world===2&&stage.onPont(s.x,s.z)?Math.atan((stage.height(s.x+gradient,s.z)-stage.height(s.x-gradient,s.z))/(gradient*2)):0;
  const phase=travel?mix(+!!travel.from,+!!travel.to,clamp((travel.t-.15)/1.52)):+!!s.world;
- const gesture=eye?'eyes':mode==='art'?'paint':travel||nearGate>.74||touching?'touch':mode==='dialogue'?'listen':speed>.22?'walk':hot&&!reel?'look':'idle';
+ const gesture=eye?'eyes':mode==='art'?'paint':travel?.push&&!travel.push.back&&travel.t<1.0?'walk':travel?.push?.back?'idle':travel||nearGate>.74||touching?'touch':mode==='dialogue'?'listen':speed>.22?'walk':hot&&!reel?'look':'idle';
  let landings;
  if(s.world===2){
    if(!frozen)landings=walkGarden(hero,stage,{x:s.x,z:s.z,facing,speed,phase,gesture,t:sceneTime,elapsed,dt,reachStarted,reduced:reduced.matches});
@@ -1768,7 +1805,8 @@ function frame(now){
      room.t+=dt;hero.root.visible=false;const talking=mode==='dialogue'&&dpos>0;house.frame(cam,room.t,talking);
      if(house.hands)house.hands.mouth.Vincent=sound.scape.level(voices.Vincent)??undefined;house.tick(elapsed,cam,talking?{...stageLine('memory'),last:false}:null,reduced.matches);
      house.scene.userData.clock=elapsed;cam.userData.portrait=house.hands?.55*clamp((room.t-5)/2):0;
-   }else approach(dt);finishDrift(dt)
+   }else approach(dt);finishDrift(dt);
+   if(travel?.push&&!s.world)pushIn(travel.push.back?travel.swapped?1-(travel.t-travel.at)/2.5:0:(travel.t-.35)/(travel.swap-.35));
  }
  if(s.world>1){
   if(s.world===3)december.guide(walkTo?.id,pathButton,mode==='play'&&!eye);
@@ -1853,6 +1891,7 @@ function frame(now){
    atStart=0;
    document.body.classList.remove('remember')
  }else if(!s.world||closed>.008||travel||atStart){effects(elapsed);atStart=closed>.008||travel?1:0}
+ if(travel?.push)lastFrame();
 }
 // The traveller's own attention: who is near, what hangs there, what purrs.
 const notice=makeNotice(),nearby=[];

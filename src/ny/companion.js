@@ -74,7 +74,7 @@ export function makeCompanion({P,H,cart,piet,push,free,gap,height,goal,playing,t
       time+=dt;if(P.mode==='set'){P.v*=exp(-dt*8);if(P.v<.03)P.v=0}else if(P.mode==='push'){ahead(dt);const [x,z]=roll(),y=cart.group.position.y;cart.place(x,y+(height(x,z)-y)*(1-exp(-dt*11)),z,P.yaw)}else onFoot(dt);
       P.grip+=((P.mode==='push'?1:0)-P.grip)*(1-exp(-dt*6));
       // Now and then he looks round to see if you are coming.
-      const d=hypot(H.x-P.x,H.z-P.z),q=wrap(atan2(H.x-P.x,H.z-P.z)-P.yaw),k=d<14&&(P.v<.2||sin(time*.62)>.88)?1:0;Object.assign(piet.puppet,{x:P.x,z:P.z,yaw:P.yaw,speed:P.v,look:P.mode==='push'?k*max(-1.15,min(1.15,q)):0});
+      const d=hypot(H.x-P.x,H.z-P.z),q=wrap(atan2(H.x-P.x,H.z-P.z)-P.yaw),k=d<14&&(P.v<.2||sin(time*.62)>.88)?1:0;Object.assign(piet.puppet,{x:P.x,z:P.z,yaw:P.yaw,speed:P.v,free:P.grip<.15,look:P.mode==='push'?k*max(-1.15,min(1.15,q)):0});
     },
     // Both hands on the shafts.
     hands(dt,clock){

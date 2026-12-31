@@ -219,13 +219,13 @@ function pose(p,t,out){
   if(act==='talk'){
     // The hand that is free answers the word that is being said.
     const b=p.felt?.gesture,F=p.felt?.frame,busy=['pole','cane','mug','spyglass','fiddle'].includes(p.def.prop),two=!['basket','book','knitting','lantern'].includes(p.def.prop)&&!busy,arm=busy?1:p.def.prop?0:(p.beat+(b?.kind.length||0))%2,big=.6+.4*(F?.size||.8);
-    const lay=(i,q,k,wx=0,wy=0,wz=0)=>{const o=7+i*6,m=i?-1:1;out[o]=mix(out[o],q[0]*big+wx,k);out[o+1]=mix(out[o+1],m*q[1],k);out[o+2]=mix(out[o+2],m*(q[2]*big+wy),k);out[o+3]=mix(out[o+3],q[3]+wz,k);out[o+4]=mix(out[o+4],m*q[4],k);out[o+5]=mix(out[o+5],q[5],k)};
+    const lay=p.def.build.real?()=>{}:(i,q,k,wx=0,wy=0,wz=0)=>{const o=7+i*6,m=i?-1:1;out[o]=mix(out[o],q[0]*big+wx,k);out[o+1]=mix(out[o+1],m*q[1],k);out[o+2]=mix(out[o+2],m*(q[2]*big+wy),k);out[o+3]=mix(out[o+3],q[3]+wz,k);out[o+4]=mix(out[o+4],m*q[4],k);out[o+5]=mix(out[o+5],q[5],k)};
     // Between words the hands rest where this person rests them.
     const rest=(p.index*5+1)%4;if(rest===1){lay(0,[-.42,0,.02,-1.45,.62,0],.9);if(two)lay(1,[-.42,0,.02,-1.4,.62,0],.9)}else if(rest===2)lay(arm,[.38,0,-.5,-1.35,1.0,0],.9);else if(rest===3)lay(arm,[-.3,0,-.05,-.85,.2,0],.9);
     // While the voice goes on, the hand keeps finding new places for it.
     {const v=[[-.72,0,-.12,-1.05,.1,-.2],[-.55,0,.04,-1.5,.35,0],[-.85,0,-.42,-.75,-.1,-.3],[-.95,0,-.05,-1.25,.15,.1],[-.6,0,-.3,-1.15,-.2,-.1]][(p.beat*2+p.index)%5],v2=[[-.5,0,-.2,-1.1,.1,-.1],[-.7,0,-.38,-.8,-.1,-.2],[-.4,0,.02,-1.4,.5,0]][(p.beat+p.index)%3];
       lay(arm,v,.85*e,0,0,-.22*(p.stress||0));if(two)lay(1-arm,v2,.6*e,0,0,-.12*(p.stress||0));out[1]+=(arm?-1:1)*.10*e;out[19]+=.045*(p.beat%2?1:-1)*e;out[2]+=.03*(p.beat%2?1:-1)*e;out[24]=p.beat%2?1:-1}
-    p.arm=arm;p.two=two;
+    p.arm=p.rig.speech?p.rig.speech.lead:arm;p.two=two;
     if(b){
       const q=p.def.build.real&&modest[b.kind]||signs[b.kind],k=b.k,u=b.u,c=p.clock,wob={paint:[.2*sin(c*5),.16*cos(c*5),0],count:[0,0,.28*abs(sin(u*5.2))*Math.exp(-u*.9)],no:[0,.24*sin(u*9)*Math.exp(-u),0],eyes:[.35*smooth((u-.35)/.3),-.12*smooth((u-.35)/.3),1.35*smooth((u-.35)/.3)],hand:[0,0,.12*sin(c*2)]}[b.kind]||[.03*sin(c*3),0,.05*sin(c*2.3)];
       lay(arm,q,k,...wob);if(q[6]&&two)lay(1-arm,q,k,...wob);
@@ -327,7 +327,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
   function lead(p,dt){
     const q=p.puppet;p.clock+=dt;p.beatClock=(p.beatClock??p.clock)+dt;p.breath+=dt*(1.7+1.6*p.motion);p.jug=0;p.talking=!!q.talking;
     p.x=q.x;p.z=q.z;const turn=wrap(q.yaw-p.yaw);p.spin=(p.spin||0)+dt*(70*turn-16*(p.spin||0));p.yaw+=p.spin*dt;p.v+=(q.speed-p.v)*(1-exp(-dt*12));
-    p.motion+=((p.v>.06?sat(p.v/(p.def.walk.speed*.6)):0)-p.motion)*(1-exp(-dt*9));p.act=q.act||(p.motion>.4?'walk':'idle');p.habit=null;p.habitK=0;
+    p.motion+=((p.v>.06?sat(p.v/(p.def.walk.speed*.6)):0)-p.motion)*(1-exp(-dt*9));p.act=q.act||(q.free&&q.talking&&p.motion<.2?'talk':p.motion>.4?'walk':'idle');p.habit=null;p.habitK=0;
     if(q.habit){p.habit={name:q.habit,at:q.habitAt??(q.habitAt=p.clock),side:-1};p.habitK=1;if(p.clock-q.habitAt>habits[q.habit].len){q.habitAt=p.clock}}else q.habitAt=undefined;
     p.mouth+=((q.level||0)-p.mouth)*(1-exp(-dt*26));p.energy+=((q.level>0?1:0)-p.energy)*(1-exp(-dt*5));p.stress=0;p.lookY+=((q.look||0)-p.lookY)*(1-exp(-dt*6));p.attend=0;return 1;
   }
@@ -546,7 +546,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     const F=p.felt.frame,J=p.felt.laugh;rig.spine.rotation.x+=F.lean+.012*J;rig.spine.rotation.y+=.4*F.turn;rig.spine.position.y=(rig.spine0??=rig.spine.position.y)+F.rise*.5+.004*J;
     rig.neck.rotation.set(0,look*.35,0);
     rig.head.rotation.set(mix(now[3],now[3]*.25-.04,at)-m*w.lean*.7+.05*p.mouth+.09*(p.stress||0)*(p.act==='talk'?0:1)+.11*(p.heed||0)*max(0,sin(p.clock*2.9))*smooth(sin(p.clock*.8+p.index)*3),mix(now[4],0,at*.8)+look*.65+m*.13*sin(a)+m*.22*drift(p.clock*.33,p.index*5+71)*(1-at),now[5]+now[19]*.9+m*.03*cos(load)+F.tilt+.03*at*sin(p.clock*1.3),'YXZ');
-    rig.head.rotation.x+=F.chin+p.felt.nod+.03*J;rig.head.rotation.y+=p.felt.shake+.6*F.turn;for(const a of rig.arms)a.shoulder.position.y=(rig.collar??.44)+F.shoulders*1.2+.05*max(0,now[25])+.005*J;
+    rig.head.rotation.x+=F.chin+p.felt.nod+.03*J-(p.headY||0);rig.head.rotation.y+=p.felt.shake+.6*F.turn+(p.headX||0);for(const a of rig.arms)a.shoulder.position.y=(rig.collar??.44)+F.shoulders*1.2+.05*max(0,now[25])+.005*J;
     if(rig.jug)rig.jug.visible=!!p.jug;
     if(rig.skirt){rig.skirt.rotation.set(m*.07*sin(2*a+.6)-now[0]*.3,m*.05*sin(a-.8),m*.09*cos(a-.9)-list);rig.skirt.scale.set(1+.03*m*sin(2*a),1,1+m*.13+.04*sin(2*a+1)*m)}
     for(let i=0;i<2;i++){
@@ -608,6 +608,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     if(rig.skirt&&away<58)drape(p,pelvis,dt);
     carry(p,dt,m,a,y);
     // Whoever is made of more than this knows what to do with it.
+    if(rig.speech&&!p.habit){const say_=p.act==='talk'||p.puppet?.free&&p.puppet.talking,g_=p.felt?.gesture;if(say_||p.wasTalking>0){p.wasTalking=say_?1.6:p.wasTalking-dt;rig.speech.tick(p,dt,{speaking:say_&&(p.mouth>.02||p.energy>.3),gesture:say_?g_:null,level:p.mouth,size:p.felt?.frame.size??.8,away:p.eyeFar??9,leave:!say_})}}
     if(rig.hold&&p.habit&&p.doing?.aim)for(let i=0;i<2;i++)if(p.doing.aim[i])rig.hold(i,p.doing.aim[i],p.doing.e);
     rig.after?.(p,dt,p.eyeFar??9);
     // From far off only the first thin layer can be seen.
@@ -616,9 +617,26 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     if(away<16)rig.face.paint();
     if(away<11){
       // The eyes jump and rest, and they find you.
-      if(p.clock>(p.dartAt||0)){p.dartAt=p.clock+.4+1.9*rand();p.dart=rand()*2-1;p.dartY=rand()*2-1}
+      // One looks into the left eye, then the right, then at the mouth. To find a
+      // word one looks away, up for an idea and down for a sorrow, and comes back.
+      const human=p.def.build.real,facing_=human&&(p.talking||p.puppet?.talking||p.puppet?.eyes||(p.attend||0)>.5);
+      if(facing_){
+        const g=p.gaze??={till:0,x:0,y:0,n:0,away:false,said:null},speaking=(p.mouth||0)>.03||own&&(T_.age??9)<(own.length||0),said=own?.text||null,fresh=said&&said!==g.said&&(T_.age??0)<.4;
+        if(fresh)g.said=said;
+        if(p.clock>g.till||fresh){
+          const mood=p.felt.mood,low=/sad|regret|weary|pain|dry/.test(mood),high=/awe|doubt|curious|hope|joy/.test(mood),chance=fresh?.62:speaking?(g.away?0:.30):g.away?0:.10,was=g.away;
+          g.away=rand()<chance;g.n++;
+          if(g.away){const s=rand()<.5?-1:1;g.x=s*(.34+.34*rand());g.y=low?-.42-.25*rand():high?.40+.22*rand():(rand()-.5)*.5;g.till=p.clock+(fresh?.45:.35)+.75*rand()}
+          else{const k=g.n%3;g.x=(k===0?-.050:k===1?.050:.0)+(rand()-.5)*.02;g.y=k===2&&!speaking?-.05:.075+(rand()-.5)*.02;g.till=p.clock+(speaking?.5:.8)+1.5*rand()}
+          if((g.away!==was||fresh)&&rand()<.55)p.soul.wink?.(p.clock+.02);
+        }
+        // Between the leaps the eye is never quite still.
+        p.dart=0;p.dartY=0;p.look_=(p.look_||0)+((g.away?1:0)-(p.look_||0))*(1-exp(-dt*6));
+        p.headX=(p.headX||0)+((g.away?g.x*.34:0)-(p.headX||0))*(1-exp(-dt*4.2));p.headY=(p.headY||0)+((g.away?g.y*.22:0)-(p.headY||0))*(1-exp(-dt*4.2));
+      }else{p.headX=(p.headX||0)*exp(-dt*4);p.headY=(p.headY||0)*exp(-dt*4);if(p.clock>(p.dartAt||0)){p.dartAt=p.clock+.4+1.9*rand();p.dart=rand()*2-1;p.dartY=rand()*2-1}}
       const at=p.attend||0,k=1-exp(-dt*34);
       p.eyeX=(p.eyeX||0)+(mix((p.dart||0)*.75,(p.lookX||0)+(p.dart||0)*.14,at)-(p.eyeX||0))*k;p.eyeY=(p.eyeY||0)+(mix((p.dartY||0)*.4,.12+(p.dartY||0)*.12,at)-(p.eyeY||0))*k;
+      if(facing_){const g=p.gaze,q=1-exp(-dt*46),j=.010;p.eyeX+=((p.puppet?0:(p.lookX||0))+g.x-p.headX*1.6+j*drift(p.clock*3.1,p.index+41)-p.eyeX)*q;p.eyeY+=(g.y-p.headY*1.2+j*drift(p.clock*2.7,p.index+44)-p.eyeY)*q}
       const f=p.felt,v=f.face;
       rig.face.act({...v,blink:max(f.blink,p.act==='heart'&&!p.talking?.55:0),open:min(1,max(v.jaw,p.mouth*.55,p.doing?.mouth||0)),smile:min(1,v.smile+.35*now[23]*(p.talking?.3:1)),side:f.side,lookX:max(-1,min(1,p.eyeX)),lookY:max(-1,min(1,p.eyeY))});
     }

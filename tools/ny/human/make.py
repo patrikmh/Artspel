@@ -3,6 +3,8 @@ from fold import *
 import time
 FACE_BASE=np.zeros(len(V0),bool)
 CH={'blink':[('eye-left-closure',1),('eye-right-closure',1)],'open':[('mouth-open',1)],'brow':[('eyebrows-left-up',1),('eyebrows-right-up',1)],'smile':[('mouth-corner-puller',1),('mouth-upward-retraction',.12)],'wide':[('eye-left-opened-up',1),('eye-right-opened-up',1)],'squint':[('eye-left-slit',1),('eye-right-slit',1)],'inner':[('eyebrows-left-inner-up',1),('eyebrows-right-inner-up',1)],'knit':[('eyebrows-left-down',1),('eyebrows-right-down',1)],'sad':[('mouth-depression',1)],'purse':[('mouth-pursing',.7),('mouth-protusion',.5)],'stretch':[('mouth-retraction',1)],'press':[('mouth-compression',1)],'sneer':[('nose-left-elevation',.8),('nose-right-elevation',.8),('mouth-upward-retraction',.5)],'outer':[('eyebrows-left-extern-up',1),('eyebrows-right-extern-up',1)],'part':[('mouth-parling',1)]}
+# For speech, and for what a mouth does when nobody is speaking.
+CH|={'funnel':[('mouth-eversion',1)],'upper':[('mouth-upward-retraction',1)],'lower':[('mouth-depression-retraction',1)],'chin':[('mouth-elevation',1)],'flare':[('nose-left-dilatation',1),('nose-right-dilatation',1)]}
 CHN=list(CH)
 def channels(eth):
     o=[]

@@ -425,26 +425,58 @@ const fleshFragment=`
 precision highp float;precision highp int;precision highp sampler2DArray;
 in vec3 vP,vN,vR,vO;in vec4 vC;in vec2 vUv;flat in float vK;out vec4 pc_fragColor;
 uniform sampler2DArray uStone,uRelief;uniform sampler2D uMap,uForm;uniform samplerCube uEnv;
-uniform vec3 uEye,uSky,uGlow,uHaze,uKeyC;uniform vec4 uKey,uHair;uniform float uTime,uFog,uEnvOn,uOwn,uWet,uTailor,uCape;
+uniform vec3 uEye,uSky,uGlow,uHaze,uKeyC;uniform vec4 uKey,uHair;uniform float uTime,uFog,uEnvOn,uOwn,uWet,uTailor,uCape;uniform vec4 uFold,uFace;uniform vec3 uGaze,uLips;uniform float uLash;
 ${lightGLSL}
 vec3 env(vec3 r,float ro){return uEnvOn>.5?textureLod(uEnv,r,ro*5.5).rgb:mix(uGlow,uSky,smoothstep(-.05,.75,r.y));}
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float h3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float furrow(float d,float w){return exp(-d*d/(w*w));}
+// Forehead, between the brows, round the eyes, from nose to mouth, under the
+// eye. x: how deep, y: how much light it loses.
+vec2 folds(vec3 p,float px){
+  float ax=abs(p.x),y=p.y-uFace.x,old=smoothstep(.30,.95,uFace.w),d=0.,w=max(.00065,px*.8),wob=(n3(p*90.)-.5)*.0030+(n3(p*260.)-.5)*.0009;
+  float f=y-.026+ax*ax*4.+wob,k=f/.0088,near=(fract(k)-.5)*.0088;d+=furrow(near,w*1.25)*smoothstep(-.0035,.001,f)*smoothstep(.034,.024,f)*smoothstep(.046,.026,ax)*(uFold.x*mix(.50,1.,old)+old*.42)*(.65+.35*sin(floor(k)*2.4+1.));
+  d+=furrow(ax-.0068-.10*(y-.010)+wob*.4,w)*smoothstep(-.002,.004,y)*smoothstep(.026,.017,y)*(uFold.y*mix(.55,1.,old)+old*.30);
+  vec2 c=vec2(ax-uFace.z-.0165,y+.0005);float r=length(c),a=atan(c.y,max(c.x,1e-5));float ray=(fract((a+.75)/.42)-.5)*.42*r;d+=step(0.,c.x)*furrow(ray+wob*.35,w*.9)*smoothstep(.0025,.006,r)*smoothstep(.020,.010,r)*smoothstep(1.0,.75,abs(a))*(uFold.w*mix(.16,.75,old)+old*.34);
+  float nl=ax-(.0128+(-.0265-y)*.66)+wob*.5;d+=furrow(nl,w*1.9+.0011)*smoothstep(-.056,-.044,y)*smoothstep(-.0235,-.029,y)*(uFold.z*mix(.42,.80,old)+old*.42);
+  vec2 e=vec2(ax-uFace.z,y+.0012);float bag=length(e*vec2(.62,1.))-.0122;d+=furrow(bag+wob*.3,w*1.3)*step(e.y,-.004)*smoothstep(.017,.008,abs(e.x))*(uFold.w*mix(.16,.42,old)+old*.50);
+  return vec2(d,min(1.,d));
+}
 // A frame of reference on the cloth, from how the picture runs over it.
 mat2x3 along(vec3 N,vec2 uv){vec3 a=dFdx(vP),b=dFdy(vP);vec2 c=dFdx(uv),d=dFdy(uv);vec3 p=cross(b,N),q=cross(N,a),T=p*c.x+q*d.x,B=p*c.y+q*d.y;float iv=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-14));return mat2x3(T*iv,B*iv);}
 void main(){
   vec4 tex=texture(uMap,vUv);float K=floor(vK+.5);
 #if HAIR==1
   if(K>1.5&&K<2.5&&tex.a<.52)discard;
+  if(K>1.5&&K<2.5&&abs(vR.y-uFace.x)<.0105&&vR.z>uFace.y-.004&&abs(abs(vR.x)-uFace.z)<.022&&tex.a<mix(.84,.66,uLash))discard;
 #elif HAIR==2
   if(tex.a>.56||tex.a<.04)discard;
 #endif
   // Shoulders and upper arms are under the cape, whatever the arms are doing.
-  if(uCape>.5&&K>.5&&K<1.5&&(uCape>2.5?vR.x:uCape>1.5?-vR.x:abs(vR.x))>.105&&vR.y>1.13&&tex.g*vC.g*vC.g>tex.b*vC.b*vC.b*.7)discard;
+  if(uCape>.5&&K>.5&&K<1.5&&(uCape>2.5?vR.x:uCape>1.5?-vR.x:abs(vR.x))>.105&&vR.y>1.088&&tex.g*vC.g*vC.g>tex.b*vC.b*vC.b*.7)discard;
   vec3 N=normalize(vN),V=uEye-vP;float far=length(V);V/=far;bool back=!gl_FrontFacing;if(back)N=-N;
   vec3 alb=tex.rgb*vC.rgb*vC.rgb,n=N;float ao=vC.a,ro=.86,wrap=.20,f0=.04,gloss=.2,nap=0.,metal=0.;
   mat2x3 F=along(N,vUv);vec3 r=texture(uForm,vUv).xyz*2.-1.;r.y=-r.y;
   bool skin=K<.5;
-  if(skin){n=normalize(N+(F[0]*r.x+F[1]*r.y)*1.15);float l=dot(alb,vec3(.33));ro=mix(.56,.40,smoothstep(.02,.35,l));ro+=.10*(h2(floor(vUv*2048.))-.5);wrap=.10;gloss=.95;f0=.030;}
+  if(skin){n=normalize(N+(F[0]*r.x+F[1]*r.y)*1.15);float l=dot(alb,vec3(.33));ro=mix(.56,.40,smoothstep(.02,.35,l));ro+=.10*(h2(floor(vUv*2048.))-.5);wrap=.10;gloss=.95;f0=.030;
+    // Dark skin is brown, not red, and it is never one colour all over.
+    float lk=dot(alb,vec3(.3,.55,.15));alb=mix(vec3(lk)*vec3(1.05,.98,.92),alb,mix(.72,.96,smoothstep(.02,.20,lk)));
+#ifdef FINE
+    if(far<3.2&&vR.y>uFace.x-.085&&vO.z>-.15){
+      float px=length(fwidth(vR))*.7,close=smoothstep(3.2,1.6,far),H=0.,front=smoothstep(.05,.35,vO.z);vec2 w=folds(vR,px)*close*front*smoothstep(.12,.42,dot(N,V));
+      float pore=n3(vR*1500.)*.6+n3(vR*760.)*.4,fine=smoothstep(.00075,.00025,px)*close;H-=w.x*.00062;H-=smoothstep(.58,.82,pore)*.000085*fine;H+=(n3(vR*vec3(330.,420.,330.))-.5)*.00010*close*smoothstep(.0016,.0006,px);
+      vec3 sx=dFdx(vP),sy=dFdy(vP),r1=cross(sy,n),r2=cross(n,sx);float det=dot(sx,r1);vec3 gr=sign(det)*(dFdx(H)*r1+dFdy(H)*r2);vec3 n1=abs(det)*n-gr*1.75;if(dot(n1,n1)>1e-24)n=normalize(n1);
+      // It is the last night of December: noses, cheeks and ears know it.
+      {vec3 q=vec3(abs(vR.x),vR.y-uFace.x,vR.z-uFace.y);float cold=.9*exp(-dot((q-vec3(.031,-.027,-.006))*vec3(44.,52.,30.),(q-vec3(.031,-.027,-.006))*vec3(44.,52.,30.)))+.8*exp(-dot((q-vec3(0.,-.024,.021))*vec3(75.,80.,60.),(q-vec3(0.,-.024,.021))*vec3(75.,80.,60.)));alb=mix(alb,alb*vec3(1.06,.74,.70),cold*.50*close*smoothstep(.10,.40,lk)*(.7+.6*n3(vR*70.)));}
+      // Lips have blood in them.
+      float lip=uLips.x>0.?smoothstep(1.15,.55,length(vec2(vR.x/.0165,(vR.y-uLips.x)/uLips.y)))*step(uFace.y-.02,vR.z)*close:0.;alb=mix(alb,alb*vec3(.98,.70,.66),lip*.62);ro-=.08*lip;
+      float blotch=n3(vR*62.)*.6+n3(vR*150.)*.4;alb*=1.+(blotch-.5)*.16*close;alb.r*=1.+.10*(n3(vR*38.+7.)-.4)*close;alb*=1.-.30*w.y;ao*=1.-.34*w.y;ro+=.13*(pore-.5)*fine-.05*smoothstep(.55,.8,blotch)*close;
+      // The nose and the forehead shine a little more, the cheeks a little less.
+      ro-=.03*smoothstep(.016,.004,abs(vR.x))*close;ro=clamp(ro,.22,.8);
+    }
+#endif
+  }
   else if(K<1.5){
     n=normalize(N+(F[0]*r.x+F[1]*r.y)*.95);wrap=.42; // wool lets the light round the corner
 #ifdef FINE
@@ -478,8 +510,13 @@ void main(){
   }else if(K<2.5){n=normalize(N+(F[0]*r.x+F[1]*r.y)*1.7);ro=mix(.62,.44,uWet);gloss=mix(.10,.34,uWet)*uHair.w;wrap=.35;alb=min(alb,uHair.rgb);}
   else if(K<3.5){n=normalize(N+(F[0]*r.x+F[1]*r.y)*.8);ro=.40;gloss=.62;f0=.040;}
   else if(K<4.5){metal=1.;ro=.24;f0=.8;}
-  else if(K<5.5){ro=.10;gloss=1.;f0=.035;wrap=.25;alb*=.86;}
-  else{ro=.28;gloss=.7;wrap=.4;}
+  else if(K<5.5){ro=.075;gloss=1.;f0=.038;wrap=.40;alb*=.90;
+    // The ball lies deep under the lid: dark above, rose in the corners.
+    vec3 q=vec3(abs(vR.x)-uFace.z,vR.y-uFace.x,vR.z-uFace.y)/.0070;float up_=q.y-sin(uGaze.y)*.85,sd=abs(q.x+(vR.x<0.?-1.:1.)*sin(uGaze.x)*.85),wh=smoothstep(.25,.55,dot(alb,vec3(.33)));
+    float lid=mix(1.,.42,smoothstep(.12,.72,up_))*mix(1.,.80,smoothstep(-.40,-.80,up_))*mix(1.,.58,smoothstep(.50,1.05,sd));alb*=lid;ao*=mix(1.,lid,.5);alb=mix(alb,alb*vec3(1.02,.84,.80),wh*smoothstep(.30,.95,sd));}
+  else{ro=.24;gloss=.7;wrap=.4;if(vR.y>uFace.x-.10){alb*=.74;ao*=.70;}}
+  // The inside of a cheek, seen between the lips.
+  if(skin&&back&&vR.y>uFace.x-.10){alb=vec3(.055,.012,.010);ro=.5;ao*=.25;}
   vec3 D=vec3(0.),S=vec3(0.);cityLight(vP,n,V,ro,wrap,LIT,D,S);
 #ifdef FINE
   // Under the skin red light travels further than blue: shadows get warm edges.
@@ -487,7 +524,7 @@ void main(){
 #endif
   // Whoever is spoken to stands in a little light of their own.
   if(uKey.w>0.){vec3 L=uKey.xyz-vP;float d2=dot(L,L);if(d2<9.){L*=inversesqrt(d2);float e=uKey.w/(d2+.3)*smoothstep(9.,2.5,d2),nl=dot(n,L);D+=uKeyC*e*clamp((nl+wrap+.12)/1.25,0.,1.);if(nl>0.)S+=uKeyC*e*nl*1.5*pow(max(dot(n,normalize(L+V)),0.),30.);}}
-  if(skin){float l=dot(D,vec3(.33));D=mix(vec3(l),D,.66);}else if(K<1.5)alb=mix(vec3(dot(alb,vec3(.3,.55,.15))),alb,.76);
+  if(skin){float l=dot(D,vec3(.33));D=mix(vec3(l),D,.66);if(l>1.7)D*=(1.7+(l-1.7)*.42)/l;float sl=dot(S,vec3(.33));if(sl>.5)S*=(.5+(sl-.5)*.30)/sl;}else if(K<1.5)alb=mix(vec3(dot(alb,vec3(.3,.55,.15))),alb,.76);
   float open_=mix(.30,1.,ao),up=n.y*.5+.5,nv=max(dot(n,V),0.),rim=pow(max(1.-nv,0.),3.);D*=open_;S*=open_*open_;
   vec3 amb=mix(uGlow*.75,uSky*.9+uGlow*.5,up)*ao*(1.+1.2*uTailor);float fr=f0+(1.-f0)*pow(max(1.-nv,0.),5.)*(1.-ro*.8);if(K>1.5&&K<2.5)fr=min(fr,.07);
   vec3 col=alb*(1.-metal)*(D*.318+amb)+(S*.6+min(env(reflect(-V,n),ro),vec3(metal>.5?20.:1.2))*(1.-ro*.7)*ao)*mix(vec3(fr*gloss),alb*f0,metal);
@@ -497,7 +534,7 @@ void main(){
   col+=uWet*.45*smoothstep(.55,.95,n.y)*(S*.05+amb*.35)*(skin?0.:1.);
   float a_=1.;
 #if HAIR==2
-  a_=smoothstep(.04,.56,tex.a);
+  a_=smoothstep(.04,.56,tex.a);if(abs(vR.y-uFace.x)<.0105&&vR.z>uFace.y-.004&&abs(abs(vR.x)-uFace.z)<.022)a_*=uLash;
 #endif
   col=mix(col,uHaze,1.-exp(-far*uFog));
 #if HAIR==2

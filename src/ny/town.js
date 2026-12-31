@@ -4,7 +4,7 @@ import {Mason,dice} from './mason.js';
 import {blocks,edges,ends,nodes,bounds,open,onRoad,toSegment,inside} from './plan.js';
 import {houses,PARK,SQUARE,find} from './lots.js';
 import {raise,rough,KERB,spot} from './houses.js';
-import {pave,overlay,hatches,drains,gutters,lids,setts} from './ground.js';
+import {pave,overlay,hatches,drains,gutters,yards,lids,setts} from './ground.js';
 import {hang} from './neon.js';
 import {signs} from './signs.js';
 import signmap from './signmap.js';
@@ -87,6 +87,8 @@ export async function makeTown({lite=false,phone=false,kit=null,pause=()=>{}}={}
     if(e.kind==='row'&&e.seed%4===0){const p=spot(e,e.w/e.bays*((e.stoop<0?0:e.bays-1)+.5),.6);lamps.add(p[0],KERB+e.ground+2.9,p[1],0xffb870,4.5,6)}
     if(e.board){const p=spot(e,e.w/2,1.4);lamps.add(p[0],KERB+e.H+1.0,p[1],0xffe0b0,11,9,{see:false})}
   }
+  // The back yards, for whoever comes from above.
+  {const y=yards();const m=put(y.M.build(),stuff.city,MAIN);m.frustumCulled=false;y.trees.forEach(([x,z,q],i)=>{if(i%(phone||lite?3:1)===0)herds['tree'+i%4].add(x,0,z,q*6.28,.6+.5*q)});for(const [x,z,h,q] of y.bulbs)halo.push({x,y:h,z,c:q<.7?[.34,.22,.10]:[.17,.24,.15],size:2.6})}
   const neons=hang(lamps).map(g=>put(g,stuff.city,3));for(const l of lamps.list)if(l.neon)halo.push({x:l.x,y:l.y,z:l.z,c:[l.r,l.g,l.b].map(v=>v*.0042),size:2.4});
   // ——— What people leave behind them, and what belongs to every corner ———
   for(const g of dress({houses,herds,obstacles,paved,lamps}))put(g,stuff.city,MAIN);

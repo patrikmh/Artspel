@@ -7,7 +7,9 @@ const sat=x=>min(1,max(0,x)),mix=(a,b,t)=>a+(b-a)*t,smooth=x=>sat(x)**2*(3-2*sat
 const hash=n=>{const x=sin(n*91.7+17.3)*43758.5453;return x-floor(x)};
 // The muscles: brow (both up), inner (grief), knit, wide, squint, lids (heavy),
 // smile, sad, purse, stretch, press, sneer, cheek, asym (one side only), jaw.
-export const muscles=['brow','inner','knit','wide','squint','lids','smile','sad','purse','stretch','press','sneer','cheek','asym','jaw'];
+export const muscles=['brow','inner','knit','wide','squint','lids','smile','sad','purse','stretch','press','sneer','cheek','asym','jaw'],
+  // Only faces with real lips have these: rolled out, raised, lowered, the chin, the nostrils.
+  finer=['funnel','upper','lower','chinUp','flare','part'];
 // ...and the body that goes with them: lean, chin (up is negative), tilt, turn,
 // shoulders, height and how large the gestures are.
 export const moods={
@@ -29,6 +31,8 @@ export const moods={
   secret:{brow:.4,wide:.4,smile:.25,lean:.11,tilt:.09,chin:.05,turn:.1,size:.45},
   weary:{lids:.55,sad:.38,inner:.35,chin:.12,lean:.03,shoulders:-.018,rise:-.01,size:.4},
   pain:{squint:.85,knit:.75,inner:.5,stretch:.55,sneer:.4,lean:.05,tilt:-.13,shoulders:.022,size:.5},
+  hope:{brow:.55,inner:.35,wide:.35,smile:.38,cheek:.2,lean:.03,chin:-.07,tilt:.03,rise:.008,size:.9},
+  dry:{asym:.45,lids:.34,press:.30,smile:.16,squint:.15,chin:-.02,tilt:.06,size:.45},
   yawn:{jaw:1,squint:.95,brow:.6,lids:.5,chin:-.2,lean:-.05,shoulders:.018,size:.3}
 };
 // The lines of the story, sentence by sentence.
@@ -155,6 +159,17 @@ const words=[
   [/^(you|your|you’re|yours|you’ve)$/,'you'],[/^(i|my|me|mine|i’m|i’ve|i’ll|myself)$/,'self'],
   [/^(perhaps|maybe|who|why|how|suppose|nobody|well)$/,'shrug'],[/^(no|not|never|nothing|don’t|didn’t|can’t|isn’t|won’t)$/,'no']
 ];
+// Another place can say how its own lines are meant, and which sound comes when.
+export const direct=map=>Object.assign(directed,map);let ear=null;export const hearing=f=>{ear=f};
+// Shapes of the mouth, one for each family of sounds.
+const shapes={_:{jaw:.02},p:{press:.95,chinUp:.18},f:{press:.30,upper:.40,chinUp:.35,jaw:.05},t:{jaw:.17,part:.6,lower:.30},d:{jaw:.13,stretch:.24,lower:.36,part:.4},c:{funnel:.85,purse:.25,jaw:.14},r:{funnel:.42,purse:.34,jaw:.17},k:{jaw:.26,part:.4},w:{purse:.92,funnel:.25,jaw:.13},o:{purse:.48,funnel:.42,jaw:.50},a:{jaw:.88,lower:.38,part:.2},e:{jaw:.50,stretch:.42,lower:.46,upper:.16},i:{jaw:.22,stretch:.66,lower:.36,upper:.16}};
+const firm={p:5,f:3,w:1.7,c:1.7,o:1.2,a:1.1,_:.8},spoken=['jaw','press','purse','stretch','funnel','upper','lower','chinUp','part'],now_={};
+// Sounds lean on their neighbours: the lips are round before the o is heard.
+function mouthAt(l,t){
+  for(const k of spoken)now_[k]=0;let sum=0;
+  for(const [c,a,b] of l){const d=max(0,a-t,t-b);if(d>.16){if(a>t)break;continue}const w=(firm[c]||1)*exp(-d/.030),s=shapes[c];sum+=w;for(const k in s)now_[k]+=w*s[k]}
+  if(sum)for(const k of spoken)now_[k]/=sum;return now_;
+}
 const scores=new Map();
 export function score(text,seconds=0,id=''){
   const key=id+'|'+text+'|'+seconds.toFixed(1);let s=scores.get(key);if(s)return s;
@@ -175,12 +190,15 @@ export function score(text,seconds=0,id=''){
   sentences.forEach((q,i)=>{const end=i+1<sentences.length?sentences[i+1].t:length;head.push({t:max(q.t,end-.62),kind:/\?/.test(q.text)?'ask':/!/.test(q.text)?'yes!':'yes'})});
   head.sort((a,b)=>a.t-b.t);
   const mouth=[];for(const m of text.matchAll(/([mbp])?[^aeiouy.,!?\s]*([aeiouy]+)/gi))mouth.push({t:at[m.index],shut:!!m[1]||/[mbp]$/i.test(m[0].slice(0,-m[2].length)),vowel:/[ou]/i.test(m[2][0])?'o':/[eiy]/i.test(m[2][0])?'e':'a'});
-  s={text,length,sentences,beats,head,mouth};scores.set(key,s);if(scores.size>400)scores.delete(scores.keys().next().value);return s;
+  s={text,length,sentences,beats,head,mouth,lips:ear?.(id,text)||null};
+  // Where it is known, a sentence begins when it is heard to begin.
+  if(s.lips&&sentences.length>1){const rests=s.lips.filter(q=>q[0]==='_'&&q[2]-q[1]>.10&&q[1]>.2);for(const q of sentences.slice(1)){let best=null;for(const r of rests)if(abs(r[2]-q.t)<.75&&(!best||abs(r[2]-q.t)<abs(best[2]-q.t)))best=r;if(best){const old=q.t;q.t=best[2];for(const h of head)if(abs(h.t-(old-.62))<.02)h.t=max(0,best[1]-.5)}}}
+  scores.set(key,s);if(scores.size>400)scores.delete(scores.keys().next().value);return s;
 }
 const speeds={brow:15,inner:9,knit:12,wide:17,squint:10,lids:7,smile:9,sad:7,purse:17,stretch:17,press:14,sneer:12,cheek:9,asym:10,jaw:22};
 const body=['lean','chin','tilt','turn','shoulders','rise','size'];
 export function makeSoul(id,seed=1){
-  const face=Object.fromEntries(muscles.map(k=>[k,0])),frame=Object.fromEntries(body.map(k=>[k,0]));frame.size=.7;
+  const face=Object.fromEntries([...muscles,...finer].map(k=>[k,0])),frame=Object.fromEntries(body.map(k=>[k,0]));frame.size=.7;
   let blinkAt=1+2*hash(seed),blinks=0,mood='calm',since=0,twitch=0,twitchAt=2,side=1,shake=0,previous=null,age0=0,gesture=null,nod=0;
   const out={face,frame,blink:0,nod:0,shake:0,laugh:0,gesture:null,mood};
   function blinker(t){
@@ -189,6 +207,7 @@ export function makeSoul(id,seed=1){
   }
   // {score, age} while speaking; {tone, heard} while somebody answers them;
   // a mood of the work at hand otherwise.
+  out.wink=t=>{if(blinkAt-t>.12)blinkAt=t};
   out.tick=(t,dt,{speech,age=0,level,listening=0,tone,heard=9,doing='calm',strength=1,reduced=false})=>{
     let want=doing,amount=strength,vowel=null,shut=0;gesture=null;out.nod=out.shake=0;
     if(speech){
@@ -216,6 +235,13 @@ export function makeSoul(id,seed=1){
       if(m==='jaw')v=max(v*(M.shake?.6+.4*abs(sin(t*9.5)):1),lift*(vowel==='a'?1:vowel==='o'?.74:.6))*(1-shut);
       if(lift>.05){if(m==='purse'&&vowel==='o')v=max(v,.85*sat(lift*1.8));if(m==='stretch'&&vowel==='e')v=max(v,.7*sat(lift*1.8))}if(m==='press')v=v*(1-sat(lift*3))+.8*shut;
       face[m]+=(v-face[m])*k(speeds[m])}
+    // What was heard in the recording decides what the mouth does. The mood
+    // shines through it: one can hear a smile because the lips are wider.
+    const heardLips=speech?.lips&&age<speech.length+.25&&age>-.2?mouthAt(speech.lips,age+.045):null;
+    for(const m of finer){const v=heardLips?heardLips[m]||0:m==='flare'?.18*max(0,sin(t*1.45+seed)):m==='chinUp'?.42*(M.sad||0)*amount+.30*(M.press||0)*amount:m==='upper'?.25*(M.sneer||0)*amount:0;face[m]+=(v-face[m])*k(heardLips?36:7)}
+    if(heardLips){const loud=.62+.62*sat(lift*1.5),q=k(36),glad=face.smile;for(const [m,v] of [['jaw',heardLips.jaw*loud+(M.shake?.12:0)],['press',heardLips.press],['purse',heardLips.purse*(1-.35*glad)],['stretch',max(heardLips.stretch*(1-.3*glad),0)]])face[m]+=(v-face[m])*q;face.flare=max(face.flare,.5*face.sneer);
+      // Whoever speaks needs the lips for the words: the mood keeps to the rest of the face.
+      face.sad+=((M.sad||0)*amount*.45-face.sad)*k(9);face.sneer+=((M.sneer||0)*amount*.40-face.sneer)*k(9)}
     out.side=side;
     for(const b of body){const v=(M[b]??(b==='size'?.8:0))*(b==='size'?1:amount);frame[b]+=(v-frame[b])*k(b==='size'?5:4.6)}
     shake+=((M.shake?amount:0)-shake)*k(5);out.laugh=shake*sin(t*19);

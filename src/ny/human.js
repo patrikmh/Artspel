@@ -4,6 +4,7 @@ import {assetURL} from '../assets.js';
 import {shapes} from '../hands.js';
 import {drift} from '../performance.js';
 import {reach} from './reach.js';
+import {makeGestures} from './gestures.js';
 // People made of real anatomy. Their bodies were built, dressed and lit
 // beforehand (tools/ny/human); here they get joints that the rest of the game
 // already knows how to move, fingers, facial muscles and coats that swing.
@@ -50,7 +51,7 @@ export function makeHumans(index,skins,{phone=false}={}){
     const legs=['R','L'].map(k=>{const hip=group(frame,'hi'+k),knee=group(hip,'kn'+k,'hi'+k),ankle=group(knee,'an'+k,'kn'+k);bones[at['hi'+k]]=hip;bones[at['kn'+k]]=knee;bones[at['an'+k]]=ankle;return {hip,knee,ankle}});
     const eyes=['R','L'].map(k=>{const g=group(head,'ey'+k,'head');bones[at['ey'+k]]=g;return g}),coat=Array.from({length:8},(_,i)=>{const g=group(hips,'c'+i,'hips');bones[at['c'+i]]=g;g.userData={a:i/8*2*PI,x:0,z:0,vx:0,vz:0};return g});
     Object.assign(bones,{0:hips,1:spine,2:neck,3:head});const skeleton=new T.Skeleton(bones,J.map(t=>new T.Matrix4().makeTranslation(-t[0],-t[1],-t[2])));
-    const own={uMap:{value:black},uForm:{value:flat},uOwn:{value:0},uWet:{value:def.dry?0:1},uTailor:{value:(def.body||def.id)==='hero'?1:0},uCape:{value:b.cape?1:0},uHair:{value:(def.body||def.id)==='june'?new T.Vector4(.016,.0125,.0105,.25):new T.Vector4(1,1,1,1)}},parts=[];let body=null,state='away',level=-1,shown=true;
+    const own={uMap:{value:black},uForm:{value:flat},uOwn:{value:0},uWet:{value:def.dry?0:1},uTailor:{value:(def.body||def.id)==='hero'?1:0},uCape:{value:b.cape?1:0},uFold:{value:new T.Vector4()},uLash:{value:['ruth','dot','harriet','loretta','ada','june','mika'].includes(def.body||def.id)?.60:.30},uGaze:{value:new T.Vector3()},uLips:{value:new T.Vector3()},uFace:{value:new T.Vector4(J[at.eyR][1],J[at.eyR][2],abs(J[at.eyR][0]),me.age??b.age??.4)},uHair:{value:(def.body||def.id)==='june'?new T.Vector4(.016,.0125,.0105,.25):new T.Vector4(1,1,1,1)}},parts=[];let body=null,state='away',level=-1,shown=true;
     const rig={root,frame,hips,spine,neck,head,arms,legs,eyes,coat,bones,skirt:null,props:{},painted:[],burden:[1,1],collar:J[at.shR][1]-J[at.spine][1],hip:abs(J[at.hiR][0]),limb:[J[at.elR].map((v,i)=>v-J[at.shR][i]),J[at.wrR].map((v,i)=>v-J[at.elR][i])],me,own,get ready(){return state==='here'},get body(){return body}};
     // ——— Coming closer: first the shape, then the picture of it ———
     async function fetch_(){
@@ -77,10 +78,16 @@ export function makeHumans(index,skins,{phone=false}={}){
       for(const [k,c] of edge)if(c===1){rim.add(floor(k/65536));rim.add(k%65536)}
       for(let i=0;i<n;i++)if(id[i]>=0){const y=P[i*3+1];P[i*3+1]=rim.has(id[i])&&y<low+.055?b.hem:mix(b.hem+.012,.64,(y-low)/(.64-low))}
     }
+    // The hatter was generous with these caps. They are steamed down again.
+    function press_(d,P,n){const lo=J[at.eyR][1]+.03;let base=9;for(let i=0;i<n;i++)if(d.k[i]===1&&P[i*3+1]>lo)base=min(base,P[i*3+1]);base+=.010;for(let i=0;i<n;i++)if(d.k[i]===1&&P[i*3+1]>lo){const y=P[i*3+1],k=smooth((y-base)/.02);if(y>base)P[i*3+1]=base+(y-base)*mix(1,b.cap,k);P[i*3]*=mix(1,.95,k);P[i*3+2]=.045+(P[i*3+2]-.045)*mix(1,.95,k)}}
+    // Hair does not grow through a hat.
+    const shorn=(d,P)=>{const top=J[at.eyR][1]+b.hat_;for(let j=0;j<d.i.length;j+=3){const v=d.i[j];if(d.k[v]===2&&min(P[v*3+1],P[d.i[j+1]*3+1],P[d.i[j+2]*3+1])>top)d.i[j+1]=d.i[j+2]=v}};
+    // Dots that were sewn on as beads came loose from the cloth. They go.
+    const pluck=(d,P)=>{for(let j=0;j<d.i.length;j+=3){const v=d.i[j];if(d.k[v]===1&&P[v*3+1]>1.5&&d.c[v*4]>215&&d.c[v*4+1]>205&&d.c[v*4+2]>185&&d.c[v*4+2]<212)d.i[j+1]=d.i[j+2]=v}};
     // Under a long coat the thighs are never seen, except when they come through it.
     function tuck(d,P){for(let j=0;j<d.i.length;j+=3){let under=true;for(let q=0;q<3&&under;q++){const v=d.i[j+q];let o=0;for(let c=1;c<4;c++)if(d.w[v*4+c]>d.w[v*4+o])o=c;const n=d.j[v*4+o];under=d.k[v]===1&&P[v*3+1]>b.coat&&(n===at.hiR||n===at.hiL)}if(under)d.i[j+1]=d.i[j+2]=d.i[j]}}
     function dress(d){
-      const h=d.head,n=h.verts,P=new Float32Array(n*3),N=new Float32Array(n*3),mark=new Uint8Array(n*4);for(let i=0;i<n;i++){for(let c=0;c<3;c++){P[i*3+c]=d.p[i*3+c]/32767*h.ext+h.mid[c];N[i*3+c]=d.n[i*3+c]/127}mark[i*4]=d.k[i]}trim(d,n);if(b.hem)lengthen(d,P,n);if(b.coat)tuck(d,P);
+      const h=d.head,n=h.verts,P=new Float32Array(n*3),N=new Float32Array(n*3),mark=new Uint8Array(n*4);for(let i=0;i<n;i++){for(let c=0;c<3;c++){P[i*3+c]=d.p[i*3+c]/32767*h.ext+h.mid[c];N[i*3+c]=d.n[i*3+c]/127}mark[i*4]=d.k[i]}trim(d,n);if(b.hem)lengthen(d,P,n);if(b.coat)tuck(d,P);if(b.cap)press_(d,P,n);if((def.body||def.id)==='dot')pluck(d,P);if(b.hat_)shorn(d,P);
       const A={position:new T.BufferAttribute(P,3).setUsage(T.DynamicDrawUsage),normal:new T.BufferAttribute(N,3).setUsage(T.DynamicDrawUsage),uv:new T.BufferAttribute(d.u,2,true),tint:new T.BufferAttribute(d.c,4,true),mark:new T.BufferAttribute(mark,4),skinIndex:new T.BufferAttribute(d.j,4),skinWeight:new T.BufferAttribute(d.w,4,true)},fine=phone?skins.plain:skins.fine;
       let o=0;h.sets.forEach((k,i)=>{if(!k){return}const g=new T.BufferGeometry();for(const q in A)g.setAttribute(q,A[q]);g.setIndex(new T.BufferAttribute(d.i.subarray(o,o+k),1));o+=k;const lod=i>>1,hair=i&1,add=(m,l,order=0)=>{const s=new T.SkinnedMesh(g,m);s.bind(skeleton,new T.Matrix4());s.frustumCulled=false;s.layers.mask=l;s.renderOrder=order;s.visible=false;s.lod=lod;root.add(s);parts.push(s);return s};
         const mask=lod===0?1:lod===1?3:3;add((lod?skins.plain:fine)(own,hair?1:0),mask);if(hair&&!lod&&!phone)add(fine(own,2),1,6)});
@@ -93,17 +100,25 @@ export function makeHumans(index,skins,{phone=false}={}){
       shown=true;if(far<75)fetch_();const l=far<(level===0?8.4:7.6)?0:far<(level===1?30:27)?1:2;if(l===level||!body)return;level=l;
       for(const p of parts){const main=p.lod===l,mirror=reflects&&l===0&&p.lod===1;p.visible=main||mirror;if(p.lod===1)p.layers.mask=l===0?2:3}
     };
+    // Where the lips are, found from the muscle that presses them together.
+    function lipsOf({idx,move}){
+      const {fi,fw,P0}=body,big=new Map();let top=0;for(let j=0;j<idx.length;j++){const l=hypot(move[j*3],move[j*3+1],move[j*3+2]);big.set(idx[j],l);top=max(top,l)}
+      let y=0,z=0,n=0,lo=9,hi=-9;for(let i=0,k=fi.length/4;i<k;i++){let l=0;for(let q=0;q<3;q++)l+=(big.get(fi[i*4+1+q])||0)*fw[i*3+q]/255;const o=fi[i*4]*3;if(l<top*.55||abs(P0[o])>.008)continue;y+=P0[o+1]*l;z+=P0[o+2]*l;n+=l;lo=min(lo,P0[o+1]);hi=max(hi,P0[o+1])}
+      n?own.uLips.value.set(y/n,min(.0068,max(.0040,(hi-lo)*.5)),1):own.uLips.value.set(0,0,1);
+    }
     // ——— The face ———
-    const w=new Float32Array(15),last=new Float32Array(15).fill(9);let kind=me.kin?1:0;
+    const w=new Float32Array(20),last=new Float32Array(20).fill(9);let kind=me.kin?1:0;
     const face={head:root,eyes:new T.Group(),paint(){},surface:null,lamp(){},
-      act({blink=0,open=0,brow=0,smile=0,lookX=0,lookY=0,frown=0,inner=0,knit=0,wide=0,squint=0,lids=0,sad=0,purse=0,stretch=0,press=0,sneer=0,cheek=0,asym=0,side=1}){
-        knit=max(knit,frown);const heavy=min(1,blink+(1-blink)*(max(0,lids*.42-wide*.3)+.10*squint+max(0,-lookY)*.20)),m=me.mood||{};
+      act({blink=0,open=0,brow=0,smile=0,lookX=0,lookY=0,frown=0,inner=0,knit=0,wide=0,squint=0,lids=0,sad=0,purse=0,stretch=0,press=0,sneer=0,cheek=0,asym=0,side=1,funnel=0,upper=0,lower=0,chinUp=0,flare=0,part=0}){
+        knit=max(knit,frown);const heavy=min(1,blink+(1-blink)*(.085+max(0,lids*.42-wide*.2)+.10*squint+max(0,-lookY)*.20)),m=me.mood||{};
         eyes.forEach((e,i)=>{e.rotation.set(-lookY*.30-(m.gaze||0),lookX*.46+(i?-.035:.035),0,'YXZ')});
-        if(!M||!body||level>0)return;const s=x=>x*x*(3-2*x),talk=open*.52;
-        const v=[s(heavy)*1.04,talk*(1-.35*purse),max(0,brow)*.95+(m.brow||0),max(0,smile)*.92+.30*cheek+(m.smile||0),wide*.9*(1-heavy)+(m.wide||0),min(1,squint*.85+.30*max(0,smile))*(1-heavy*.7),inner+(m.inner||0),max(0,knit*.95-max(0,brow)*.3)+max(0,-brow)*.4+(m.knit||0),max(0,sad)*.85+max(0,-smile)*.5,purse*.95,stretch*.55,press*.85*(1-talk),sneer*.8,max(0,brow)*.35*max(0,asym),talk*.18+(m.part||0)];
-        let moved=0;for(let i=0;i<15;i++)moved=max(moved,abs(v[i]-last[i]));if(moved<.012)return;last.set(v);
-        const S=M.sets[kind],F=M.far,L=M.lean;F.fill(0);L.fill(0);let top=0;
-        for(let c=0;c<15;c++){const k=v[c];if(abs(k)<.004)continue;const {idx,move,tilt}=S[c],n=idx.length,fx=c===2||c===3||c===13?asym*side:0;for(let j=0;j<n;j++){const o=idx[j]*3,q=fx?k*(1+(move[j*3]>0?fx:-fx)*.5):k;F[o]+=move[j*3]*q;F[o+1]+=move[j*3+1]*q;F[o+2]+=move[j*3+2]*q;L[o]+=tilt[j*3]*q;L[o+1]+=tilt[j*3+1]*q;L[o+2]+=tilt[j*3+2]*q}if(n)top=max(top,idx[n-1])}
+        // Skin that is pushed together folds. The folds are drawn, not modelled.
+        own.uFold.value.set(max(0,brow)+.5*inner,min(1.2,knit),max(0,smile)*(1-.35*open)+.3*cheek+.5*sneer,min(1.2,squint+.45*max(0,smile)));own.uGaze.value.set(lookX*.46,-lookY*.30-(m.gaze||0),heavy);
+        if(!M||!body||level>0)return;const s=x=>x*x*(3-2*x),jawed=open,talk=open*(.70-.22*open);
+        const v=[s(heavy)*1.04,talk*(1-.35*purse),max(0,brow)*1.18+(m.brow||0),max(0,smile)*(.96-.18*max(0,jawed))+.30*cheek+(m.smile||0),wide*.46*(1-heavy)+(m.wide||0),min(1,squint*.85+.30*max(0,smile))*(1-heavy*.7),inner*1.25+(m.inner||0),max(0,knit*1.22-max(0,brow)*.3)+max(0,-brow)*.4+(m.knit||0),max(0,sad)*.85+max(0,-smile)*.5,purse*.95,stretch*.55,press*.85*(1-talk),sneer*.8,max(0,brow)*.35*max(0,asym),talk*.18+.55*part+(m.part||0),funnel*.85,upper*.40,lower*.34,chinUp*.9,flare+.35*max(0,sneer)];
+        let moved=0;for(let i=0;i<20;i++)moved=max(moved,abs(v[i]-last[i]));if(moved<.012)return;last.set(v);
+        const S=M.sets[kind],F=M.far,L=M.lean;if(!own.uLips.value.z)lipsOf(S[11]);F.fill(0);L.fill(0);let top=0;
+        for(let c=0;c<20;c++){const k=v[c];if(abs(k)<.004||!S[c])continue;const {idx,move,tilt}=S[c],n=idx.length,fx=c===2||c===3||c===13||c===5||c===12?asym*side:0;for(let j=0;j<n;j++){const o=idx[j]*3,q=fx?k*(1+(move[j*3]>0?fx:-fx)*.5):k;F[o]+=move[j*3]*q;F[o+1]+=move[j*3+1]*q;F[o+2]+=move[j*3+2]*q;L[o]+=tilt[j*3]*q;L[o+1]+=tilt[j*3+1]*q;L[o+2]+=tilt[j*3+2]*q}if(n)top=max(top,idx[n-1])}
         const {fi,fw,P0,N0,A}=body,P=A.position.array,N=A.normal.array;
         for(let i=0,k=fi.length/4;i<k;i++){const o=fi[i*4]*3;for(let c=0;c<3;c++){let d=0,t=0;for(let q=0;q<3;q++){const g=fw[i*3+q];if(!g)continue;const r=fi[i*4+1+q]*3+c;d+=F[r]*g;t+=L[r]*g}P[o+c]=P0[o+c]+d/255;N[o+c]=N0[o+c]+t/255}}
         A.position.needsUpdate=A.normal.needsUpdate=true;
@@ -114,14 +129,16 @@ export function makeHumans(index,skins,{phone=false}={}){
     // moved to the same spot on this one, and what touches the face follows it.
     const sp=J[at.spine],eye=J[at.eyR][1]-sp[1],marks=[[-.3,-.3],[0,0],[.44,J[at.shR][1]-sp[1]],[.56,eye-.075],[.74,eye+.025],[.88,eye+.10],[1.1,eye+.30]],skull=J[at.head].map((v,i)=>v-sp[i]),deep=(J[at.eyR][2]+.012)/.137;
     const upto=y=>{let i=1;while(i<marks.length-1&&marks[i][0]<y)i++;const [a,b]=marks[i-1],[c,d]=marks[i];return b+(d-b)*(y-a)/(c-a)},goal=new T.Vector3(),stuck=new T.Vector3(),face_=new T.Vector3(),pole=new T.Vector3();
-    rig.hold=(i,[x,y,z,splay,palm=0],k)=>{
+    rig.hold=(i,[x,y,z,splay,palm=0,fingers=null,facing=null],k)=>{
       if(k<.004)return;const s=i?1:-1,Y=upto(y),q=smooth((y-.49)/.07)*(1-smooth((y-.92)/.05)),up=smooth((y-.78)/.12);
       spine.updateWorldMatrix(true,false);goal.set(x*.92,Y,q?z*mix(1,deep,q):z);
       if(q){head.updateWorldMatrix(true,false);stuck.set(goal.x-skull[0],Y-skull[1],goal.z-skull[2]);head.localToWorld(stuck)}
       spine.localToWorld(goal);if(q)goal.lerp(stuck,q);
       z<-.05?pole.set(s*.75,-.25,-1):pole.set(s*(.30+splay*.9),mix(-1,-.15,up),mix(-.38,-.1,up));pole.transformDirection(spine.matrixWorld);
-      palm?reach(rig,i,goal,{pole,weight:min(1,k),fingers:stuck.set(-palm*.10,1,.45).transformDirection(spine.matrixWorld),palm:face_.set(-palm,0,0).transformDirection(spine.matrixWorld)}):reach(rig,i,goal,{pole,weight:min(1,k)});
+      if(fingers)reach(rig,i,goal,{pole,weight:min(1,k),fingers:stuck.set(...fingers).transformDirection(spine.matrixWorld),palm:face_.set(...facing).transformDirection(spine.matrixWorld)});
+      else palm?reach(rig,i,goal,{pole,weight:min(1,k),fingers:stuck.set(-palm*.10,1,.45).transformDirection(spine.matrixWorld),palm:face_.set(-palm,0,0).transformDirection(spine.matrixWorld)}):reach(rig,i,goal,{pole,weight:min(1,k)});
     };
+    rig.speech=makeGestures(rig,Object.keys(index).indexOf(def.body||def.id)+3);
     // ——— What hangs round the legs ———
     rig.after=(p,dt,far)=>{
       rig.show(far*view.near);if(far>30)return;
