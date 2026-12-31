@@ -1,4 +1,6 @@
 import {frameSpeaker} from './nocturne.js';
+import {cargo} from './cargo.js';
+import {makeRelease} from './release.js';
 import {margins} from './margins.js';
 import {assetURL} from './assets.js';
 import {inPool,pondPose,pondWalk} from './flight.js';
@@ -789,6 +791,8 @@ function updateWay(t){
    lastTip=token;$('pathTitle').textContent=text;$('pathAction').textContent=caption;
    pathButton.setAttribute('aria-label',caption);pathButton.classList.toggle('walking',auto);
  }
+ const load=auto?null:cargo(s);
+ if($('pathCargo').textContent!==(load?.label||'')){$('pathCargo').textContent=load?.label||'';$('pathCargo').hidden=!load}
  $('pathRange').textContent=places[target]?Math.ceil(distance(...places[target]))+' m':''
 }
 function updateEcho(){
@@ -836,7 +840,33 @@ function penAction(){
  paint('free')
 }
 $('paint').onclick=penAction;
-function painted(work){
+// The strokes fly from the canvas to the place in the world where the work
+// belongs, and only then does anybody comment on it.
+const paintFlight=makeRelease($('release')),flightEnd=new T.Vector3(),flightSide=new T.Vector3();
+$('release').onpointerdown=()=>paintFlight.skip();
+function landing(work,height){
+ cam.updateMatrixWorld();
+ // The bridge and the sails take the paint at their own size and place.
+ const own={bridge:[26,1.1,-13,6.7],mill:[...work.xyz,11]}[work.tag]||[...work.xyz,work.scale];
+ flightEnd.set(own[0],own[1],own[2]);flightSide.set(1,0,0).applyQuaternion(cam.quaternion).multiplyScalar(own[3]).add(flightEnd);
+ flightEnd.project(cam);flightSide.project(cam);
+ if(flightEnd.z>1||!Number.isFinite(flightEnd.x))return [innerWidth*.5,innerHeight*.46,.3];
+ const size=abs(flightSide.x-flightEnd.x)*innerWidth*.5/max(1,height);
+ return [clamp(flightEnd.x*.5+.5,.12,.88)*innerWidth,clamp(.5-flightEnd.y*.5,.14,.8)*innerHeight,clamp(size,.14,1.25)]
+}
+// Until the paint has landed the valley is told nothing about it.
+let arriving=null;
+const outside=()=>arriving?{...s,[arriving]:false,art:s.art.slice(0,-1)}:s;
+function unveil(work,paths,then){
+ if(reduced.matches||!paths?.length){then();return}
+ const object=gallery.at(-1);object.visible=false;arriving=work.tag;show('reveal');
+ paintFlight.play(paths,()=>landing(work,paths.height),()=>{
+   object.visible=true;arriving=null;
+   if(mode!=='reveal')return;
+   sound.drop(9);back();then()
+ })
+}
+function painted(work,paths){
  const {tag,kind}=work;
  let x=s.x+3.1*sin(yaw),z=s.z-3.1*cos(yaw),offset=kind==='cypress'?1:1.75;
  if(tag==='free'){
@@ -864,7 +894,7 @@ function painted(work){
  hang(s,work);
  if(s.world===1){
    sound.scape.hit('sign',{volume:.7});sound.scape.sting('signed',.85);
-   const after={light:'ignite',star:'star',chart:'star',orbit:'brass',crows:'flock',well:'well'}[tag];if(after)sound.scape.hit(after,{volume:.8,delay:.9});
+   const after={light:'ignite',star:'star',chart:'star',orbit:'brass',crows:'flock',well:'well'}[tag];if(after)sound.scape.hit(after,{volume:.8,delay:reduced.matches?.9:1.6});
  }
  if(tag==='bridge'){
    valley.crossing(true);
@@ -874,7 +904,7 @@ function painted(work){
  addArtwork(work);if(s.world!==1)sound.portal();back();
  if(tag==='dawn'){act('boy');return}
  const msg=signed(tag,s);
- if(msg)lines(msg);else note({sun:'A new sun over the valley',wind:'A breath of painted wind',cypress:'A cypress takes root in the paint',ink:'A new brushstroke'}[kind],2400)
+ unveil(work,paths,()=>{if(msg)lines(msg);else note({sun:'A new sun over the valley',wind:'A breath of painted wind',cypress:'A cypress takes root in the paint',ink:'A new brushstroke'}[kind],2400)})
 }
 function teleport(x,z,a){
  s.x=x;s.z=z;facing=yaw=a;pitch=0;speed=moveX=moveZ=0;if(hero)hero.root.rotation.y=-facing
@@ -1330,8 +1360,21 @@ function approach(dt){
   }
   lean.was.copy(cam.position);lean.wasTurn.copy(cam.quaternion);cam.userData.portrait=lean.k<.004?0:lean.k;
 }
+// On a wide phone 57 degrees of height is almost a hundred of width: walls
+// beside the lens stretch and the traveller shrinks. In the valley the walk is
+// seen through a longer lens. Conversations and studies keep the wide one.
+const wideLens=()=>cam.aspect<.9?68:cam.aspect>2?57:55;
+let walkLens=0;
+function valleyLens(dt){
+ const on=s.world===1&&cam.aspect>1.7&&mode==='play'&&!reel&&!room&&!recall?1:0;
+ walkLens=reduced.matches?on:walkLens+(on-walkLens)*(1-exp(-dt*4.2));
+ if(abs(on-walkLens)<.002)walkLens=on;
+ return -(cam.aspect>2?10:6)*walkLens
+}
 function moveCam(dt,bob,nearGate){
+ const lensShift=valleyLens(dt);
  if(reel){
+   if(cam.fov!==wideLens()+lensShift){cam.fov=wideLens()+lensShift;cam.updateProjectionMatrix()}
    const {eye,look,hero:seen}=film.camera(reduced.matches?film.cuts[film.shotAt(reel.t)]+2.6:reel.t,cam.aspect<.87,valley.height);
    cam.position.set(...eye);cam.lookAt(...look);cam.userData.focus=cam.position.distanceTo(hero.root.position);hero.root.visible=seen;cam.updateMatrixWorld();return
  }
@@ -1344,7 +1387,7 @@ function moveCam(dt,bob,nearGate){
    max(rest,(cam.userData.coastStill||0)*exp(-11*dt)):0;
  if(cam.userData.coastStill<.0005)cam.userData.coastStill=0;
  const room=s.world===5&&mode==='play'&&!reduced.matches?coastRoom(s,cam,yaw,pitch):0;
- const fov=(cam.aspect<.9?68:cam.aspect>2?57:55)+7*room;
+ const fov=wideLens()+7*room+lensShift;
  if(fov!==cam.fov){cam.fov=fov;cam.updateProjectionMatrix()}
  if(outlook){
    hero.root.visible=true;
@@ -1423,6 +1466,10 @@ function moveCam(dt,bob,nearGate){
      cy=max(cy,y+.15+(required-y-.15)/t);
    }
  }
+ // With a wall at her back the camera climbs over the shoulder instead of
+ // hiding the traveller.
+ const tight=s.world===1&&mode==='play'?clamp((.62-lim)/.42):0;
+ cy+=1.15*tight;
  const lift=cy-(aimY+oy*lim+1.2*overlook);
  const adjust=s.world?lift*min(.78,2.7/(back*lim))*.92-.78*overlook:0;
  cam.position.set(cx,cy,cz);
@@ -1431,7 +1478,7 @@ function moveCam(dt,bob,nearGate){
  const liftView=s.world===5&&mode==='play'&&!reduced.matches?coastLift(s,cam,angle,sinY,cosY,back*lim,pitch)*(back*lim+reach):0;
  cam.lookAt(s.x+sinY*reach+cosY*focusShift,aimY+liftView-Math.tan(angle)*(1.51-.88*close)+vista*1.01+(s.world?0:.124)-adjust,s.z-cosY*reach+sinY*focusShift);
  // When the camera backs into a wall, look past the collar instead of clipping the head.
- hero.root.visible=lim*arm>(s.world===0?1.02:1.64);
+ hero.root.visible=lim*arm>(s.world===0?1.02:tight?.62:1.64);
  if(mode==='dialogue'&&s.world===2){
    hero.root.visible=false;
    cam.position.set(-14.84,3.05,long?-63.5:-66.3);
@@ -1448,7 +1495,7 @@ function moveCam(dt,bob,nearGate){
  }
  if(mode==='dialogue'&&s.world===1&&town?.frame(cam)){hero.root.visible=false;return}
  // The last conversation is framed around two versions of the player's own drawing.
- if(mode==='dialogue'&&s.world===1){
+ if((mode==='dialogue'||mode==='reveal')&&s.world===1){
    const site=near(s);
    if(excursions[site]||site==='grove'&&hasStudy(s,'grove')){
      const [x,z]=places[site],H=stage.height(x,z),up=site==='orbit'?4.36:site==='almond'?2.78:2.05;
@@ -1605,7 +1652,7 @@ function frame(now){
    steer(hero.root,mod(hero.root.rotation.y,-facing)-hero.root.rotation.y,dt,speed>.5?15:8);
    hero.tick(elapsed,dt,speed,phase,gesture,{
      ground:stage.height,heading:-facing,stuck:s.world===1&&wet?wet.state:null,reduced:reduced.matches,brush:s.world===1&&!!s.vincent&&!hasStudy(s,'dawn'),
-     target:hot?here(s)[hot]:null,notice:reduced.matches?null:surroundings(),hail:s.world===1?town?.hello:undefined,
+     target:hot?here(s)[hot]:null,cargo:cargo(s)?.id,notice:reduced.matches?null:surroundings(),hail:s.world===1?town?.hello:undefined,
      pet:petting()
    });
  }
@@ -1632,7 +1679,8 @@ function frame(now){
   stage.tick(t,{...state,x:s.x,z:s.z,speed,eyes:closed,shot:december.stock.shot,winter:s.winter,reduced:reduced.matches},cam)
   if(s.world===2)gardenWay()
  }else if(s.world===1){
-  sky(cam,elapsed,s.wind,s.afterglow,s);valley.tick(elapsed,s,cam,reduced.matches);landmarks(elapsed,s,cam,reduced.matches);updateWay(sceneTime);guide.strength(.95-.95*still);
+  const now=outside();
+  sky(cam,elapsed,now.wind,s.afterglow,now);valley.tick(elapsed,now,cam,reduced.matches);landmarks(elapsed,now,cam,reduced.matches);updateWay(sceneTime);guide.strength(.95-.95*still);
   villageScene.userData.clock=reduced.matches?0:elapsed;
   if(town.talking&&mode!=='dialogue')town.release();
   if(vincentSpeech){vincentSpeech.t+=dt;const q=vincentSpeech.line.find(a=>vincentSpeech.t<a.at+a.len),heard=sound.scape.level(voices[vincentSpeech.who]);objTick.mouth[vincentSpeech.who]=heard??(q?vincentSpeech.t>q.at?q.open*sin(PI*(vincentSpeech.t-q.at)/q.len):0:0);if(!q&&!(heard>0)){objTick.mouth[vincentSpeech.who]=undefined;vincentSpeech=null}}
@@ -1666,7 +1714,7 @@ function frame(now){
    town.tick(elapsed,Object.assign(me,{x:s.x,z:s.z,facing,speed,well:s.well,mouth:objTick.mouth,talk:stageLine(near(s))}),cam,reduced.matches);
    const player=town.place('sylvain');sound.fiddle(player.act==='fiddle'&&player.motion<.3?clamp(1.05-hypot(player.x-s.x,player.z-s.z)/17):0);
   }
-  objTick(elapsed,s,mode==='dialogue'&&near(s)==='pond'?dpos:-1,cam,
+  objTick(elapsed,now,mode==='dialogue'&&near(s)==='pond'?dpos:-1,cam,
    stageLine(near(s)),reduced.matches);
   for(let i=0;i<gallery.length;i++){const m=gallery[i];m.position.y=m.userData.base+.045*sin(i+elapsed*1.3);if(m.userData.kind==='wind')m.rotation.z=.07*sin(elapsed*1.08+i)}
  }else{

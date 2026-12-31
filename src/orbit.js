@@ -192,7 +192,7 @@ function draw(g,paths,nightTexture,frame){
  }
 }
 export const puzzle={
- place:'The observatory',prompt:'Set the sky in motion',how,ink:0,colors:inks,
+ place:'The observatory',prompt:'Let the star out of its circle',how,ink:0,colors:inks,
  ok:'The star is free',give:'make the sky turn',
  example:()=>[Array.from({length:101},(_,i)=>{
   const t=i/100,a=-1.87+t*7.85,d=13+t*224;

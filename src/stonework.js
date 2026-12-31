@@ -101,7 +101,7 @@ export function makeStonework(night,{seed=4093,height=()=>0,turf=null}={}){
     // A ring to lift it by.
     const ring=[];for(let i=0;i<=8;i++){const a=i/8*PI;ring.push(P(.052*cos(a),1.55+.066*sin(a),0))}for(let i=0;i<8;i+=2)out.touch(ring.slice(i,i+3),[s,0,c],.0075,paint(i===2?pale:iron));
   }
-  return {wall,arch,stone,boulder,turned,lantern,mark,beds,fires,walls,
+  return {tone:paint,wall,arch,stone,boulder,turned,lantern,mark,beds,fires,walls,
     finish(scene){beds.finish(scene);fires.finish(scene);walls.finish(scene);span?.finish(scene)},
     standing(open){if(span)span.gone=!open},
     tick(eye,frustum){beds.tick(eye,frustum);fires.tick(eye,frustum);walls.tick(eye,frustum);if(span){if(span.gone)for(const m of span.meshes)m.visible=false;else span.tick(eye,frustum)}}};

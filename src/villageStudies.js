@@ -181,8 +181,8 @@ function pennant(g,x,y,d,time,age){
  }
 }
 export const star={
- place:'The boy’s drawing',ink:1,colors:[0,1],prompt:'Let the rays meet',
- how:'Paint a bright cross through the ring between the four lights. The boy draws with you.',
+ place:'The boy’s drawing',ink:1,colors:[0,1],prompt:'Help the boy draw his sun',
+ how:'Paint a line from each light to the one straight across from it, through the ring. The boy adds the other rays.',
  ok:'Now he sees his star',give:'light the star',
  example:()=>tips.map(([a,b])=>path(a,b,1)),
  check(lines){
@@ -198,6 +198,7 @@ export const star={
   const state=starState(lines),{time,ages}=reaction(g,frame,'star',state);
   for(const [i,pair] of tips.entries())for(const p of pair)swirl(g,p,33+15*ease(ages[i]*2),'#ffde72',state[i],time*.25);
   if(state[0]||state[1])sun(g,ages,time);
+  for(const [i,pair] of tips.entries())if(!state[i])reaching(g,pair,time,i);
   if(!state[2]){
    g.beginPath();g.ellipse(500,300,58,61,-.3,0,Math.PI*2);g.strokeStyle='#ffedaaba';g.lineWidth=4;g.stroke()
   }
@@ -258,8 +259,8 @@ function home(g,age){
  }
 }
 export const pond={
- place:'The mill pond  ·  Two hands',ink:2,colors:[0,1,2,3],prompt:'Break the reflection',
- how:'A gold thread ties the lights together. Break it with a blue ripple.',
+ place:'The mill pond  ·  Two hands',ink:2,colors:[0,1,2,3],prompt:'Untie the two hands',
+ how:'Cut the gold thread with a blue stroke along the surface. Then lead each light to a goal of its own.',
  ok:'A movement each',give:'let the boy choose',
  example:()=>[path([.07,.515],[.47,.5],2,-.036),path(seeds[0],ends[0],0,.077),path(seeds[1],ends[1],1,-.078)],
  check(lines){
@@ -288,7 +289,15 @@ export const pond={
     g.strokeStyle='#ffebb7a6';g.lineWidth=9;g.stroke()
    }
   }else ripples(g,235,300,cut,400);
-  seeds.forEach((p,i)=>swirl(g,p,38+14*ease(ages[i+1]*1.8),i?'#fff1c8':'#ffb819',true,(i?-1:1)*time*.33));
+  // The painter's hand above the water, the boy's below. Tied together they
+  // move as one. Once the thread is cut they drift, each in its own time.
+  const sway=[Math.sin(time*1.1),Math.sin(time*(split<0?1.1:.74)+(split<0?0:1.9))];
+  seeds.forEach((p,i)=>{
+   const d=i?1:-1,lift=release*9+ease(ages[i+1]*1.4)*13,y=p[1]*600+d*(lift-3*sway[i]);
+   holding(g,p[0]*1000-2,y,!!i);
+   // Move the sheet, not the cached whirl: its key is its place.
+   g.save();g.translate(0,y-p[1]*600);swirl(g,p,30+14*ease(ages[i+1]*1.8),i?'#fff1c8':'#ffb819',true,(i?-1:1)*time*.33);g.restore()
+  });
   swirl(g,ends[0],57+35*ease(gold*1.3),'#ffcf39',true,time*.23);
   // The bud first lifts itself as the wave reaches the far bank. Pearl
   // paint lets it unfold all the way, petal by petal.
@@ -316,6 +325,37 @@ export const pond={
   }
  }
 };
+// The boy has started every ray and dared to finish none. The chalk creeps
+// a little way towards the ring and slips back again.
+function reaching(g,pair,time,i){
+ const {rand,dab}=oil(g,611+i);
+ for(const [u,v] of pair){
+  const x=u*1000,y=v*600,l=Math.hypot(500-x,300-y),dx=(500-x)/l,dy=(300-y)/l,reach=62+15*Math.sin(time*1.6+i*1.3);
+  for(let k=0;k<5;k++){
+   const a=40+k*11,b=Math.min(a+17,40+reach);if(b<=a)break;
+   dab(x+dx*a+rand(-2,2),y+dy*a+rand(-2,2),x+dx*b+rand(-2,2),y+dy*b+rand(-2,2),7-k,['#fff3c8','#ffe08a'][k%2],rand(-3,3))
+  }
+ }
+}
+// A hand with a brush, and under the surface a smaller one with a pencil.
+function holding(g,x,y,boy){
+ const {rand,dab,pick}=oil(g,boy?733:731),d=boy?-1:1,s=boy?.78:1;
+ const P=(u,v)=>[x+u*s,y+d*v*s],put=(a,b,w,c,bend=0)=>dab(...P(...a),...P(...b),w*s,c,bend*d);
+ // The tool, its tip exactly on the light.
+ put([-112,-66],[-8,-3],12,'#1a1d38');put([-112,-68],[-6,-4],8,boy?'#c98a3c':'#8d4b26');put([-104,-66],[-20,-14],3,boy?'#f3cf83':'#e0a25c');
+ put([-26,-17],[0,0],11,boy?'#2b2a3c':'#d9b25a');
+ // Sleeve: a painter's heavy blue coat, a boy's rust-coloured shirt.
+ const cloth=boy?['#7a3325','#a94c2c','#c96a38','#572738']:['#1c3f78','#2f62a6','#4d86c4','#142a56'];
+ for(let i=0;i<34;i++){const u=rand(-222,-128),v=rand(-22,34)+(-u-128)*.22;put([u,v],[u+rand(26,52),v-rand(2,13)],rand(11,22),pick(cloth),rand(-6,6))}
+ for(let i=0;i<7;i++)put([-128+rand(-4,4),-24+i*8],[-117+rand(-3,4),-17+i*8],10,boy?'#e6d3a2':'#c8d5d8',2);
+ const skin=boy?['#f0b483','#ffd2a4','#d98f62']:['#d99a5e','#f0b878','#b87442'];
+ // Back of the hand, thumb, then the four fingers curled round the wood.
+ for(let i=0;i<24;i++){const u=rand(-118,-74),v=rand(-20,28);put([u,v],[u+rand(18,34),v+rand(-6,4)],rand(9,16),pick(skin),rand(-4,4))}
+ put([-92,-20],[-44,-31],17,'#8a4a35');put([-92,-22],[-44,-32],13,skin[1],-5);
+ [[-58,-14,-26,-17],[-60,-1,-31,-6],[-64,11,-38,6],[-70,22,-47,18]].forEach(([a,b,u,v],i)=>{
+  put([a-14,b+2],[u,v+3],16-i,'#7a4036',-6);put([a-14,b],[u,v],13-i,skin[i%2?0:1],-6);put([a-8,b-3],[u-4,v-3],3,'#ffe3bb',-5)
+ });
+}
 function ripples(g,x,y,age,r){
  const {rand,dab,pick}=oil(g,802);
  for(let i=0;i<5;i++){
@@ -374,7 +414,8 @@ function paintSky(g,night,scene){
   }
  }else if(scene==='wind')g.drawImage(night,night.width*.16,night.height*.29,night.width*.817,night.height*.71,0,0,1000,600);
  else g.drawImage(night,night.width*.26,0,night.width*.725,night.height*.55,0,0,1000,600);
- g.fillStyle=scene==='star'?'#02143787':'#0417354a';g.fillRect(0,0,1000,600);
+ g.fillStyle=scene==='star'?'#02143752':scene==='wind'?'#0417351f':'#0417354a';g.fillRect(0,0,1000,600);
+ if(scene==='star')onTheSill(g);
  if(scene==='star'){
   // A boy's charcoal sun, barely visible underneath the fresh colour.
   for(let i=0;i<18;i++){
@@ -385,6 +426,23 @@ function paintSky(g,night,scene){
    }
   }
  }
+}
+// The study is his sheet of paper, on the windowsill: torn edges, wood
+// around it and the pencil he has just put down.
+function onTheSill(g){
+ const {rand,dab,pick}=oil(g,907);
+ const edge=t=>{const q=(t%1+1)%1*4,k=Math.floor(q),f=q-k;return [[45+910*f,33],[955,33+534*f],[955-910*f,567],[45,567-534*f]][k]};
+ for(let i=0;i<620;i++){
+  const top=i%2,x=rand(-40,980),y=top?(i%4<2?rand(-6,30):rand(572,606)):rand(-10,610);
+  if(top)dab(x,y,x+rand(50,140),y+rand(-3,3),rand(6,14),pick(['#7a4a2c','#a56a38','#5a3328','#c98f4d','#8b5a35']),rand(-3,3));
+  else{const u=i%4<2?rand(-6,36):rand(964,1006);dab(u,y,u+rand(-3,3),y+rand(40,90),rand(6,14),pick(['#7a4a2c','#a56a38','#5a3328','#c98f4d']),0)}
+ }
+ for(let i=0;i<300;i++){
+  const [x,y]=edge(i/300),[u,v]=edge(i/300+rand(.012,.026));
+  dab(x+rand(-5,7),y+rand(-5,7)+3,u+rand(-4,6),v+rand(-4,6)+3,rand(9,17),'#1a1b3399',0);
+  dab(x+rand(-5,5),y+rand(-5,5),u+rand(-4,4),v+rand(-4,4),rand(8,15),pick(['#f6e7bd','#fff5d6','#e3cd9b']),rand(-3,3))
+ }
+ dab(716,588,900,577,17,'#1b1a30',0);dab(716,585,892,574,13,'#d89a35',0);dab(722,582,888,572,4,'#ffdf94',0);dab(888,574,914,572,9,'#f1cf9c',0);dab(906,573,920,571,4,'#22243a',0)
 }
 function stroke(g,c,w,...pts){
  g.beginPath();for(const p of pts)g.lineTo(...p);

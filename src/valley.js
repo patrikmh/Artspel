@@ -6,6 +6,7 @@ import {makeNight} from './pastose.js';
 import {makeTurf} from './turf.js';
 import {waterMaterial,streamGeometry,lakeGeometry} from './nightwater.js';
 import {makeStonework} from './stonework.js';
+import {makeDoorsteps,dressVillage} from './doorsteps.js';
 import {makeFoliage} from './foliage.js';
 import * as T from 'three';
 import {paintSoil} from './ground.js';
@@ -1390,9 +1391,25 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
   const masonryArch=deck('The painted arch'),strokes=archRidges('Paint on the stone bridge');
   // Abutments from the painting are visible even when the span is gone.
   for(const x of [22.65,29.35])for(const z of [-14.62,-11.38]){
-    rect(x,-.34,z,.77,.81,.77,0x354977);
-    rect(x,.47,z,.86,.12,.87,0xcea453);
-    rect(x,.59,z,.44,.07,.45,0xffe98e)
+    if(hands){
+      // What is left of an old bridge: three courses of cut stone, a broken
+      // top and a little lamp-coloured lichen that shows where to begin.
+      rect(x,-.34,z,.62,.86,.62,0x1c2850);
+      for(let side=0;side<4;side++){
+        const a=side*PI/2,N=[sin(a),0,cos(a)],S=[cos(a),0,-sin(a)];
+        for(let row=0;row<4;row++)for(const half of [-1,1]){
+          const q=row%2?.13:.25,o=half*q,w=row%2?(half<0?.62:.24):.42;
+          hands.stone(hands.beds.at(x,z),[x+N[0]*.38+S[0]*o,-.22+row*.235,z+N[2]*.38+S[2]*o],S,[0,1,0],N,w,.235,[0x5e7183,0x7f8f96,0x8f8262,0x566a80][(row+side+(half>0))%4],.06)
+        }
+      }
+      hands.stone(hands.beds.at(x,z),[x-.12,.63,z+.06],[1,.05,0],[0,0,1],[0,1,0],.58,.80,0x95907c,.05);
+      hands.stone(hands.beds.at(x,z),[x+.27,.57,z-.08],[1,-.12,.1],[0,0,1],[0,1,0],.34,.62,0xcea453,.05);
+      hands.boulder(x+(x<26?-.62:.62),-.06,z+.22,.36,.24,.34,0x6d6a86);
+    }else{
+      rect(x,-.34,z,.77,.81,.77,0x354977);
+      rect(x,.47,z,.86,.12,.87,0xcea453);
+      rect(x,.59,z,.44,.07,.45,0xffe98e)
+    }
   }
   // A timber water wheel standing over the eastern millpond.
   const wheelG=new Batch(pigment);
@@ -1429,6 +1446,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     hit((x1+x2)*.5,(z1+z2)*.5,abs(x2-x1)+.35,abs(z2-z1)+.35);
   }
   for(const p of [[-8,20,-4.5,20],[4.5,19,10,19],[-6.3,9,-2.36,9],[7.2,8,11,8],[-18,-9,-14,-9],[6,-8.51,12,-8.51],[-25,-19,-25,-14],[-16,-32,-12,-32],[8,-21.6,14,-21.6],[-24,-1,-24,2.3],[35,-26,39,-26],[-16,-24,-12,-24]])wallRun(...p);
+  if(hands)dressVillage(makeDoorsteps(hands,turf,{height,hit,shade}),(x,z)=>[x,z]);
   // A cypress is built from flame-shaped fluted lobes, not stacked cones.
   const fire=night&&makeFoliage(night,{height:soil,turf});
   const grove=new Batch(pigment), branchHeight=[], needles=new Batch(treePaint(swatch(true),true)), needleHeights=[];
@@ -2143,7 +2161,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
   const catchLight=makeNightLight(scene,golden,height);
   // Every lamp and lit window, for whatever is painted in its light.
   // The candles he worked by, so that he can be seen from the gate.
-  night?.lamp(-1.7,height(-3,15)+1.9,16.6,.55);
+  night?.lamp(-1.7,height(-3,15)+1.75,16.3,1.05);
   if(night)for(const p of catchLight.pools)night.lamp(p.x,p.y,p.z,p.count>1?(p.count===4?.8:1):.46,catchLight.special(p)?q=>q?.light?1:0:null);
   motes(golden,0xffab35,4.7,.41);
   // Light feathered along the line of the shutters. The neighbouring
