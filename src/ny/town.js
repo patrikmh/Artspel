@@ -39,7 +39,7 @@ export async function makeTown({lite=false,kit=null,pause=()=>{}}={}){
   for(const k of ['sedan','coupe','truck','taxi'])herd(k,car(k),115,stuff.city,3.4,car(k,false),24);
   const r=dice(1943),obstacles=[],halo=[],warm=0xffc084;
   // Nobody parks in front of a club tonight, nor where somebody is working.
-  gates();const kept=[...Object.values(doors).map(d=>[d.x,d.z,11]),[-103.2,-14.2,8],[-108.6,-9.6,8],[8.6,183.8,8],[-31.6,-190.6,6],[-99.6,-76.4,7],[-42.6,-222.4,6],[-30.8,124.6,6],[-77,7.2,8],[-153,12.5,7]],vacant=(x,z)=>!kept.some(q=>hypot(q[0]-x,q[1]-z)<q[2]);
+  gates();const kept=[...Object.values(doors).map(d=>[d.x,d.z,11]),[-103.2,-14.2,8],[-108.6,-9.6,8],[-72.8,-138,7],[-26.2,-191.5,6],[-99.6,-76.4,7],[-42.6,-222.4,6],[-30.8,124.6,6],[-77,7.2,8],[-93.2,-27.7,6],[-50.4,93.2,6]],vacant=(x,z)=>!kept.some(q=>hypot(q[0]-x,q[1]-z)<q[2]);
   for(const e of edges){
     const l=e.len,t=[(e.b[0]-e.a[0])/l,(e.b[1]-e.a[1])/l],n=[-t[1],t[0]],road=e.w/2-e.walk,at=(s,d)=>[e.a[0]+t[0]*s+n[0]*d,e.a[1]+t[1]*s+n[1]*d];
     const cut=id=>{const q=edges.filter(q=>q!==e&&(q.from===id||q.to===id));return q.length?max(...q.map(q=>q.w/2-q.walk)):2},c0=cut(e.from)+2.2,c1=l-cut(e.to)-2.2;if(c1-c0<4)continue;
@@ -58,6 +58,7 @@ export async function makeTown({lite=false,kit=null,pause=()=>{}}={}){
   // ——— All that there is only one of ———
   const places=makePlaces(lamps,herds,obstacles);for(const g of places.near)put(g,stuff.city,3);put(places.far,stuff.city,3);
   await pause(.55);
+  {const [x,z,a]=things.taxi;herds.taxi.add(x,0,z,a,1,0xe8a50a);obstacles.push([x,z,1.0,Math.sin(a),Math.cos(a),2.7])}
   // ——— Houses ———
   const lists=[];{let q=null;for(const e of houses){if(!q||q.block!==e.block||q.side!==e.side||q.w+e.w>46){q={block:e.block,side:e.side,w:0,list:[]};lists.push(q)}q.list.push(e);q.w+=e.w}}
   for(const q of lists){const m=q.list.map(e=>spot(e,e.w/2,0));q.x=m.reduce((a,p)=>a+p[0],0)/m.length;q.z=m.reduce((a,p)=>a+p[1],0)/m.length;q.r=q.w/2+3}

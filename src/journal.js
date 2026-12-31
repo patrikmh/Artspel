@@ -11,6 +11,7 @@ import {sketchTo} from './drawings.js';
 import {whereabouts,greetedBy} from './mornings.js';
 import {excursions} from './guide.js';
 import {works,slots,slotWorld,miniMap} from './works.js';
+import {plug} from './ny/plug.js';
 import {stationList,instruments,currentPhase,cityBounds,response} from './score.js';
 // Graphite studies. These strokes are shared by the margin sketches, atlas and
 // the two motifs on the drawing spread, so their silhouettes stay recognisable.
@@ -184,7 +185,7 @@ function planGiverny(){
 function mapPage(state,overview){
  if(state.world===3)return winterMap(state);
  if(state.world===5)return coastMap(state);
- if(state.world===4)return broadwayMap(state);
+ if(state.world===4)return plug.live?plug.live.mapPage():broadwayMap(state);
  const garden=state.world===2;
  const valley=state.world===1,spots=garden?Object.entries(miniMap(state)).map(([key,[x,z]])=>[key,x,z]):valley?sites:gallery;
  if(garden){
@@ -305,7 +306,7 @@ function broadwayNotes(s){
 function notesPage(s){
  if(s.world===3)return winterNotes(s);
  if(s.world===5)return coastNotes(s);
- if(s.world===4)return broadwayNotes(s);
+ if(s.world===4)return plug.live?plug.live.notesPage()+(s.score?.answers?.length?broadwayNotes(s):''):broadwayNotes(s);
  const notes=[];
  if(s.mirror)notes.push('In the mirror I was holding the book. I had put it down myself.');
  if(s.vincent)notes.push('Vincent handed me his brush. For a while his hand could rest.');

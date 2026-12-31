@@ -27,7 +27,7 @@ void main(){vec4 c=texture(a,v);vec3 s=c.rgb;float w=1.,own=abs(c.a);float r0=h(
   // A spot only spills over us if its disc reaches here and it is not behind.
   float k=q.a>c.a?min(abs(q.a),max(own,-0.)*2.+.0):abs(q.a);k=q.a<0.?abs(q.a):k;float m=smoothstep(l-1.2,l+1.2,k);s+=q.rgb*m;w+=m;big=max(big,q.a<0.?abs(q.a)*m:0.);}
  o=vec4(s/w,c.a<0.||big>own?-max(big,own):c.a);}`;
-const finish=head+lens+`uniform sampler2D a,glow,soft;uniform vec2 px;uniform mat4 back;uniform vec3 eye;uniform vec4 wakeY,wakeR,wakeB,wakeG;uniform vec2 out_;uniform float expo,time,bloom,smooth_,silver,flat_,fade;uniform vec3 fadeTo;
+const finish=head+lens+`uniform sampler2D a,glow,soft;uniform vec2 px;uniform mat4 back;uniform vec3 eye;uniform vec4 wakeY,wakeR,wakeB,wakeG;uniform vec2 out_;uniform float expo,time,bloom,smooth_,silver,flat_,fade,own_;uniform vec3 fadeTo;
 float lum(vec3 c){return dot(c,vec3(.2627,.678,.0593));}
 float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 vec3 film(vec3 x){x=max(vec3(0.),x);x*=.82;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
@@ -48,7 +48,7 @@ void main(){
  vec4 on=smoothstep(vec4(0.),vec4(9.),vec4(wakeY.z,wakeR.z,wakeB.z,wakeG.z)-r);
  float L=lum(c),mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),q=mx-mn+1e-5;float hue=mx==c.r?(c.g-c.b)/q:mx==c.g?2.+(c.b-c.r)/q:4.+(c.r-c.g)/q;hue=mod(hue,6.);
  float wr=smoothstep(.34,.22,hue)+smoothstep(4.55,5.2,hue),wy=smoothstep(.22,.34,hue)*smoothstep(1.42,1.12,hue),wg=smoothstep(1.12,1.42,hue)*smoothstep(3.05,2.7,hue),wb=smoothstep(2.7,3.05,hue)*smoothstep(5.2,4.55,hue);
- float keep=clamp(wy*on.x+wr*on.y+wb*on.z+wg*on.w,0.,1.);keep=max(keep,A.a*(1.-m*.0));keep=mix(1.,keep,silver);
+ float keep=clamp(wy*on.x+wr*on.y+wb*on.z+wg*on.w,0.,1.);keep=max(keep,A.a);c=mix(c,c*vec3(.68,1.,1.80),A.a*own_);keep=mix(1.,keep,silver);
  // The front of the wave is brighter than what it leaves behind.
  vec4 edge=exp(-pow((vec4(wakeY.z,wakeR.z,wakeB.z,wakeG.z)-r)*.16,vec4(2.)))*vec4(wakeY.w,wakeR.w,wakeB.w,wakeG.w);c*=1.+dot(edge,vec4(1.1));
  vec3 grey=vec3(L)*mix(vec3(1.02,.985,.93),vec3(1.,.97,.90),smoothstep(0.,.6,L));c=mix(grey,mix(vec3(L),c,1.10),keep);
@@ -68,7 +68,7 @@ export function makeFilm(renderer){
   const mat=(fragmentShader,uniforms)=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:vertex,fragmentShader,uniforms,depthTest:false,depthWrite:false});
   const V=x=>({value:x}),px=V(new T.Vector2()),clip=V(new T.Vector2(.05,580)),focus=V(new T.Vector3(5,6,9)),zed=V(main.depthTexture);
   const U={a:V(null),b:V(null),px,first:V(0),mixing:V(.6)},P={a:V(main.texture),px:V(new T.Vector2()),zed,clip,focus},D={a:V(null),px:V(new T.Vector2()),size:V(8),turn:V(0),taps:V(18)};
-  const F={a:V(main.texture),glow:V(null),soft:V(null),px:V(new T.Vector2()),zed,clip,focus,back:V(new T.Matrix4()),eye:V(new T.Vector3()),wakeY:V(new T.Vector4(0,0,-20,0)),wakeR:V(new T.Vector4(0,0,-20,0)),wakeB:V(new T.Vector4(0,0,-20,0)),wakeG:V(new T.Vector4(0,0,-20,0)),out_:V(new T.Vector2()),expo:V(1),time:V(0),bloom:V(.085),smooth_:V(samples?0:1),silver:V(1),flat_:V(0),fade:V(0),fadeTo:V(new T.Vector3())};
+  const F={a:V(main.texture),glow:V(null),soft:V(null),px:V(new T.Vector2()),zed,clip,focus,back:V(new T.Matrix4()),eye:V(new T.Vector3()),wakeY:V(new T.Vector4(0,0,-20,0)),wakeR:V(new T.Vector4(0,0,-20,0)),wakeB:V(new T.Vector4(0,0,-20,0)),wakeG:V(new T.Vector4(0,0,-20,0)),out_:V(new T.Vector2()),expo:V(1),time:V(0),bloom:V(.085),smooth_:V(samples?0:1),silver:V(1),flat_:V(0),own_:V(0),fade:V(0),fadeTo:V(new T.Vector3())};
   const mDown=mat(down,U),mUp=mat(up,U),mPrep=mat(prep,P),mDisc=mat(disc,D),mEnd=mat(finish,F);
   const quad=new T.Mesh(g,mDown),stage=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,1);quad.frustumCulled=false;stage.add(quad);
   const pass=(m,to)=>{quad.material=m;renderer.setRenderTarget(to);renderer.render(stage,flat)};

@@ -3,6 +3,9 @@ import {margins} from './margins.js';
 import {assetURL} from './assets.js';
 import {inPool,pondPose,pondWalk} from './flight.js';
 import {heronHint} from './plumePage.js';
+import {makeCity,fresh as freshCity} from './ny/city.js';
+import {makeOverlay,cityMap as streetMap,cityNotes} from './ny/ui.js';
+import {plug} from './ny/plug.js';
 import {finishWalk,openSketches,readyToWalk,resetWalk} from './promenade.js';
 import {makePrint} from './press.js';
 import {leaveTrace} from './etude.js';
@@ -306,7 +309,7 @@ function show(m){
  for(const n of ['cover','dialogue','art','panel','journal'])$(n).hidden=n!==m&&!(n==='cover'&&m==='panel'&&!started);
  $('cover').inert=m==='panel'&&!started;
  $('loupe').hidden=$('daylight').hidden=s.world!==2;
- $('memory').hidden=m!=='memory'&&m!=='sunrise';$('memory').classList.toggle('film',m==='sunrise');document.body.classList.toggle('recalling',!!recall);$('hud').hidden=m!=='play';$('paint').hidden=s.world!==1||!s.vincent;if(s.world===4)sound.boogiePause(m!=='play'&&m!=='transit');
+ $('memory').hidden=m!=='memory'&&m!=='sunrise';$('memory').classList.toggle('film',m==='sunrise');document.body.classList.toggle('recalling',!!recall);$('hud').hidden=m!=='play';$('paint').hidden=s.world!==1||!s.vincent;if(s.world===4&&!city)sound.boogiePause(m!=='play'&&m!=='transit');if(city&&m!=='dialogue')city.quiet();document.body.classList.toggle('asking',m==='ask');
  if(m!=='play'){clearInput();note('');if(m!=='transit'){closed=0;fx.clearRect(0,0,veil.width,veil.height)}}
  if(m!=='dialogue')sound.scape.quiet();
  prompt='';$('act').hidden=true
@@ -314,7 +317,7 @@ function show(m){
 function back(){sound.scape.quiet();show(started?'play':'cover');if(started)save()}
 function lines(pages,done=null,endText='Continue'){
  if(!pages.length)return;
- $('dialogue').classList.toggle('conversation',s.world===1&&(!!room||town?.talking||['vincent','boy','woman'].includes(near(s))));
+ $('dialogue').classList.toggle('conversation',!!city||s.world===1&&(!!room||town?.talking||['vincent','boy','woman'].includes(near(s))));
  dialog=answerable(done||room?pages:lingering(pages));dpos=0;dialogueDone=done;show('dialogue');
  $('next').dataset.last=endText;
  renderLine()
@@ -357,6 +360,7 @@ function renderLine(){
     else if(town?.talking)town.line(english);else if(voices[name])vincentSpeech={who:name,t:0,line:sound.speak(voices[name],english)};
     else if(room){const who=cast.find(c=>c.short===name);if(who)sound.speak(who.voice,english)}
   }
+  if(city&&english){city.line(name,english);if(mine)advance=setTimeout(()=>mode==='dialogue'&&next(),700+english.length*24)}
   coast.page(dpos===dialog.length-1);
   box.replaceChildren();box.hidden=!answers;$('next').hidden=!!answers||mine;
   if(!english&&dialog[dpos][4]){$('next').hidden=true;advance=setTimeout(()=>mode==='dialogue'&&next(),dialog[dpos][4])}
@@ -621,6 +625,7 @@ function soundPanel(){
 }
 function credits(){panel('About the work','<p>Five paintings. Five playable worlds. The meetings with Vincent, the villagers, Pieter, Piet and Dalí are fictional. Every line was written for the game.</p><p>The Starry Night and Self-Portrait by Vincent van Gogh. Water Lilies by Claude Monet. The Hunters in the Snow by Pieter Bruegel the Elder. Broadway Boogie Woogie by Piet Mondrian. The Persistence of Memory by Salvador Dalí. Reproductions from Wikimedia Commons. Dalí’s motif is shown as a rendering from the game. The worlds are free interpretations.</p><p>Voices and sounds · ElevenLabs<br>Instruments · Versilian Studios, VSCO 2 and VCSL<br>Typography · Cormorant Garamond<br>3D · Three.js</p>',[['Back',pause,'gold']],pause)}
 function restartCity(){
+ if(city)return panel('Begin the night again?','<p>It becomes nine o’clock, and grey. What you helped people with tonight is forgotten.</p>',[['Keep my night',pause,'gold'],['Begin again',()=>{s.city=freshCity();s.discoveries[4]=false;back();switchScene()}]],pause);
  panel('Replay Broadway?','<p>You start again at the Yellow Square. Only your notes, steps and duet in the sketchbook are replaced.</p>',
  [['Keep my journey',pause,'gold'],['Replay Broadway',()=>{
    s.score=readScore();s.discoveries[4]=false;s.hue=2;teleport(0,0,0);
@@ -675,6 +680,7 @@ function point(id){
 const pathButton=$('pathButton');
 $('mapButton').onclick=()=>book(1);
 function follow(){
+ if(city){if(mode==='play'&&!travel)city.follow();return}
  if(outlook)return helpWalk();
  if(s.world===3&&mode==='play'&&!travel&&!eye){
    if(s.winter.skating)return;
@@ -899,8 +905,35 @@ $('collection').onclick=$('select').onclick=choose;
 function tintPlayer(){
  hero.style(s.world,parseInt(instruments[s.hue].hex.slice(1),16))
 }
+// ——— The real streets ———
+// World four is a city of its own, with its own eye and its own film. A machine
+// without a graphics card gets the old board instead.
+let city=null,overlay=null;
+function openCity(){
+ const grain=()=>Math.min(interactiveTouch?1.35:1.6,devicePixelRatio,Math.sqrt((interactiveTouch?1500000:2300000)/(innerWidth*innerHeight)));
+ overlay=makeOverlay({touch:interactiveTouch,pad:i=>city?.pad(i),leave:()=>city?.leave(),answer(){}});
+ const askNow=done=>{show('ask');overlay.ask('What would you like to know?',()=>{back();done?.()})};
+ city=makeCity({renderer,sound,s,save,phone:interactiveTouch,lite:interactiveTouch&&Math.min(innerWidth,innerHeight)<360,reduced:()=>reduced.matches,ui:{lines,note,heading,touch:interactiveTouch,vincent:voices.Vincent,mode:()=>mode==='ask'?'dialogue':travel?'transit':mode,
+  prompt(label){if(label===prompt)return;prompt=label;$('act').hidden=!label;$('act').innerHTML='<kbd>␣</kbd>'+label},say:overlay.say,card:overlay.card,club(id){overlay.club(id);document.body.dataset.club=id||''},game:overlay.game,leave:overlay.leave,dial:overlay.dial,canAsk:()=>overlay.canAsk,ask:askNow,density(rate){renderer.setPixelRatio(grain()*rate)},cinema(on){document.body.classList.toggle('cinema',on)},
+  ending(){if(!city)return;show('panel');panel('Victory','<p>The last strip lies where the roads meet. It isn’t glued. In the real picture some of the tape is still loose, eighty years later.</p><p>'+(city.state.helped.length?city.state.helped.length+' New Yorkers played along.':'')+'</p>',[['Stay in the city',()=>{back();city.descend()},'gold'],['Back to the museum',()=>{back();enter(0)}]],()=>{back();city.descend()})}}});
+ plug.live={hint:()=>city.hint(),mapPage:()=>streetMap(city,city.clubs),notesPage:()=>cityNotes(city)};document.body.classList.add('ny');cityGrain=grain;resize();
+}
+let cityGrain=null;
+function closeCity(){if(!city)return;city.dispose();overlay.remove();city=overlay=plug.live=cityGrain=null;document.body.classList.remove('ny','asking','cinema');delete document.body.dataset.club;resize()}
+const cityKeys={x:['KeyA','ArrowLeft','KeyD','ArrowRight'],y:['KeyS','ArrowDown','KeyW','ArrowUp']};
+function cityFrame(dt,raw){
+ elapsed+=dt;sceneTime+=dt;if(travel)tickTransition(dt);if(!city)return;const down=k=>+keys.has(k),K=cityKeys;let x=down(K.x[2])|down(K.x[3]),y=down(K.y[2])|down(K.y[3]);x-=down(K.x[0])|down(K.x[1]);y-=down(K.y[0])|down(K.y[1]);
+ if(stick.id!==null){x=stick.x;y=stick.y}if(keys.has('KeyQ'))city.drag(-dt*300,0,900,innerHeight);if(keys.has('KeyE'))city.drag(dt*300,0,900,innerHeight);if(mode!=='play'||travel)x=y=0;city.input(x,y,keys.has('ShiftLeft')||keys.has('ShiftRight'));city.frame(dt,raw);
+ sound.update(dt,1,0,0,0,0,null,[],{...soundState(),mode:mode==='ask'?'dialogue':mode});if(elapsed-lastSaved>3){save();lastSaved=elapsed}
+}
+function cityPointer(type,e){
+ const nx=e.clientX/innerWidth*2-1,ny=1-e.clientY/innerHeight*2;if(type==='down'){if(mode!=='play'||drag.id!==null)return;drag.id=e.pointerId;drag.x=e.clientX;drag.y=e.clientY;drag.d=0;drag.own=city.pointer('down',nx,ny);view.setPointerCapture(e.pointerId);return}
+ if(e.pointerId!==drag.id)return;if(type==='move'){if(drag.own){city.pointer('move',nx,ny);return}const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.d+=abs(dx)+abs(dy);drag.x=e.clientX;drag.y=e.clientY;if(drag.d>6)city.drag(dx,dy,innerWidth,innerHeight);return}
+ drag.id=null;if(drag.own){city.pointer('up',nx,ny);drag.own=false;return}if(type==='up'&&drag.d<=8&&mode==='play')city.tap(nx,ny);
+}
 function switchScene(){
  setLoupe(false);detailView.reset();cam.userData.closeView=0;
+ if(s.world!==4)closeCity();else if(!renderer.software){closeCity();s.city??=freshCity();if(!stage)[scene,stage]=studios[0];openCity();guide?.reset();pathButton.hidden=true;$('mapButton').hidden=false;lastTip='';$('vignette').style.opacity=0;document.body.dataset.world=4;cam.up.set(0,1,0);sceneTime=0;arrival=null;return}
  if(!studios[s.world]){
    const lab=new T.Scene();
    const build=[null,null,makeMonet,makeWinter,makeBoogie,makeDream][s.world];
@@ -947,6 +980,7 @@ function tickTransition(dt){
 }
 function doAction(){
  if(mode==='dialogue'){next();return}
+ if(city){if(mode==='play'&&!travel)city.act();return}
  if(mode!=='play'||eye||closed>.3)return;walkTo=null;
  if(atEdge){throughTheGold();return}
  if(atLost){findLost(atLost);return}
@@ -1021,7 +1055,7 @@ function doAction(){
  else note(hint(s))
 }
 $('act').onclick=doAction;
-function beginEye(){if(mode==='play'&&!eye){walkTo=null;eye=true;held=0}}
+function beginEye(){if(city)return;if(mode==='play'&&!eye){walkTo=null;eye=true;held=0}}
 function endEye(){
  if(held>.44&&!s.world){s.changes+=Math.min(3,Math.max(1,Math.floor(held/1.35)));museum.change(s.changes);updateEcho();save()}
  eye=false;held=0
@@ -1029,6 +1063,7 @@ function endEye(){
 $('eyes').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);beginEye()};$('eyes').onlostpointercapture=endEye;
 let lastSaved=0;
 function keyboard(e){
+ if(mode==='ask'){if(e.code==='Escape'){e.preventDefault();overlay?.root.querySelector('#nyDone').click()}return}
  if(mode==='observe'){december.watch.key(e);return}
  if(mode==='stock'){december.stock.key(e);return}
  if(s.world===3&&mode==='play'&&e.code==='KeyT'&&!e.repeat&&!travel&&!e.ctrlKey&&!e.metaKey){december.watch.menu();return}
@@ -1052,7 +1087,8 @@ function keyboard(e){
      (s.world===2||s.world===5)&&mode==='play'&&e.target.matches(':focus-visible')))return;
  if(k==='Space'||k.startsWith('Arrow'))e.preventDefault();
  if(e.repeat)return;
- if(s.world===4&&mode==='play'&&!eye&&music.key(k)){e.preventDefault();return}
+ if(city&&mode==='play'&&!travel&&!['Escape','KeyM','KeyB','KeyG'].includes(k)&&city.key(k,true)){e.preventDefault();return}
+ if(s.world===4&&!city&&mode==='play'&&!eye&&music.key(k)){e.preventDefault();return}
  if(k==='Escape'){
   if(outlook)return gardenFocus(null);
   if(mode==='panel')$('leave').click();
@@ -1070,6 +1106,7 @@ function keyboard(e){
  if(mode!=='play')return;
  if(k==='KeyG'){choose();return}
  if(k==='KeyH'){follow();return}
+ if(city){if(k==='Space'||k==='KeyF'||k==='Enter'){e.preventDefault();doAction();return}keys.add(k);return}
  if(outlook&&(k==='KeyZ'||k==='KeyV'))return;
  if(outlook&&e.key==='?')return helpWalk();
  if(atDesk()){
@@ -1089,7 +1126,7 @@ function keyboard(e){
  if(k==='KeyR'){beginEye();return}
  keys.add(k);walkTo=null
 }
-window.addEventListener('keydown',keyboard);window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyR')endEye()});
+window.addEventListener('keydown',keyboard);window.addEventListener('keyup',e=>{keys.delete(e.code);city?.key(e.code,false);if(e.code==='KeyR')endEye()});
 window.addEventListener('blur',clearInput);
 document.addEventListener('visibilitychange',()=>{if(!started)return;clearInput();if(document.hidden)showBook?.stopDuet?.();save();sound.sleep(document.hidden)});
 window.addEventListener('pagehide',save);
@@ -1112,6 +1149,7 @@ function studyPick(e){
  return stage.pickStudy(r,sight.id)
 }
 view.onpointerdown=e=>{
+ if(city)return cityPointer('down',e);
  if(mode==='study'){
    if(sight.begin(e,studyPick(e)))view.setPointerCapture(e.pointerId);
    return
@@ -1131,6 +1169,7 @@ view.onpointerdown=e=>{
  drag.compare=compare(e);drag.id=e.pointerId;drag.x=e.clientX;drag.y=e.clientY;drag.d=0;view.setPointerCapture(e.pointerId);walkTo=null
 };
 view.onpointermove=e=>{
+ if(city)return cityPointer('move',e);
  if(mode==='study'){sight.drag(e);return}
  if(outlook&&e.pointerId===plumePointer)return wadeAt(e);
  if(detailView.move(e))return;
@@ -1144,6 +1183,7 @@ view.onpointermove=e=>{
  yaw+=dx*3.1/min(innerWidth*1.35,920);pitch=clamp(pitch+dy*1.7/innerHeight,cam.userData.loupe?-1.12:-.36,cam.userData.loupe?1:.71)
 };
 view.onpointerup=e=>{
+ if(city)return cityPointer('up',e);
  const restoring=canvasRest.consume(e);
  if(mode==='study'){
    sight.end(e,restoring);return
@@ -1193,6 +1233,7 @@ view.onpointerup=e=>{
  for(let d=.55;d<=85;d+=.22){const pt=r.ray.at(d,new T.Vector3());if(pt.y<=stage.height(pt.x,pt.z)+.05){walkTo={x:pt.x,z:pt.z};break}}
 };
 view.onlostpointercapture=view.onpointercancel=e=>{
+ if(city)return cityPointer('cancel',e);
  if(e.pointerId===plumePointer){penUp();plumePointer=null}
  sight.cancel(e);
  detailView.up(e);if(drag.id===e.pointerId)drag.id=null
@@ -1531,6 +1572,7 @@ function pixelDensity(){
 }
 function resize(){
  if(!renderer)return;artStill=false;canvasRest.wake();
+ if(city){renderer.setPixelRatio(cityGrain());renderer.setSize(innerWidth,innerHeight);veil.width=innerWidth;veil.height=innerHeight;return}
  cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.9?68:cam.aspect>2?57:55;cam.updateProjectionMatrix();
  elevated=false;renderer.setPixelRatio(pixelDensity()*motionScale());
  renderer.setSize(innerWidth,innerHeight);
@@ -1553,6 +1595,7 @@ function frame(now){
  const sluggish=landscapeMotion&&landscapeLag>=3;
  let dt=clamp(raw,.001,renderer.software?.55:sluggish?.24:.085);
  if(recall)return memoryFrame(min(dt,.085),raw);
+ if(city)return cityFrame(min(dt,.085),raw);
  if(mode==='play'){
    if(cam.userData.still!==1){frames++;avg+=raw}
    if(!renderer.software&&frames>=60){if(avg>2.42&&motionScale()>.64){
@@ -1829,7 +1872,7 @@ async function init(){
  act=story({s,lines,paint,enter,book,ending,save,change:updateEcho,memory:enterMemory,greeted,dawn:firstMorning});
  switchScene();
  // Keep progress when a prop added in a later version covers a saved position.
- if(haveSave&&blocked(s.x,s.z)){
+ if(haveSave&&!city&&blocked(s.x,s.z)){
    if(s.world===3)teleport(...firstSnow);else teleport(0,[6.4,22,10,10,0,10][s.world],s.world===1?.012:0)
  }
  updateEcho();ready=true;

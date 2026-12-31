@@ -2,6 +2,7 @@ import {assetURL} from './assets.js';
 import {hits,echoes,lands,loops,music,lines} from './soundbank.js';
 import {cast,voices} from './cast.js';
 import {phrases,script} from './phrases.js';
+import {takes} from './ny/voicebank.js';
 // The recorded world: voices, foley, places that sound from where they stand,
 // and a score that listens to what the traveller is doing. Everything loads in
 // the background, and a missing file only means one thing less to hear.
@@ -21,7 +22,9 @@ function register(id,voice,talk=[],from='talk'){
 }
 for(const c of cast)register(c.id,c.voice,c.talk);
 register('vincent',voices.Vincent);register('boy',voices["The boy"]);register('woman',voices['The woman by the well']);register('hero',voices.hero);
-export const recorded=(voice,text)=>{const id=who.get(voice),i=reels.get(id)?.get(plain(text));return id&&lines[id]?.[i]?{id,i,at:lines[id][i][0],length:lines[id][i][1],size:lines[id][i][2]}:null};
+// New York has a cast of its own, and every line is looked up by its words.
+for(const id in takes)who.set('ny-'+id,'ny-'+id);
+export const recorded=(voice,text)=>{const id=who.get(voice),own=typeof id==='string'&&id.startsWith('ny-')?takes[id.slice(3)]?.[text]:null;if(own)return {id,i:text,at:own[0],length:own[1],size:own[2]};const i=reels.get(id)?.get(plain(text));return id&&lines[id]?.[i]?{id,i,at:lines[id][i][0],length:lines[id][i][1],size:lines[id][i][2]}:null};
 export const isRecorded=voice=>who.has(voice);
 
 // Which piece belongs to a moment. Pure, so the choices can be tested.

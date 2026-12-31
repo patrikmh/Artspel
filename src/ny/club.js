@@ -33,7 +33,7 @@ export function makeClub(id,kit,{band,made={},guests=[],voice,level,seconds,say,
   const defs=cast.map(k=>person(kit.index,k,{body:bodies[k]||k,name:names[k],walk:k==='hero'?'hero':k==='piet'?'piet':'plain',dry:true,plan:[[stand[k][0],stand[k][2],'idle',1e6]],yaw:stand[k][3]}));
   const seats=guests.slice(0,kit.phone?2:4).map((g,i)=>({g,at:R.guests[i]})).filter(q=>q.at);for(const {g,at} of seats)defs.push(person(kit.index,g,{name:g,dry:true,plan:[[at[0],at[1],'idle',1e6]],yaw:at[2]}));
   const folk=makeTownsfolk(scene,{height:stageAt,colliders:[]},new T.MeshBasicMaterial({vertexColors:true}),{only:defs,person:human,lazy:true,phrases:{},shade:R.shade,level,seconds}),who=Object.fromEntries(folk.people.map(p=>[p.def.id,p]));
-  for(const p of folk.people){p.shade.layers.mask=1;const a=p.def.plan[0];p.puppet={x:a[0],z:a[1],yaw:p.def.yaw,speed:0};p.yaw=p.def.yaw;p.rig.fetch()}
+  for(const p of folk.people){p.shade.layers.mask=1;const a=p.def.plan[0];p.puppet={x:a[0],z:a[1],yaw:p.def.yaw,speed:0};p.yaw=p.def.yaw;if(p.def.id==='hero')p.rig.own.uOwn.value=1;p.rig.fetch()}
   for(const {g,at} of seats){who[g].puppet.sit=1;who[g].puppet.ground=true;who[g].puppet.low=.37;who[g].puppet.reach=[.34,.40];who[g].puppet.x-=0;void at}
   const plays={},gear={keys:R.piano,bass:R.bass,drums:R.drums,horn:R.sax};for(const [k,kind] of Object.entries(band_[id])){const p=who[k];plays[kind]={keys:()=>pianist(p,gear.keys),bass:()=>bassist(p,gear.bass),drums:()=>drummer(p,gear.drums,R.sticks),horn:()=>hornPlayer(p,gear.horn)}[kind]()}
   const crowd=seats.map(({g},i)=>listener(who[g],{beat0:i*.5}));let ear=band&&band.connect()&&band.ctx?.state==='running'?band:quiet();
