@@ -160,7 +160,7 @@ const palm=makeHand(flesh,s,{skin:b.skin,pale:hue(b.skin,1.12),hang:true,scale:k
   root.scale.setScalar(b.h);
   const burden=def.prop==='basket'?[1,.12]:def.prop==='lantern'?[1,.3]:def.prop==='pole'?[.15,1]:def.prop==='cane'?[.22,1]:def.prop==='book'||def.prop==='knitting'?[.35,.35]:[1,1];
   if(paste){for(const m of [face.head.material,...face.eyes.children.map(e=>e.material)])standInLight(m,kit.night,.72);outward(face.head.geometry)}
-  return {coat,hair:mop,jug,burden,root,frame,hips,spine,neck,head,arms,legs,skirt,props,yarn,face,painted};
+  return {ribs:coat,hair:mop,jug,burden,root,frame,hips,spine,neck,head,arms,legs,skirt,props,yarn,face,painted};
 }
 
 // Poses are goals. Critically damped joints carry one into the next, so a
@@ -497,7 +497,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
   const f0=p=>p.felt.gazeX;
   // Long hair, plaits and beards come after the head, and sway back.
   function swing(p,dt){
-    const own=p.rig.hair?.uniforms;if(!own)return;const {head,spine}=p.rig,s=p.sway??={x:0,z:0,t:0,vx:0,vz:0,vt:0,yaw:null};
+    const own=p.rig.hair?.uniforms;if(!own?.sway)return;const {head,spine}=p.rig,s=p.sway??={x:0,z:0,t:0,vx:0,vz:0,vt:0,yaw:null};
     const yaw=p.yaw+spine.rotation.y+head.rotation.y,pitch=spine.rotation.x+head.rotation.x,roll=spine.rotation.z+head.rotation.z;
     if(s.yaw!==null&&dt){const wy=max(-6,min(6,wrap(yaw-s.yaw)/dt)),wx=max(-5,min(5,(pitch-s.pitch)/dt)),wz=max(-5,min(5,(roll-s.roll)/dt)),gx=-.010*wz-.07*roll+.012*p.motion*sin(TAU*p.phase),gz=.010*wx+.06*pitch-.016*p.v,gt=-.045*wy,n=max(1,Math.ceil(dt*120)),e=dt/n;
       for(let j=0;j<n;j++){s.vx+=e*(78*(gx-s.x)-6.5*s.vx);s.x+=e*s.vx;s.vz+=e*(70*(gz-s.z)-6*s.vz);s.z+=e*s.vz;s.vt+=e*(66*(gt-s.t)-5.6*s.vt);s.t+=e*s.vt}}
@@ -570,7 +570,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     rig.head.rotation.set(mix(now[3],now[3]*.25-.04,at)-m*w.lean*.7+.05*p.mouth+.09*(p.stress||0)*(p.act==='talk'?0:1)+.11*(p.heed||0)*max(0,sin(p.clock*2.9))*smooth(sin(p.clock*.8+p.index)*3),mix(now[4],0,at*.8)+look*.65+m*.13*sin(a)+m*.22*drift(p.clock*.33,p.index*5+71)*(1-at),now[5]+now[19]*.9+m*.03*cos(load)+F.tilt+.03*at*sin(p.clock*1.3),'YXZ');
     rig.head.rotation.x+=F.chin+p.felt.nod+.03*J;rig.head.rotation.y+=p.felt.shake+.6*F.turn;for(const a of rig.arms)a.shoulder.position.y=(rig.collar??.44)+F.shoulders*1.2+.05*max(0,now[25])+.005*J;
     // Ribs open, eyes go first, then the head, then the chest.
-    if(rig.coat){const b=sin(p.breath),big=1+.9*m+.5*(p.speak?1:0);rig.coat.scale.set(1+.009*b*big,1+.004*b,1+.022*b*big);p.follow=(p.follow||0)+(p.lookY*at-(p.follow||0))*(1-exp(-dt*2.6));rig.spine.rotation.y+=.20*p.follow*(1-m*.6);rig.head.rotation.y+=.10*f0(p)-.12*p.follow;rig.head.rotation.x-=.05*p.felt.gazeY}
+    if(rig.ribs){const b=sin(p.breath),big=1+.9*m+.5*(p.speak?1:0);rig.ribs.scale.set(1+.009*b*big,1+.004*b,1+.022*b*big);p.follow=(p.follow||0)+(p.lookY*at-(p.follow||0))*(1-exp(-dt*2.6));rig.spine.rotation.y+=.20*p.follow*(1-m*.6);rig.head.rotation.y+=.10*f0(p)-.12*p.follow;rig.head.rotation.x-=.05*p.felt.gazeY}
     swing(p,dt);
     if(rig.jug)rig.jug.visible=!!p.jug;
     if(rig.skirt){rig.skirt.rotation.set(m*.07*sin(2*a+.6)-now[0]*.3,m*.05*sin(a-.8),m*.09*cos(a-.9)-list);rig.skirt.scale.set(1+.03*m*sin(2*a),1,1+m*.13+.04*sin(2*a+1)*m)}
