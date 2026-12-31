@@ -8,7 +8,9 @@ const clamp=t=>max(0,min(1,t));
 const ease=t=>(t=clamp(t),t*t*(3-2*t));
 
 // A portrait: the sitter in the middle, room for the words underneath.
-export function frameSpeaker(cam,stage,site,state={},line=0){
+// close: how far the lens has leaned in to the face, hem: how much of the
+// picture the words cover. The eyes stay in the middle of what is left.
+export function frameSpeaker(cam,stage,site,state={},line=0,close=0,hem=0){
  const tall=cam.aspect<.9;
  // [x, z, camera offset, looking at]. The first words at the well need the bucket.
  const shot=site==='vincent'?[-3,15,.5,1.66,tall?1.86:1.58,0,tall?1.22:1.27]:
@@ -18,6 +20,10 @@ export function frameSpeaker(cam,stage,site,state={},line=0){
    [-4.2,-11,-.02,1.62,tall?1.98:1.68,tall?0:.02,tall?1.08:1.12];
  if(!shot)return false;
  const [x,z,u,v,w,X,Y]=shot,y=stage.height(x,z);
+ if(close>.001){
+  const eyes=site==='vincent'?1.61:site==='boy'?1.33:1.45,far=Math.hypot(u,w),d=far+((tall?1.42:site==='boy'?.92:1.06)-far)*close,k=d/far,mid=eyes-d*Math.tan(cam.fov*PI/360)*(hem+.03),V=v+(eyes+.05-v)*close,L=Y+(mid-Y)*close;
+  cam.position.set(x+u*k,y+V,z+w*k);cam.lookAt(x+X*(1-close),y+L,z);cam.userData.focus=d;return true
+ }
  cam.position.set(x+u,y+v,z+w);
  cam.lookAt(x+X,y+Y,z);
  cam.userData.focus=Math.hypot(u,v-Y,w);

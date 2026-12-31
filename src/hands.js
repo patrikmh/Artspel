@@ -29,6 +29,13 @@ export function makeHand(material,side,{skin=0xffc887,pale=0xffdda7,hang=false,s
   k.rope(thumbs[1].map(([x,y,z],i)=>[side*x,y,z,fat[i],i===3?pale:skin]),skin,9);note('thumb',6,9,{});
   if(stains){k.dab(side*.0165,.030,.010,.004,.008,.010,0xffc442,0,6);k.dab(side*.0155,-.010,.004,.003,.007,.008,0x2d87c4,0,6)}
   const mesh=k.finish(),at=mesh.geometry.attributes.position,q=at.array,home=q.slice();at.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;
+  // Drawn as he draws hands: umber where two fingers meet, blue under the edge,
+  // a warm knuckle, a pale nail and one light stroke along the back.
+  {const c=mesh.geometry.attributes.color,K=new T.Color(),M=new T.Color(),tone=(v,hex,k)=>{K.fromBufferAttribute(c,v).lerp(M.setHex(hex),k);c.setXYZ(v,K.r,K.g,K.b)};
+    for(const p of chart)for(let i=0;i<p.rows;i++)for(let j=0;j<=p.sides;j++){const v=p.from+i*(p.sides+1)+j,o=v*3,b=p.kind==='finger'?[side*.003,p.y]:[side*thumbs[1][i][0],thumbs[1][i][1]],x=(home[o]-b[0])*side,y=home[o+1]-b[1],l=Math.hypot(x,y)||1,up=x/l,edge=abs(y/l),q=(i*7+j*3+(p.f||0)*5)%4;
+      if(edge>.80)tone(v,q%2?0x7a3322:0x274a78,.58);else if(up<-.3)tone(v,q%2?0x9a5a3c:0x4f8a72,.30);else tone(v,q===0?0xfff0bf:q===1?0xf0a068:0xffd08a,.30);
+      if(up>.2&&(i===2||i===4))tone(v,0xc8583c,.42);if(up>.45&&i===p.rows-2)tone(v,0xffe6cf,.65)}
+    let v=0;const base=chart.length?chart[0].from:0;for(;v<base;v++){const x=home[v*3]*side,z=home[v*3+2],q=(v*5+(v>>2))%7;if(x>.006)tone(v,q<2?0xfff0bf:q<4?0xe08a5c:0xffcf90,.28);else tone(v,q<2?0x9a4a34:q<4?0x5f8f78:0xe8a070,.30);if(z<-.05)tone(v,0x7a3a28,.35)}c.needsUpdate=true}
   // Offsets from the bone, so that the bone can bend.
   for(const c of chart){c.off=new Float32Array(c.rows*(c.sides+1)*3);for(let i=0;i<c.rows;i++)for(let j=0;j<=c.sides;j++){const v=c.from+i*(c.sides+1)+j,o=(i*(c.sides+1)+j)*3,b=c.kind==='finger'?[side*.003,c.y,.022+steps[i]*c.l]:[side*thumbs[1][i][0],thumbs[1][i][1],thumbs[1][i][2]];for(let a=0;a<3;a++)c.off[o+a]=home[v*3+a]-b[a]}}
   const now=[...shapes.rest],vel=[0,0,0,0,0,0];
