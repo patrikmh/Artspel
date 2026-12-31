@@ -11,8 +11,9 @@ for(const [id,t] of Object.entries(talks)){
 }
 assert.equal(new Set(ours()).size,ours().length);assert.ok(partings.length>1);assert.ok(ours().every(l=>!heroLines().includes(l)));
 // Words on the picture have to be readable: 7 to 1 or better.
-const css=fs.readFileSync('dist/patina.css','utf8'),lum=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]},ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05)};
-const rule=k=>css.slice(css.indexOf(k+'{')).split('}')[0],hex=(r,p)=>r.match(new RegExp('(?:^|[;{])'+p+':(#[0-9a-f]{6})'))?.[1];
-for(const k of ['#answers button','body[data-world="1"] #act','body[data-world="1"] #note','#caption','body[data-world="1"] #dialogue #speaker','body[data-world="1"] #dialogue #next']){const r=rule(k),bg=hex(r,'background')||'#ffc93c',fg=hex(r,'color');assert.ok(fg&&ratio(fg,bg)>=7,k+' '+(fg&&ratio(fg,bg).toFixed(1)))}
-assert.ok(ratio('#fff6df','#0b1530')>=7&&ratio('#15203a','#d9e3f3')>=7);
+// Every painting brings its own colours to the same strokes and linen.
+const {style}=await import('../src/duk.js'),lum=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]},ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05)};
+const looks=[...style.matchAll(/(:root|body\[data-world="\d"\])\{--p1:(#\w{6});--p2:(#\w{6});(?:--onp1:#\w{6};)?--deep:(#\w{6})/g)];
+assert.equal(looks.length,6);
+for(const [,where,p1,p2,deep] of looks)for(const [fg,bg,least] of [['#fffaf0',p1,7],['#171c2e',p2,7],[deep,'#e6d9ba',7],[p1,'#e6d9ba',4.5]])assert.ok(ratio(fg,bg)>=least,where+' '+fg+' on '+bg+' '+ratio(fg,bg).toFixed(1));
 console.log(Object.keys(talks).length+' longer conversations, '+(Object.keys(talks).reduce((n,id)=>n+theirs(id).length,0)+ours().length)+' new lines, every word readable.');

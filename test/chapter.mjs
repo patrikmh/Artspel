@@ -125,7 +125,7 @@ const show=initBook({state,step:()=>goal(state)});
 function checkBridge(painted){
  assert.equal(goal(state),painted?'pond':'bridge');
  show(0);
- assert.equal(host.innerHTML.includes('A boat with a little lantern'),painted);
+ assert.equal(host.innerHTML.includes('it hardened into stone'),painted);
  show(2);
  assert.match(label.textContent,painted?/mill pond/:/stone bridge/);
 }
