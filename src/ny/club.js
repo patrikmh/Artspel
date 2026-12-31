@@ -10,6 +10,7 @@ import {reach} from './reach.js';
 import {inside} from './plan.js';
 import {makeCat} from './street.js';
 import {story,calls} from './script.js';
+import {makeDolly} from './dolly.js';
 // One evening in a cellar. Who is there, where the eye is, and the one thing
 // that cannot happen without you.
 const {min,max,abs,sin,cos,exp,PI,atan2,hypot,floor,random}=Math,sat=x=>min(1,max(0,x)),mix=(a,b,t)=>a+(b-a)*t,smooth=x=>(x=sat(x),x*x*(3-2*x));
@@ -17,7 +18,7 @@ export const manner={
   hero:{speed:1.62,stride:.35,bounce:.018,sway:.014,lean:.05,swing:.46,hunch:.0,run:[2.05,2.9,.40]},piet:{speed:1.12,stride:.31,sway:.010,bounce:.010,lean:.02,swing:.34,hunch:.02,run:[1.75,2.5,.36]},
   plain:{speed:1.15,stride:.32,bounce:.016,sway:.018,lean:.04,swing:.42,hunch:.02}};
 export const voiceOf=id=>'ny-'+id;
-export const person=(index,id,{body=id,name=id,walk='plain',plan,yaw,dry=false}={})=>({id,body,name,short:name,dry,build:{real:true,h:index[body].h||1.05,w:1,age:index[body].age||.4,skin:0,hair:0},walk:typeof walk==='string'?manner[walk]:walk,voice:voiceOf(id),plan:plan||[[0,0,'idle',1e6]],yaw,talk:[[['…','…']]],hum:[]});
+export const person=(index,id,{body=id,name=id,walk='plain',plan,yaw,dry=false}={})=>({id,body,name,short:name,dry,build:{real:true,h:index[body].h||1.05,w:1,age:index[body].age||.4,cape:body==='ruth',coat:{hero:.553,piet:.478,tomasz:.625}[body]||0,hem:['ruth','harriet'].includes(body)?.455:0,skin:0,hair:0},walk:typeof walk==='string'?manner[walk]:walk,voice:voiceOf(id),plan:plan||[[0,0,'idle',1e6]],yaw,talk:[[['…','…']]],hum:[]});
 // When no sound can be heard the beat goes on all the same.
 export function quiet(){
   const t=()=>performance.now()/1000,no=()=>null;let c=null;const api={upright:no,grand:no,bass:no,tenor:no,drum:no,street:no,strike:no,level:no,load:()=>Promise.resolve(),ready:()=>true,get time(){return t()},get clock(){return c},
@@ -134,8 +135,17 @@ export function makeClub(id,kit,{band,made={},guests=[],voice,level,seconds,say,
     if(id==='smalls'){E.set(portrait?-.38:.98,portrait?2.02:1.62,portrait?1.10:-1.15);A.set(portrait?-.90:-.62,portrait?1.00:1.10,-4.1);return [portrait?60:50,E.distanceTo(V.set(-1.0,1.1,-3.75))]}
     const k=min(1,(club.ui.steps||0)/20);{const f=portrait?who.hero.puppet.x*.42:0;E.set(.5*sin(time*.10)*(portrait?.3:1)+f,portrait?3.08:3.10,portrait?5.95:5.75);A.set(f,portrait?.30:.42,portrait?.30:-.30)}return [portrait?78:49,E.distanceTo(V.set(0,.8,R.floor.z(4)))];
   }
+  let lens=null,came=null;club.arrive=()=>{came={t:0}};
   club.camera=(cam,dt)=>{
-    if(club.view==='talk'&&club.speaker!==club.shown_){club.shown_=club.speaker;first=true}const portrait=cam.aspect<.9,[f,focus]=framing(portrait),k=first?1:1-exp(-dt*(club.view==='talk'?3.4:2.2));first=false;eye.lerp(E,k);aim.lerp(A,k);fov+=(f-fov)*k;cam.position.copy(eye);cam.position.y+=.004*sin(time*.9);cam.up.set(0,1,0);cam.lookAt(aim);if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}cam.updateMatrixWorld();club.focus=mix(club.focus||focus,focus,k);
+    lens??=makeDolly(cam,reduced);const portrait=cam.aspect<.9;let name,opt;
+    if(came&&(came.t+=dt)<2.6||came&&club.view==='talk'&&!club.greeted_){
+      // From the last step: the whole room, sinking and drawing nearer.
+      const v=club.view;club.view='play';const [f,d]=framing(portrait);club.view=v;const u=smooth(came.t/3.2);E.y=min({vanguard:2.52,smalls:2.24,bluenote:3.17}[id],E.y+.42*(1-u)); // under the ceiling
+      const back=.55*(1-u);V.subVectors(E,A).normalize();E.addScaledVector(V,inside(R.ring.map(q=>[q[0]*.95,q[1]*.95]),E.x+V.x*back,E.z+V.z*back)?back:0);club.focus=lens.take('room',E,A,f,d,dt,{cut:came.t<=dt+.001});if(club.phase==='play')came=null;return}
+    const [f,focus]=framing(portrait);if(club.view==='talk'){name='talk:'+club.speaker;opt={secs:lens.name==='room'?1.7:.9,swing:.22,still:1}}else{name='play';opt={secs:1.8,swing:0,still:1}}
+    // Follow what moves, softly, inside the shot.
+    if(first||lens.name!==name){eye.copy(E);aim.copy(A);fov=f;first=false}else{const k=1-exp(-dt*(club.view==='talk'?3.4:2.2));eye.lerp(E,k);aim.lerp(A,k);fov+=(f-fov)*k}
+    club.focus=lens.take(name,eye,aim,fov,focus,dt,opt);
   };
   club.tick=(dt,cam,talk)=>{
     time+=dt;u.uTime.value=time;ear.plan();const chat=club.view==='talk';stoop+=((chat?0:1)-stoop)*(1-exp(-dt*4));if(chat||club.stood!==false)for(const k in R.talk||{})if(who[k]&&!(id==='bluenote'&&club.phase==='play'))who[k].puppet.yaw=chat?R.talk[k]:stand[k][3];club.stood=chat;for(let i=0;i<due.length;i++)if(due[i][0]<=time){const [f]=due.splice(i--,1);f[1]()}

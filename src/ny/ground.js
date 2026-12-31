@@ -32,7 +32,7 @@ export function pave(){
     for(let i=0;i<n;i++){const s=b.sides[i],k=b.kerbSides[i];if(!s.edge)continue;
       strip(M,s.a,s.b,k.b,k.a,KERB,MAT.walk,[0xb5b5b5,0xaeb0b2,0xb8b2aa][(b.id+i)%3],b.id*7+i);
       // Granite, a hand high, worn round by wheels.
-      const l=hypot(k.b[0]-k.a[0],k.b[1]-k.a[1])||1,t=[(k.b[0]-k.a[0])/l,(k.b[1]-k.a[1])/l];M.home(k.a[0],0,k.a[1],t[0],t[1]);M.use(MAT.lime,0x8f9092,b.id);M.wall(0,-.02,l,KERB,0,.5,.9);M.face([0,KERB+.004,0],[l,KERB+.004,0],[l,KERB+.004,-.17],[0,KERB+.004,-.17],[0,1,0],[[0,0],[l,0],[l,.17],[0,.17]]);
+      const l=hypot(k.b[0]-k.a[0],k.b[1]-k.a[1])||1,t=[(k.b[0]-k.a[0])/l,(k.b[1]-k.a[1])/l];M.home(k.a[0],0,k.a[1],t[0],t[1]);M.use(MAT.granite,0xb0b0b0,b.id);M.wall(0,-.02,l,KERB-.02,0,.45,.95);M.face([0,KERB-.02,0],[l,KERB-.02,0],[l,KERB+.004,-.022],[0,KERB+.004,-.022],[0,.7,.7],[[0,0],[l,0],[l,.03],[0,.03]]);M.face([0,KERB+.004,-.022],[l,KERB+.004,-.022],[l,KERB+.004,-.17],[0,KERB+.004,-.17],[0,1,0],[[0,0],[l,0],[l,.15],[0,.15]]);
     }
     if(isle||green||square)M.use(isle?MAT.walk:square?MAT.cobble:MAT.walk,0xb0b0b0,b.id).plate(b.pts,KERB,{});
   }
@@ -47,17 +47,22 @@ export function overlay(){
     if(c1-c0<3)continue;
     if(setts(e.name)){M.use(MAT.cobble,0xb5b5b5,3);const n=ceil((c1-c0)/20);for(let i=0;i<n;i++){const a=c0+(c1-c0)*i/n,b=c0+(c1-c0)*(i+1)/n;M.face([a,y,half],[b,y,half],[b,y,-half],[a,y,-half],[0,1,0],[[-half,a],[-half,b],[half,b],[half,a]])}}
     // Two worn lines where people cross, as they were painted before the war.
-    M.use(MAT.flat,0xd8d4c8,9);
-    if(e.w>15)for(const [q,s] of [[c0+.6,1],[c1-.6,-1]]){if((s>0?cut(e.from):cut(e.to))<1)continue;for(const d of [0,2.9]){const a=q+s*d;M.face([a-.13,y,half-.3],[a+.13,y,half-.3],[a+.13,y,-half+.3],[a-.13,y,-half+.3],[0,1,0],[[0,0],[.26,0],[.26,half*2],[0,half*2]])}}
-    if(e.w>28&&l>40)for(let u=c0+8;u<c1-10;u+=7.5)M.face([u,y,.07],[u+2.4,y,.07],[u+2.4,y,-.07],[u,y,-.07],[0,1,0],[[0,0],[2.4,0],[2.4,.14],[0,.14]]);
-    for(let u=c0+5,i=0;u<c1-4;u+=17+((i*7+l|0)%9),i++){const w=((i*37+(l|0))%10/10-.5)*half*1.1,p=M.at(u,y,w),r=.37;lids.push([p[0],p[2]]);M.use(MAT.iron,0x4a4d50,i);const k=M.vert([p[0],y,p[2]],[0,1,0],0,0,1),f=M.n;for(let j=0;j<=18;j++){const a=-j/18*2*PI;M.vert([p[0]+r*cos(a),y,p[2]+r*sin(a)],[0,1,0],r*cos(a)*2.2,r*sin(a)*2.2,1)}for(let j=0;j<18;j++)M.tri(k,f+j,f+j+1)}
+    const paint=(a,b,w0,w1)=>{const W=b-a,L=w1-w0,x=W<L;M.use(MAT.flat,0xd8d4c8,9,min(250,min(W,L)*100),min(250,max(W,L)*10));const uv=x?[[0,0],[W,0],[W,L],[0,L]]:[[0,0],[0,W],[L,W],[L,0]];M.face([a,y,w1],[b,y,w1],[b,y,w0],[a,y,w0],[0,1,0],uv)};
+    if(e.w>15)for(const [q,s] of [[c0+.6,1],[c1-.6,-1]]){if((s>0?cut(e.from):cut(e.to))<1)continue;for(const d of [0,2.9]){const a=q+s*d;paint(a-.13,a+.13,-half+.3,half-.3)}}
+    if(e.w>28&&l>40)for(let u=c0+8;u<c1-10;u+=7.5)paint(u,u+2.4,-.07,.07);
+    for(let u=c0+5,i=0;u<c1-4;u+=17+((i*7+l|0)%9),i++){const w=((i*37+(l|0))%10/10-.5)*half*1.1,p=M.at(u,y,w),r=.37;lids.push([p[0],p[2]]);M.use(MAT.plate,0x9a9da0,i);const k=M.vert([p[0],y,p[2]],[0,1,0],0,0,1),f=M.n;for(let j=0;j<=18;j++){const a=-j/18*2*PI;M.vert([p[0]+r*cos(a),y,p[2]+r*sin(a)],[0,1,0],r*cos(a)*2.2,r*sin(a)*2.2,1)}for(let j=0;j<18;j++)M.tri(k,f+j,f+j+1)}
   }
   return M;
 }
 export const lids=[];
+// Drains by the kerb where two streets meet: bars over the dark.
+export function drains(){
+  const M=new Mason(1<<12),out=[];for(const b of blocks){for(const k of b.kerbSides){const l=hypot(k.b[0]-k.a[0],k.b[1]-k.a[1]);if(!k.edge||l<16||(b.id*7+Math.round(l))%3===0)continue;const t=[(k.b[0]-k.a[0])/l,(k.b[1]-k.a[1])/l],u=l-5.2;M.home(k.a[0]+t[0]*u,0,k.a[1]+t[1]*u,t[0],t[1]);out.push([M.o[0],M.o[2]]);M.use(MAT.flat,0x020202);M.face([0,.004,.46],[.9,.004,.46],[.9,.004,.03],[0,.004,.03],[0,1,0],[[0,0],[1,0],[1,1],[0,1]]);M.use(MAT.plate,0x8a8d90,3);M.box(-.05,0,.0,.95,.016,.045,'u');M.box(-.05,0,.445,.95,.016,.50,'u');for(let i=0;i<=13;i++)M.box(.0+i*.066,0,.03,.028+i*.066,.014,.46,'ufb');M.use(MAT.granite,0x8a8a8a,2);M.box(-.12,.02,-.02,1.02,KERB+.012,.012,'b')}}
+  M.drains=out;return M;
+}
 // Cellar doors, coal holes and gratings in the pavement in front of the shops.
 export function hatches(){
   const M=new Mason(4096);
-  for(const h of houses){if(!(h.shop>=0)||h.seed%3)continue;M.home(h.x,KERB+.002,h.z,h.t[0],h.t[1]);const u=min(h.w-1.9,.5+(h.seed%4)*.5);if(u<.2)continue;M.use(MAT.iron,0x6a6e70,h.seed);for(const k of [0,.78])M.face([u+k,0,1.5],[u+k+.74,0,1.5],[u+k+.74,0,.25],[u+k,0,.25],[0,1,0],[[0,0],[.74,0],[.74,1.25],[0,1.25]])}
+  for(const h of houses){if(!(h.shop>=0)||h.seed%3)continue;M.home(h.x,KERB+.002,h.z,h.t[0],h.t[1]);const u=min(h.w-1.9,.5+(h.seed%4)*.5);if(u<.2)continue;M.use(MAT.plate,0x9a9da0,h.seed);for(const k of [0,.78])M.box(u+k,-.02,.25,u+k+.74,.016,1.5,'u');M.use(MAT.iron,0x2a2c2e,2);M.box(u-.05,-.02,.20,u+1.57,.010,1.55,'u');for(const k of [.68,.84])M.tube([[u+k,.016,.82],[u+k,.035,.85],[u+k,.035,.93],[u+k,.016,.96]],.006,5);for(const k of [.0,1.50])for(const w of [.45,1.28])M.box(u+k,.014,w,u+k+.05,.026,w+.10,'u')}
   return M;
 }

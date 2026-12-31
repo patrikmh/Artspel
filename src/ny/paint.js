@@ -22,7 +22,7 @@ void main(){vec3 N=normalize(vN),V=uEye-vP;float far=length(V);V/=far;if(!gl_Fro
 #ifdef PICTURE
 vec4 t=texture(uPic,vUv);if(t.a<.5)discard;alb*=t.rgb;
 #endif
-vec3 D=vec3(0.),S=vec3(0.);cityLight(vP,N,V,uRough,.15,LIT,D,S);vec3 amb=mix(uGlow*.75,uSky*.9+uGlow*.5,N.y*.5+.5);float fr=.04+.96*pow(1.-max(dot(N,V),0.),5.)*(1.-uRough);
+vec3 D=vec3(0.),S=vec3(0.);cityLight(vP,N,V,uRough,.15,LIT,D,S);vec3 amb=mix(uGlow*.75,uSky*.9+uGlow*.5,N.y*.5+.5);float fr=.04+.96*pow(clamp(1.-dot(N,V),0.,1.),5.)*(1.-uRough);
 vec3 c=alb*(D*.318+amb+uLift)+S*.030+env(reflect(-V,N),uRough)*fr;pc_fragColor=vec4(mix(c,uHaze,1.-exp(-far*uFog)),uOwn);}`;
 export function makePaint(stuff,{lite=false}={}){
   const u=stuff.u,blank=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);blank.needsUpdate=true;

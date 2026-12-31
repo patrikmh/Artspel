@@ -1,4 +1,4 @@
-import {blocks,area} from './plan.js';
+import {blocks,area,open} from './plan.js';
 import {dice} from './mason.js';
 // Who stands where. Every house line is cut into lots the way the Village was
 // cut: narrow brick houses with stoops in the side streets, tenements over
@@ -34,10 +34,11 @@ function kindOf(street,r,block){
   if(busy.includes(street))return q<.60?'tenement':q<.90?'shophouse':'taxpayer';
   return q<.72?'row':q<.92?'tenement':'shophouse';
 }
-const bricks=[0,0,0,1,0,2,1,0,3],tints=[0xb9b2a8,0xc4a89a,0xa59a92,0xb8b8b8,0xb5a08c,0xcabfae,0xa3aaa8,0xbd9a88,0xb0b0b8];
+const bricks=[0,1,0,2,1,0,2,1,3],tints=[0xb9b2a8,0xd2a88e,0x8c8683,0xc6beb2,0xb49a72,0xdcccaa,0x8f9a98,0xbf8a78,0xa6a6b2,0xe0c49a,0x9c8c7e],coats=[0xd6cebb,0xa6aea2,0xc6a878,0x9c6252,0x8896a6,0xdedac8,0xb8a48a];
 export function describe(kind,street,r,width){
   const seed=floor(r()*255),b=floor(r()*bricks.length);
   const q={kind,street,seed,brick:bricks[b],tint:tints[floor(r()*tints.length)],trim:[0x9c948a,0x4f5a52,0x8a8378,0x5a4a40,0xb0a898,0x3f4a4c][floor(r()*6)],lintel:floor(r()*3),cornice:floor(r()*3),fh:3.05+.25*r(),muntins:r()<.35};
+  if(q.brick===2)q.tint=coats[seed%7];
   if(kind==='row'){q.floors=r()<.62?3:4;q.ground=1.35+.35*r();q.stoop=r()<.5?-1:1;q.bays=width<6.2?2:3;q.fh=3.1;if(r()<.22)q.brick=3;q.dormer=r()<.25}
   else if(kind==='shophouse'){q.floors=r()<.6?3:4;q.ground=3.5;q.bays=max(2,round(width/2.35));q.shop=usual[floor(r()*usual.length)]}
   else if(kind==='tenement'){q.floors=r()<.55?5:6;q.ground=busy.includes(street)||street.includes('Avenue')||r()<.3?3.7:3.3;q.bays=max(3,round(width/2.15));q.shop=q.ground>3.5?usual[floor(r()*usual.length)]:-1;q.escape=r()<.82}
@@ -88,5 +89,9 @@ for(const b of blocks){
   }
 }
 // How deep a house goes before it meets the one behind it.
-for(const h of houses){const b=blocks[h.block];h.deep=b.outer?13:min(13,b.area/b.sides.reduce((q,s)=>q+s.len,0)*1.25);h.deep=max(3,h.deep)}
+for(const h of houses){const b=blocks[h.block];h.deep=b.outer?13:min(13,b.area/b.sides.reduce((q,s)=>q+s.len,0)*1.25);h.deep=max(3,h.deep);
+  // On a corner that is not square the back of a house must not stand in the other street.
+  h.back=[0,h.w].map((u,s)=>{if(!h.ends[s])return h.deep;for(let w=.4;w<=h.deep;w+=.4)if(open(h.x+h.t[0]*u-h.n[0]*w,h.z+h.t[1]*u-h.n[1]*w)>.12)return w-.4;return h.deep})}
+// Who has a lower neighbour, and on which side a bare wall can be seen.
+for(let i=0;i<houses.length;i++){const h=houses[i],p=houses[i-1],n=houses[i+1],by=q=>q&&q.block===h.block&&q.side===h.side?q.H:null,l=[p,n].map(q=>by(q));h.beside=[l[0]===null||abs(p.u1-h.u0)>.3?null:l[0],l[1]===null||abs(n.u0-h.u1)>.3?null:l[1]]}
 export const find=id=>houses.find(h=>h.id===id);

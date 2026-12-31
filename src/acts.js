@@ -48,8 +48,10 @@ export const habits={
   bow:{len:2.6,free:1,mood:'tender',meet:true,who:grown,f:c=>{const d=span(c.u,.3,1,1.4,2.2);c.main([-.16,.34,.18],{splay:.3});c.main.f='flat';c.back(.36*d);c.head(.12*d,0,0)}},
   hail:{len:2.2,free:1,mood:'joy',stroll:true,meet:true,who:()=>true,f:c=>{const w=sin(c.u*12)*c.e;c.main([.19+.05*w,.80,.12],{splay:.7,turn:-1});c.main.f='open';c.head(-.06,.1,.09);c.back(-.03);c.lift(.008)}}
 };
+// What can be done under a cape without turning it inside out.
+const under=['chin','arms','akimbo','behind','dust','hum','mutter','watch','bow','curtsy','shiver','ache'];
 const names=Object.keys(habits),hash=n=>{const x=sin(n*127.1+31.7)*43758.5453;return x-floor(x)};
-export function suits(name,build,hands=2,walking=false){const h=habits[name];return h.free<=hands&&(!h.who||h.who(build))&&(!walking||!!h.stroll)}
+export function suits(name,build,hands=2,walking=false){const h=habits[name];return h.free<=hands&&!(build.cape&&!under.includes(name))&&(!h.who||h.who(build))&&(!walking||!!h.stroll)}
 // A shuffled hand of cards: nothing comes back until the rest have been played.
 export function makeHabits(seed,build,hands){
   const deck=[],recent=[];let n=0;
@@ -59,17 +61,21 @@ export function makeHabits(seed,build,hands){
     const k=pool[floor(hash(++n*3.7+seed*13.1)*pool.length)%pool.length];recent.push(k);if(recent.length>Math.max(2,floor(names.filter(q=>!habits[q].meet&&suits(q,build,hands)).length*.7)))recent.shift();return k;
   },meet(walking){const pool=names.filter(k=>habits[k].meet&&suits(k,build,hands,walking));return pool.length?pool[floor(hash(++n*5.3+seed)*pool.length)%pool.length]:null}};
 }
+// Grown hands are longer than the villagers', and there is a chest in the way:
+// how far across the middle they go, how much lower and how much further out.
+const palms=['warm','pray','clap'];
+const grownup={arms:[.95,.0,.045],shiver:[.80,.0,.05],chin:[1,-.075,.0],sneeze:[1,-.14,.0],neck:[1,-.02,.02],brow:[1,-.05,.03],shade:[1,.0,.03],hat:[1,-.03,.02],scratch:[1,-.04,.02],warm:[-.20,-.05,.03],pray:[-.17,-.05,.03],clap:[-.15,-.03,.03],dust:[.75,0,.03],bow:[.7,0,.04]};
 // Play one habit into the villager's pose. Returns what the face and hands need.
-export function perform(name,u,out,{side=1,width=1,seed=0,strength=1,able=[1,1],small=false}){
-  const h=habits[name],e=smooth(u/.45)*smooth((h.len-u)/.6)*strength,a0=side>0?1:0,fingers=[null,null],turns=[0,0],feet=[0,0];
-  const hand=(i,s)=>{const f=([x,y,z],{splay=.2,turn=0,wx=0}={})=>{if(!able[i])return;const o=7+i*6,X=s*x-s*.195*width,q=reachTo(X,(y>.5&&small?y+.05:y)-.44,z*(width>1.1&&y<.4?1.22:1),s,splay);for(let j=0;j<4;j++)out[o+j]=mix(out[o+j],q[j],e);out[o+4]=mix(out[o+4],0,e);out[o+5]=mix(out[o+5],wx,e);turns[i]=turn};return f};
+export function perform(name,u,out,{side=1,width=1,seed=0,strength=1,able=[1,1],small=false,real=false}){
+  const h=habits[name],e=smooth(u/.45)*smooth((h.len-u)/.6)*strength,a0=side>0?1:0,fingers=[null,null],turns=[0,0],feet=[0,0],aim=[null,null];
+  const hand=(i,s)=>{const f=([x,y,z],{splay=.2,turn=0,wx=0}={})=>{if(!able[i])return;const o=7+i*6;if(real){const g=grownup[name]||[.6,0,.02];aim[i]=[s*(x<0?x*g[0]:x),y+g[1],z<0?z:z+g[2],splay,palms.includes(name)?s:0];out[o+5]=mix(out[o+5],wx,e);turns[i]=turn;return}const X=s*x-s*.195*width,q=reachTo(X,(y>.5&&small?y+.05:y)-.44,z*(width>1.1&&y<.4?1.22:1),s,splay);for(let j=0;j<4;j++)out[o+j]=mix(out[o+j],q[j],e);out[o+4]=mix(out[o+4],0,e);out[o+5]=mix(out[o+5],wx,e);turns[i]=turn};return f};
   const main=hand(a0,side),other=hand(1-a0,-side);
   const c={u,e,s:side,main,other,mood:h.mood,mouth:0,puff:0,jump:0,rub:f=>sin(u*f),slow:f=>sin(u*f+seed),wander:f=>drift(u*f,seed+3),
     head:(x,y,z)=>{out[3]=mix(out[3],x+.03*drift(u*1.3,seed),e);out[4]=mix(out[4],y,e*.9);out[5]=mix(out[5],z,e*.9)},
     back:(x,y=0,z=0)=>{out[0]+=x*e;out[1]+=y*e;out[2]+=z*e},hip:x=>{out[19]=mix(out[19],x,e)},lift:y=>{out[21]+=y*e},twist:y=>{out[20]+=y*e},shrug:k=>{out[25]=max(out[25],k*e)},
     tap:f=>{feet[a0]=max(0,sin(u*f*2*PI))*.035*e},raise:(i,y)=>{feet[i]=y*e}};
   h.f(c);fingers[a0]=main.f;fingers[1-a0]=other.f;
-  return {e,mood:c.mood,mouth:c.mouth*e,puff:c.puff*e,jump:c.jump*e,fingers,turns,feet,free:h.free};
+  return {e,mood:c.mood,mouth:c.mouth*e,puff:c.puff*e,jump:c.jump*e,fingers,turns,feet,aim,free:h.free};
 }
 // The orange picker and the girl: half a minute that comes round again, never
 // quite in the same tempo. Who has the orange, and where it flies.

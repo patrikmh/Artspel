@@ -1,0 +1,169 @@
+# Detaljer, New York
+
+Genomgången på nyårsafton 2026. Sexton platser fotograferades i full upplösning,
+liksom alla tolv New York-bor, och övergångarna filmades ruta för ruta. Listan är
+det som syntes och vad som gjordes åt det.
+
+## Skyltfönster och rum (tools/ny/blend)
+
+1. Tjugo tecknade skyltbilder är ersatta med tjugo byggda och ljussatta fönster.
+2. Varje fönster vet hur djupt allt står, så varorna rör sig mot varandra när man går förbi.
+3. Speceriaffären: burkpyramid, äppelbackar, kaffesäckar.
+4. Bageriet: bröllopstårta med spritsad kant, limpor med skorpa, stollen med socker.
+5. Baren: speglar bakom flaskorna och fyra gäster med ryggen mot gatan, i stället för huvuden utan ansikten.
+6. Bokhandeln: flera hundra band, en uppslagen bok, två lampor.
+7. Hattaffären: filt, band och fjädrar på svarvade ställ.
+8. Apoteket: glasklot med färgat vatten som lyser igenom.
+9. Skivaffären: omslag med tryck, en grammofontratt, två radioapparater.
+10. Delikatessen: korvar i snören, gurkor i glas, pastrami på bänken.
+11. Skoaffären: trettiosex par på trappsteg.
+12. Klänningarna hade alla samma siluett. Nu tre provdockor med veckade kjolar.
+13. Tvätten: skjortor på galgar, paket i brunt papper med snöre.
+14. Pantbanken: gitarrer, saxofon, ur, tavlor – och klockan som gett upp över hyllkanten.
+15. Blomsteraffären: solrosorna i Vincents kruka, julstjärnor, ormbunkar.
+16. Lunchbaren: gäster på pallar, en servitris, tårtor under glas.
+17. Frisören: stolar, speglar och en kund mitt i klippningen.
+18. Färghandeln: tuber, penslar, en modellgubbe och ett halvfärdigt rutnät.
+19. Leksaksaffären: tåg på räls, nallar, dockor, klossar.
+20. Slaktaren: skinkor, revben, korvkransar och brickor på is mot kakelvägg.
+21. Vinhandeln: champagne i ishink, trälådor med träull.
+22. Stängda affärer har en riktig jalusi i stället för en utdragen bild.
+23. Breda fönster sträcker inte längre ut bilden på bredden, de delas av en post.
+24. Sexton hem bakom fönstren: granar, middag vid levande ljus, piano, ett kök, en fest.
+25. Taket och lampan syns när man tittar upp snett från gatan.
+26. Speglingar, regndroppar och rinnande vatten på rutorna, som bryter det som är bakom.
+27. Imma i nederkanten av fönstren.
+28. Rullgardiner i tre tyger, med fåll, som lyser starkast där lampan står.
+29. Spetsgardiner med riktiga veck.
+30. Tända fönster på håll och nära är nu samma fönster. Förut tändes och släcktes de när man kom fram.
+31. Alla fönster lyste lika starkt. Nu varierar styrka och ton.
+32. Spröjs och bågar har fått mjuka kanter och skugga mot glaset.
+33. Loftens tre rutor visade tre olika rum. Nu ett.
+
+## Bilar
+
+34. Karossen är ett enda skal från stötfångare till bakljus, inte lådor som skär i varandra.
+35. Rutorna sitter i skalet i stället för som svarta plattor utanför.
+36. Man ser säten, ratt och gatan på andra sidan genom glaset.
+37. Skärmar som en droppe över varje hjul, med rullad kant.
+38. Däck med mönster, vägg, fälg, navkapsel och ventil.
+39. Grill som viker sig runt nosen, huvprydnad, list längs sidan.
+40. Dörrspringor, handtag, torkare, backspegel, antenn.
+41. Strålkastare med räfflat glas i stället för vita bollar.
+42. Baklyktor i krom.
+43. Nummerskyltar, New York 1943.
+44. Skåpbil med Ferraro & Sons namn på sidan, i stället för en grå låda.
+45. Flakbil med lämmar, lårar och askkärl.
+46. Taxi med rutband, svarta skärmar och skylt med text på båda sidor.
+47. Lacken såg ut som krom. Nu färg under klarlack, med vägsmuts längst ned.
+48. Regndropparna på lacken var svarta prickar. Nu är de linser.
+49. Bilarna svävade. Nu mörker under dem och skuggor från de lampor som når dem.
+50. Fler färger, och några står åt fel håll.
+51. Sex bilar kör runt i kvarteren, saktar in i kurvor, väntar på den som går i vägen och tutar när det dröjer.
+52. Strålkastarljus på den våta gatan, bländning när de möter, bromsljus.
+
+## Träd och gata
+
+53. Träd stod mitt i körbanan. Allt på trottoaren provas nu mot trottoarkanten.
+54. Brandposter och soptunnor stod också i gatan.
+55. Grenarna hade glipor och avhuggna ändar. Varje gren växer nu ut ur stammen.
+56. Platanbark i flagor, i stället för en slät brun slang.
+57. Rotben, kvistar och fjolårets frökulor.
+58. Planteringsruta med jord, kantsten och låg järnbåge runt varje gatuträd.
+59. Löv under träden och i rännstenen.
+60. Serpentiner och tidningar på marken, det är nyårsafton.
+61. Asfalten såg ut som präglat läder. Finare sten, plattare.
+62. Samma spricka återkom var 2,6 meter. Borta.
+63. Lagningar, tjärfogar och oljefläckar på gatan.
+64. Övergångsställenas kanter var taggiga pixlar. Nu slitet målad färg.
+65. Kantstenens mönster såg ut som en streckkod. Nu huggen granit med fogar och fas.
+66. Rännstensbrunnar med galler vid hörnen.
+67. Brunnslock och källarluckor i durkplåt, med handtag och gångjärn.
+68. Vattenpölarna hade hårda kanter.
+69. Ånga ur brunnarna, som tar färg av lamporna.
+70. Långa skuggor efter stolpar, träd och lådor.
+71. Belgiska gatstenar var för blå.
+
+## Gatans möbler
+
+72. Lyktstolparna var fläckiga i guld och grönt. Nu tjock grön färg.
+73. Bladverk, lucka, trådkorg och räfflad kupa på lyktorna.
+74. Lampljuset var så orange att all sten blev tegelröd.
+75. Trafikljusen: skärmar, linser, dörrar och Mercurius på toppen.
+76. Gatunamn på hörnen.
+77. Brandlarmsskåp med röd lampa.
+78. Brevlådor med text, lucka, tömningskort.
+79. Brandposter med bultar, lock och kedja.
+80. Soptunnor med räfflor, handtag, sned lock och en tidning i.
+81. Lårar och frukt utanför affärerna, mjölkflaskor på trapporna.
+
+## Hus
+
+82. Teglet var för rött och för präglat.
+83. Samma smutsrand återkom var 1,7 meter i allt tegel. Nu rinner sot och regn olika på varje hus.
+84. Tegel i fler toner, och målade fasader i sju färger.
+85. Kalkstenen hade utdragna svarta ränder på socklar och fönsterbleck.
+86. Butiksfronter och dörrar hade rostfläckar. Nu lagerfärg med penseldrag och några flagor.
+87. Dörrar med brevinkast, sparkplåt och husnummer.
+88. Markiser med buk mellan stängerna, uddig kant och droppar.
+89. Skyltarna var suddiga. Dubbel upplösning.
+90. Dr. Pennys ansikte var en docka. Nu ett porträtt.
+91. Kala brandväggar har reklam från före kriget, murpipor, igenmurade fönster och tjära efter grannens tak.
+92. Tak: murkrön, trapphus, takfönster, ventiler, antenn. De var helt svarta uppifrån.
+93. Vattentornen var likadana. Olika storlek och trä, med stege.
+94. Krukor och filtar på brandtrapporna.
+95. Teglet flimrade på håll.
+
+## Klubbarnas dörrar
+
+96. Dörrarna var målade väggar. De hänger på gångjärn och går upp.
+97. Bakom dem finns en trappa ned, med ledstång, lampor och affischer.
+98. Trappan ligger på riktigt under gatan.
+
+## Kläder
+
+99. Ens egen rock var slät. Ryggsöm, halvskärp med hornknappar, slits, ficklock, manschetter, fiskbensväv.
+100. Halsduken är stickad, två räta och två aviga.
+
+## Kamera och övergångar
+
+101. Kameran klippte till varje samtal. Nu åker den dit, sakta igång och sakta stopp, i en båge förbi axeln.
+102. Skärpan följer med och kommer fram sist.
+103. Den som talar länge får kameran lite närmare.
+104. Tillbaka från ett samtal åker den bakom ryggen i stället för att hoppa.
+105. Bilden flyttades i ett ryck när textremsan kom upp.
+106. Ned i klubben: man går fram, dörren öppnas, man går nedför trappan, ljuset försvinner.
+107. Nere: först rummet från sista steget, sedan ansiktet.
+108. Mellan talare och till spelet åker kameran i stället för att hoppa.
+109. Upp igen: dörren går upp inifrån och man kommer upp ur marken.
+110. När en färg går ut över staden stiger kameran upp över gatan och ser efter den.
+111. Taxiresan var svart ruta med ljud. Nu en färd i två bilder.
+112. Midnatt började med ett svart klipp. Nu går ljuset ned.
+113. Rörelseoskärpa när kameran flyttar sig.
+114. Mörker där ting möts, under bilar, i hörn och bakom stuprör.
+115. En hel bildruta blev svart varje gång spelet sänkte upplösningen på en långsam maskin. Bytet görs nu före ritningen.
+116. Handhållen kamera, knappt märkbar, och ingen alls för den som bett om mindre rörelse.
+
+## Sidor och text (hela spelet)
+
+117. Dialogrutan, menyn och skissboken dök upp och försvann på en ruta. De kommer in och går ut.
+118. Repliker skrivs fram ord för ord på högst en dryg halv sekund.
+119. Svarsalternativen kommer ett efter ett.
+120. Knappen för det man kan göra kommer in mjukt.
+
+## Fler, från andra varvet
+
+121. Armarna svängde bara framåt när man gick. Nu bakåt också.
+122. Rocken stod ut som en kjol runt benen.
+123. Taken på sneda hörnhus stack ut över gatan.
+124. Skorstenar och vattentorn kunde stå bredvid huset.
+125. Den målade tegelputsen flagade som ett leopardmönster.
+126. Små vanor (gäspa, gnugga händerna, klia sig) la armen över ansiktet. Handen söker nu sitt ställe på just den kroppen och följer huvudet.
+127. Händer som skulle mötas gick igenom varandra. Nu möts handflatorna.
+128. Ruths axlar stack ut genom capen när hon rörde armarna.
+129. Ruths och Harriets kjolar slutade ovanför benen, med ett glapp. Fållen är nedlagd till under knät.
+130. Låren trängde ut genom långa rockar i steget.
+131. Skuggan på ylle hade en sönderriven kant. Den går mjukt runt nu.
+132. Strålkastarna på nära håll var mörka glas framför ett grått moln. Nu lyser de.
+133. Dörren längst ned i trappan var en vit fyrkant.
+134. På en stående telefon såg man ut genom taket när man kom ned i klubben, rakt in i blått. Kameran håller sig under taket.

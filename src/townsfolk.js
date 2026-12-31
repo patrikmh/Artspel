@@ -250,7 +250,7 @@ function pose(p,t,out){
   // A habit of their own, laid over whatever they are doing.
   p.doing=null;
   if(p.def.duet)p.doing=duet(p.def.duet,p.duetClock||0,out,{width:q.w,small:q.age===0,seed:p.index});
-  else if(p.habit&&p.habitK>.01){const H=holding[p.def.prop]||[0,0];p.doing=perform(p.habit.name,p.clock-p.habit.at,out,{side:p.habit.side,width:q.w,seed:p.index,strength:p.habitK,able:[H[0]<.5,H[1]<.5],small:q.age===0})}
+  else if(p.habit&&p.habitK>.01){const H=holding[p.def.prop]||[0,0];p.doing=perform(p.habit.name,p.clock-p.habit.at,out,{side:p.habit.side,width:q.w,seed:p.index,strength:p.habitK,able:[H[0]<.5,H[1]<.5],small:q.age===0,real:!!q.real})}
   if(p.def.prop==='basket'&&act!=='offer')A(1,-.42,0,.16,-1.25,0,.25);
   // The fiddle hangs by its neck while its owner talks.
   if(p.def.prop==='fiddle'&&act==='talk')A(1,-.16,0,.15,-.42,-.10,.15);
@@ -577,8 +577,9 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     for(let i=0;i<2;i++){
       const s=i*2-1,o=7+i*6,{shoulder,elbow,wrist}=rig.arms[i],holds=mix(1,.22,quint((-.3-now[o])/.5))*(rig.burden[i]??1);
       const back=m*w.swing*(1.12+.16*s*drift(p.clock*.4,p.index*5+72))*cos(a+i*PI-.25)*holds;
-      shoulder.rotation.set(now[o]+.62*back,now[o+1],now[o+2]+s*(.03+m*.05),'XYZ');
-      elbow.rotation.set(now[o+3]-m*mix(.18,.95,run)*holds-.26*soft(-m*w.swing*cos(a+i*PI-.62)*holds),0,now[o+4]);
+      const free_=p.def.build.real?m*(1-(rig.burden[i]===0?1:0))*holds:0;
+      shoulder.rotation.set(now[o]+(.62+.24*free_)*back+.24*free_,now[o+1],now[o+2]+s*(.03+m*.05),'XYZ');
+      elbow.rotation.set(now[o+3]-m*mix(p.def.build.real?.10:.18,.95,run)*holds-.26*soft(-m*w.swing*cos(a+i*PI-.62)*holds),0,now[o+4]);
       const H=p.hands??=[{t:.15,v:0},{t:.15,v:0}],g=p.talking||p.speak?p.felt.gesture:null,mine=p.act==='talk'&&(i===p.arm||p.two&&g&&signs[g.kind][6]),full=(p.jug&&p.def.fixed&&p.act==='jug')?1:holding[p.def.prop]?.[i]||0;
       const do_=p.doing&&p.doing.e>.25&&p.doing.fingers[i]?p.doing:null,turnTo=do_?do_.turns[i]:full?0:mine&&g?mix(.35,turned[g.kind],g.k):p.act==='talk'&&i===p.arm?.35+.5*sin(p.beat*2.4):({wave:-1,call:-.4,offer:1,dance:-.6,salute:-.9,argue:.7,rub:0}[p.act]??.12)*(1-m*.6);
       H[i].v+=dt*(120*(turnTo-H[i].t)-15*H[i].v);H[i].t+=dt*H[i].v;
@@ -632,6 +633,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     if(rig.skirt&&away<58)drape(p,pelvis,dt);
     carry(p,dt,m,a,y);
     // Whoever is made of more than this knows what to do with it.
+    if(rig.hold&&p.habit&&p.doing?.aim)for(let i=0;i<2;i++)if(p.doing.aim[i])rig.hold(i,p.doing.aim[i],p.doing.e);
     rig.after?.(p,dt,p.eyeFar??9);
     // From far off only the first thin layer can be seen.
     if(rig.painted.length){const far=p.eyeFar??9;for(const m of rig.painted)detail(m,far);if(rig.face.coat){rig.face.coat.visible=far<11;detail(rig.face.coat,far,3,11)}}
