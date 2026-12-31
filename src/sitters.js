@@ -389,7 +389,7 @@ function palette(oil,far){
 
 export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
  const night=land.night;pots=null;sitting=0;
- if(night){const flesh=oil.clone();flesh.map=null;standInLight(flesh,night,.85,weave('hair'));const of=(map,o)=>pasteMaterial(night,{weave:map,near:8,lod:24,...o});pots={night,flesh,cloth:of(weave('cloth')),hair:of(weave('hair'),{fringe:.6,color:new T.Color(1.75,1.5,1.25)}),locks:of(weave('hair'),{fringe:.6,color:new T.Color(1.22,1.12,1.02)}),thing:of(null),skin:of(null,{how:.8})}}
+ if(night){const flesh=oil.clone();flesh.map=null;standInLight(flesh,night,.85,weave('hair'));const of=(map,o)=>pasteMaterial(night,{living:true,weave:map,near:8,lod:24,...o});pots={night,flesh,cloth:of(weave('cloth')),hair:of(weave('hair'),{fringe:.6,color:new T.Color(1.75,1.5,1.25)}),locks:of(weave('hair'),{fringe:.6,color:new T.Color(1.22,1.12,1.02)}),thing:of(null),skin:of(null,{how:.8})}}
  function sitter(child,past=false){
    const site=past?'memory':child?'boy':'vincent';
    const x=past?memory[0]:child?-20:-3,z=past?memory[1]:child?-23.9:15,orientation=past?memory[2]:child?-.08:.38;
@@ -439,7 +439,7 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
    const painter=child?null:makePainter({rig,body,head,right,left,tool,legs,coat,free});
    let sketching=0,sketchAt=0,pauseFor=0,pageX=0,wander=0,jolt=0;
    // The whole face, from whoever is behind it.
-   const wear=(felt,extra={})=>{const F=felt.face;painted.act({...F,purse:max(F.purse,felt.puff||0),blink:max(felt.blink,extra.wink*.55||0,felt.doze||0),open:min(1,F.jaw),smile:min(1,F.smile+(extra.smile||0)),side:felt.side,lookX:gazeX,lookY:gazeY,cheek:F.cheek})};
+   const wear=(felt,extra={})=>{const F=felt.face;painted.act({...F,purse:max(F.purse,felt.puff||0),blink:max(felt.blink,extra.wink*.55||0,felt.doze||0),open:min(1,F.jaw),smile:min(1,F.smile+(extra.smile||0)),side:felt.side,lookX:max(-1,min(1,gazeX+.8*felt.gazeX)),lookY:max(-1,min(1,gazeY+.7*felt.gazeY)),cheek:F.cheek})};
    const kid=child?makeSoul('boy',3):null;let doing='draw',doingAt=0,doingFor=4,turnNo=0,seenFor=0,waved=-99;
    // What a boy does between two lines.
    const habits=['draw','chew','draw','peek','erase','draw','compare','shake','draw','giggle','tongue','draw','yawn','blow','draw','fidget','measure','draw','sway','itch','draw','sneeze','mimic','draw','dream','tap'];
@@ -505,21 +505,23 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
      const scratch=sweep*eager*(.61*sin(t*(5.6+1.7*drift(t*.4,33)))+.39*sin(t*9.7+2*drift(t*.7,34)))*(.65+.35*drift(t*.8,35));
      const blink=motion*max(0,1-abs(((t+.19*sin(.87*t)+(child?1.91:.21))%4.071)-3.4)*11);
      const speech=talking&&conversation.text&&!conversation.mine?score(conversation.text,conversation.seconds||0,child?'boy':'vincent'):null,saidFor=talking?conversation.age??age:9;
-     const listening=talking&&(conversation.mine||conversation.waiting)?1:0;
+     const listening=talking&&(conversation.mine||conversation.waiting)?1:0,told=talking&&conversation.mine&&conversation.text?score(conversation.text,conversation.long||0,'you'):null;
      const spoken=hands.mouth?.[child?'The boy':'Vincent'];
      const voiceLevel=spoken>0?spoken:0;
-     const accent=spoken!==undefined&&(talking||spoken>0)?2.4*spoken:talking&&conversation.voice?motion*ease((2.73-age)/.78)*abs(sin(age*10.4)*cos(age*3.1)):0;
+     // Only his own words move his mouth. Somebody else's turn is somebody else's.
+     const mineToSay=talking&&conversation.voice&&!conversation.mine&&conversation.text;
+     const accent=spoken!==undefined&&(talking||spoken>0)?2.4*spoken:mineToSay?motion*ease((2.73-age)/.78)*abs(sin(age*10.4)*cos(age*3.1)):0;
      // The far lid of the measuring eye closes on its own.
      if(!far&&dist<24*24)painted.paint();painted.eyes.visible=!far;
      if(t>dartAt){darts++;const h=k=>abs(sin(darts*k)*43758.5453)%1;dartAt=t+.45+1.8*h(12.9);dart=h(78.2)*2-1;dartY=h(37.7)*2-1}
      {const k=reduced?1:1-exp(-34*dt),a=attend;gazeX+=(max(-1,min(1,(1-a)*dart*.8+a*(1.6*(yaw*attend-look)+.16*dart)))*motion-gazeX)*k;gazeY+=(((1-a)*dartY*.5+a*.1)*motion-gazeY)*k;open+=(accent/2.4-open)*(reduced?1:1-exp(-26*dt))}
      if(!child){
        if(hands.mouth&&!past){hands.mouth.work=painter.act;hands.mouth.since=painter.since;hands.mouth.watching=focus}
-       painter.tick(t,dt,{talking,level:voiceLevel||(talking&&conversation.voice&&spoken===undefined?accent*.7:0),brush:!s.vincent,attend:talking?1:focus,yaw:look,offer,reduced,near:far?0:ease((16-Math.sqrt(dist))/4),speech,age:saidFor,listening,tone:conversation?.tone,heard:conversation?.heard,spin:dt?(turned-before)/dt:0,morning:!past&&hands.mouth?.dawn>.5,act:past?null:hands.mouth?.act,mood:past?null:hands.mouth?.mood});
+       painter.tick(t,dt,{talking,level:voiceLevel||(mineToSay&&spoken===undefined?accent*.7:0),brush:!s.vincent,attend:talking?1:focus,yaw:look,offer,reduced,near:far?0:ease((16-Math.sqrt(dist))/4),speech,age:saidFor,listening,told,tone:conversation?.tone,heard:conversation?.heard,spin:dt?(turned-before)/dt:0,morning:!past&&hands.mouth?.dawn>.5,act:past?null:hands.mouth?.act,mood:past?null:hands.mouth?.mood});
        if(!far&&dist<14*14)wear(painter.felt,{wink:painter.wink*motion,smile:.3*offer});
        return
      }
-     body.position.y=.86+.004*breath;
+     body.position.y=.86+.004*breath;coat.scale.set(1+.008*breath,1+.003*breath,1+.020*breath);
      const idle=sweep*(1-eager),peer=sweep*eager;
      body.rotation.set((child?.061:.014)-.019*breath+.053*offer+.085*peer-.05*idle+.03*accent*motion*.4,.19*look+.03*drift(t*.4,36)*motion-.07*peer*pageX,.017*breath-.01+.035*drift(t*.3,37)*motion);
      head.rotation.set(.019*breath+.063*nod+.012*accent+.12*thinking+.3*peer-.17*idle*pauseFor+.05*scratch-.09*lift-(child?.105:.022)*focus,
@@ -541,7 +543,7 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
      if(seenFor>0&&seenFor<.3&&t-waved>45&&raise<.1&&!talking){doing='wave';doingAt=t;doingFor=lasts.wave;waved=t}
      if(t-doingAt>doingFor||t<doingAt){turnNo++;doing=habits[turnNo%habits.length];doingAt=t;doingFor=lasts[doing]*(.85+.4*(abs(sin(turnNo*12.9898)*43758.5453)%1))}
      const u=t-doingAt,on=ease(u/.45)*ease((doingFor-u)/.5),busy=(1-raise)*motion,watched=focus>.6&&doing!=='wave'&&doing!=='giggle';
-     const heart=kid.tick(t,dt,{speech,age:saidFor,level:voiceLevel,listening,tone:conversation?.tone,heard:conversation?.heard,doing:talking?'curious':(hands.mouth?.glee||0)>.4?'joy':raise>.3?'proud':watched?'curious':feelings[doing],strength:talking?1:.9,reduced});
+     const heart=kid.tick(t,dt,{speech,age:saidFor,level:voiceLevel,listening,told,toldAge:saidFor,tone:conversation?.tone,heard:conversation?.heard,doing:talking?'curious':(hands.mouth?.glee||0)>.4?'joy':raise>.3?'proud':watched?'curious':feelings[doing],strength:talking?1:.9,reduced});
      const B=heart.frame,b=heart.gesture;let want=0,wantLeft=0;
      if(talking&&b&&!conversation.mine){
        want=b.k*(raise>.2?.35:1);const w=t;

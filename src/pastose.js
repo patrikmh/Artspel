@@ -46,7 +46,7 @@ export function strokeSheet(){
 // The light over a place at night. One moon, and whichever lamps are nearest.
 export function makeNight({moon=[.47,.56,-.68],fog=0x38528a,thick=.0071}={}){
   const all=[],lamps=Array.from({length:LAMPS},()=>new T.Vector4(0,-999,0,0)),spot=new T.Vector3(),ahead=new T.Vector3();
-  const shared={clock:{value:0},lamps:{value:lamps},moon:{value:new T.Vector3(...moon).normalize()},shine:{value:1},wick:{value:1},grain:{value:.0012},gale:{value:0},tread:{value:Array.from({length:6},()=>new T.Vector4(1e4,1e4,0,0))},fogColor:{value:new T.Color(fog)},fogDensity:{value:thick},key:{value:new T.Vector4(0,-999,0,0)},sheet:{value:null}};
+  const shared={clock:{value:0},lamps:{value:lamps},moon:{value:new T.Vector3(...moon).normalize()},shine:{value:1},wick:{value:1},grain:{value:.0012},gale:{value:0},alive:{value:1},tread:{value:Array.from({length:6},()=>new T.Vector4(1e4,1e4,0,0))},fogColor:{value:new T.Color(fog)},fogDensity:{value:thick},key:{value:new T.Vector4(0,-999,0,0)},sheet:{value:null}};
   return {shared,all,
     lamp(x,y,z,power=1,own=null){const q={x,y,z,power,own};all.push(q);return q},
     // Lamps do not jump in and out of the list: each one swells and fades by
@@ -54,7 +54,7 @@ export function makeNight({moon=[.47,.56,-.68],fog=0x38528a,thick=.0071}={}){
     tick(t,cam,{day=0,state=null,height=720}={}){
       shared.clock.value=t;shared.sheet.value??=strokeSheet();shared.wick.value=1-.94*day;
       if(!cam)return;
-      const face=cam.userData?.portrait||0,e=cam.matrixWorld.elements,k=shared.key.value;k.set(cam.position.x-e[0]*1.1+e[4]*.75,cam.position.y-e[1]*1.1+e[5]*.75,cam.position.z-e[2]*1.1+e[6]*.75,.62*face*(1-.6*day));
+      const face=cam.userData?.portrait||0,e=cam.matrixWorld.elements,k=shared.key.value;k.set(cam.position.x-e[0]*1.1+e[4]*.75,cam.position.y-e[1]*1.1+e[5]*.75,cam.position.z-e[2]*1.1+e[6]*.75,.47*face*(1-.6*day));
       cam.getWorldDirection(ahead);spot.copy(cam.position).addScaledVector(ahead,7);
       shared.grain.value=2*Math.tan((cam.fov||55)*PI/360)/(cam.zoom||1)/height;
       for(const q of all)q.d=(q.x-spot.x)**2+(q.y-spot.y)**2+(q.z-spot.z)**2;
@@ -92,6 +92,12 @@ uniform vec3 diffuse;uniform float clock,grain,fringe,lod,how;uniform vec2 reach
 #ifdef CANOPY
  attribute float tag;uniform float gale;
 #endif
+#ifdef SWINGING
+ uniform vec4 sway;
+#endif
+#ifdef LIVING
+ uniform float alive;
+#endif
 #ifdef DRAPED
  // Cloth lies outside the legs: a knee pushes the hem, and it swings back late.
  attribute float tag;uniform vec4 leg0,leg1,swell,hem;uniform vec2 fold;
@@ -114,6 +120,15 @@ void main(){
  vec3 p=position;float touch=step(.0001,mark.w);
  #ifdef DRAPED
   p=drape(p);
+ #endif
+ #ifdef SWINGING
+  {float d=clamp((.215-p.y)*3.6,0.,1.35);d*=d;p.x+=sway.x*d+p.z*sway.z*d;p.z+=sway.y*d-p.x*sway.z*d;
+   // A beard hangs on the jaw.
+   p.y-=sway.w*.026*smoothstep(.062,.035,p.y)*smoothstep(.035,.085,p.z);}
+ #endif
+ #ifdef LIVING
+  // Wet paint is never quite still: every touch creeps along its own track.
+  p+=along.xyz*touch*alive*.0030*sin(clock*1.15+mark.z*241.);
  #endif
  vec4 w=modelMatrix*vec4(p,1.);
  mat3 turn=mat3(modelMatrix);
@@ -139,6 +154,9 @@ void main(){
  vec3 tilt=normalize(N+touch*.34*(vec3(h1(s),h1(s+3.1),h1(s+5.7))-.5));
  float l=lampLight(w.xyz,tilt,way),m=moonLight(tilt),up=.5+.5*tilt.y,lit=clamp(.62*m+1.15*l,0.,1.);
  float half_=mark.w*.5;
+ #ifdef LIVING
+  half_*=1.+alive*.13*sin(clock*.9+mark.z*377.);
+ #endif
  if(touch>.5){
   vec3 A=normalize(turn*along.xyz),flat_=normalize(cross(N,A)+1e-5),face=normalize(cross(E,A)+1e-5);
   if(dot(flat_,face)<0.)face=-face;
@@ -195,9 +213,9 @@ void main(){
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
 }`;
-export function pasteMaterial(night,{weave=null,stems=false,canopy=false,draped=false,color=null,near=6.5,lod=20,fringe=.85,how=1,gloss=.085}={}){
+export function pasteMaterial(night,{weave=null,stems=false,canopy=false,draped=false,swinging=false,living=false,color=null,near=6.5,lod=20,fringe=.85,how=1,gloss=.085}={}){
   const uniforms={...night.shared,diffuse:{value:color||new T.Color(1,1,1)},lod:{value:lod},fringe:{value:fringe},how:{value:how},gloss:{value:gloss},reach:{value:new T.Vector2(near,lod)},weave:{value:weave}},defines={};
-  if(weave)defines.WOVEN='';if(stems)defines.STEMS='';if(canopy)defines.CANOPY='';
+  if(weave)defines.WOVEN='';if(stems)defines.STEMS='';if(canopy)defines.CANOPY='';if(living||swinging||draped)defines.LIVING='';if(swinging){defines.SWINGING='';uniforms.sway={value:new T.Vector4()}}
   if(draped){defines.DRAPED='';for(const k of ['leg0','leg1','swell','hem'])uniforms[k]={value:new T.Vector4()};uniforms.fold={value:new T.Vector2(0,1)}}
   const m=new T.ShaderMaterial({uniforms,defines,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide});
   m.color=uniforms.diffuse.value;m.userData.paste=true;return m;

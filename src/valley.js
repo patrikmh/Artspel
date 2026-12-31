@@ -2218,7 +2218,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     }
     shores?.(state?.art?.some(a=>a.tag==='quay')?1:0);
     catchLight(t,state,camera);if(camera){turf?.tick(camera.position,frustum);hands?.tick(camera.position,frustum);fire?.tick(camera.position,frustum)}
-    if(night){const at=globalThis.innerHeight||900,s=state||{};night.shared.gale.value=breeze.value;night.shared.tread.value=tread.value;night.tick(t,camera,{day:scene.userData.day||0,state:s,height:at*min(1.7,globalThis.devicePixelRatio||1)})}
+    if(night){const at=globalThis.innerHeight||900,s=state||{};night.shared.gale.value=breeze.value;night.shared.alive.value=reduced?0:1;night.shared.tread.value=tread.value;night.tick(t,camera,{day:scene.userData.day||0,state:s,height:at*min(1.7,globalThis.devicePixelRatio||1)})}
     wake(t);
     for(let i=0;i<golden.length;i+=3){
       const q=t*.67+i*4.74;
