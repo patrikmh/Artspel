@@ -1,3 +1,6 @@
+import {prefs,setPref,loadPrefs,dress} from './prefs.js';
+import {stretchCanvas} from './duk.js';
+import {portrait,sitter} from './visages.js';
 import {frameSpeaker} from './nocturne.js';
 import {cargo} from './cargo.js';
 import {makeRelease} from './release.js';
@@ -65,7 +68,7 @@ import {makeSound} from './audio.js';
 import {starrySky,shadow,shine,clamp,artObject,details,texture,canvas} from './objects.js';
 import {studio} from './practice.js';
 import {initPainting} from './paint.js';
-import {initBook} from './journal.js';
+import {initBook,openPaintings} from './journal.js';
 import {goal,hint,story,near,signed,here,places,trips,hasStudy,hang,unhang,missing,complete,morning} from './story.js';
 const $=id=>document.getElementById(id);
 const {abs,min,max,sin,cos,hypot,PI,atan2,exp}=Math, TAU=2*PI;
@@ -74,6 +77,7 @@ const noop=()=>{},key='efterbild-01-2026',base={x:0,z:6.4,yaw:0,world:0,changes:
 let lens,ground,landmarks,guide;
 const dust=makeDust(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let mode='cover',started=false,ready=false,haveSave=false,scene,stage,renderer,museum,valley,hero,echo,contact,sky,objTick,draw,showBook,act,hasEntries=false;
+loadPrefs();stretchCanvas();dress();
 const s=structuredClone(base);
 try{const data=JSON.parse(localStorage.getItem(key));if(data&&Array.isArray(data.art)&&Number.isFinite(data.z)&&Number.isFinite(data.x)){Object.assign(s,data);haveSave=true}}catch{}
 const studios=[],images=[];
@@ -288,7 +292,7 @@ function save(){
 }
 function note(msg,d=3800){
  if(msg)canvasRest.wake(Math.max(0,d/1000-.82));
- clearTimeout(noteTimer);$('note').innerText=msg;$('note').style.opacity=msg?1:0;noteTimer=setTimeout(()=>$('note').style.opacity=0,d)
+ clearTimeout(noteTimer);if(msg)$('note').innerText=msg;$('note').style.opacity=msg?1:0;document.body.classList.toggle('noting',!!msg);noteTimer=setTimeout(()=>{$('note').style.opacity=0;document.body.classList.remove('noting')},d)
 }
 function heading(t){
  canvasRest.wake(2.9);
@@ -351,7 +355,7 @@ function lingering(pages){
 let advance=0;
 function renderLine(){
   const [name,english,translation,answers]=dialog[dpos],mine=name==='You',box=$('answers');clearTimeout(advance);lineAt=elapsed;
-  $('speaker').innerText=mine?'You':name;box.dataset.count=answers?.length||0;$('quote').innerText=english;$('translation').innerText=english?'':translation;
+  $('speaker').innerText=mine?'You':name;likeness(name);box.dataset.count=answers?.length||0;$('quote').innerText=english;$('translation').innerText=english?'':translation;
   $('dialogue').classList.toggle('mine',mine);
   $('lines').scrollTop=0;
   if(s.world===1&&english){
@@ -363,8 +367,23 @@ function renderLine(){
   box.replaceChildren();box.hidden=!answers;$('next').hidden=!!answers||mine;
   if(!english&&dialog[dpos][4]){$('next').hidden=true;advance=setTimeout(()=>mode==='dialogue'&&next(),dialog[dpos][4])}
   if(answers)for(const a of answers){const b=document.createElement('button');b.innerHTML='<i></i><span></span>';b.firstChild.textContent=answers.indexOf(a)+1;b.lastChild.textContent=a.text;if(a.leave)b.className='leave';b.onclick=e=>{e.stopPropagation();lastTone=a.tone||tones[answers.indexOf(a)];answeredAt=elapsed;reply(a)};box.append(b)}
-  $('next').innerText=dpos===dialog.length-1?$('next').dataset.last:'Next';
+  // Only the last page has something to press. Before that, anywhere will do.
+  const end=dpos===dialog.length-1,plain=!end||$('next').dataset.last==='Continue';
+  $('next').innerText=end?$('next').dataset.last:'Next';$('next').classList.toggle('more',plain);
 }
+// The face beside the words. The same painter, the same colours as out there.
+let faced='';
+function likeness(name){
+ const key=name+s.world,c=$('likeness');if(key===faced)return;faced=key;
+ c.hidden=!name||!portrait(c,name,{back:[0x7c2f2c,0x1f4fa3,0x2f6d64,0x6d7f86,0x1b2350,0x96551c][s.world]});
+ $('dialogue').classList.toggle('nameless',c.hidden&&!!name)
+}
+$('dialogue').addEventListener('click',e=>{
+ if(e.target.closest('button')||!$('keepLetter').hidden||elapsed-lineAt<.12)return;
+ // A drag through a long page is reading, not agreeing.
+ if($('lines').scrollHeight>$('lines').clientHeight+4&&$('lines').contains(e.target)&&$('lines').scrollTop+$('lines').clientHeight<$('lines').scrollHeight-6)return;
+ if(!$('next').hidden)next()
+});
 function reply(a){
   if(mode!=='dialogue'||!a)return;a.pick?.();
   dialog.splice(dpos+1,0,['You',a.text,''],...(typeof a.pages==='function'?a.pages():a.pages||[]));next(true);
@@ -591,13 +610,21 @@ function next(forced){
 $('next').onclick=()=>next();
 const hotkeys=interactiveTouch?'Drag with your left thumb to walk. Swipe with your right to look around. Tap a name to interact.':'Walk with WASD or the arrow keys. Drag to look around, or turn with Q and E. Go close and press space to interact.';
 function panel(title,body,buttons,go=back){
- show('panel');$('page').innerHTML='<div class="small">Efterbild</div><h2>'+title+'</h2>'+body;
+ show('panel');$('page').innerHTML=(title?'<h2>'+title+'</h2>':'')+body;
  for(let [text,fn,style] of buttons){const b=document.createElement('button');b.textContent=text;b.className=style||'thin';b.onclick=fn;$('page').appendChild(b)}
  $('leave').onclick=go;$('sheet').scrollTop=0
 }
+const guides=[
+ ['Walk up to a painting and straight into it. That is how you choose where to go.','Hold the eye to close your eyes in here. Something changes when you open them.'],
+ ['Your left thumb walks, your right looks around. Tap the goal to be shown the way there.','When the brush lights up, there is something to paint. Your strokes become real once you have signed them.','Stand still, and the view turns into a painting. If a puzzle keeps you waiting, the game helps you along.'],
+ ['Choose a place on the map and stop there to look. The four colours change the light.','Some things only show when you stand still. The question mark gives you one clue at a time.'],
+ ['Tap the clock to wait, or to follow one of the eight villagers.','Out on the ice you can skate and play. Pieter would like to hear about the people you meet.'],
+ ['Walk between Piet’s stations and play what he plays.','Tap the coloured squares in his rhythm. In the last block you answer him with notes of your own.'],
+ ['Choose a view or the Butterfly Ship on the map.','At every view, try the buttons and see what the shadows do. Undo and clues are always there.']
+];
 function instructions(){
- const go=started?pause:back;
- panel('How to play','<p>'+hotkeys+'</p><p>Stand still for a while and the view becomes a painting. Move the mouse or tap once to bring the controls back.</p><p>Walk in through the frames or use Choose painting. The Starry Night is the longer chapter. On Broadway you play with Piet Mondrian. On Dalí’s beach you talk to a self-portrait. Tap the goal or press H to walk there. At the three arches you choose your own way. At the tea table you draw the palette knife across the gold. Open the map to explore four views and the Butterfly Ship. At each view you experiment with the buttons or 1–3. Z undoes, H gives a clue and Esc takes you back. In The Hunters in the Snow you find Pieter behind the inn. Tap the clock or press T to wait, or to follow one of eight villagers. Try following the sledge, or visit the footbridge west of the lower pond. While following somebody you change the pace with F, skip to the next errand with space and change person with B. Esc takes you back. Tap the map to walk to a place. Hold the eye symbol or R to see the original when you are inside a painting. In Dalí’s world you see an image from the game. Open the sketchbook for clues. Choose a goal on the map to walk there. Steer yourself to cancel.</p><p>'+(interactiveTouch?'Hold the eye symbol to close your eyes. Paint with the brush in the toolbar.':'<kbd>B</kbd> Sketchbook　<kbd>M</kbd> Map　<kbd>P</kbd> Paint<br><kbd>G</kbd> Choose painting　<kbd>C</kbd> Change instrument with Mondrian<br><kbd>R</kbd> Hold to close your eyes　<kbd>Esc</kbd> Menu')+'</p><p>Water Lilies has five puzzles in the garden. Choose a motif with M and follow the path. Try different light with the sun button, L or 1–4. V shows a close-up. H gives clues when you are at a motif. Press Esc to go on walking.</p><p>On Broadway you are the rectangle in the middle. Move to play. The pitch changes as you go up or down. Change instrument with the colour buttons or 1–3. Tap the tempo or press T to change speed. Follow the arrow or tap the goal to walk to Piet. Copy, move and mirror his notes. Choose four of your own for your duet.</p><p>In the four three-dimensional paintings you can zoom with the mouse wheel or two fingers. Press Z to switch between close-up and normal view.</p><p>In The Starry Night the trail of paint leads to Vincent. Talk to him and he gives you a brush. Tap the task or press H to walk there. At a motif you can tap the brush or press P. Paint, choose Sign, draw your mark and choose Bring to life. At the church the wind gets two directions. At the bridge you can lay several thin layers or use the palette knife. Choose Clue if you get stuck. Show strokes lets you see an example. Tap Lift and then a stroke to remove just that one. If you leave the canvas, the draft stays until you close the game. Change colour on the palette or with 1–6. Tap the tool’s name to switch between brush, palette knife and finger. Undo with the button or Ctrl/⌘ Z. The sketchbook shows the next step and remembers what you find. Both the harbour and the wheat field belong with the mill. Among the cypresses you can paint a memory in two different ways. Under Studio you can practise again or undo the latest signed work.</p>',[['Back',go,'gold']],go)
+ const keys=interactiveTouch?[]:['WASD or the arrow keys walk, drag to look around, space acts. H follows the goal, P paints, B opens the book, M the map and Esc the menu.'];
+ panel('How to play',[...guides[s.world],...keys].map(t=>'<p>'+t+'</p>').join(''),[['Back',started?pause:back,'gold']],started?pause:back)
 }
 function pause(){
  save();
@@ -613,15 +640,52 @@ function pause(){
  if(s.world===2&&s.giverny.flight?.liberated)repeat.push(['Follow the heron again',()=>{delete s.giverny.flight;point('heron')}]);
  if(s.world===2&&s.giverny.studies&&!s.firstGarden)repeat.push(['New walk in Giverny',()=>{beginVisit(s);back();point('moment')}]);
  if(s.world===2&&s.firstGarden)repeat.push(['Switch to the other walk',()=>{swapVisits(s);back();note(hint(s),3800)}]);
- panel('Rest','<p>'+hint(s)+'</p>',[['Continue',back,'gold'],...repeat,['Choose painting',choose],['Map',()=>book(1)],[s.keepMoving?'Turn still pictures on':'Turn still pictures off',()=>{s.keepMoving=!s.keepMoving;back()}],...(s.world===1&&s.finished&&s.stone?[[s.nightAgain?'Let it be morning':'Let it be night again',()=>{s.nightAgain=!s.nightAgain;back()}],...(morning(s)&&lens?[['See the sunrise again',()=>{back();firstMorning()}]]:[])]:[]),...(s.world===1?[[s.noGuide?'Show guidance':'Hide guidance',()=>{s.noGuide=!s.noGuide;back()}]]:[]),...(s.world===5?[[s.hideHours?'Show guidance':'Hide guidance',()=>{s.hideHours=!s.hideHours;back()}],['Replay the minute',coast.restart]]:[]),['How to play',instructions],['Sound',soundPanel],[s.world?'Back to the museum':'To the middle of the gallery',()=>{if(s.world){back();enter()}else{teleport(0,6.4,0);back()}}],...(s.world===4?[['Replay Broadway',restartCity]]:[]),['About the work',credits],['Start over',resetRequest,'text']])
+
+ if(s.world===1&&s.finished&&s.stone){
+   repeat.push([s.nightAgain?'Let it be morning':'Let it be night again',()=>{s.nightAgain=!s.nightAgain;back()}]);
+   if(morning(s)&&lens)repeat.push(['See the sunrise again',()=>{back();firstMorning()}])
+ }
+ if(s.world===5)repeat.push(['Replay the minute',coast.restart]);
+ if(s.world===4)repeat.push(['Replay Broadway',restartCity]);
+ if(!s.world)repeat.push(['To the middle of the gallery',()=>{teleport(0,6.4,0);back()}]);
+ const [title]=s.world===1?[lesson(s,goal(s))[0]]:[s.world?works[s.world].title:'The museum'],use=id=>'<svg viewBox="0 0 32 32" aria-hidden="true"><use href="#'+id+'"/></svg>';
+ const ways=[['i-book','Sketchbook',()=>book()],['i-map','Map',()=>book(1)],['i-sound','Settings',settings],['i-pen','How to play',instructions],...(s.world?[['i-star','To the museum',()=>{back();enter()}]]:[])];
+ panel('','<div class="rest"><div class="aim"><h2>'+title+'</h2><p>'+hint(s)+'</p></div><div class="ways">'+ways.map(([icon,name],i)=>'<button class="thin" data-way="'+i+'">'+use(icon)+name+'</button>').join('')+'</div>'+(repeat.length?'<div class="more">'+repeat.map(([name],i)=>'<button data-again="'+i+'">'+name+'</button>').join('')+'</div>':'')+'</div>',[]);
+ const go=document.createElement('button');go.className='gold';go.textContent='Continue';go.onclick=back;document.querySelector('.rest .aim').append(go);
+ for(const b of document.querySelectorAll('[data-way]'))b.onclick=ways[b.dataset.way][2];
+ for(const b of document.querySelectorAll('[data-again]'))b.onclick=repeat[b.dataset.again][1];
 }
-// Three faders, because a wet evening on the bus is not a dark room at home.
-function soundPanel(){
- const names={voices:'Voices',music:'Music',sounds:'Sounds'},now=sound.scape.mix();
- panel('Sound','<div class="faders">'+Object.entries(names).map(([k,t])=>`<label for="mix-${k}">${t}<input id="mix-${k}" type="range" min="0" max="100" step="5" value="${Math.round(now[k]*100)}"></label>`).join('')+'</div>',[['Back',pause,'gold'],[sound.enabled?'Turn sound off':'Turn sound on',()=>{toggleSound();soundPanel()}]],pause);
- for(const k in names){const f=$('mix-'+k);f.oninput=()=>{sound.scape.mix(k,f.value/100)};f.onchange=()=>{try{localStorage.setItem(key+'-mix',JSON.stringify(sound.scape.mix()))}catch{}if(k==='voices')sound.speak(voices.hero,'I trace.',1);else if(k==='sounds')sound.scape.hit('bell',{volume:.5})}}
+// Everything one sets once. Sound first: a wet evening on the bus is not a
+// dark room at home.
+function settings(keep){
+ const names={voices:'Voices',music:'Music',sounds:'Sounds'},now=sound.scape.mix(),top=keep?.top??0;
+ const line=(label,control)=>'<div class="line"><span>'+label+'</span>'+control+'</div>';
+ const range=(id,label,v,min,max,step)=>line(label,`<input id="${id}" aria-label="${label}" type="range" min="${min}" max="${max}" step="${step}" value="${v}">`);
+ const pick=(key,label,list,value)=>line(label,'<div class="pick" role="group" aria-label="'+label+'">'+list.map(([v,t])=>`<button class="thin" data-set="${key}" data-value="${v}" aria-pressed="${String(v)===String(value)}">${t}</button>`).join('')+'</div>');
+ const onoff=[[true,'On'],[false,'Off']];
+ panel('Settings','<div class="prefs"><h3>Sound</h3>'+Object.entries(names).map(([k,t])=>range('mix-'+k,t,Math.round(now[k]*100),0,100,5)).join('')+pick('sound','All sound',onoff,sound.enabled)+
+  '<h3>Reading</h3>'+pick('text','Text size',[[0,'Small'],[1,'Normal'],[2,'Large']],prefs.text)+pick('captions','Subtitles for passers-by',onoff,prefs.captions)+
+  '<h3>Hands</h3>'+range('look','Look speed',prefs.look,.4,2,.1)+pick('left','Walk with',[[false,'Left thumb'],[true,'Right thumb']],prefs.left)+
+  '<h3>Picture</h3>'+pick('quality','Detail',[['light','Light'],['auto','Auto'],['high','High']],prefs.quality)+pick('calm','Less movement',onoff,prefs.calm)+pick('stills','Painting when I stand still',onoff,!s.keepMoving)+
+  (s.world===1||s.world===5?pick('guide','Show the way',onoff,s.world===5?!s.hideHours:!s.noGuide):'')+
+  '<div class="foot"><button class="thin" id="about">About the work</button><button class="thin" id="again">Start over</button></div></div>',[['Back',started?pause:back,'gold']],started?pause:back);
+ const fill=f=>f.style.setProperty('--fill',100*(f.value-f.min)/(f.max-f.min)+'%');
+ for(const f of document.querySelectorAll('.prefs input'))fill(f);
+ for(const k in names){const f=$('mix-'+k);f.oninput=()=>{fill(f);sound.scape.mix(k,f.value/100)};f.onchange=()=>{try{localStorage.setItem(key+'-mix',JSON.stringify(sound.scape.mix()))}catch{}if(k==='voices')sound.speak(voices.hero,'I trace.',1);else if(k==='sounds')sound.scape.hit('bell',{volume:.5})}}
+ $('look').oninput=e=>{fill(e.target);setPref('look',+e.target.value)};
+ for(const b of document.querySelectorAll('[data-set]'))b.onclick=()=>{
+   const k=b.dataset.set,v=b.dataset.value,on=v==='true';
+   if(k==='sound'){if(sound.enabled!==on)toggleSound()}
+   else if(k==='stills')s.keepMoving=!on;
+   else if(k==='guide'){if(s.world===5)s.hideHours=!on;else s.noGuide=!on}
+   else setPref(k,k==='text'?+v:k==='quality'?v:on);
+   if(k==='quality')resize();
+   const at={top:$('sheet').scrollTop};settings(at);$('sheet').scrollTop=at.top;
+   document.querySelector(`[data-set="${k}"][data-value="${v}"]`)?.focus({preventScroll:true})
+ };
+ $('about').onclick=credits;$('again').onclick=resetRequest;$('sheet').scrollTop=top
 }
-function credits(){panel('About the work','<p>Five paintings. Five playable worlds. The meetings with Vincent, the villagers, Pieter, Piet and Dalí are fictional. Every line was written for the game.</p><p>The Starry Night and Self-Portrait by Vincent van Gogh. Water Lilies by Claude Monet. The Hunters in the Snow by Pieter Bruegel the Elder. Broadway Boogie Woogie by Piet Mondrian. The Persistence of Memory by Salvador Dalí. Reproductions from Wikimedia Commons. Dalí’s motif is shown as a rendering from the game. The worlds are free interpretations.</p><p>Voices and sounds · ElevenLabs<br>Instruments · Versilian Studios, VSCO 2 and VCSL<br>Typography · Cormorant Garamond<br>3D · Three.js</p>',[['Back',pause,'gold']],pause)}
+function credits(){panel('About the work','<p>Five paintings. Five playable worlds. The meetings with Vincent, the villagers, Pieter, Piet and Dalí are fictional. Every line was written for the game.</p><p>The Starry Night and Self-Portrait by Vincent van Gogh. Water Lilies by Claude Monet. The Hunters in the Snow by Pieter Bruegel the Elder. Broadway Boogie Woogie by Piet Mondrian. The Persistence of Memory by Salvador Dalí. Reproductions from Wikimedia Commons. Dalí’s motif is shown as a rendering from the game. The worlds are free interpretations.</p><p>Voices and sounds · ElevenLabs<br>Instruments · Versilian Studios, VSCO 2 and VCSL<br>Typography · Cormorant Garamond<br>3D · Three.js</p>',[['Back',settings,'gold']],settings)}
 function restartCity(){
  panel('Replay Broadway?','<p>You start again at the Yellow Square. Only your notes, steps and duet in the sketchbook are replaced.</p>',
  [['Keep my journey',pause,'gold'],['Replay Broadway',()=>{
@@ -630,7 +694,7 @@ function restartCity(){
  }]],pause)
 }
 function resetRequest(){
- const go=started?pause:back;
+ const go=settings;
  panel('Start over?','<p>Your sketches, paintings and progress in this browser will be erased.</p>',[['Keep my game',go,'gold'],['Erase and start over',()=>{
    started=false; // Prevent pagehide and visibilitychange from saving the old journey again.
    try{localStorage.removeItem(key)}catch{}
@@ -641,7 +705,7 @@ function resetRequest(){
 function ending(){if(morning(s))firstMorning();else{back();note(hint(s),5200)}}
 function toggleSound(){const on=sound.toggle();document.querySelectorAll('.sound').forEach(e=>{e.classList.toggle('off',!on);e.setAttribute('aria-label',on?'Turn sound off':'Turn sound on')})}
 try{for(const [k,v] of Object.entries(JSON.parse(localStorage.getItem(key+'-mix'))||{}))sound.scape.mix(k,v)}catch{}
-document.querySelector('.sound').onclick=toggleSound;$('introHelp').onclick=instructions;$('menu').onclick=pause;$('new').onclick=resetRequest;
+document.querySelector('.sound').onclick=toggleSound;$('menu').onclick=pause;
 function book(page=0){
  if(!started||travel)return;
  sound.rustle();show('journal');bookPage=page;showBook(page)
@@ -909,23 +973,6 @@ function painted(work,paths){
 function teleport(x,z,a){
  s.x=x;s.z=z;facing=yaw=a;pitch=0;speed=moveX=moveZ=0;if(hero)hero.root.rotation.y=-facing
 }
-function choose(){
- if(travel||!ready)return;
- const go=()=>{back();if(started)heading(works[s.world].title)};
- panel('Choose painting','<div id="catalog"></div>',[],go);
- for(let i=1;i<=5;i++){
-   const k=works[i],b=document.createElement('button');
-   b.className='folioWork';b.setAttribute('aria-label',k.by+' · '+k.title);
-   const done=i===1?s.finished:s.discoveries[i];
-   b.innerHTML='<img alt="" src="'+assetURL(k.src+'.jpg')+'"><span><small>'+k.by+'</small><strong>'+k.title+'</strong><em>'+ (done?'✓ ':'' )+(i===1?'Main chapter':k.note)+'</em></span>';
-   b.onclick=()=>{if(!started)awaken();back();enter(i)};
-   $('catalog').appendChild(b)
- }
- const b=document.createElement('button');b.className='thin';b.textContent='To the museum';
- b.onclick=()=>{if(!started)awaken();back();if(s.world)enter(0);else teleport(0,6.4,0)};
- $('page').appendChild(b)
-}
-$('collection').onclick=$('select').onclick=choose;
 function tintPlayer(){
  hero.style(s.world,parseInt(instruments[s.hue].hex.slice(1),16))
 }
@@ -1093,12 +1140,10 @@ function keyboard(e){
   else if(mode==='dialogue')next();
   return
  }
- if(mode==='cover'&&k==='KeyG'){choose();return}
  if(mode==='cover'&&(k==='Enter'||k==='Space')){$('begin').click();return}
  if(mode==='dialogue'&&['Enter','Space','KeyF','KeyE'].includes(k)){e.preventDefault();next();return}
  if((mode==='play'||mode==='journal')&&(k==='KeyB'||k==='KeyM')){if(mode==='journal')back();else book(k==='KeyM'?1:0);return}
  if(mode!=='play')return;
- if(k==='KeyG'){choose();return}
  if(k==='KeyH'){follow();return}
  if(outlook&&(k==='KeyZ'||k==='KeyV'))return;
  if(outlook&&e.key==='?')return helpWalk();
@@ -1171,7 +1216,7 @@ view.onpointermove=e=>{
    drag.compare=false;canvasRest.wake();
  }
  if(s.world===4||s.world===3&&s.winter.skating)return;
- yaw+=dx*3.1/min(innerWidth*1.35,920);pitch=clamp(pitch+dy*1.7/innerHeight,cam.userData.loupe?-1.12:-.36,cam.userData.loupe?1:.71)
+ yaw+=prefs.look*dx*3.1/min(innerWidth*1.35,920);pitch=clamp(pitch+prefs.look*dy*1.7/innerHeight,cam.userData.loupe?-1.12:-.36,cam.userData.loupe?1:.71)
 };
 view.onpointerup=e=>{
  const restoring=canvasRest.consume(e);
@@ -1572,9 +1617,10 @@ function effects(t){
 }
 let elevated=false;
 const walkScale={1:1,2:1};
-function motionScale(){return min(walkScale[s.world]??1,resolution)}
+function motionScale(){return prefs.quality==='high'?1:min(walkScale[s.world]??1,resolution)}
 function pixelDensity(){
- return Math.min(1.7,devicePixelRatio,Math.sqrt(2350000/(innerWidth*innerHeight)));
+ const {quality}=prefs;
+ return Math.min(quality==='high'?2:1.7,devicePixelRatio,Math.sqrt((quality==='high'?3400000:quality==='light'?1150000:2350000)/(innerWidth*innerHeight)));
 }
 function resize(){
  if(!renderer)return;artStill=false;canvasRest.wake();
@@ -1636,6 +1682,7 @@ function frame(now){
    if(mode==='stock')december.stock.tick(dt);
    else if((mode==='play'||mode==='observe')&&!eye)december.watch.tick(dt*(1-still));
  }
+ hudRest(dt);advise(dt);
  const nearGate=s.world?0:clamp((8-distance(0,-11))/7);
  const touching=!s.world&&slots.includes(hot)&&distance(...here(s)[hot])<2;
  const y=stage.height(s.x,s.z);contact.position.set(s.x,y+.044,s.z);
@@ -1708,7 +1755,7 @@ function frame(now){
    const c=cat.cat,company=town.people.some(p=>!p.hidden&&hypot(p.x-s.x,p.z-s.z)<9)||hypot(s.x+3,s.z-15)<9||hypot(s.x+20,s.z+23.9)<8||hypot(s.x+4.2,s.z+11)<8||c.paint>.3&&hypot(c.x-s.x,c.z-s.z)<7;
    if(mode==='play'&&!eye&&!s.keepMoving&&company||c.mode==='come'||c.mode==='purr'||wet.state.stuck)canvasRest.wake(.4);
    if(heroSays){heroSays.age+=dt;Object.assign(heroSays,{x:s.x,y:hero.root.position.y+2.08,z:s.z});if(heroSays.age>heroSays.life)heroSays=null}
-   $('caption').classList.toggle('on',!!heroSays&&mode==='play');if(heroSays)$('caption').textContent=heroSays.text;
+   saying();
    // The director keeps everybody quiet while a page, a menu or a study is open.
    town.director.hold(mode!=='play'||eye);
    town.tick(elapsed,Object.assign(me,{x:s.x,z:s.z,facing,speed,well:s.well,mouth:objTick.mouth,talk:stageLine(near(s))}),cam,reduced.matches);
@@ -1821,6 +1868,42 @@ function awaken(){
  if(s.world!==4&&(s.world!==1||s.noGuide))note(haveSave?hint(s):interactiveTouch?'Your left thumb walks. Swipe on the right to look around.':'Walk with WASD or the arrow keys. Drag to look around.',5000);
  last=performance.now();requestAnimationFrame(frame)
 }
+// Her own thoughts first, then whoever is talking nearby.
+function saying(){
+ let text=heroSays?.text||'',own=!!text;
+ if(!text&&prefs.captions){
+  let near=8.5;
+  for(const p of town.people)if(p.say&&!p.hidden){const d=hypot(p.x-s.x,p.z-s.z);if(d<near){near=d;text=(p.def.short||'')+': '+p.say}}
+ }
+ const on=!!text&&mode==='play',c=$('caption');
+ c.classList.toggle('on',on);if(on&&c.textContent!==text)c.textContent=text;c.style.setProperty('--mark',own?'#b3262c':'var(--p1)');
+ document.body.classList.toggle('saying',on)
+}
+// Walk for a few seconds and the picture is all there is. Stop, or touch
+// anything, and the goal and the brush are back.
+let strolled4=0;
+addEventListener('pointerdown',e=>{if(!$('joystick').contains(e.target))strolled4=0},true);
+function hudRest(dt){
+ const walking=mode==='play'&&speed>.25;strolled4=walking?strolled4+dt:0;
+ document.body.classList.toggle('strolling',walking&&strolled4>3.6);
+ document.body.classList.toggle('pausing',mode==='play'&&speed<.05)
+}
+// One piece of advice at a time, the first time it is of any use.
+let adviceWait=0;
+function advise(dt){
+ if(mode!=='play'||s.world>1||s.noGuide||travel||eye||heroSays||(adviceWait-=dt)>0||Number($('note').style.opacity))return;
+ const known=s.tips??={},touch=interactiveTouch;
+ const list=[
+  ['frame',!s.world,'Walk straight into a painting to begin.'],
+  ['goal',s.world===1&&!pathButton.hidden,touch?'Tap the goal to be led there.':'Press H to be led to the goal.'],
+  ['menu',s.world===1&&s.light,'The sketchbook and the map are in the menu, up to the right.'],
+  ['carry',!!cargo(s),'You are carrying something. Somebody else needs it.'],
+  ['still',s.world===1&&s.confide,'Stand still for a while, and the view becomes a painting.'],
+  ['eye',s.world===1&&s.boy,touch?'Hold the eye to see the painting as it really hangs.':'Hold R to see the painting as it really hangs.']
+ ];
+ const next=list.find(([id,now])=>now&&!known[id]);if(!next){adviceWait=4;return}
+ known[next[0]]=true;adviceWait=26;note(next[2],5200);save()
+}
 function heroSay(line){const [text,under]=bilingual(line);heroSays={key:'hero',text,under,age:0,life:2.4+text.length*.045};if(town){sound.scape.quiet();town.director.claim(sound.scape.seconds(voices.hero,text)||2,7)}sound.speak(voices.hero,text,.9)}
 async function init(){
  const loader=new T.TextureLoader();
@@ -1870,7 +1953,7 @@ async function init(){
  studios.push([museumScene,museum],[villageScene,valley]);
  s.art.forEach(addArtwork);
  showBook=initBook({state:s,night:art.image,save,
-   practice:tag=>{show('art');paintingNow=tag;draw(tag,()=>book(3))},relive:id=>{back();enterMemory(id,()=>{},true)},close:back,target:point,step:()=>hint(s),undoArt,
+   puzzles:()=>$('studyLink').click(),practice:tag=>{show('art');paintingNow=tag;draw(tag,()=>{openPaintings();book()})},relive:id=>{back();enterMemory(id,()=>{},true)},close:back,target:point,step:()=>hint(s),undoArt,
    startDuet:(...args)=>playPrint(s.score,sound,...args)});
  draw=initPainting({state:s,night:art.image,onFinish:painted,onCancel:back,bristle:sound.bristle});
  $('studyLink').onclick=studio({draw,show,panel,back,night:art.image,sound});
@@ -1881,7 +1964,7 @@ async function init(){
    if(s.world===3)teleport(...firstSnow);else teleport(0,[6.4,22,10,10,0,10][s.world],s.world===1?.012:0)
  }
  updateEcho();ready=true;
- $('studyLink').disabled=$('select').disabled=false;$('begin').disabled=false;$('begin').textContent=haveSave?'Continue':'Step in';$('new').hidden=!haveSave;$('begin').onclick=awaken
+ $('studyLink').disabled=false;$('begin').disabled=false;$('begin').textContent=haveSave?'Continue':'Step in';$('begin').onclick=awaken
 }
 init().catch(err=>{
  console.error(err);$('begin').innerText='Reload';$('begin').disabled=false;$('begin').onclick=()=>location.reload();

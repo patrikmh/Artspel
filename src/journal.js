@@ -1,4 +1,6 @@
 import {margins} from './margins.js';
+import {written} from './chapters.js';
+import {portrait} from './visages.js';
 import {stops} from './giverny.js';
 import {gardenPage,gardenStyle,studied,subjects} from './carnet.js';
 import {winterMap,winterNotes} from './decemberBook.js';
@@ -49,6 +51,34 @@ marks.dragonfly='M-11 0L18 1M-9-2C-27-12-17-19-6-4C8-22 22-12-5-1M-9 2C-25 15-15
 const icon=id=>'<path d="'+marks[id]+'"/><path opacity=".34" stroke-width=".66" transform="translate(.76 -.42) scale(.977 1.01)" d="'+marks[id]+'"/>';
 const sketch=id=>'<svg aria-hidden="true" class="sketch" viewBox="-35 -31 70 60" style="width:160px;stroke-width:1.04;flex:none">'+icon(id)+'</svg>';
 const style=`
+.notebook{width:min(1000px,97vw)!important;height:min(94%,700px)!important;border-radius:0!important;box-shadow:none!important;color:var(--deep)!important;background:var(--linen)!important;-webkit-mask:var(--cut) 0 0/100% 100% no-repeat;mask:var(--cut) 0 0/100% 100% no-repeat}
+#journal .tabs{border:0;padding:8px 18px 4px;gap:16px}#journal .tab{opacity:1;color:var(--deep);font:600 calc(18px*var(--read))/1.1 var(--body);min-height:42px;padding:4px 16px}
+#journal .tab.chosen{color:var(--onp1);--dab:var(--p1)}
+#folio .paper+.paper{box-shadow:none;border:0}
+#folio .paper h2,#folio .board h2{font-size:calc(clamp(29px,4.4vw,44px)*(.6 + .4*var(--read)));color:var(--p1);text-wrap:balance}
+#folio .paper p,#folio .paper .jb-note{font:500 calc(16.5px*var(--read))/1.45 var(--body);color:var(--deep)}
+#folio .paper .small,#folio .jb-trips{color:var(--p1)}#folio .jb-rule{height:3px;background:var(--p1);-webkit-mask:var(--strokeB) 0 0/100% 100%;mask:var(--strokeB) 0 0/100% 100%}
+#folio .thin[data-tab="2"]:not(.leaf *){display:none}
+.story{height:100%;display:flex;flex-direction:column}.leaf{flex:1;min-height:0;overflow:auto;touch-action:pan-y;grid-template-columns:minmax(0,.82fr) minmax(0,1fr)}.leaf[hidden]{display:none}
+.leaf .paper{padding:6px clamp(16px,3vw,40px) 10px;justify-content:center;gap:12px;min-width:0}.leaf.long .paper{justify-content:flex-start;padding-top:12px}
+.leaf .plate{margin:0;width:100%;display:flex;flex-direction:column;align-items:center;gap:2px}.leaf .plate canvas{width:min(100%,46vh,330px);height:auto}.leaf .plate .sketch{width:min(80%,40vh,260px)!important;height:auto;color:var(--p1);opacity:1}
+.leaf .plate figcaption{font:italic 500 calc(20px*(.6 + .4*var(--read)))/1.1 Ink,Georgia,serif;color:#4b3b32}
+.leaf .number{font:600 calc(17px*var(--read))/1 Ink,Georgia,serif;color:var(--p1)}
+#folio .leaf .lead{font-size:calc(clamp(17px,2.5vh,20px)*var(--read));line-height:1.42;text-wrap:pretty}#folio .leaf .why{font-style:italic;color:color-mix(in srgb,var(--p1) 70%,#1c2747);border-left:5px solid var(--p2);padding-left:13px;text-wrap:pretty}
+.leaf #jb-sign{width:min(56%,190px);height:auto}
+.leaf .gold{margin:4px 0 0 7px}.leaf .row{justify-content:flex-start;gap:12px 20px;padding-left:7px}.leaf .jb-works{width:100%}#folio .leaf .jb-works .thin{min-height:42px;font-size:14px}
+.leaves{flex:none;display:flex;align-items:center;justify-content:center;gap:clamp(4px,1.6vw,20px);padding:0 12px 9px}
+.leaves button{font:600 calc(15px*var(--read))/1.1 var(--body);color:var(--deep);padding:0 8px;min-height:44px;border-bottom:3px solid transparent}.leaves [aria-current=true]{color:var(--p1);border-color:var(--p2)}
+.leaves .turn{min-width:48px;border:0;color:var(--p1)}.leaves .turn svg{width:30px;height:30px;stroke-width:2.6}.leaves #jb-prev svg{transform:scaleX(-1)}
+@media(min-width:760px){.leaves .turn:first-child{margin-right:auto}.leaves .turn:last-child{margin-left:auto}}
+#folio .thin,.notebook .thin{border:0!important;color:var(--deep)!important}
+#folio .jb-garden{background:none!important}
+#folio .atlas.jb-map{display:block;height:100%;padding:0;overflow:auto;touch-action:pan-x pan-y;position:relative}
+#folio .atlas.jb-map>svg{width:max(100%,820px);height:auto!important;touch-action:pan-x pan-y;display:block}
+#folio .atlas text{font:600 4.5px Georgia,serif;fill:var(--deep);stroke:#f3e8cd;stroke-width:1.3px;paint-order:stroke;stroke-linejoin:round}
+#folio .atlas g[data-id]{color:#6d5a48}#folio .atlas g.done{color:#2b2430}#folio .atlas g.now{color:#8b2a1e}#folio .atlas g.now text{fill:#8b2a1e;font-size:5.2px}
+#folio .atlas .jb-caption{position:sticky;left:0;bottom:0;padding:6px 18px 9px;color:var(--deep);background:linear-gradient(#0000,#efe3c6 40%);font:500 calc(15px*var(--read))/1.3 var(--body)}
+@media(max-width:680px){.leaf{grid-template-columns:1fr!important}.leaf .plate canvas{width:min(62%,28vh)}.leaf .paper{justify-content:flex-start}.leaves{gap:2px;padding-inline:4px}.leaves button{padding:0 5px;font-size:13.5px}.leaves .turn{min-width:36px}}
 #folio .jb-trips{grid-column:1/-1;color:#82361f;font:600 19px/1.1 Ink,Georgia,serif;padding:12px 0 4px}
 #folio .jb-map{height:100%;display:grid;grid-template-columns:minmax(0,1fr) clamp(176px,24vw,242px);align-items:center;padding:0 clamp(8px,1.5vw,25px);gap:10px;overflow:auto}
 #folio .jb-index{max-height:100%;overflow:auto;touch-action:pan-y;padding:16px 0}
@@ -181,10 +211,35 @@ function planGiverny(){
  ${Array.from({length:28},(_,i)=>`<path transform="translate(${i<14?-25:25} ${18-(i%14)*3.54}) scale(.13)" d="${marks.grove}" stroke-width="1.7" fill="#7093654a"/>`).join('')}
  </g>`
 }
+// The whole valley on one sheet. It starts as a pencil drawing. Whatever has
+// been painted out there gets its colours here as well.
+const valleyPaint={gate:['#c99a4a','#8a5a2c'],vincent:['#7fb3b0','#2f5f8f','#e0b45a'],light:['#ffcb41','#f29a2e','#fff1ac'],woman:['#c9592c','#2f5c9e','#e9d6a4'],wind:['#6bbdd8','#cfe8ee','#356fcd'],boy:['#f4bb3a','#c98a3c','#8a3b2a'],
+ grove:['#2f5a3c','#4f7a4a','#1f3b2c'],bridge:['#8f959c','#b59a6c','#5e7183'],pond:['#3f7fae','#86bcd6','#f1c9cf'],mill:['#d9b56a','#8a5a30','#f3e3b8'],letter:['#3566b0','#e9d6a4','#f2b632'],crows:['#f2c230','#d99a25','#f7dc77'],orbit:['#1f4fa3','#ffd257','#5a8bd0'],quay:['#2f6fae','#f2b632','#7fb2d6'],almond:['#f4c9cf','#fff1ee','#7fb7ad']};
+function daubs(id,on){
+ let k=[...id].reduce((a,c)=>a*31+c.charCodeAt(0)|0,9);const r=()=>(k=Math.imul(k,1664525)+1013904223>>>0)/4294967296,c=valleyPaint[id]||['#c9a76a'];
+ const big={crows:19,quay:15,orbit:14,almond:14,mill:11,letter:11}[id]||6.4,n=big>10?74:26;let out='';
+ if(!on)return '';
+ for(let i=0;i<n;i++){const a=r()*6.283,q=Math.sqrt(r())*big,x=q*Math.cos(a)*1.2,y=q*Math.sin(a),l=big>10?2+3*r():1.2+1.9*r(),t=(id==='crows'?-.25:id==='quay'||id==='pond'?0:a+1.57)+(r()-.5)*.7;
+  out+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}q${(l*Math.cos(t)*.5-.3).toFixed(1)} ${(l*Math.sin(t)*.5-.4).toFixed(1)} ${(l*Math.cos(t)).toFixed(1)} ${(l*Math.sin(t)).toFixed(1)}" stroke="${c[i%c.length]}" stroke-width="${(.9+1.1*r()).toFixed(1)}" opacity="${(.72+.28*r()).toFixed(2)}"/>`}
+ return out
+}
+function valleyMap(s){
+ const next=goal(s),doneAt=id=>id==='gate'?true:complete(s,id==='boy'?'dawn':id==='woman'?'well':id==='orbit'?'chart':id);
+ const left=['woman','boy','grove','pond','vincent','crows','orbit'],pins=sites.map(([id,x,y])=>{
+  const on=doneAt(id),now=id===next,side=left.includes(id)?-1:1,big=!!excursions[id]||id==='mill'||id==='letter';
+  return {id,paint:`<g transform="translate(${x} ${y})">${daubs(id,on)}</g>`,pin:`<g data-id="${id}" class="${now?'now':on?'done':''}" role="button" tabindex="0" aria-label="${known[id]}${now?', next':on?', painted':''}. Walk there." transform="translate(${x} ${y})" stroke="currentColor">
+   <circle r="6.6" fill="#0000" stroke="none"/>${now?'<circle r="5.6" fill="#f4bb3a99" stroke="#8b3525" stroke-width=".7"/>':'<circle r="4.3" fill="#f3e8cde8" stroke="none"/>'}
+   <g transform="scale(${big?.2:.165})" stroke-width="1.8">${icon(id)}</g>
+   <text x="${side*6.2}" y="1.4" text-anchor="${side<0?'end':'start'}">${known[id]}</text></g>`}});
+ return `<div class="jb-map atlas" tabindex="-1"><svg aria-label="Map of the valley" viewBox="-121 -127 242 237">${pins.map(p=>p.paint).join('')}${terrain()}${pins.map(p=>p.pin).join('')}
+  <g class="here" transform="translate(${Number(s.x)||0} ${Number(s.z)||0})" pointer-events="none"><circle r="2.1" fill="#b3262c" stroke="#fff6df" stroke-width=".8"/><circle r="3.1" stroke="#b3262c" stroke-width=".45"/></g></svg>
+  <p class="jb-caption">The red dot is me. Tap a place to walk there.</p></div>`
+}
 function mapPage(state,overview){
  if(state.world===3)return winterMap(state);
  if(state.world===5)return coastMap(state);
  if(state.world===4)return broadwayMap(state);
+ if(state.world===1)return valleyMap(state);
  const garden=state.world===2;
  const valley=state.world===1,spots=garden?Object.entries(miniMap(state)).map(([key,[x,z]])=>[key,x,z]):valley?sites:gallery;
  if(garden){
@@ -211,7 +266,7 @@ function mapPage(state,overview){
     </g>`;
  }).join('');
  const you=`<g transform="translate(${Number(state.x)||0} ${plan(state)}) scale(${size})" pointer-events="none"><circle r="10" stroke="#ffedd1" stroke-width="3" fill="#94251e"/><circle r="14" stroke="#92271d" stroke-width="1.8"/></g>`;
- const tripsHead=valley?'<div class="jb-trips">Ute i dalen · '+trips.filter(k=>hasStudy(state,k)).length+' / 4</div>':'';
+ const tripsHead=valley?'<div class="jb-trips">Out in the valley · '+trips.filter(k=>hasStudy(state,k)).length+' / 4</div>':'';
  const ix=spots.map(([id],i)=>(valley&&id===trips[0]?tripsHead:'')+`<button data-id="${id}" class="jb-row ${id===next?'current':''}"><i>${i+1}</i>${label(id)}${garden&&studied(state,id)?'<small>✓</small>':''}${valley?'<small>'+(id===next?'Next':complete(state,id==='boy'?'dawn':id==='woman'?'well':id==='orbit'?'chart':id)?'✓':'')+'</small>':''}</button>`).join('');
  return `<div class="jb-map"><svg aria-label="Map" viewBox="${garden?'-36 -78 72 103':valley?(wide?'-121 -127 242 237':'-52 -56 104 90'):'-16 -14 32 33'}">${garden?planGiverny():valley?terrain():galleryPlan()}${map}${you}</svg><div class="jb-index"><h3>${garden?'Giverny':valley?(wide?'The whole valley':'The village'):'The museum'}</h3>${valley?'<button class="jb-route" id="widen">'+(wide?'Show the village':'Show the whole valley')+'</button>':''}<div class="jb-legend">${ix}</div><p class="jb-caption"><b style="color:#932419">●</b> You are here. Choose a place to walk there. Steer yourself to cancel.</p></div></div>`;
 }
@@ -303,6 +358,7 @@ function broadwayNotes(s){
 }
 
 function notesPage(s){
+ if(s.world===1)return storyPages(s);
  if(s.world===3)return winterNotes(s);
  if(s.world===5)return coastNotes(s);
  if(s.world===4)return broadwayNotes(s);
@@ -359,6 +415,47 @@ function notesPage(s){
  </div>${gallery}</div>`;
 }
 
+// The Starry Night as an art book: a plate to the left, words to the right.
+// It opens at what comes next. Everything before it can be leafed back to.
+function storyPages(s){
+ const done=written(s),finds=Object.entries(margins).filter(([id])=>s.finds?.[id]),n=(s.art||[]).length,step=nightStep(s);
+ const leaf=(name,left,right,cls='')=>`<div class="spread leaf ${cls}" data-leaf="${name}" hidden><div class="paper">${left}</div><div class="paper">${right}</div></div>`;
+ const walk=places[step.site]?'<button class="gold" data-walk="'+step.site+'">Walk there</button>':step.site==='book'?'<button class="gold" data-tab="2">Join the drawings</button>':'';
+ const plates=done.map((c,i)=>leaf(c.id,
+  `<figure class="plate"><canvas width="520" height="520" data-face="${c.who}" role="img" aria-label="A pencil sketch of ${c.who==='The boy'?'the boy':c.who==='The woman by the well'?'the woman by the well':c.who}"></canvas><figcaption>${c.who}</figcaption></figure>`,
+  `<div class="number">${i+1}</div><h2>${c.title}</h2><p class="lead">${c.what(s)}</p><p class="why">${c.why}</p>`));
+ const next=leaf('next',`<figure class="plate">${sketch(marks[step.site]?step.site:'sun')}</figure>`,
+  `${morning(s)&&!s.allAwake?roundList(s):''}<div class="number">Next</div><h2>${step.title}</h2><p class="lead">${step.clue}</p>${walk}`);
+ const works=leaf('works',`<h2>My paintings</h2><p>${n?'My mark is on every one of them.':'What I paint in the valley is kept here.'}</p>${s.mark?.length?'<canvas id="jb-sign" width="428" height="166"></canvas>':''}<div class="row"><button class="thin" id="jb-puzzles">Practise the puzzles</button>${n?'<button class="thin" id="jb-undo-art">Undo the latest work</button>':''}</div>`,
+  n?'<div class="jb-works"></div>':sketch('vincent'),'long');
+ const history=leaf('history',`<h2>What is true</h2><p>Vincent van Gogh painted The Starry Night in June 1889, from memory, at the asylum in Saint-Rémy. The people and the conversations here are made up. These things are not.</p><p class="jb-caption">${finds.length} of 4 found. Look for a lone spark on a small pedestal along the paths.</p>`,
+  finds.length?finds.map(([,m])=>'<div class="jb-note"><h3>'+m.title+'</h3><p class="jb-caption">'+m.date+'</p><p>'+m.fact+'</p></div>').join(''):sketch('window'),'long');
+ const kept=found(s),drawn=kept?`<div class="spread leaf long" data-leaf="drawings" hidden>${kept}</div>`:'';
+ return `<div class="story">${plates.join('')}${next}${works}${drawn}${history}
+  <nav class="leaves"><button class="turn" id="jb-prev" aria-label="Previous page">${arrow}</button><button data-to="${done[0]?.id||'next'}">The story</button><button data-to="next">Next</button><button data-to="works">My paintings</button>${kept?'<button data-to="drawings">Drawings</button>':''}<button data-to="history">What is true</button><button class="turn" id="jb-next" aria-label="Next page">${arrow}</button></nav></div>`
+}
+const arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg>';
+let openAt='next';
+function bindStory(host,s,{target,show,undoArt,night,practice,puzzles}){
+ const leaves=[...host.querySelectorAll('.leaf')],prev=host.querySelector('#jb-prev'),next=host.querySelector('#jb-next');
+ let at=Math.max(0,leaves.findIndex(l=>l.dataset.leaf===openAt));
+ if(at===0&&leaves[0]?.dataset.leaf!==openAt)at=leaves.findIndex(l=>l.dataset.leaf==='next');
+ function turn(i){
+   if(!leaves.length)return;at=Math.max(0,Math.min(leaves.length-1,i));openAt=leaves[at].dataset.leaf;
+   leaves.forEach((l,j)=>l.hidden=j!==at);prev.disabled=!at;next.disabled=at===leaves.length-1;host.scrollTop=0;
+   const plate=leaves[at].querySelector('[data-face]');if(plate&&!plate.dataset.drawn){plate.dataset.drawn=1;portrait(plate,plate.dataset.face,{sketch:true})}
+   const special=['next','works','drawings','history'].includes(openAt)?openAt:null;
+   for(const b of host.querySelectorAll('[data-to]')){const on=special?b.dataset.to===special:!['next','works','drawings','history'].includes(b.dataset.to);b.setAttribute('aria-current',String(on))}
+ }
+ prev.onclick=()=>turn(at-1);next.onclick=()=>turn(at+1);
+ for(const b of host.querySelectorAll('[data-to]'))b.onclick=()=>turn(leaves.findIndex(l=>l.dataset.leaf===b.dataset.to));
+ for(const b of host.querySelectorAll('[data-walk]'))b.onclick=()=>{openAt='next';target(b.dataset.walk)};
+ let from=null;const story=host.querySelector('.story');
+ if(story)story.onpointerdown=e=>{from=[e.clientX,e.clientY]};
+ if(story)story.onpointerup=e=>{if(!from)return;const dx=e.clientX-from[0],dy=e.clientY-from[1];from=null;if(Math.abs(dx)>56&&Math.abs(dx)>1.8*Math.abs(dy))turn(at+(dx<0?1:-1))};
+ host.querySelector('#jb-puzzles').onclick=()=>puzzles?.();
+ paintings(host,s,undoArt,night,practice);turn(at)
+}
 // Who has had a good morning, and where the others are.
 function roundList(s){
  if(s.world!==1||!morning(s)||s.allAwake)return '';
@@ -399,8 +496,6 @@ function atlasOfArt(host,s,undoArt,night,practice){
  const art=(s.art||[]).slice().reverse();
  const duet=duetPrint(s);
  const palette=Array.from(document.querySelectorAll('#paints .swatch'));
- const tags={chart:'Eleven lights',well:'Water from the well',mill:'The windmill',letter:'The letter to Theo',dawn:'Morning in the window',grove:'The cypresses',bridge:'The stone bridge',crows:'The crow’s way',orbit:'The star’s orbit',quay:'Three lights',almond:'Almond Blossom',pond:'Two hands',light:'The lamp’s flame',wind:'Wind over the church',star:'The boy’s star',boy:'The boy’s star'};
- const kinds={sun:'The sun',wind:'Whirl',cypress:'Cypress',ink:'Free study'};
  host.innerHTML=`<div class="spread"><div class="paper">
  <div class="small">My mark</div><h2>Studio</h2>
  ${s.mark?.length?'<canvas id="jb-sign" width="428" height="166" style="width:76%;align-self:center"></canvas>':sketch('sun')}
@@ -413,14 +508,20 @@ function atlasOfArt(host,s,undoArt,night,practice){
  ${duet&&art.length?'<div class="jb-rule"></div><div class="small">The Starry Night</div>':''}
  ${art.length?'<button class="thin" id="jb-undo-art">Undo the latest work</button><div class="jb-works"></div>':duet?'':'<h3>An empty page</h3><p>The works you sign in The Starry Night are kept here.</p>'+sketch('vincent')}
  </div></div>`;
- if(s.mark?.length)preview(host.querySelector('#jb-sign'),s.mark,true);
  const names=[];
  for(const col of palette){
     const sw=document.createElement('i');sw.style.background=col.style.getPropertyValue('--color');
     names.push(col.title);host.querySelector('.jb-swatch').append(sw);
  }
  host.querySelector('#jb-pigments').textContent=names.join(' · ');
- if(art.length){
+ paintings(host,s,undoArt,night,practice)
+}
+const tags={chart:'Eleven lights',well:'Water from the well',mill:'The windmill',letter:'The letter to Theo',dawn:'Morning in the window',grove:'The cypresses',bridge:'The stone bridge',crows:'The crow’s way',orbit:'The star’s orbit',quay:'Three lights',almond:'Almond Blossom',pond:'Two hands',light:'The lamp’s flame',wind:'Wind over the church',star:'The boy’s star',boy:'The boy’s star'};
+const kinds={sun:'The sun',wind:'Whirl',cypress:'Cypress',ink:'Free study'};
+function paintings(host,s,undoArt,night,practice){
+ const art=(s.art||[]).slice().reverse();
+ if(s.mark?.length)preview(host.querySelector('#jb-sign'),s.mark,true);
+ if(art.length&&host.querySelector('.jb-works')){
     host.querySelector('#jb-undo-art').onclick=()=>undoArt();
     for(const [i,item] of art.entries()){
        const tile=document.createElement('figure'),cap=document.createElement('figcaption'),c=document.createElement('canvas');
@@ -441,7 +542,7 @@ function atlasOfArt(host,s,undoArt,night,practice){
 // Coordinates are stored as pairs of 12-bit integers in one number per point.
 // A phone can rotate between strokes without losing the position on the spread.
 function pencilPage(host,state,save){
- host.innerHTML='<div class="board"><canvas id="pencil" aria-label="Draw on the sheet"></canvas><label aria-live="polite"></label><div class="row"><button class="thin" id="jb-back">Undo</button><button class="thin" id="jb-clear">Clear the sheet</button></div></div>';
+ host.innerHTML='<div class="board"><h2>Two drawings, one hand</h2><canvas id="pencil" aria-label="Draw on the sheet"></canvas><label aria-live="polite"></label><div class="row"><button class="thin" id="jb-back">Undo</button><button class="thin" id="jb-clear">Clear the sheet</button></div></div>';
  const c=host.querySelector('canvas'),g=c.getContext('2d');
  const info=host.querySelector('label'),back=host.querySelector('#jb-back'),clear=host.querySelector('#jb-clear');
  if(!Array.isArray(state.notes))state.notes=[];
@@ -567,7 +668,9 @@ function duetControls(host,startDuet){
  return stop
 }
 
-export function initBook({state,save,close,target,step,undoArt,startDuet,night,practice,relive=()=>{}}){
+// Coming back from practising a painting, the book lies open at the paintings.
+export const openPaintings=()=>{openAt='works'};
+export function initBook({state,save,close,target,step,undoArt,startDuet,night,practice,puzzles,relive=()=>{}}){
  const host=document.getElementById('folio');
  const tabs=[...document.querySelectorAll('#journal .tab')];
  const css=document.createElement('style');css.textContent=style+gardenStyle;document.head.append(css);
@@ -588,13 +691,15 @@ export function initBook({state,save,close,target,step,undoArt,startDuet,night,p
    else if(state.world===2)gardenPage(host,state,target,show);
    else{
      host.innerHTML=notesPage(state);
-     host.querySelector('#jb-hint').textContent=step();
+     if(state.world===1)bindStory(host,state,{target,show,undoArt,night,practice,puzzles});
+     else host.querySelector('#jb-hint').textContent=step();
      for(const b of host.querySelectorAll('[data-tab]'))b.onclick=()=>show(+b.dataset.tab);
      for(const c of host.querySelectorAll('[data-sheet]'))sketchTo(c,c.dataset.sheet);
      for(const b of host.querySelectorAll('[data-memory]'))b.onclick=()=>relive(b.dataset.memory);
      for(const b of host.querySelectorAll('[data-go]'))b.onclick=()=>host.querySelector('.'+b.dataset.go)?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
    }
-   if(i===1||i===0&&state.world===5)for(const a of host.querySelectorAll('[data-id]'))a.onclick=()=>target(a.dataset.id);
+   if(i===1||i===0&&state.world===5)for(const a of host.querySelectorAll('[data-id]')){a.onclick=()=>target(a.dataset.id);if(a.tagName==='g')a.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();target(a.dataset.id)}}}
+   if(i===1&&state.world===1){const m=host.querySelector('.atlas'),dot=m?.querySelector('.here');if(dot&&m.getBoundingClientRect){const a=dot.getBoundingClientRect(),b=m.getBoundingClientRect();m.scrollTop+=a.top-b.top-b.height/2;m.scrollLeft+=a.left-b.left-b.width/2}}
    const signature=host.querySelector('.jb-duet-sign');
    if(signature)preview(signature,state.mark,true);
    stopDuet=duetControls(host,startDuet);

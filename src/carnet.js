@@ -307,7 +307,7 @@ export function gardenPage(host,state,target,show){
     ${visits.length?'<details><summary>In the margin</summary>'+visits.map(id=>'<p>'+impressions[id]+'</p>').join('')+'</details>':''}
    </div>
    <div class="paper">
-    <div class="jb-head"><span class="small">Mina studier</span><em>${count} of 4</em></div>
+    <div class="jb-head"><span class="small">My studies</span><em>${count} of 4</em></div>
     <div style="width:100%">${cards}</div>
     <p class="jb-caption">Tap a sketch to walk there. When the colour comes back, the study is done.</p>
    </div>
