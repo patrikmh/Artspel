@@ -59,6 +59,17 @@ Personerna, replikerna, föremålen och mötet mellan två åldrar av Vincent ä
 | En vagga i ett nötskal | Mandelblom målades i samband med brorsonen Vincent Willems födelse 1890. | [Van Gogh Museum](https://www.vangoghmuseum.nl/en/art-and-stories/children/van-gogh-colouring-pages/colouring-page-almond-blossom) |
 | En enda morgonstjärna | Venus i Stjärnenatt och Vincents arbete med nattbilden under dagtid. | [MoMA](https://www.moma.org/collection/works/79802) |
 
+## Den röda tråden
+
+- `cargo.js`: segelduk, rep, kruka, sigill och pojkens teckning syns på vandraren och i målraden. Allt räknas fram ur de signerade verken, inget extra sparas. Modellerna finns i `figure.js`.
+- `paint.js`: gåtan först. Efter 11 sekunders stillhet, eller två missar, säger spelet vad man ska göra. Efter 13 till visas draget. Varför bilden behövs står alltid bredvid paletten. Bara färger som betyder något visas.
+- `release.js`: efter signeringen lyfter spelarens drag från duken och landar där verket hör hemma. Dalen får veta om verket först när färgen är framme.
+- `story.js`: fyra rader utan talare säger vem pojken är och varför han behöver en morgon. De är inte inspelade.
+- `framing.js`: kameran tar ett steg åt sidan från väggar. På breda skärmar är objektivet längre när man går i dalen.
+- `doorsteps.js`: det som står utanför dörrarna.
+
+Kontroll: `node test/errands.mjs`.
+
 ## Färg med kropp
 
 Det som står nära målas av enskilda, laddade penseldrag (`src/pastose.js`). Sexton drag ligger på ett gemensamt ark med höjd, två pigment, lutning och kant. De läggs längs formen, får sitt ljus av månen och de tio närmaste lyktorna och tunnas ut med avståndet.

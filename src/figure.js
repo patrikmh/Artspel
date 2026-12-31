@@ -1557,6 +1557,54 @@ function wardrobes(root,body,upper,head,satchel,arms){
   return {change,move}
 }
 
+// What an errand has put in her hands: hung at the left hip or rolled across
+// the back, where the camera behind her can see it.
+function makeLoad(parent,mat){
+  const load=group(parent,-.285,1.02,.15),make={
+    // Ochre canvas from the harbour, rolled and tied twice, over the shoulders.
+    sailcloth(s){
+      const a=[-.02,.13,.125],b=[.60,.42,.125],at=t=>a.map((q,i)=>mix(q,b[i],t));
+      s.tube([at(0),at(.03),at(.5),at(.97),at(1)],[.045,.068,.074,.068,.045],0xe0b35c,12);
+      for(const [o,c] of [[.05,0xf6dc98],[-.035,0xa9742f]])s.tube([.04,.35,.7,.96].map(t=>{const p=at(t);return [p[0],p[1]+o,p[2]+.045]}),.012,c,5);
+      for(const t of [0,1])for(const r of [.018,.036])s.oval(...at(t),r,r,.012+.02*(.04-r),r<.02?0x8a5a28:0xf0cf85,8);
+      for(const t of [.24,.76]){const p=at(t);s.tube(Array.from({length:9},(_,i)=>{const q=i/8*TAU;return [p[0]+.03*sin(q)*-.4,p[1]+.081*sin(q),p[2]+.081*cos(q)]}),.009,0x7a3423,5)}
+    },
+    // Three strands from the mill, coiled and hung from the belt.
+    rope(s){
+      for(let k=0;k<4;k++)s.tube(Array.from({length:19},(_,i)=>{const q=i/18*TAU+k*.4;return [(.105+.008*k)*sin(q),-.10+(.128+.006*k)*cos(q),.018*k-.02+.008*sin(q*3+k)]}),.0135,[0xc98f45,0xe8bd72,0xa96f34,0xdca85c][k],6);
+      s.tube([[-.02,.02,.05],[.0,.05,.055],[.02,.01,.05],[.0,-.03,.045],[-.02,.02,.05]],.014,0x8d5529,6);
+      s.tube([[.02,-.21,.04],[.045,-.28,.045],[.035,-.34,.04]],[.013,.012,.016],0xe8bd72,6)
+    },
+    // The jug from the well, with the moon still in it.
+    jug(s){
+      s.loft([[-.235,0,0],[-.232,.058,.058],[-.19,.088,.088],[-.12,.099,.099],[-.055,.074,.074],[-.018,.045,.045],[.012,.049,.049],[.02,.041,.041]],0xc9622d,16);
+      s.loft([[-.135,.1005,.1005],[-.122,.1015,.1015]],0xf0b45a,16);s.loft([[-.088,.092,.092],[-.079,.089,.089]],0x3e6fae,16);
+      s.oval(0,.008,0,.040,.005,.040,0xa9dcf0,10);
+      s.tube([[-.045,-.002,0],[-.098,-.01,.01],[-.112,-.065,.012],[-.088,-.115,.01]],[.011,.012,.012,.010],0xe07a3a,7);
+      s.tube([[0,.02,-.045],[-.01,.07,-.02],[0,.02,.045]],.007,0x7a4a26,5)
+    },
+    // The seal out of the letter: brass, on a blue thread.
+    seal(s){
+      s.tube([[-.012,.04,.0],[-.01,-.05,.02],[0,-.09,.03]],.005,0x79b4e0,5);s.tube([[.022,.04,.0],[.014,-.05,.02],[0,-.09,.03]],.005,0x4b86c4,5);
+      s.oval(0,-.145,.034,.062,.062,.011,0xd99a2b,16);s.oval(0,-.145,.043,.046,.046,.008,0xffd76a,14);
+      for(let i=0;i<8;i++){const q=i/8*TAU;s.tube([[.012*sin(q),-.145+.012*cos(q),.053],[.038*sin(q),-.145+.038*cos(q),.051]],.0042,0x8c5716,4)}
+    },
+    // The boy's sun, rolled so that a corner shows.
+    sketch(s){
+      s.tube([[-.03,-.2,.02],[-.02,-.05,.025],[.0,.11,.03]],[.030,.031,.030],0xf3e6c2,10);
+      s.panel([[[.0,-.17,.045],[.085,-.15,.052]],[[.008,-.06,.05],[.1,-.04,.06]],[[.02,.07,.055],[.105,.075,.05]]],0xfff6da);
+      s.oval(.058,-.03,.066,.021,.021,.004,0xf4b52d,10);
+      for(let i=0;i<8;i++){const q=i/8*TAU;s.tube([[.058+.026*sin(q),-.03+.026*cos(q),.066],[.058+.037*sin(q),-.03+.037*cos(q),.066]],.0026,0xe08f1f,4)}
+      s.tube([[-.055,-.04,.02],[-.02,-.045,.06],[.012,-.035,.035]],.006,0xb23a32,5)
+    }
+  },kept={};
+  let now=null;
+  return {root:load,show(id){
+    if(id===now)return;now=id;load.scale.setScalar(id==='sailcloth'?1:id==='seal'?1.3:1.38);
+    if(id&&!kept[id]){const s=new Surface();make[id](s);kept[id]=s.mesh(load,mat);kept[id].name='Carried: '+id}
+    for(const k in kept)kept[k].visible=k===id
+  }}
+}
 export function makeFigure(){
   const root=group(), mat=oil(),body=group(root), upper=group(body);
   const legs=[makeLeg(body,mat,-1),makeLeg(body,mat,1)];
@@ -1575,6 +1623,7 @@ export function makeFigure(){
   const heed=spring(7.4,.88),heedUp=spring(6.2,.95),kneel=spring(4.6,.86);
   let hail,hailAt=-9,stoop=0,seated=0,noticing=0;
   const ring=v(), shoulder=v(), waist=v(0,1.008,0), gait=[{},{}];
+  const errand=makeLoad(upper,mat);
   const bagLag=new Float32Array(8);
   const sweepX=spring(10.5,.3),sweepY=spring(15,.36),sweepZ=spring(9,.36);
   let lastBob=0,lastHead=0,lastLook=0;
@@ -1759,6 +1808,8 @@ export function makeFigure(){
       -.109+lag(bagLag,4,.083*strut*sin(swing-1.16)+.154*act.whirl,15,frame));
     satchel.position.y=.95+lag(bagLag,6,strut*(.018-.036*pulse)-.6*act.dip,23,frame);
     satchel.position.x=.177-.023*motion;
+    errand.show(env?.cargo??null);
+    errand.root.rotation.set(-.5*satchel.rotation.x,0,.09*strut*sin(swing-.7));
     satchel.position.z=.181+.007*motion+.018*quiet*abs(settle);
     for(let i=0;i<2;i++){
       const sign=i?1:-1;
