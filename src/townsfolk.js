@@ -660,13 +660,17 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     const o=orangeAt(him.duetClock||0);if(o.who)spot(o.who,fruit.position);else{spot(o.from,V);spot(o.to,V2);const u=o.u;fruit.position.lerpVectors(V,V2,u);fruit.position.y+=4*o.arc*u*(1-u);fruit.rotation.x+=.16;fruit.rotation.z+=.09}
   }
   // Two thirds over the traveller's shoulder, at the height of the speaker's eyes.
-  function frame(cam){
-    if(!conversation)return false;
-    const p=conversation.p,h=p.def.build.h,y=land.height(p.x,p.z),a=p.yaw+.3,portrait=cam.aspect<.9,d=(portrait?1.95:1.5)*(.55+.45*h);
+  // hem: how much of the picture the words cover. The eyes stay in the middle
+  // of what is left, whether there is one line or three answers.
+  let covered=0,level=0;const crown=new T.Vector3();
+  function frame(cam,hem=0){
+    if(!conversation){covered=level=0;return false}
+    covered=covered?covered+(hem-covered)*.12:hem;
+    const p=conversation.p,h=p.def.build.h,y=land.height(p.x,p.z),a=p.yaw+.3,portrait=cam.aspect<.9,d=(portrait?1.85:1.3)*(.55+.45*h);
     let r=d;for(;r>.9;r-=.15)if(free(p.x+sin(a)*r,p.z+cos(a)*r,.12))break;
     const X=p.x+sin(a)*r,Z=p.z+cos(a)*r;
     cam.position.set(X,max(land.height(X,Z)+.5,y+h*1.55),Z);
-    cam.lookAt(p.x,y+h*(portrait?1.22:1.31),p.z);cam.userData.focus=r;cam.updateMatrixWorld();return true;
+    p.rig.head.getWorldPosition(crown);const now=crown.y+.11*h;level=level?level+(now-level)*.08:now;const eyes=level;cam.lookAt(p.x,eyes-r*Math.tan((cam.fov||55)*Math.PI/360)*(covered+.04),p.z);cam.userData.focus=r;cam.updateMatrixWorld();return true;
   }
   // Faces take a tenth of a second each. Do them one at a time, early, while
   // nobody is waiting, instead of when somebody walks up.

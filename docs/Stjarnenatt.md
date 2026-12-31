@@ -67,6 +67,7 @@ Personerna, replikerna, föremålen och mötet mellan två åldrar av Vincent ä
 - `story.js`: fyra rader utan talare säger vem pojken är och varför han behöver en morgon. De är inte inspelade.
 - `framing.js`: kameran tar ett steg åt sidan från väggar. På breda skärmar är objektivet längre när man går i dalen.
 - `doorsteps.js`: det som står utanför dörrarna.
+- `farsites.js`: kvarnen, stjärnhuset, brevkullen och hamnen, målade med samma hand och samma nattljus som byn. Allt växer runt vägarna, aldrig på dem.
 
 Kontroll: `node test/errands.mjs`.
 
