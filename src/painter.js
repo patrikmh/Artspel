@@ -400,7 +400,7 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat,free}){
     get holding(){return holding},get hand(){return hand_},
     get since(){return clock-began},
     get wink(){return winked},get brow(){return P[23]},get act(){return act},get felt(){return felt},
-    tick(t,dt,{talking,level=0,brush,attend=0,yaw=0,offer=0,reduced,near=1,speech=null,age=0,listening=0,tone,heard=9,spin=0,morning=false,act:told=null,mood=null}){
+    tick(t,dt,{talking,level=0,brush,attend=0,yaw=0,offer=0,reduced,near=1,speech=null,age=0,listening=0,tone,heard=9,spin=0,morning=false,act:told=null,mood=null,told:heardLine=null}){
       clock=t;winked=0;
       const saying=typeof speech==='string'?score(speech.replace(/\s+$/,''),level?.seconds||0,'vincent'):speech;
       if(reduced){put(0,...(brush?rest:[-.275,-.115,.12,-.05,.75,.7]));put(6,...rest.slice(6),.014,0,0,yaw*.6,-.03,0,0,0,0,0,0,0);felt=soul.tick(t,0,{speech:saying,age,level,reduced:true});converse(0,0,brush,yaw,offer);if(!holding){holding=true;trade=0;right.hand.add(tool)}P.set(G);V.fill(0)}
@@ -408,7 +408,7 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat,free}){
         if(talking){
           puffing=dozing=tapping=0;if(pipe)pipe.visible=false;
           if(!wasTalking){gesture=0;quiet=2;kick=t-1;for(const i of [0,1])step(i,0,0)}
-          felt=soul.tick(t,dt,{speech:listening>.5?null:saying,age,level,listening,tone,heard});if(brush&&free)wants(offer>.02,t);converse(dt,level,brush,yaw,holding?offer:0);carry(1.8);if(trade)G[12]+=.03;began=t-99;
+          felt=soul.tick(t,dt,{speech:listening>.5?null:saying,age,level,listening,tone,heard,told:heardLine,toldAge:age});if(brush&&free)wants(offer>.02,t);converse(dt,level,brush,yaw,holding?offer:0);carry(1.8);if(trade)G[12]+=.03;began=t-99;
         }else{
           kept2=!!told;if(told&&act!==told){act=told;began=t;length=99}
           // Turning on the spot is done with the feet, one after the other.
@@ -458,6 +458,7 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat,free}){
       rig.rotation.z=0;rig.position.x=0;
       body.position.set(hx,.86+hy+.003*sin(t*1.5)*(reduced?0:1),hz);
       body.rotation.set(P[12],P[13],P[14]-hipX*.35);
+      if(coat&&!reduced){const b=sin(t*1.5),big=1+.8*sat(loud*2);coat.scale.set(1+.008*b*big,1+.003*b,1+.021*b*big)}
       head.rotation.set(P[16]-P[12]*.45,P[15]-P[13]*.35,P[17]-P[14]*.4,'YXZ');
       right.shoulder.position.set(-.204,.443+P[21],0);left.shoulder.position.set(.204,.443+P[22],0);
       const lean=holding&&brush?.3:0;if(holding){tool.position.set(0,0,.031);tool.rotation.set(.07,0,lean)}else{tool.position.set(.03,-.030,.040);tool.rotation.set(.55,.2,-1.05)}

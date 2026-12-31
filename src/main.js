@@ -366,6 +366,9 @@ function renderLine(){
   {const w=mine?'You':name;if($('speaker').innerText!==w)anew($('speaker'));$('speaker').innerText=w}likeness(name);box.dataset.count=answers?.length||0;write($('quote'),english);$('translation').innerText=english?'':translation;
   $('dialogue').classList.toggle('mine',mine);sheetAge=0;
   $('lines').scrollTop=0;
+  // One at a time. Whoever is answered in the middle of a sentence stops there:
+  // the voice, the lips and the hands.
+  if(s.world===1){sound.scape.quiet();town?.hush();if(vincentSpeech){objTick.mouth[vincentSpeech.who]=undefined;vincentSpeech=null}}
   if(s.world===1&&english){
     if(mine){sound.speak(voices.hero,english,1);advance=setTimeout(()=>mode==='dialogue'&&next(),1000*(sound.scape.seconds(voices.hero,english)||1.4)+260)}
     else if(town?.talking)town.line(english);else if(voices[name])vincentSpeech={who:name,t:0,line:sound.speak(voices[name],english)};
@@ -454,7 +457,7 @@ let lineAt=0,lastTone,answeredAt=-99;
 // Everything the person opposite needs in order to act.
 function stageLine(site){
   if(mode!=='dialogue'||!dialog[dpos])return null;const [name,text,,answers]=dialog[dpos],mine=name==='You',who=voices[name]||cast.find(c=>c.short===name)?.voice,seconds=text&&who&&!mine?sound.scape.seconds(who,text)||0:0,age=elapsed-lineAt;
-  return {site,line:dpos,last:dpos===dialog.length-1,voice:name,text,mine,seconds,age,waiting:!!answers&&age>(seconds||2.5)+.3,tone:lastTone,heard:elapsed-answeredAt};
+  return {site,line:dpos,last:dpos===dialog.length-1,voice:name,text,mine,seconds,long:mine&&text?sound.scape.seconds(voices.hero,text)||0:0,age,waiting:!!answers&&age>(seconds||2.5)+.3,tone:lastTone,heard:elapsed-answeredAt};
 }
 let house=null,room=null,golden=null,atEdge=false,lost=null,atLost=null;
 function reverie(build,name,R,back){
@@ -1474,7 +1477,14 @@ function move(dt){
 }
 // Leaning in to listen. The eye glides from wherever it was to the face, the
 // surroundings lose their edges on the way, and afterwards it glides back out.
-const lean={on:false,u:1,k:0,pos:new T.Vector3(),turn:new T.Quaternion(),was:new T.Vector3(),wasTurn:new T.Quaternion()};
+// In a talk the lens leans in to the face, slowly, and leans back when there is
+// something in the hands to see.
+function leanIn(site){
+  const now=elapsed,dt=min(.1,max(0,now-(lean.at??now))),end=dpos===dialog.length-1,hands=site==='vincent'&&!s.vincent&&end||site==='woman'&&s.well&&dpos===0||site==='boy'&&s.finished;
+  if(mode!=='dialogue'||now-(lean.at??-9)>.5){lean.c=lean.cv=0;lean.hem=0}lean.at=now;const hem=min(.6,$('lines').clientHeight/innerHeight);lean.hem=lean.hem?lean.hem+(hem-lean.hem)*(1-exp(-dt*5)):hem;
+  if(reduced.matches)return lean.c=hands?0:1;lean.cv+=dt*(5.5*((hands?0:1)-lean.c)-4.7*lean.cv);lean.c+=dt*lean.cv;return max(0,min(1,lean.c));
+}
+const lean={hem:0,c:0,cv:0,on:false,u:1,k:0,pos:new T.Vector3(),turn:new T.Quaternion(),was:new T.Vector3(),wasTurn:new T.Quaternion()};
 function approach(dt){
   if(reel){lean.was.copy(cam.position);lean.wasTurn.copy(cam.quaternion);const n=film.shotAt(reel.t);cam.userData.portrait=n===1||n===2?.55:0;cam.userData.tripod=1;return}
   cam.userData.tripod=0;
@@ -1626,7 +1636,7 @@ function moveCam(dt,bob,nearGate){
    hero.root.visible=false;cam.position.set(2,h-offset,-4+d);
    cam.lookAt(2,h-offset,-4);cam.userData.focus=d
  }
- if(mode==='dialogue'&&s.world===1&&town?.frame(cam)){hero.root.visible=false;return}
+ if(mode==='dialogue'&&s.world===1&&town?.frame(cam,min(.6,$('lines').clientHeight/innerHeight))){hero.root.visible=false;return}
  // The last conversation is framed around two versions of the player's own drawing.
  if((mode==='dialogue'||mode==='reveal')&&s.world===1){
    const site=near(s);
@@ -1639,7 +1649,7 @@ function moveCam(dt,bob,nearGate){
     hero.root.visible=false;cam.position.set(22.7,cam.aspect<.87?5.8:3.9,cam.aspect<.87?-25:-21);cam.lookAt(26,-.1,-13)
    }else if(location==='pond'&&s.linked){
     hero.root.visible=false;cam.position.set(29.35,cam.aspect<.87?6:4, -26.15);cam.lookAt(29.4,-.78,-30.05);
-   }else if(frameSpeaker(cam,stage,location,s,dpos))hero.root.visible=false;
+   }else if(frameSpeaker(cam,stage,location,s,dpos,leanIn(location),lean.hem))hero.root.visible=false;
    else if(location==='mill'||location==='letter'||margins[location]){
     hero.root.visible=false;
     const [x,z]=places[location],y=stage.height(x,z);

@@ -67,6 +67,7 @@ Personerna, replikerna, föremålen och mötet mellan två åldrar av Vincent ä
 - `story.js`: fyra rader utan talare säger vem pojken är och varför han behöver en morgon. De är inte inspelade.
 - `framing.js`: kameran tar ett steg åt sidan från väggar. På breda skärmar är objektivet längre när man går i dalen.
 - `doorsteps.js`: det som står utanför dörrarna.
+- `farsites.js`: kvarnen, stjärnhuset, brevkullen och hamnen, målade med samma hand och samma nattljus som byn. Allt växer runt vägarna, aldrig på dem.
 
 Kontroll: `node test/errands.mjs`.
 
@@ -92,6 +93,17 @@ Pekskärmar får färre och något bredare drag. Utan grafikkort används den ä
 - Marmorn får ådror, sammeten och sidendamasten lyster. Draperier och blad rör sig i draget.
 
 Kapitäl, baser, räfflor, lagerkransar, lamphuvar och blad är geometri i `museum.js` och finns även utan grafikkort.
+
+## Ansikten, tal och rörelse
+
+- **Bara den som har ordet talar.** Svarar spelaren mitt i en mening tystnar rösten, läpparna och händerna (`renderLine` i `main.js`, `hush` i `townsfolk.js`). Figuren lyssnar i stället: nickar efter varje mening och reagerar på vad som sägs.
+- **Munnen följer ljuden.** `mouthing` och `lips` i `acting.js` gör texten till munformer: läpparna möts för m, b och p, rundas för o och u, underläppen går in för f. Inspelningens ljudstyrka avgör hur mycket.
+- **Ögon, bryn och läppar är penseldrag ovanpå huden** (`features` i `faces.js`). Ögonlocken sluter sig över en rund iris och följer blicken. Rodnad och fuktiga ögon kommer och går som egna drag.
+- **Tyngd.** Skägg hänger på käken, långt hår släpar efter huvudet, bröstkorgen andas och en gest tar sats innan den går. Vuxna tar högst tre steg i sekunden.
+- **Levande färg.** Varje drag på figurerna kryper sakta längs sitt eget spår. Det stängs av med inställningen för mindre rörelse.
+- **Kameran** lutar sig in mot ansiktet i samtal och backar när händerna har något att visa.
+
+`test/speech.mjs` vaktar munformerna, tystnaden och takten.
 
 ## Källor till Vincents minnen
 

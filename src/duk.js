@@ -148,6 +148,7 @@ body:is(.still,.remember) :is(#note,#location){visibility:hidden}
 @media (pointer:coarse),(max-width:780px){.lefthand #go{padding-left:0;padding-right:56px}}
 .calm *{animation:none!important;transition:none!important}
 
+#art .brushHint,#art #brushLegend,#art #lift,#art #brushReplay{font-family:var(--body)!important}
 /* The first page: a name and a way in. */
 #cover #begin{color:#171c2e;outline:0;min-width:210px;font-size:24px}
 #cover .edge{justify-content:flex-end}
