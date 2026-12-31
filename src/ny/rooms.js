@@ -46,11 +46,11 @@ export function vanguard(kit){
   // The one lamp that hangs over the picture.
   pendant(M,0,2.10,-1.75,{colour:0x1c2a22,glow:0xffe4bc,power:210,r:.24});lamps.add(0,2.06,-1.30,0xffe6c4,5.5,4.6);
   R.put(M);
-  const piano=upright(R.stuff,{colour:0x3c2214});R.set(piano.group,-1.55,.24,-5.15,.62);{const S=new Mason(512);stool(S,0,0,.50);const o=R.set(new T.Mesh(S.build(),R.stuff.city),...[-1.55+.72*sin(.62)],.24,-5.15+.72*cos(.62));o.layers.mask=3}
+  const piano=upright(R.stuff,{colour:0x3c2214});R.set(piano.group,-1.55,.24,-5.15,.62);{const S=new Mason(512);stool(S,0,0,.47);const o=R.set(new T.Mesh(S.build(),R.stuff.city),...[-1.55+.68*sin(.62)],.24,-5.15+.68*cos(.62));o.layers.mask=3}
   const bass=doubleBass(R.stuff);R.set(bass.group,.30,.24,-5.05,-.05);bass.group.rotation.x=-.07;bass.group.rotation.z=-.085;const kitDrums=drums(R.stuff,{pearl:0x8a1a16});R.set(kitDrums.group,1.62,.24,-5.35,-.38);const pair=sticks(R.stuff);R.scene.add(...pair);
   Object.assign(R,{piano,bass,drums:kitDrums,sticks:pair,H,ring,
-    stand:{ada:[-1.55+.64*sin(.62),.24,-5.15+.64*cos(.62),.62+PI],leroy:[.17,.24,-5.36,-.05],pinky:[1.62,.24,-5.37,-.38],hero:[-1.52,0,-1.35,PI-.95],piet:[1.52,0,-1.35,PI+.95]},
-    easel:{x:0,y:.98,z:-1.75,tilt:-.62,W:2.30,H:1.12},sides:{piet:1.05,hero:-1.05,ada:2.2},guests:[[-2.35-.52,.65+.4,.5],[2.35+.5,.65+.42,-.5],[-3.75,2.3,1.2],[1.2,3.62,PI],[-1.1,3.72,PI]],mid:[0,1.5,-2.2],sky:[.020,.012,.010],glow:[.050,.022,.016],haze:[.040,.020,.016],year:1943});
+    stand:{ada:[-1.55+.38*sin(.62),.24,-5.15+.38*cos(.62),.62+PI],leroy:[.17,.24,-5.36,-.05],pinky:[1.62,.24,-5.37,-.38],hero:[-1.52,0,-1.35,PI-.95],piet:[1.52,0,-1.35,PI+.95]},
+    easel:{x:0,y:.98,z:-1.75,tilt:-.62,W:2.30,H:1.12},sides:{piet:.42,hero:-.42,ada:1.42},talk:{piet:-PI/2+.15,hero:PI/2-.15},light:{ada:1.75,piet:1.05,hero:1},guests:[[-2.35-.52,.65+.4,.5],[2.35+.5,.65+.42,-.5],[-3.75,2.3,1.2],[1.2,3.62,PI],[-1.1,3.72,PI]],mid:[0,1.5,-2.2],sky:[.020,.012,.010],glow:[.050,.022,.016],haze:[.040,.020,.016],year:1943});
   return R;
 }
 // ——— Smalls, 1994 ———
@@ -75,11 +75,11 @@ export function smalls(kit){
   const cols=[0xffc080,0xffc080,0xff5a30,0xffc080,0xffd040,0xffc080,0x5a86ff];for(const [x0,x1,k] of [[-2.0,1.7,0],[1.7,-2.0,3]]){const p=[],n=34;for(let i=0;i<=n;i++){const u=i/n;p.push([x0+(x1-x0)*(.5-.5*cos(u*PI*3)),H-.24-.14*sin(((u*5)%1)*PI),-5.8+11.6*u])}M.use(MAT.iron,0x121212);M.tube(p,.004,4,{world:true});for(let i=1;i<n;i++){const q=p[i];M.use(MAT.lamp,cols[(i+k)%7],0,70);M.turn(q[0],q[1]-.075,q[2],[[0,.001],[.012,.018],[.035,.025],[.06,.016],[.072,.009]],8);if(i%4===2)lamps.add(q[0],q[1]-.12,q[2],i%8===2?0xffb070:0xffc890,2.6,3.6,{see:false})}}
   pendant(M,.35,1.92,-3.55,{colour:0x1a1a1c,glow:0xffd8a8,power:190});lamps.add(.35,1.86,-3.5,0xffd2a0,9,4.6);pendant(M,-1.5,1.86,-3.5,{colour:0x7a5a1a,glow:0xffd8a8,power:170,r:.14});lamps.add(-1.55,1.80,-3.45,0xffcc98,4.5,3.2);lamps.add(1.6,2.1,-5.2,0xff9058,8,3.6);lamps.add(-1.0,2.1,5.6,0xffc48a,5,4);
   R.put(M);
-  const piano=upright(R.stuff,{colour:0x2a1a12});R.set(piano.group,-2.36,0,-3.75,PI/2);{const S=new Mason(512);stool(S,0,0,.50,0x1a1a1a);const o=R.set(new T.Mesh(S.build(),R.stuff.city),-2.36+.74,0,-3.75);o.layers.mask=3}
+  const piano=upright(R.stuff,{colour:0x2a1a12});R.set(piano.group,-2.36,0,-3.75,PI/2);{const S=new Mason(512);stool(S,0,0,.49,0x1a1a1a);const o=R.set(new T.Mesh(S.build(),R.stuff.city),-2.36+.70,0,-3.75);o.layers.mask=3}
   const bass=doubleBass(R.stuff,{colour:0x7a3c18});R.set(bass.group,-.55,0,-5.05,.10);bass.group.rotation.x=-.07;bass.group.rotation.z=-.085;const kitDrums=drums(R.stuff,{pearl:0x1c1c20});R.set(kitDrums.group,1.62,0,-5.35,-.45);const pair=sticks(R.stuff);R.scene.add(...pair);const sax=tenorSax(R.stuff);
   Object.assign(R,{piano,bass,drums:kitDrums,sticks:pair,sax,H,ring,
-    stand:{hero:[-2.36+.66,0,-3.75,-PI/2],june:[.12,0,-3.75,.10],grandson:[-.66,0,-5.36,.10],marcus:[1.62,0,-5.37,-.45],piet:[-1.72,0,-.55,2.7]},cat:[-2.42,1.285,-4.25],
-    sides:{piet:.5,june:.35,hero:.9},guests:[[.35,.3,PI],[1.95,.4,PI-.35],[-.55,.9,PI+.2],[1.3,1.4,PI-.15],[.4,1.5,PI]],mid:[.2,1.4,-2.6],sky:[.022,.017,.013],glow:[.052,.034,.022],haze:[.036,.026,.018],year:1994});
+    stand:{hero:[-2.36+.39,0,-3.75,-PI/2],june:[.12,0,-3.75,.10],grandson:[-.66,0,-5.36,.10],marcus:[1.62,0,-5.37,-.45],piet:[-1.72,0,-.55,2.7]},cat:[-2.42,1.285,-4.25],
+    light:{june:.95,piet:.84,hero:.95},sides:{piet:.5,june:.35,hero:.9},guests:[[.35,.3,PI],[1.95,.4,PI-.35],[-.55,.9,PI+.2],[1.3,1.4,PI-.15],[.4,1.5,PI]],mid:[.2,1.4,-2.6],sky:[.022,.017,.013],glow:[.052,.034,.022],haze:[.036,.026,.018],year:1994});
   return R;
 }
 // ——— The Blue Note, 1981 ———
@@ -106,10 +106,10 @@ export function bluenote(kit){
   lamps.add(0,2.3,-4.6,0x4a6aff,13,5);R.put(M);
   const cells=new T.DataTexture(new Float32Array(N*N*4),N,N,T.RGBAFormat,T.FloatType);cells.needsUpdate=true;const g=new T.PlaneGeometry(N*S,N*S);g.rotateX(-PI/2);const mat=R.paint.floor({cells,size:S,at:[-half,fz-half],tone:0x3a2418,gloss:.75});mat.uniforms.uLift.value=.9;const f=new T.Mesh(g,mat);f.position.set(0,.002,fz);f.layers.mask=1;R.scene.add(f);
   R.stuff.u.uMirrorOn.value=kit.lite?0:1;
-  const piano=grand(R.stuff);R.set(piano.group,-1.95,.32,-3.62,PI/2+.0);{const Q=new Mason(512);stool(Q,0,0,.50,0x101010);const o=R.set(new T.Mesh(Q.build(),R.stuff.city),-1.95+.76,.32,-3.62);o.layers.mask=3}
+  const piano=grand(R.stuff);R.set(piano.group,-1.95,.32,-3.62,PI/2+.0);{const Q=new Mason(512);stool(Q,0,0,.49,0x101010);const o=R.set(new T.Mesh(Q.build(),R.stuff.city),-1.95+.73,.32,-3.62);o.layers.mask=3}
   const bass=doubleBass(R.stuff,{colour:0x54240e});R.set(bass.group,1.15,.32,-3.75,-.12);bass.group.rotation.x=-.07;bass.group.rotation.z=-.085;const kitDrums=drums(R.stuff,{pearl:0x24345a});R.set(kitDrums.group,2.95,.32,-4.05,-.35);const pair=sticks(R.stuff);R.scene.add(...pair);
   Object.assign(R,{piano,bass,drums:kitDrums,sticks:pair,H,ring,cells,floor:{N,S,x0:-half,z0:fz-half,x:i=>-half+(i+.5)*S,z:j=>fz-half+(j+.5)*S},mirror:!kit.lite,
-    stand:{ellis:[-1.95+.68,.32,-3.62,-PI/2],mika:[1.06,.32,-4.05,-.12],hale:[2.95,.32,-4.07,-.35]},
-    sides:{piet:.45,ellis:.75,hero:-.45},guests:[[-3.3+.60,-.9+.3,-1.0],[3.3-.6,-.9+.3,1.0],[-3.5+.6,1.0,-1.6],[3.5-.6,1.0,1.6],[-1.6,4.2-.6,PI]],mid:[0,1.7,-1.2],sky:[.024,.028,.054],glow:[.060,.052,.066],haze:[.022,.026,.048],year:1981});
+    stand:{ellis:[-1.95+.41,.32,-3.62,-PI/2],mika:[1.06,.32,-4.05,-.12],hale:[2.95,.32,-4.07,-.35]},
+    light:{ellis:1.35,piet:.66,hero:.66},sides:{piet:.45,ellis:.75,hero:-.45},guests:[[-3.3+.60,-.9+.3,-1.0],[3.3-.6,-.9+.3,1.0],[-3.5+.6,1.0,-1.6],[3.5-.6,1.0,1.6],[-1.6,4.2-.6,PI]],mid:[0,1.7,-1.2],sky:[.024,.028,.054],glow:[.060,.052,.066],haze:[.022,.026,.048],year:1981});
   return R;
 }

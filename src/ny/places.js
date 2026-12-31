@@ -29,7 +29,7 @@ function canopy(M,u,w0,W,L,y,colour,{round:arch=true,trim=0xd8d0bc}={}){
   for(let i=0;i<m;i++)for(let k=0;k<n;k++){const [a,ya]=top(k),[b,yb]=top(k+1),p=w0+L*i/m,q=w0+L*(i+1)/m,sag=(i%1)*0,nx=arch?-cos(PI*(k+.5)/n):0,ny=arch?sin(PI*(k+.5)/n):1;M.use(MAT.cloth,colour,5);M.face([a,ya,q],[b,yb,q],[b,yb,p],[a,ya,p],[nx,ny,0],[[a,q],[b,q],[b,p],[a,p]]);M.face([b,yb-.004,q],[a,ya-.004,q],[a,ya-.004,p],[b,yb-.004,p],[-nx,-ny,0],[[a,q],[b,q],[b,p],[a,p]],[.45,.45,.35,.35])}
   for(const s of [-1,1]){const e=u+s*R;M.use(MAT.cloth,colour,6);M.box(min(e,e+s*.02),y-.30,w0,max(e,e+s*.02),y,w0+L,'');M.use(MAT.cloth,trim,6);M.box(min(e,e+s*.026),y-.30,w0,max(e,e+s*.026),y-.26,w0+L,'');M.use(MAT.chrome,brass);for(const q of [w0+L-.12])M.tube([[e-s*.04,-.12,q],[e-s*.04,y,q]],.032,10)}
   // The front of it, like the end of a barrel.
-  M.use(MAT.cloth,colour,5);const w=w0+L;if(arch)for(let k=0;k<n;k++){const [a,ya]=top(k),[b,yb]=top(k+1);M.face([a,y-.30,w],[b,y-.30,w],[b,yb,w],[a,ya,w],[0,0,1],[[a,0],[b,0],[b,yb-y],[a,ya-y]])}else M.box(u-R,y-.30,w-.02,u+R,y+.30,w,'');M.use(MAT.cloth,trim);M.box(u-R,y-.30,w,u+R,y-.26,w+.012,'b');
+  M.use(MAT.cloth,colour,5);const w=w0+L;if(arch)for(let k=0;k<n;k++){const [a,ya]=top(k),[b,yb]=top(k+1);M.face([a,y-.30,w],[b,y-.30,w],[b,yb,w],[a,ya,w],[0,0,1],[[a,0],[b,0],[b,yb-y],[a,ya-y]]);M.face([b,y-.30,w-.012],[a,y-.30,w-.012],[a,ya,w-.012],[b,yb,w-.012],[0,0,-1],[[b,0],[a,0],[a,ya-y],[b,yb-y]],[.5,.5,.35,.35])}else M.box(u-R,y-.30,w-.02,u+R,y+.30,w,'');M.use(MAT.cloth,trim);M.box(u-R,y-.30,w,u+R,y-.26,w+.012,'b');
 }
 // A glass case with a poster and a lamp in it.
 function bill(M,u,y,key,W=.86){
@@ -104,7 +104,7 @@ function corner(M,lamps,obstacles){
     const x=-108.6,z=-9.6,yaw=.10;spots.stand=[x,z,yaw];place(M,x,z,yaw,KERB);M.use(MAT.wood,0x23382c,4);M.box(-1.3,0,-.8,1.3,2.15,-.72,'');for(const s of [-1,1])M.box(s*1.3-.04,0,-.8,s*1.3+.04,2.15,.35,'');M.box(-1.3,0,.30,1.3,.86,.36,'');M.use(MAT.roof,0x6a6a6a);M.box(-1.55,2.15,-1.0,1.55,2.24,1.05,'');M.use(MAT.wood,0x23382c);M.box(-1.55,2.0,1.0,1.55,2.24,1.06,'');
     M.use(MAT.wood,0x5a4632);M.box(-1.26,.86,-.1,1.26,.90,.62,'');const s=signs.word('paper');for(let i=0;i<6;i++){const u=-1.05+i*.42;for(let k=0;k<5+i%3;k++){M.use(MAT.flat,0xcfc8b4);M.box(u-.17,.90+k*.018,.10+(k%2)*.008,u+.17,.915+k*.018,.55+(k%2)*.008,'u')}if(s){const y=.918+(4+i%3)*.018+.002;M.use(MAT.sign,0xe0dccc);M.face([u-.17,y,.555],[u+.17,y,.555],[u+.17,y,.10],[u-.17,y,.10],[0,1,0],[[s.uv[0],s.uv[1]],[s.uv[2],s.uv[1]],[s.uv[2],s.uv[3]],[s.uv[0],s.uv[3]]])}}
     for(let i=0;i<9;i++){const u=-1.1+i*.275;M.use(MAT.sign,0xc8c4b8);const q=signs.word(['poster1','poster2','poster3','paper'][i%4]);if(q)M.sheet(u-.12,1.25+(i%2)*.36,u+.12,1.25+(i%2)*.36+.32,-.71,q.uv)}
-    M.use(MAT.lamp,0xffd090,0,120);const p=M.at(0,1.88,.1);M.turn(p[0],p[1],p[2],[[0,.01],[.04,.04],[.10,.045],[.15,.02]],8);M.use(MAT.iron,iron);M.tube([[0,2.03,.1],[0,2.15,.1]],.008,4);lamps.add(p[0],p[1],p[2],0xffcf94,16,8,{kind:0});for(const [u,w] of [[-1.3,0],[1.3,0],[-.8,.2],[0,.2],[.8,.2],[0,-.7]])obstacles.push([...M.at(u,0,w).filter((_,i)=>i!==1),.42])}
+    M.use(MAT.lamp,0xffd090,0,120);const p=M.at(0,1.88,.1);M.turn(p[0],p[1],p[2],[[0,.01],[.04,.04],[.10,.045],[.15,.02]],8);M.use(MAT.iron,iron);M.tube([[0,2.03,.1],[0,2.15,.1]],.008,4);lamps.add(p[0],p[1],p[2],0xffcf94,8.5,8,{kind:0});for(const [u,w] of [[-1.3,0],[1.3,0],[-.8,.2],[0,.2],[.8,.2],[0,-.7]])obstacles.push([...M.at(u,0,w).filter((_,i)=>i!==1),.42])}
   {// The telephone on the corner by the cigar store, with a fan of light in it.
     const p=[-93.2,-27.7],yaw=-1.966;spots.phone=[p[0],p[1],yaw];place(M,p[0],p[1],yaw,KERB);M.use(MAT.wood,0x5a3320,4);for(const [u,w] of [[-.43,-.43],[.43,-.43],[-.43,.43],[.43,.43]])M.box(u-.04,0,w-.04,u+.04,2.2,w+.04,'');M.box(-.47,2.2,-.47,.47,2.42,.47,'');M.box(-.47,0,-.47,-.40,.85,.47,'');M.box(.40,0,-.47,.47,.85,.47,'');M.box(-.47,0,-.47,.47,2.2,-.42,'');
     M.use(MAT.glass,0x5a3320);M.pane(-.39,.9,.39,2.15,.435,9);M.use(MAT.paint,0x101113);M.box(-.16,1.15,-.42,.16,1.65,-.26,'b');M.use(MAT.chrome,0xc8c4b8);const c=M.at(0,1.38,-.255);M.tube([[.0,1.30,-.25],[.0,1.46,-.25]],.045,10);M.use(MAT.paint,0x101113);M.tube([[-.22,1.28,-.30],[-.22,1.55,-.30]],[.035,.03],8);M.use(MAT.lamp,0xffe2b0,0,60);M.box(-.2,2.14,-.2,.2,2.19,.2,'t');M.use(MAT.lit,0xfff0d0,0,40);M.box(-.40,2.24,.47,.40,2.38,.475,'b');write(M,'TELEPHONE',-measure('TELEPHONE',.085)/2,2.268,.49,.085,0x2a58d8,{power:26,stand:false,r:.006});const q=M.at(0,2.0,.15);lamps.add(q[0],q[1],q[2],0xffe0b0,8,6,{kind:0});obstacles.push([p[0],p[1],.55]);void c}
@@ -120,7 +120,7 @@ function sheridan(M,lamps,obstacles){
   // A stage of crates and planks at the narrow end.
   square.stage=[-75.6,31.4,.62];place(M,-75.6,31.4,.62,KERB);M.use(MAT.wood,0x6a4e34,5);for(let i=0;i<14;i++)M.box(-2.6,.34,-1.3+i*.187,2.6,.40,-1.13+i*.187,'');M.use(MAT.wood,0x4a3626);M.box(-2.6,0,1.25,2.6,.34,1.31,'');for(const s of [-1,1])M.box(s*2.57-.03,0,-1.3,s*2.57+.03,.34,1.31,'');
   // An easel for something that stands on its corner.
-  square.easel=[-66.8,42.6,-2.36+PI];
+  square.easel=[-66.8,42.6,-2.36+PI];{const [x,z,a]=square.easel;lamps.add(x+sin(a)*1.5,KERB+2.95,z+cos(a)*1.5,0xffd6a0,10,8,{kind:1,see:false})}
 }
 // ——— The ends of the world ———
 function closed(M,lamps,obstacles){

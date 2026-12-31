@@ -124,24 +124,34 @@ Rösterna och effekterna är inspelade med ElevenLabs. Musiken spelas av samplad
 
 Nivåerna är mätta i spelet: tal nära omkring -17 LUFS, musik och miljö åtta till tio enheter under. Kontroll: `node test/soundscape.mjs` och `node test/mix.mjs`.
 
-## Broadway Boogie Woogie
+## Broadway Boogie Woogie · Nyårsafton 1943
 
-Välj Piet Mondrian med G eller gå genom ramen. Du är rektangeln i mitten av ett spelområde på 96 × 89 enheter. Varje steg lämnar ett klingande färgspår. Rör dig uppåt eller nedåt för att byta tonhöjd. Byt instrument med C, siffertangenterna eller knapparna på skärmen. Tryck på tempot eller T för att växla mellan 81, 108 och 135 slag per minut. Hela staden följer pulsen.
+Välj Piet Mondrian med G eller gå genom ramen. Tavlan ligger platt framför dig. Linjerna böjer sig till gator, husen reser sig och du landar på Seventh Avenue South i Greenwich Village, natten till 1944. Allt är grått som på ett gammalt fotografi. Kvarteren är byggda i skala 1:1 efter de verkliga gatorna, från Village Vanguard till Blue Note, ungefär en kilometers promenad.
 
-| Tangent | Form | Instrument |
+En äldre herre med handkärra väntar på hörnet. På kärran står en tavla på sin spets. Den ska bli färdig före midnatt. Han går före med tavlan vänd mot sig, väntar när du hamnar efter och kommer ikapp när du springer i förväg.
+
+| | Dator | Mobil |
 | --- | --- | --- |
-| 1 | En blå stav | Kontrabas |
-| 2 | Tre gula tangenter | Piano |
-| 3 | Två röda rutor | Trummor med vispar |
+| Gå, springa | WASD eller pilar, Skift | Styrspaken, eller tryck där du vill gå |
+| Se dig omkring | Dra, eller Q och E | Dra |
+| Prata, ta, gå ner | Mellanslag | Knappen på skärmen |
+| Karta, skissbok | M, B | Knapparna upptill |
 
-Följ pilen eller tryck H eller målet upptill för att gå till nästa kvarter. Vid stationen kan du trycka mellanslag för att börja. Du får svara i egen takt. L spelar upp frasen igen och Esc tar dig till gatan. Varje instrument har en egen silhuett, så att hela kapitlet kan spelas med ljudet avstängt.
+**Tre källare, tre år.** I varje klubb gör ni musik av tavlan, och när ni kommer upp har staden fått tillbaka en färg.
 
-1. Vid Gula torget härmar du Piets fras. Tryck på en enskild ruta för att höra tonen, eller på Hör Piet för hela frasen. Efter mötet hör du honom svara i dina fotspår.
-2. I Blå kvarteren kan du dra en ruta till en annan eller trycka på två rutor i din rad. Ångra med Backsteg eller ångraknappen. Lyssna på båda raderna och fortsätt byta plats tills de stämmer överens. Här väljer tangenterna 1–4 rutornas position.
-3. Vid Röda kajen spegelvänder du frasen.
-4. I Sista takten väljer du fyra egna toner. Piet svarar på de tre första och lämnar den sista rutan vit. Tryck på en ton i din rad och välj ett annat instrument för att ändra den. Du kan ångra med Backsteg och prova olika slut innan du väljer Spara duetten.
+1. *Village Vanguard, 1943.* Lägg tejp tillsammans. Dra en linje tvärs över duken så får Ada något att spela med vänster hand. Lodräta linjer är slag för hela bandet. Tryck på en korsning för att byta ton. På datorn går det också med pilarna, H, V och mellanslag. Välj **Leave it like this** när du är nöjd.
+2. *Smalls, 1994.* June spelar två takter på saxofon, du svarar med två på pianot. Sex rutor, eller tangenterna 1–6. Allt du spelar är i rätt tonart.
+3. *Blue Note, 1981.* Dansa med Mondrian. Bara raka steg och hörn. Golvet minns var ni har varit.
 
-Gatorna böjer sig och skissboken får ett gemensamt verk av dina toner och din väg genom staden. Det finns kvar i Ateljé även i museet. Spela, pausa och fortsätt lyssna där. Fälten i verket tänds i takt med tonerna. Välj en tidigare station för att lyssna igen. Gå fram till den öppna ramen söder om Gula torget och välj Till museet för att lämna tavlan. Pausmenyns Spela om Broadway återställer bara detta kapitel efter bekräftelse. Spelare med den tidigare korta Mondrianstudien får börja vid första frasen. Framstegen i andra målningar finns kvar.
+**Tolv New York-bor** är ute i natt. Var och en behöver hjälp med något litet och ger dig ett ljud i gengäld. Vid midnatt på Sheridan Square spelar alla du har hjälpt i det sista stycket, tillsammans med det du själv gjorde i de tre källarna.
+
+**Fråga Mondrian.** I versionen på claude.ai kan du skriva egna frågor till honom mellan låtarna. Svaren skrivs av Claude medan du spelar och går på ditt eget konto. De inspelade replikerna gör det inte, och på andra ställen syns inte valet.
+
+**Inspelningarna** som hörs genom fönster, ur en bilradio och en grammofon är äkta och utgivna till och med 1925: James P. Johnson, Fats Waller, King Oliver med Louis Armstrong, Jelly Roll Morton, Jimmy Blythe, Bix Beiderbecke och Bessie Smith. Ett kort berättar vad du hör.
+
+Pausmenyn kan börja om natten. Framstegen i andra målningar påverkas inte. På en dator utan grafikkort visas i stället det tidigare, platta kapitlet med fyra musikpussel.
+
+Mer om hur nivån är gjord finns i [docs/Manhattan.md](docs/Manhattan.md).
 
 ## Minnets envishet · Den lånade minuten
 
@@ -215,7 +225,8 @@ Himlen finns färdig i `dist/assets/firmament.jpg`. För en separat omritning, k
 - `src/post.js`, `src/letterboat.js` och `src/foreshore.js` sköter brevet, båten och spåren vid vattenbrynet. `src/enamel.js` målar urtavlorna. `src/tailor.js` anpassar kläderna på Dalís strand.
 - `src/plateau.js` bygger slätten och `src/framing.js` anpassar kameran när spelaren stannar. `src/lake.js`, `src/pachyderm.js`, `src/palace.js`, `src/iris.js` och `src/lepidoptera.js` bygger motiven. `src/mirages.js` innehåller reglerna och `src/sight.js` sköter utsnitt och inmatning. `test/mirages.mjs` provar lösbarhet, sparlägen och olika besöksordningar.
 - `src/rigging.js` placerar fjärilarna i riggen och `src/crossing.js` hanterar flygregler och ledtrådar. `test/crossing.mjs` följer alla 101 dragföljder och kontrollerar även direkta gester i gåtorna.
-- `src/score.js` hanterar fraser, svar, omkastningar och sparning. `src/scoreView.js` samordnar instrument, vägvisning och Piets svar. `src/scoreGesture.js` hanterar drag och byten. `src/streets.js` ger rörelser och tryck samma koordinater.
+- `src/ny/` är New York 1943. `city.js` leder natten, `companion.js` är Mondrian och kärran, `club.js` de tre spelen, `rooms.js` källarna, `script.js` allt som sägs. `test/newyork.mjs` går vägen mellan klubbarna, kontrollerar att varje replik har en röst och spelar de fyra musikstyckena till slut.
+- `src/score.js` hör till det platta Broadwaykapitlet, som visas när grafikkort saknas. Den hanterar fraser, svar, omkastningar och sparning. `src/scoreView.js` samordnar instrument, vägvisning och Piets svar. `src/scoreGesture.js` hanterar drag och byten. `src/streets.js` ger rörelser och tryck samma koordinater.
 - `src/playPrint.js` spelar den sparade duetten och markerar turordningen i skissboken.
 - `src/boogieAudio.js` synkroniserar spelets befintliga jazzkomp med tre syntetiserade instrument genom Web Audio. Tempot påverkar tonhöjden som på en skivspelare.
 - `test/score.mjs` provar stadens gångvägar och samtliga 81 slutfraser. `test/instruments.mjs` kontrollerar ljudklockan, klangerna och avbrott. `test/scoreView.mjs` provar interaktioner och vägvisning. `test/print.mjs` testar uppspelningen i skissboken.
@@ -234,7 +245,8 @@ Målningarnas reproduktioner kommer från Wikimedia Commons. För Dalí används
 - Claude Monet, [Näckrosor](https://commons.wikimedia.org/wiki/File:Monet_Water_Lilies_1916.jpg)
 - Pieter Bruegel den äldre, [Jägarna i snön](https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_Hunters_in_the_Snow_(Winter)_-_Google_Art_Project.jpg)
 
-- Piet Mondrian, [Broadway Boogie Woogie](https://commons.wikimedia.org/wiki/File:Piet_Mondrian,_1942_-_Broadway_Boogie_Woogie.jpg)
+- Piet Mondrian, [Broadway Boogie Woogie](https://commons.wikimedia.org/wiki/File:Piet_Mondrian,_1942_-_Broadway_Boogie_Woogie.jpg). Tavlan på kärran är spelets egen, efter idén i Victory Boogie Woogie.
+- New York-bornas kroppar kommer från [MakeHuman](https://static.makehumancommunity.org/) (CC0). Instrumenten är inspelningar ur VCSL, Virtuosity Drums, Karoryfer och SplendidGrandPiano. Jazzinspelningarna från 1921–1925 är fria och hämtade hos Internet Archive. Listan finns i [docs/Manhattan.md](docs/Manhattan.md).
 - Salvador Dalí, Minnets envishet. Fri tolkning med ett fiktivt möte. Det stilla porträttet i `salvador.jpg` och de två kustvyerna i `creus.jpg` och `mirage.jpg` är AI-genererade för spelet.
 
 Typsnittet Cormorant Garamond och Three.js distribueras med licenser i `dist/assets/OFL.txt` respektive `dist/assets/three.txt`.

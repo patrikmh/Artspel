@@ -21,8 +21,45 @@ Femte tavlan, Piet Mondrian. Den platta brädan med fyra pussel ersätts av tre 
 ## Fakta att hålla sig till
 Kom till New York i oktober 1940, 68 år. Bodde 353 East 56th Street, från hösten 1943 på 15 East 59th Street med vita väggar och färgade kartongbitar som flyttades nästan varje dag. Första kvällen spelade Harry Holtzman boogie-woogie för honom; hans ord var "Enormous! Enormous!". Dansade på Café Society (1 Sheridan Square) med bland andra Lee Krasner. Använde färgad tejp från 1941. Sa om tavlan att det fanns "too much of the old in the new". Tyckte illa om grönt. Född i Amersfoort 7 mars 1872. Hans ateljé i London skadades av bomberna.
 
+## Kvällen, steg för steg
+1. **Tavlan.** Kartan ligger platt som en målning. Linjerna böjer sig till de verkliga gatorna, husen växer och man landar vid Mondrian och hans kärra (`board.js`, `city.js`).
+2. **Village Vanguard, 1943.** Tejp på duk. Linjer som ligger är vänsterhanden, linjer som står är slag för hela bandet, korsningar är toner. Man lägger, byter färg och tar bort en. Gult vaknar.
+3. **Smalls, 1994.** June spelar två takter, spelaren två, June svarar med samma rytm upp och ner. Sex rundor. Rött vaknar.
+4. **Blue Note, 1981.** Dans på ett golv med 9 × 9 rutor. Ett steg per slag, bara raka steg och hörn. Stegen är pianostämman. Blått vaknar.
+5. **Sheridan Square, midnatt.** Alla man har hjälpt står runt tavlan. Man håller i sista remsan tillsammans, räknar ner och trycker. Hela staden får färg, och de spelar ett stycke av tejpen, växelspelet och dansen. Sedan lyfter man ur bilden tills staden är en tavla igen.
+
+Mondrian går före med tavlan vänd mot sig (`companion.js`). Han följer gatunätet till nästa mål, håller höger, väntar när man är mer än åtta meter efter och hinner ikapp utom synhåll om man springer ifrån honom.
+
 ## Kod, src/ny/
-- `plan.js` gatunätet ur verkliga koordinater, `lots.js` tomter och hus, `houses.js` husen nära och långt bort, `ground.js` gata och trottoar, `props.js` lyktor, bilar, träd, `neon.js` neon ur enstreckade bokstäver, `signs.js`/`signmap.js` skyltar.
-- `stuff.js` ett enda material för hela staden, lampor i ett rutnät, himmel. `film.js` spegel, glöd, skärpedjup, silver till färg.
-- `town.js` sätter ihop allt.
-- Bilder: `ny-stone.webp`, `ny-relief.webp`, `ny-signs.webp`, `ny-show.webp`.
+- **Staden:** `plan.js` gatunätet ur verkliga koordinater, `lots.js` tomter och hus, `houses.js` husen nära och långt bort, `ground.js` gata och trottoar, `props.js` lyktor, bilar, träd, `neon.js` neon ur enstreckade bokstäver, `signs.js`/`signmap.js` skyltar, `places.js` allt det bara finns ett av, `town.js` sätter ihop det.
+- **Ytan:** `stuff.js` ett enda material för hela staden, lampor i ett rutnät, hud, hår och tyg. `film.js` spegel, glöd, skärpedjup, silver till färg. En färg vaknar som en våg i världens koordinater (`wakeY`, `wakeR`, `wakeB`, `wakeG`). Alfa 1 betyder alltid i färg, alfa 0,5 hud.
+- **Människorna:** `human.js` skelett, fingrar, ansiktsmuskler och rockar, `reach.js` händer som måste vara någonstans på centimetern, `players.js` musikerna. Agerandet är samma motor som i Stjärnenatt, `src/townsfolk.js`.
+- **Klubbarna:** `rooms.js` tre rum, `gear.js` instrument och möbler, `club.js` tejp, växelspel och dans, `tape.js` duken och tavlan på kärran.
+- **Musiken:** `band.js` instrumenten, `samples.js` var varje ton ligger, `tunes.js` fyra stycken som inte är klara förrän någon spelar dem.
+- **Berättelsen:** `script.js` allt som sägs, `voicebank.js` var varje inspelad replik ligger, `city.js` natten, sysslorna, kameran och midnatt, `companion.js` Mondrian och kärran, `street.js` kärran, duvan, katten, tidningarna, `route.js` vägen dit, `ui.js` texter, karta och skissbok.
+- `plug.js` låter resten av spelet fråga staden om ledtrådar och kartor. Utan grafikkort visas det gamla, platta kapitlet (`src/boogie.js`).
+- Bilder: `ny-stone.webp`, `ny-relief.webp`, `ny-signs.webp`, `ny-show.webp`. Verktygen som gjorde dem ligger i `tools/ny/`.
+
+## Röster
+Sexton röster från ElevenLabs, 128 repliker, engelska. Varje person har en fil där varje replik är en egen liten mp3, `v-ny-<namn>.mp3`. En ny replik: skriv den i `script.js`, spela in, lägg till den i `tools/ny/sound/voices/lines.json` och `cut.py`, kör `pack.py`. `test/newyork.mjs` säger till om någon är stum. De fria frågorna till Mondrian har ingen röst. De besvaras av Claude i sidan och bara på claude.ai.
+
+## Inspelningarna
+Alla är utgivna i USA till och med 1925 och har varit fria där senast sedan 1 januari 2026. Hämtade hos Internet Archive, tvättade varsamt med `tools/ny/sound/recs.py`.
+
+| Hörs | Vem | Låt | Inspelad |
+| --- | --- | --- | --- |
+| Mr. Webbs grammofon | James P. Johnson | Carolina Shout | 18 oktober 1921, OKeh 4495 |
+| Sals bilradio | Fats Waller | Muscle Shoals Blues | 1922, OKeh |
+| Seventh Avenue | King Oliver’s Creole Jazz Band med Louis Armstrong | Chimes Blues | 5 april 1923, Gennett |
+| Sixth Avenue | King Oliver’s Creole Jazz Band med Louis Armstrong | Snake Rag | 1923 |
+| Seventh Avenue | Jelly Roll Morton | Jelly Roll Blues | 9 juli 1924, Gennett 5552 |
+| West 10th Street | Jimmy Blythe | Chicago Stomp | april 1924, Paramount 12207 |
+| Sheridan Square | Bix Beiderbecke and His Rhythm Jugglers | Davenport Blues | 26 januari 1925, Gennett |
+| Sheridan Square | Bessie Smith | Dixie Flyer Blues | 15 maj 1925, Columbia |
+
+Musiken i klubbarna är skriven för spelet och spelas ton för ton av inspelade instrument: Versilian Community Sample Library, Virtuosity Drums, Karoryfer Meatbass och Weresax (alla CC0) och Splendid Grand Piano (public domain).
+
+## Material
+- Människornas kroppar, hår och en del kläder: MakeHuman och dess gemenskap, CC0. Se `tools/ny/human/README.md`.
+- Neonbokstäverna bygger på Hersheys enstrecksbokstäver. Skyltarna är satta i typsnitt med OFL-licens.
+- Klubbarna är tolkningar. Skyltar, affischer och inredning är spelets egna, musiker och New York-bor är påhittade. Bara Mondrian är en verklig person, och hans repliker är fiktiva.

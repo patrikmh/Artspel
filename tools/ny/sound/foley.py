@@ -66,7 +66,10 @@ d=2.6;t=t_(d);e=np.exp(-((t-1.2)/.55)**2);add('car',band(nz(d),500,6000)*e+.8*ba
 d=.5;t=t_(d);add('coin',bellx(3900,.5,.10)+.6*np.pad(bellx(4700,.42,.08),(int(.08*SR),0))[:len(t)]);d=.35;t=t_(d);add('spark',band(nz(d),2500,12000)*(np.repeat(R.rand(int(d*240)+2)>.6,SR//240)[:len(t)])*np.exp(-t/.14))
 d=1.1;t=t_(d);x=np.zeros(len(t))
 for i in range(5):o=int(i*.19*SR);n=int(.15*SR);q=np.sin(np.pi*np.arange(n)/n)**2*band(R.randn(n),500,2500);x[o:o+n]+=q[:len(x)-o]
-add('crank',x);idx=write('street',S,'80k')
+add('crank',x)
+# A cat that is asleep on a piano: in and out, some twenty-six strokes a second.
+d=3.4;t=t_(d);u=(t%1.7)/1.7;in_=u<.45;rate=np.where(in_,27.5,24.);a=np.where(in_,np.sin(np.pi*np.clip(u/.45,0,1))**.6*.62,np.sin(np.pi*np.clip((u-.47)/.53,0,1))**.5)*np.minimum(1,t/.25)*np.minimum(1,(d-t)/.5);ph=np.cumsum(rate)/SR%1;e=np.exp(-ph*5.5)
+add('purr',(e*(band(nz(d),110,420)+.42*band(nz(d),420,1500))+.05*band(nz(d),900,4200)*(.4+.6*e))*a);idx=write('street',S,'80k')
 # ——— The air of the city: a loop of twenty-eight seconds without a seam ———
 L=28;n=L*SR;f=np.fft.rfftfreq(n,1/SR)
 def loop(shape,seed):

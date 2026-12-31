@@ -60,7 +60,7 @@ L=[]
 # 0 red common brick, 1 dark hard-burnt brick, 2 whitewashed brick
 c,h,e=bricks(8,24,'run',.0052,11,[0x6d2f22,0x8a3d2b,0x9c4a33,0x7a3528,0xa9583d,0x5b2a22],0x8d857a,.5,6);L.append((grime(c,h,1,.36,.26,.16),h))
 c,h,e=bricks(8,24,'flemish',.0046,23,[0x3f2a26,0x54342c,0x6a3f33,0x4a302c,0x33282a,0x70473a],0x6f6a63,.35);L.append((grime(c,h,31,.34,.25,.10),h))
-c,h,e=bricks(8,24,'run',.0050,37,[0x7a3a2b,0x8d4a37,0x6d3529],0x8d857a,.4,6);flake=smooth(.50,.60,fbm(9,41,6)+.18*(noise(70,44)-.5));p=np.array([.80,.77,.69])*(.80+.28*fbm(30,42,4))[...,None];c=mix(p,c,flake*.9);h=h*(.94+.06*flake)+.05*(1-flake);L.append((grime(c,h,45,.34,.42),h))
+c,h,e=bricks(8,24,'run',.0050,37,[0x7a3a2b,0x8d4a37,0x6d3529],0x8d857a,.4,6);flake=smooth(.585,.70,fbm(13,41,6)+.16*(noise(70,44)-.5));p=np.array([.80,.77,.69])*(.80+.28*fbm(30,42,4))[...,None];c=mix(p*(.90+.10*smooth(.2,.8,h))[...,None],c,flake*.60);h=h*(.94+.06*flake)+.05*(1-flake);L.append((grime(c,h,45,.34,.42),h))
 # 3 brownstone ashlar
 def ashlar(cols,rows,seed,tones,j=.006,rough=1.):
     r=np.random.default_rng(seed);row=np.floor(yy*rows).astype(int);px=xx*cols+np.where(row%2==0,0,.5);b=np.floor(px).astype(int);fx=px-b;fy=yy*rows-row;q=r.random((rows,cols,4))[row%rows,b%cols]
@@ -71,7 +71,7 @@ c,h=ashlar(3,6,51,[0x5a4034,0x634639,0x543c32,0x6b4c3d]);L.append((grime(c,h,55,
 # 4 limestone / cement render
 c,h=ashlar(2,4,61,[0x9a9284,0xa59c8c,0x8f887c],.004,.45);cr=worley(26,63)[...,:2];crack=1-smooth(.0,.0035,(cr[...,1]-cr[...,0])+.004*noise(40,64));h=h-.25*crack*smooth(.5,.7,noise(5,66));L.append((grime(c,h,65,.42,.55),h))
 # 5 painted iron with rust
-base=fbm(30,71,4);blis=smooth(.60,.72,fbm(24,72,5));c=np.ones((N,N,3))*.62*(.88+.2*base)[...,None];c=mix(c,hexc(0x6a3218)*(.6+.8*fbm(50,73,3))[...,None],blis*.75);h=.70+.05*(base-.5)-.12*blis+.05*smooth(.45,.6,fbm(40,74,3));L.append((grime(c,h,75,.2,.25),h))
+base=fbm(30,71,4);blis=smooth(.655,.77,fbm(24,72,5));c=np.ones((N,N,3))*.62*(.88+.2*base)[...,None];c=mix(c,hexc(0x6a3218)*(.6+.8*fbm(50,73,3))[...,None],blis*.55);h=.70+.05*(base-.5)-.12*blis+.05*smooth(.45,.6,fbm(40,74,3));L.append((grime(c,h,75,.2,.25),h))
 # 6 painted wood boards
 nb=8;b=np.floor(xx*nb).astype(int);fx=xx*nb-b;q=np.random.default_rng(81).random((nb,3))[b];gr=fbm(90,82,4,sy=3);d=np.minimum(fx,1-fx)*.2;e=smooth(.002,.008,d);wear=smooth(.60,.74,fbm(16,83,5,sy=5));c=np.ones((N,N,3))*(.60*(.85+.2*q[...,0])*(.86+.28*gr))[...,None];c=mix(c,hexc(0x8a6a48)*(.6+.7*gr)[...,None],wear*.7);h=e*(.72+.08*q[...,1]+.14*(gr-.5)-.06*wear)+(1-e)*.30;L.append((grime(c,h,85,.25,.2),h))
 # 7 roof: tar paper, gravel, patches

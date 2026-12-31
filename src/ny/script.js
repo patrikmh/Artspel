@@ -47,6 +47,8 @@ export const story={
 };
 // Said in passing, once each, where they belong.
 export const asides={
+  road:'I look at the picture, so I cannot see the road. That is why I need you.',
+  back:'There you are. I thought you had met a curve.',
   trees:'Trees. I shall look at the other side of the street.',
   enormous:'My first night here, a friend put on a record with two pianos. I could only say one word. Enormous. Enormous!',
   fourth:'West Fourth Street crosses West Tenth. Who allows such a thing?',
@@ -64,7 +66,7 @@ export const quests={
   sal:{ask:'Radio’s dead as a Wednesday. New Year’s Eve, and all I got is the wipers. Turn the dial for me, will ya? I got no patience in my fingers.',done:'That’s Fats! Fats Waller, nineteen twenty-two, and he’s still sittin’ on my dashboard. You need a ride tonight, you wave.',wait:'Little to the left. No, your left.',ride:'Sheridan Square? Hop in, both of ya. What’s that, a window?',goal:'Find some music on Sal’s radio',gives:'Two notes on a horn'},
   harriet:{ask:'I have ninety-nine lines about this street, and the last one won’t come. What would you say about it?',answers:['The rain went home and left the lights on.','Every window is somebody who isn’t asleep yet.','Nothing here is straight except the hope.'],done:'Yes. That’s been standing on this corner all night, waiting for somebody to say it.',gives:'A typewriter in a hurry'},
   clarence:{ask:'I’ve got the record and I’ve got the crank. What I haven’t got is a needle. Miss Loretta on Sheridan Square keeps a tin of them.',done:'That’s James P. Johnson. I shined those shoes, up in Harlem. Never once did that left foot stand still.',wait:'Loretta. Red coat, a feather, and a tin of needles.',goal:'Ask Loretta for a gramophone needle',gives:'The snap of a polishing cloth'},
-  loretta:{ask:'I go on at midnight, and my first note has walked off. It’s in one of those railings. Knock on them for me, would you?',done:'There she is. Low, and a little bit sorry. I’ll take it from here.',needle:'Needles? For Mr. Webb? Tell him he still owes me a dance.',wait:'It goes like this. Mmm.',goal:'Knock on the three railings and find Loretta’s note',gives:'One low note, sung'},
+  loretta:{ask:'I go on at midnight, and my first note has walked off. It’s in one of those railings. Knock on them for me, would you?',done:'There she is. Low, and a little bit sorry. I’ll take it from here.',needle:'Needles? For Mr. Webb? Tell him he still owes me a dance.',wait:'It goes like this. Mmm.',hum:'Mmm.',goal:'Knock on the three railings and find Loretta’s note',gives:'One low note, sung'},
   abe:{ask:'My front pages! The wind took five of them. That’s tomorrow’s news all over the park, and it isn’t even tomorrow.',done:'Five out of five. You know what it says at the top? It says 1944. I was afraid to look.',wait:'Five. They can’t have gone far, they’re heavy with news.',goal:'Catch five front pages in the park',gives:'The slap of a newspaper'},
   eddie:{ask:'I ship out at six, and I’ve had this nickel in my hand for an hour. What do you say to a girl on the telephone?',answers:['Say that you’ll write.','Say her name first.','Don’t say anything. Listen.'],done:'She said my name before I could say hers. She’s going to wait. She’s going to wait!',gives:'A telephone dial, running back'},
   willem:{ask:'No letter since May 1940. My mother is in Amersfoort. That’s in Holland. Nobody here can even say it.',wait:'Do you know anybody who talks like home?',meet:()=>[...say('piet','Amersfoort. I was born there, beside the school.'),...say('willem','You’ve heard the Long John? The tower?'),...say('piet','He rings a little out of tune. It is the only thing I miss.','Write to her. Write as if it arrives.')],done:'He talks like home. I had forgotten that it has corners.',goal:'Willem needs somebody who talks like home',gives:'A ship’s horn on the Hudson'},
@@ -77,7 +79,7 @@ export const order=['ruth','gus','dot','sal','harriet','clarence','loretta','edd
 export const phone='More yellow. Always more yellow.';
 // Said while the music plays.
 export const calls={
-  june:['Your two.','Mm-hm. Say it again, lower.','Steal that. I did.','Last one. Make it simple.'],
+  june:['Your two.','Mm-hm. Say it again, lower.','Steal that. I did.','Last one. Make it simple.','That’s Minton. He’s been lost since the war, and he likes it.'],
   piet:['Straight on.','And corner!','No, no. That was nearly a curve.','Good. Now you are a grid.'],
   ellis:['Twelve bars, gentlemen. Then home.'],ada:['Go on, mister. Give me something to walk on.']
 };
@@ -97,5 +99,5 @@ How you speak: a gentle, dry, exact man with a Dutch turn of phrase. One to thre
 export function spoken(){
   const out=[],put=(who,t)=>{if(t&&!out.some(q=>q[0]===who&&q[1]===t))out.push([who,t])},back=Object.fromEntries(Object.entries(names).map(([k,v])=>[v,k])),pages=l=>{for(const [n,t,,a] of l){if(n!=='You')put(back[n],t);if(a)for(const q of a)pages(q.pages)}};
   for(const v of Object.values(story))typeof v==='function'?pages(v()):v!==story.label&&put('piet',v);for(const t of Object.values(asides))put('piet',t);
-  for(const [id,q] of Object.entries(quests)){for(const k of ['ask','done','wait','ride','needle'])if(q[k])put(id,q[k]);if(q.meet)pages(q.meet())}for(const [id,l] of Object.entries(calls))for(const t of l)put(id,t);for(const id of crowd){if(crowd.indexOf(id)<7)put(id,count);put(id,cheer)}return out;
+  for(const [id,q] of Object.entries(quests)){for(const k of ['ask','done','wait','ride','needle','hum'])if(q[k])put(id,q[k]);if(q.meet)pages(q.meet())}for(const [id,l] of Object.entries(calls))for(const t of l)put(id,t);for(const id of crowd){if(crowd.indexOf(id)<7)put(id,count);put(id,cheer)}return out;
 }

@@ -27,6 +27,8 @@ const mime = {jpg:'image/jpeg', mp3:'audio/mpeg', wasm:'application/wasm', ttf:'
 const files = {};
 const licenses = [];
 for (const name of readdirSync(join(root, 'dist/assets')).sort()) {
+  // New York är för stort för en enda fil. Där visas det platta kapitlet.
+  if (name === 'folk' || /^(v-)?ny-/.test(name)) continue;
   const ext = name.split('.').pop();
   if (ext === 'txt') {
     licenses.push(read('assets/' + name));

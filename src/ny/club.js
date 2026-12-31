@@ -8,6 +8,7 @@ import {eighth} from './band.js';
 import {makeEasel,PAINT} from './tape.js';
 import {reach} from './reach.js';
 import {inside} from './plan.js';
+import {makeCat} from './street.js';
 import {story,calls} from './script.js';
 // One evening in a cellar. Who is there, where the eye is, and the one thing
 // that cannot happen without you.
@@ -37,10 +38,11 @@ export function makeClub(id,kit,{band,made={},guests=[],voice,level,seconds,say,
   for(const {g,at} of seats){who[g].puppet.sit=1;who[g].puppet.ground=true;who[g].puppet.low=.37;who[g].puppet.reach=[.34,.40];who[g].puppet.x-=0;void at}
   const plays={},gear={keys:R.piano,bass:R.bass,drums:R.drums,horn:R.sax};for(const [k,kind] of Object.entries(band_[id])){const p=who[k];plays[kind]={keys:()=>pianist(p,gear.keys),bass:()=>bassist(p,gear.bass),drums:()=>drummer(p,gear.drums,R.sticks),horn:()=>hornPlayer(p,gear.horn)}[kind]()}
   const crowd=seats.map(({g},i)=>listener(who[g],{beat0:i*.5}));let ear=band&&band.connect()&&band.ctx?.state==='running'?band:quiet();
+  let cat=null;if(R.cat){cat=makeCat(stuff);cat.group.position.set(...R.cat);cat.group.rotation.y=PI/2-.35;cat.group.scale.setScalar(1.15);scene.add(cat.group)}
   const heard=(name,m,when,o)=>{if(name==='upright'||name==='grand')plays.keys?.note(m,when,o.dur||.3);else if(name==='bass')plays.bass?.note(m,when);else if(name==='drum')plays.drums?.note(m,when,o.vel??.6);else if(name==='tenor')plays.horn?.note(m,when,o.dur||.3)};
   const hears=listen(ear,heard),wrap=tune=>({play:(n,when,beat)=>tune.play(n,when,beat,hears)});
   const club={id,scene,stuff,room:R,folk,who,phase:'talk',done:false,view:'talk',speaker:'piet',ui:{kind:id,hint:''},get ear(){return ear}};
-  let time=0,tune=null,game=null;const due=[],later=(s,fn)=>due.push([time+max(0,s),fn]);const eye=new T.Vector3(0,1.6,2),aim=new T.Vector3(0,1.3,-2),E=new T.Vector3(),A=new T.Vector3(),V=new T.Vector3(),W=new T.Vector3(),F=new T.Vector3(),N=new T.Vector3();let fov=44,first=true;
+  let time=0,tune=null,game=null,stoop=0;const due=[],later=(s,fn)=>due.push([time+max(0,s),fn]);const eye=new T.Vector3(0,1.6,2),aim=new T.Vector3(0,1.3,-2),E=new T.Vector3(),A=new T.Vector3(),V=new T.Vector3(),W=new T.Vector3(),F=new T.Vector3(),N=new T.Vector3();let fov=44,first=true;
   // ——— Laying tape ———
   function tapeGame(){
     const e=makeEasel(R.paint,R.easel);scene.add(e.group);e.group.updateMatrixWorld(true);e.load(made.tape);const st=e.state;let step=0,since=0,turned=0,drag=null,hand={hero:null,piet:null};const cur={r:3,c:7};
@@ -64,9 +66,9 @@ export function makeClub(id,kit,{band,made={},guests=[],voice,level,seconds,say,
         e.tick(dt);if(cur.on)e.show('h',cur.r,max(0,(cur.c)/COLS),(cur.c+1)/COLS);
         // Both of them lean over it: one end is yours, the other one is his.
         for(const [k,s] of [['hero',-1],['piet',1]]){const p=who[k],h=hand[k],age=h?time-h.t:9,busy=smooth(1-max(0,age-.9)/.5)*(h?1:0),i=s<0?0:1;
-          p.rig.spine.rotation.x+=.30+.10*busy;p.rig.head.rotation.x+=.12;const ex=s*(e.W/2-.10),ey=h&&h.k==='h'?e.rowY(h.i):-.05;e.world(mix(s*(e.W/2-.05),h?.k==='v'?max(-.62,min(.62,e.colX(h.i)))+s*.0:ex,busy),mix(-.30,h?.k==='v'?-e.H/2+.06:ey,busy),.055+.05*(1-busy),V);F.set(-s*.9,.05,-.25);N.set(0,-1,-.15);
-          reach(p.rig,i,V,{pole:W.set(s*.6,-.8,.6),fingers:F,palm:N});p.rig.arms[i].palm.tick(time+i,dt,busy>.4?'flat':'soft',{life:.7,seed:i});
-          e.world(s*(e.W/2+.02),-.42,.06,V);reach(p.rig,1-i,V,{pole:W.set(s*.7,-.9,.5),fingers:F.set(-s*.35,.2,-.9),palm:N.set(0,-1,0)});p.rig.arms[1-i].palm.tick(time+3+i,dt,'soft',{life:.6,seed:i+2})}void beat}};
+          p.rig.spine.rotation.x+=(.30+.10*busy)*stoop;p.rig.head.rotation.x+=.12*stoop;if(stoop<.02)continue;const ex=s*(e.W/2-.10),ey=h&&h.k==='h'?e.rowY(h.i):-.05;e.world(mix(s*(e.W/2-.05),h?.k==='v'?max(-.62,min(.62,e.colX(h.i)))+s*.0:ex,busy),mix(-.30,h?.k==='v'?-e.H/2+.06:ey,busy),.055+.05*(1-busy),V);F.set(-s*.9,.05,-.25);N.set(0,-1,-.15);
+          reach(p.rig,i,V,{pole:W.set(s*.6,-.8,.6),fingers:F,palm:N,weight:stoop});p.rig.arms[i].palm.tick(time+i,dt,busy>.4?'flat':'soft',{life:.7,seed:i});
+          e.world(s*(e.W/2+.02),-.42,.06,V);reach(p.rig,1-i,V,{pole:W.set(s*.7,-.9,.5),fingers:F.set(-s*.35,.2,-.9),palm:N.set(0,-1,0),weight:stoop});p.rig.arms[1-i].palm.tick(time+3+i,dt,'soft',{life:.6,seed:i+2})}void beat}};
   }
   // ——— Two bars each ———
   function tradeGame(){
@@ -77,7 +79,8 @@ export function makeClub(id,kit,{band,made={},guests=[],voice,level,seconds,say,
       if(phase==='you'&&c){const e=max(0,min(15,Math.round((when-start)/c.beat*2)));(st.yours[round]??=[]).push({e,l:1,k:padNote[i]});paper.add(round,1,e,padNote[i])}else if(phase!=='you')paper.spark(padNote[i])};
     return {begin(){ear.start(wrap(tune),{bpm:132})},pad:strike,
       key(k,down){const i={Digit1:0,Digit2:1,Digit3:2,Digit4:3,Digit5:4,Digit6:5,KeyA:0,KeyS:1,KeyD:2,KeyF:3,KeyG:4,KeyH:5,KeyJ:5}[k];if(i===undefined)return false;if(down&&!held.get(i))strike(i);held.set(i,down);return true},
-      down(){return false},move(){},up(){},
+      // Somebody has been looking for him for fifty-one years.
+      down(rc){if(!cat||rc.ray.distanceToPoint(V.copy(cat.group.position).setY(R.cat[1]+.07))>.17)return false;if(!cat.awake){ear.street('purr',0,{vel:.5});if(!cat.told){cat.told=true;later(.7,()=>say('june',calls.june[4]))}}cat.wake(7);return true},move(){},up(){},
       tick(dt){for(let i=0;i<6;i++)lit[i]*=exp(-dt*7);const now=ear.time;
         while(tune.events.length&&tune.events[0].at<=now){const e=tune.events.shift();if(e.count){club.ui.count=5-e.count;if(e.count===3)feet('count')}
           else if(e.phase){phase=e.phase;round=e.round;start=e.at;club.ui.count=0;club.ui.turn=phase;club.ui.round=round+1;if(phase==='you'){st.yours[round]??=[];if(round===0)say('june',calls.june[0])}if(phase==='call'&&round===2)say('june',calls.june[1]);if(phase==='answer'&&round===3&&said<3){said=3;say('june',calls.june[2])}if(phase==='call'&&round===5)say('june',calls.june[3]);save?.()}
@@ -118,7 +121,7 @@ export function makeClub(id,kit,{band,made={},guests=[],voice,level,seconds,say,
         for(const k of ['hero','piet']){const p=who[k];if(!n)continue;const w=(beat||0)*PI;for(let i=0;i<2;i++){const s=i?1:-1,h=k==='piet'?1:.8;p.rig.root.updateWorldMatrix(true,false);V.set(s*(.30+.05*h),1.13+.05*sin(w+i*PI)*h,.20+.10*sin(w+i*PI)*h).applyMatrix4(p.rig.root.matrixWorld);F.set(-s*.2,.35,1).transformDirection(p.rig.root.matrixWorld);N.set(-s,0,0).transformDirection(p.rig.root.matrixWorld);W.set(s*.8,-1,-.4).transformDirection(p.rig.root.matrixWorld);reach(p.rig,i,V,{pole:W,fingers:F,palm:N,weight:.85});p.rig.arms[i].palm.tick(time+i,dt,'soft',{life:.5,seed:i})}p.rig.head.rotation.x+=.03*sin(w*2)}}};
   }
   const lin=h=>new T.Color(h);
-  game={vanguard:tapeGame,smalls:tradeGame,bluenote:danceGame}[id]();club.game=game;
+  club.cat=cat;game={vanguard:tapeGame,smalls:tradeGame,bluenote:danceGame}[id]();club.game=game;
   club.begin=()=>{if(ear!==band&&band&&band.connect()&&band.ctx?.state==='running'){/* the sound came late */}club.phase='play';club.view='play';game.begin()};
   // ——— The eye ———
   // Each room has a place from where one sees both hands and faces.
@@ -127,19 +130,19 @@ export function makeClub(id,kit,{band,made={},guests=[],voice,level,seconds,say,
       const p=who[club.speaker]||who.piet,h=p.def.build.h,y=stageAt(p.x,p.z),near_=portrait?1.75:1.45,a=p.yaw+(R.sides?.[p.def.id]??.42);let r=near_;for(;r>.8;r-=.1)if(inside(R.ring.map(q=>[q[0]*.93,q[1]*.93]),p.x+sin(a)*r,p.z+cos(a)*r))break;
       E.set(p.x+sin(a)*r,y+h*(p.puppet.sit?1.18:1.56),p.z+cos(a)*r);A.set(p.x,y+h*(p.puppet.sit?1.06:portrait?1.36:1.42),p.z);const low=p.puppet.sit?.30:0;A.y-=low*0;return [portrait?46:40,r];
     }
-    if(id==='vanguard'){E.set(.10*sin(time*.13),2.02,portrait?1.28:.72);A.set(0,portrait?.98:1.02,-2.35);return [portrait?62:50,E.distanceTo(V.set(0,1,-1.75))]}
-    if(id==='smalls'){E.set(portrait?.35:.98,1.62,portrait?-.55:-1.15);A.set(portrait?-.95:-.62,portrait?1.02:1.10,-4.1);return [portrait?60:50,E.distanceTo(V.set(-1.0,1.1,-3.75))]}
-    const k=min(1,(club.ui.steps||0)/20);E.set(.5*sin(time*.10),portrait?3.05:2.92,portrait?6.0:5.3);A.set(0,.42,portrait?.0:-.45);return [portrait?58:48,E.distanceTo(V.set(0,.8,R.floor.z(4)))];
+    if(id==='vanguard'){E.set(.10*sin(time*.13),portrait?2.42:2.02,portrait?2.72:.72);A.set(0,portrait?.84:1.02,portrait?-2.0:-2.35);return [portrait?66:50,E.distanceTo(V.set(0,1,-1.75))]}
+    if(id==='smalls'){E.set(portrait?-.38:.98,portrait?2.02:1.62,portrait?1.10:-1.15);A.set(portrait?-.90:-.62,portrait?1.00:1.10,-4.1);return [portrait?60:50,E.distanceTo(V.set(-1.0,1.1,-3.75))]}
+    const k=min(1,(club.ui.steps||0)/20);{const f=portrait?who.hero.puppet.x*.42:0;E.set(.5*sin(time*.10)*(portrait?.3:1)+f,portrait?3.08:3.10,portrait?5.95:5.75);A.set(f,portrait?.30:.42,portrait?.30:-.30)}return [portrait?78:49,E.distanceTo(V.set(0,.8,R.floor.z(4)))];
   }
   club.camera=(cam,dt)=>{
     const portrait=cam.aspect<.9,[f,focus]=framing(portrait),k=first?1:1-exp(-dt*(club.view==='talk'?3.4:2.2));first=false;eye.lerp(E,k);aim.lerp(A,k);fov+=(f-fov)*k;cam.position.copy(eye);cam.position.y+=.004*sin(time*.9);cam.up.set(0,1,0);cam.lookAt(aim);if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}cam.updateMatrixWorld();club.focus=mix(club.focus||focus,focus,k);
   };
   club.tick=(dt,cam,talk)=>{
-    time+=dt;u.uTime.value=time;ear.plan();for(let i=0;i<due.length;i++)if(due[i][0]<=time){const [f]=due.splice(i--,1);f[1]()}
-    for(const p of folk.people){const q=p.puppet,on=talk&&talk.who===p.def.id;q.talking=!!on;q.level=level?.(voiceOf(p.def.id))||0;p.stage=on?{text:talk.text,seconds:talk.seconds,age:talk.age}:{};if(on)p.beat=(p.beat||0)}
+    time+=dt;u.uTime.value=time;ear.plan();const chat=club.view==='talk';stoop+=((chat?0:1)-stoop)*(1-exp(-dt*4));if(chat||club.stood!==false)for(const k in R.talk||{})if(who[k]&&!(id==='bluenote'&&club.phase==='play'))who[k].puppet.yaw=chat?R.talk[k]:stand[k][3];club.stood=chat;for(let i=0;i<due.length;i++)if(due[i][0]<=time){const [f]=due.splice(i--,1);f[1]()}
+    for(const p of folk.people){const q=p.puppet,on=talk&&talk.who===p.def.id;q.look=chat&&p.def.id===club.speaker?max(-1.1,min(1.1,(R.sides?.[p.def.id]??.42)*.72)):0;q.talking=!!on;q.level=level?.(voiceOf(p.def.id))||0;p.stage=on?{text:talk.text,seconds:talk.seconds,age:talk.age}:{};if(on)p.beat=(p.beat||0)}
     const beat=ear.now();folk.tick(time,{x:who.hero.x,z:who.hero.z,speed:0,facing:0,talk},cam,reduced());for(const p of folk.people)p.rig.root.updateMatrixWorld(true);
-    for(const k in plays)plays[k].tick(ear.time,dt,beat);for(const c of crowd)c.tick(ear.time,dt,beat);game.tick(dt,beat);
-    if(club.cat)club.cat.tick(time,dt);
+    for(const k in plays)plays[k].tick(ear.time,dt,beat,k==='horn'&&chat);for(const c of crowd)c.tick(ear.time,dt,beat);game.tick(dt,beat);
+    cat?.tick(time,dt);
   };
   club.look=(id_,yaw)=>{const p=who[id_];if(p)p.puppet.yaw=yaw};
   club.dispose=()=>{ear.stop(.4);for(const p of folk.people)p.rig.dispose();scene.traverse(o=>{if(o.isMesh)o.geometry.dispose()});R.lamps.tex.dispose();R.lamps.grid.dispose();R.drop()};

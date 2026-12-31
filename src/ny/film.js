@@ -46,12 +46,14 @@ void main(){
  vec3 far=(back*vec4(v*2.-1.,texture(zed,v).r*2.-1.,1.)).xyz/(back*vec4(v*2.-1.,texture(zed,v).r*2.-1.,1.)).w;
  vec4 r=vec4(distance(far.xz,wakeY.xy),distance(far.xz,wakeR.xy),distance(far.xz,wakeB.xy),distance(far.xz,wakeG.xy));
  vec4 on=smoothstep(vec4(0.),vec4(9.),vec4(wakeY.z,wakeR.z,wakeB.z,wakeG.z)-r);
- float L=lum(c),mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),q=mx-mn+1e-5;float hue=mx==c.r?(c.g-c.b)/q:mx==c.g?2.+(c.b-c.r)/q:4.+(c.r-c.g)/q;hue=mod(hue,6.);
- float wr=smoothstep(.34,.22,hue)+smoothstep(4.55,5.2,hue),wy=smoothstep(.22,.34,hue)*smoothstep(1.42,1.12,hue),wg=smoothstep(1.12,1.42,hue)*smoothstep(3.05,2.7,hue),wb=smoothstep(2.7,3.05,hue)*smoothstep(5.2,4.55,hue);
- float keep=clamp(wy*on.x+wr*on.y+wb*on.z+wg*on.w,0.,1.);keep=max(keep,A.a);c=mix(c,c*vec3(.68,1.,1.80),A.a*own_);keep=mix(1.,keep,silver);
+ float L=dot(c,vec3(.10,.73,.17)),mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),q=mx-mn+1e-5;float hue=mx==c.r?(c.g-c.b)/q:mx==c.g?2.+(c.b-c.r)/q:4.+(c.r-c.g)/q;hue=mod(hue,6.);
+ float wr=smoothstep(.34,.22,hue)+smoothstep(5.30,5.72,hue),wy=smoothstep(.22,.34,hue)*smoothstep(1.42,1.12,hue),wg=smoothstep(1.12,1.42,hue)*smoothstep(3.05,2.7,hue),wb=smoothstep(2.7,3.05,hue)*smoothstep(5.72,5.30,hue);
+ float keep=clamp(wy*on.x+wr*on.y+wb*on.z+wg*on.w,0.,1.);
+ // Living skin comes back with the first colour. What is his own never left.
+ float own=smoothstep(.62,.92,A.a),flesh=clamp(1.-abs(A.a-.5)*3.5,0.,1.);keep=max(max(keep,flesh*max(on.x*.94,on.y)*mix(1.-smoothstep(3.7,4.3,hue)*smoothstep(5.9,5.6,hue),1.,on.z)),own);c=mix(c,c*vec3(.68,1.,1.80),own*own_);keep=mix(1.,keep,silver);
  // The front of the wave is brighter than what it leaves behind.
  vec4 edge=exp(-pow((vec4(wakeY.z,wakeR.z,wakeB.z,wakeG.z)-r)*.16,vec4(2.)))*vec4(wakeY.w,wakeR.w,wakeB.w,wakeG.w);c*=1.+dot(edge,vec4(1.1));
- vec3 grey=vec3(L)*mix(vec3(1.02,.985,.93),vec3(1.,.97,.90),smoothstep(0.,.6,L));c=mix(grey,mix(vec3(L),c,1.10),keep);
+ vec3 grey=vec3(L*1.16)*mix(vec3(1.02,.985,.93),vec3(1.,.97,.90),smoothstep(0.,.6,L));c=mix(grey,mix(vec3(L),c,1.10),keep);
  c=film(c);
  // Shadows lean to blue where there is colour, highlights stay warm.
  c=mix(c,c*c*(3.-2.*c),.16);c+=vec3(-.004,.000,.007)*(1.-lum(c))*keep;

@@ -11,7 +11,9 @@ export const joints=['hips','spine','neck','head','shR','elR','wrR','shL','elL',
 const at=Object.fromEntries(joints.map((n,i)=>[n,i]));
 // How much closer the lens brings everybody.
 export const view={near:1};
-const bytes=async name=>{const r=await fetch(assetURL(name));if(!r.ok)throw Error(name+' '+r.status);return new Uint8Array(await r.arrayBuffer())};
+// The bodies travel as text: some hosts serve pictures, sound and text to
+// everybody, but keep unknown binary files for the owner.
+const bytes=async name=>{const r=await fetch(assetURL(name));if(!r.ok)throw Error(name+' '+r.status);const s=atob(await r.json()),b=new Uint8Array(s.length);for(let i=0;i<b.length;i++)b[i]=s.charCodeAt(i);return b};
 async function unzip(b){
   if(b[0]!==0x1f)return b;
   if(typeof DecompressionStream!=='undefined')try{return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}catch{}
@@ -29,7 +31,7 @@ function open(b){
 }
 let muscles=null;
 async function loadMuscles(){
-  const b=await unzip(await bytes('folk/muscles.bin')),n=new DataView(b.buffer,b.byteOffset).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n)));let o=4+n;const C=head.channels.length,sets=[[],[]];
+  const b=await unzip(await bytes('folk/muscles.json')),n=new DataView(b.buffer,b.byteOffset).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n)));let o=4+n;const C=head.channels.length,sets=[[],[]];
   head.sets.forEach((k,i)=>{const d=new DataView(b.buffer,b.byteOffset+o),idx=new Uint16Array(k),move=new Float32Array(k*3),tilt=new Float32Array(k*3);let v=0;for(let j=0;j<k;j++){v+=d.getUint16(j*2,true);idx[j]=v}for(let c=0;c<3;c++)for(let j=0;j<k;j++){move[j*3+c]=d.getInt16(k*2+(c*k+j)*2,true)*2e-6;tilt[j*3+c]=d.getInt8(k*8+c*k+j)/90}o+=k*11;sets[i/C|0].push({idx,move,tilt})});
   return {names:head.channels,sets,far:new Float32Array(19158*3),lean:new Float32Array(19158*3)};
 }
@@ -47,17 +49,25 @@ export function makeHumans(index,skins,{phone=false}={}){
     const legs=['R','L'].map(k=>{const hip=group(frame,'hi'+k),knee=group(hip,'kn'+k,'hi'+k),ankle=group(knee,'an'+k,'kn'+k);bones[at['hi'+k]]=hip;bones[at['kn'+k]]=knee;bones[at['an'+k]]=ankle;return {hip,knee,ankle}});
     const eyes=['R','L'].map(k=>{const g=group(head,'ey'+k,'head');bones[at['ey'+k]]=g;return g}),coat=Array.from({length:8},(_,i)=>{const g=group(hips,'c'+i,'hips');bones[at['c'+i]]=g;g.userData={a:i/8*2*PI,x:0,z:0,vx:0,vz:0};return g});
     Object.assign(bones,{0:hips,1:spine,2:neck,3:head});const skeleton=new T.Skeleton(bones,J.map(t=>new T.Matrix4().makeTranslation(-t[0],-t[1],-t[2])));
-    const own={uMap:{value:black},uForm:{value:flat},uOwn:{value:0},uWet:{value:def.dry?0:1}},parts=[];let body=null,state='away',level=-1,shown=true;
+    const own={uMap:{value:black},uForm:{value:flat},uOwn:{value:0},uWet:{value:def.dry?0:1},uHair:{value:(def.body||def.id)==='june'?new T.Vector4(.016,.0125,.0105,.25):new T.Vector4(1,1,1,1)}},parts=[];let body=null,state='away',level=-1,shown=true;
     const rig={root,frame,hips,spine,neck,head,arms,legs,eyes,coat,bones,skirt:null,props:{},painted:[],burden:[1,1],collar:J[at.shR][1]-J[at.spine][1],hip:abs(J[at.hiR][0]),limb:[J[at.elR].map((v,i)=>v-J[at.shR][i]),J[at.wrR].map((v,i)=>v-J[at.elR][i])],me,own,get ready(){return state==='here'},get body(){return body}};
     // ——— Coming closer: first the shape, then the picture of it ———
     async function fetch_(){
       if(state!=='away')return;state='coming';
-      try{const d=open(await unzip(await bytes(`folk/${me.file||def.body||def.id}.bin`)));if(state!=='coming')return;dress(d);state='here';live.add(rig);paint()}catch(e){state='lost';console.warn(e)}
+      try{const d=open(await unzip(await bytes(`folk/${me.file||def.body||def.id}.json`)));if(state!=='coming')return;dress(d);state='here';live.add(rig);paint()}catch(e){state='lost';console.warn(e)}
     }
     let painting=false;
-    async function paint(){if(painting)return;painting=true;const f=me.file||def.body||def.id;try{const [a,n]=await Promise.all([picture(`folk/${f}.webp`,true),picture(`folk/${f}-n.webp`,false)]);own.uMap.value=a;own.uForm.value=n;for(const p of parts)p.visible_=true;refresh()}catch(e){console.warn(e)}}
+    async function paint(){if(painting)return;painting=true;const f=me.file||def.body||def.id;try{const [a,n]=await Promise.all([picture(`folk/${f}${phone?'-s':''}.webp`,true),picture(`folk/${f}-n.webp`,false)]);own.uMap.value=a;own.uForm.value=n;for(const p of parts)p.visible_=true;refresh()}catch(e){console.warn(e)}}
+    // Every lock keeps away from the rim of its own picture, because the next
+    // picture begins there and shines through as a pale line.
+    function trim(d,n){
+      const up=new Uint32Array(n).map((_,i)=>i),find=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i},box=new Map();let o=0;
+      d.head.sets.forEach((k,s)=>{if(s&1)for(let j=o;j<o+k;j+=3){const a=find(d.i[j]);up[find(d.i[j+1])]=a;up[find(d.i[j+2])]=a}o+=k});
+      for(let i=0;i<n;i++)if(d.k[i]===2){const r=find(i),u=d.u[i*2],v=d.u[i*2+1],q=box.get(r);if(!q)box.set(r,[u,u,v,v]);else{q[0]=min(q[0],u);q[1]=max(q[1],u);q[2]=min(q[2],v);q[3]=max(q[3],v)}}
+      const keep=(x,a,b)=>{const e=min(260,(b-a)*.3);return max(a+e,min(b-e,x))};for(let i=0;i<n;i++)if(d.k[i]===2){const q=box.get(find(i));d.u[i*2]=keep(d.u[i*2],q[0],q[1]);d.u[i*2+1]=keep(d.u[i*2+1],q[2],q[3])}
+    }
     function dress(d){
-      const h=d.head,n=h.verts,P=new Float32Array(n*3),N=new Float32Array(n*3),mark=new Uint8Array(n*4);for(let i=0;i<n;i++){for(let c=0;c<3;c++){P[i*3+c]=d.p[i*3+c]/32767*h.ext+h.mid[c];N[i*3+c]=d.n[i*3+c]/127}mark[i*4]=d.k[i]}
+      const h=d.head,n=h.verts,P=new Float32Array(n*3),N=new Float32Array(n*3),mark=new Uint8Array(n*4);for(let i=0;i<n;i++){for(let c=0;c<3;c++){P[i*3+c]=d.p[i*3+c]/32767*h.ext+h.mid[c];N[i*3+c]=d.n[i*3+c]/127}mark[i*4]=d.k[i]}trim(d,n);
       const A={position:new T.BufferAttribute(P,3).setUsage(T.DynamicDrawUsage),normal:new T.BufferAttribute(N,3).setUsage(T.DynamicDrawUsage),uv:new T.BufferAttribute(d.u,2,true),tint:new T.BufferAttribute(d.c,4,true),mark:new T.BufferAttribute(mark,4),skinIndex:new T.BufferAttribute(d.j,4),skinWeight:new T.BufferAttribute(d.w,4,true)},fine=phone?skins.plain:skins.fine;
       let o=0;h.sets.forEach((k,i)=>{if(!k){return}const g=new T.BufferGeometry();for(const q in A)g.setAttribute(q,A[q]);g.setIndex(new T.BufferAttribute(d.i.subarray(o,o+k),1));o+=k;const lod=i>>1,hair=i&1,add=(m,l,order=0)=>{const s=new T.SkinnedMesh(g,m);s.bind(skeleton,new T.Matrix4());s.frustumCulled=false;s.layers.mask=l;s.renderOrder=order;s.visible=false;s.lod=lod;root.add(s);parts.push(s);return s};
         const mask=lod===0?1:lod===1?3:3;add((lod?skins.plain:fine)(own,hair?1:0),mask);if(hair&&!lod&&!phone)add(fine(own,2),1,6)});

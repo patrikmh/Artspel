@@ -15,6 +15,7 @@ import {makeClub,voiceOf,person,quiet,sounds} from './club.js';
 import {makeCart,makePigeon,makePages,flutter,makeBits,makeLetter,makeAir} from './street.js';
 import {makeBoard} from './board.js';
 import {reach} from './reach.js';
+import {makeCompanion,course,carrot,along} from './companion.js';
 import {PAINT} from './tape.js';
 import {story,asides,quests,order,signs as read,phone,names,crowd,count,cheer} from './script.js';
 import {route} from './route.js';
@@ -43,7 +44,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
   const at={
     ruth:[-26.6,-259.4,-2.2],dot:[-41.2,-221.0,1.9],gus:[-27.9,-193.0,-2.2],ferrante:[-74.6,-138.8,1.2],clarence:[-101.0,-76.7,.2],eddie:[-95.0,-26.2,-2.2],abe:[-108.62,-9.86,.10],willem:[-83.4,6.95,.377],loretta:[-59.2,55.9,-2.5],harriet:[-51.4,92.1,-1.6],tomasz:[-32.4,123.2,-2.0],sal:[0,0,0]};
   const acts={ruth:['rub','idle','gaze'],dot:['gaze','idle'],gus:['gaze','idle','inspect'],ferrante:['rub','offer','idle'],clarence:['idle','heart'],eddie:['idle','rub'],abe:['call','idle'],willem:['idle'],loretta:['heart','idle'],harriet:['idle','gaze'],tomasz:['idle','rub'],sal:['idle','rub']};
-  let hero,piet;const H={x:0,z:0,yaw:0,speed:0,face:0,steps:0},P={x:0,z:0,yaw:0,v:0,mode:'wait',spot:null},trail=[],eye={yaw:0,pitch:.02,arm:3,idle:0,fov:44,swing:0},input={x:0,y:0,run:false};
+  let hero,piet,mate;const H={x:0,z:0,yaw:0,speed:0,face:0,steps:0},P={x:0,z:0,yaw:0,v:0,mode:'push'},trail=[],eye={yaw:0,pitch:.02,arm:3,idle:0,fov:44,swing:0},input={x:0,y:0,run:false};
   const buckets=new Map(),key=(x,z)=>floor(x/6)*4096+floor(z/6);const near=[];
   const block=o=>{const r=(o.length===3?o[2]:hypot(o[2],o[5]))+.6;for(let x=floor((o[0]-r)/6);x<=floor((o[0]+r)/6);x++)for(let z=floor((o[1]-r)/6);z<=floor((o[1]+r)/6);z++){const k=x*4096+z;(buckets.get(k)||buckets.set(k,[]).get(k)).push(o)}};
   // Out of walls and things, by the shortest way.
@@ -65,7 +66,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
     defs.push(person(kit.index,'hero',{name:'You',walk:'hero',plan:[[0,0,'idle',1e6]],yaw:0}),person(kit.index,'piet',{name:names.piet,walk:'piet',plan:[[0,0,'idle',1e6]],yaw:0}));
     folk=makeTownsfolk(town.scene,{height,colliders:[]},new T.MeshBasicMaterial({vertexColors:true}),{only:defs,person:human,lazy:true,phrases:{},shade,free:(x,z,r)=>true,route:()=>[],level,seconds,voice:(v,text,vol)=>{sound.speak(v,text,vol);return null}});
     hero=folk.place('hero');piet=folk.place('piet');for(const p of folk.people)p.shade.layers.mask=1;hero.puppet={x:0,z:0,yaw:0,speed:0};piet.puppet={x:0,z:0,yaw:0,speed:0};hero.rig.own.uOwn.value=1;const w=folk.place('willem');w.puppet={x:at.willem[0],z:at.willem[1],yaw:at.willem[2],speed:0,sit:1,ground:true,low:.40,reach:[.34,.42]};
-    cart=makeCart(town.stuff,paint);town.scene.add(cart.group);draw();
+    cart=makeCart(town.stuff,paint);town.scene.add(cart.group);cart.towards(true);draw();mate=makeCompanion({P,H,cart,piet,push,free,gap,height,trail,eye,cam,playing:()=>ui.mode()==='play'&&mode==='street',goal(){if(c.stage<1||c.stage>4)return null;if(c.q.willem===1)return {id:'willem',at:at.willem};const t=target();return t.id==='square'?{...t,open:true}:t}});
     // ——— What has been lost ———
     const h=(x,z)=>height(x,z);letter=makeLetter(town.stuff,things.sign);town.scene.add(letter.off,letter.on);letter.set(done('dot')?1:0);
     duchess=makePigeon(town.stuff);town.scene.add(duchess.group);done('gus')||solved('gus')?duchess.put(things.crate[0],KERB+1.16,things.crate[1],things.crate[2]):duchess.put(park.general[0],KERB+3.30,park.general[1],.6);
@@ -82,7 +83,10 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
   const party=()=>[0,.0,.25,.5,.75,1][min(5,c.stage)];
   function stand(x,z,yaw){const q=push(x,z,.34);H.x=q[0];H.z=q[1];H.yaw=H.face=yaw;eye.yaw=yaw;H.speed=0;trail.length=0;const f=hero.puppet;Object.assign(f,{x:H.x,z:H.z,yaw:PI-yaw,speed:0});hero.x=H.x;hero.z=H.z;hero.yaw=PI-yaw;
     // He is always somewhere near, with both hands on the cart.
-    const a=c.stage===0?[-8.55,-272.6,.10]:[H.x-3.0*sin(yaw)-.0,H.z+3.0*cos(yaw),PI-yaw],p=push(a[0],a[1],.45);P.x=p[0];P.z=p[1];P.yaw=a[2];P.v=0;P.mode=c.stage===0?'beside':'wait';if(P.mode==='beside')cart.place(-10.25,height(-10.25,-273.1),-273.1,.20);piet.x=P.x;piet.z=P.z;piet.yaw=P.yaw;Object.assign(piet.puppet,{x:P.x,z:P.z,yaw:P.yaw,speed:0});plant(hero);plant(piet);for(let i=8;i>0;i--)trail.push({x:mix(H.x,P.x,i/8),z:mix(H.z,P.z,i/8)})}
+    trail.push({x:H.x,z:H.z});plant(hero);
+    if(c.stage===0){cart.place(-10.25,height(-10.25,-273.1),-273.1,PI+.20);mate.put(-8.55,-272.6,.10,'aside');P.to=[P.x,P.z]}
+    else if(c.stage>4){const [x,z,a]=square.easel;cart.towards(false);cart.place(x,KERB,z,a);mate.put(...mate.local(1.45,.62),a,'set')}
+    else{const t=target(),l=course(H.x,H.z,t.id==='square'?{...t,open:true}:t),q=carrot(l,min(5.6,along(l.slice(1))));let x=q[0],z=q[1];const a=q[2]??atan2(x-H.x,z-H.z);if(hypot(x-H.x,z-H.z)<2.4){x=H.x+sin(yaw)*3.4+cos(yaw)*1.6;z=H.z-cos(yaw)*3.4+sin(yaw)*1.6}const p=push(x-cos(a)*1.3,z+sin(a)*1.3,.7);mate.put(p[0],p[1],a)}}
   // Both feet under whoever has just been moved.
   const plant=p=>p.feet.forEach((f,i)=>{const s=(i*2-1)*.1*p.def.build.h;f.x=p.x+cos(p.yaw)*s;f.z=p.z-sin(p.yaw)*s;f.a=p.yaw;f.go=-1});
   const draw=()=>cart.draw({tape:c.tape,trade:c.trade,dance:c.dance},min(3,max(0,c.stage-1)),c.stage>4);
@@ -92,38 +96,46 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
   const say=(...l)=>l.map(q=>[names[q[0]],q[1],'']);
   function helped(id,quietly){c.q[id]=3;if(!c.helped.includes(id))c.helped.push(id);if(!quietly){hear().street('chime',0,{vel:.5});ui.note(quests[id].gives+' for tonight.',4200);const p=parts[id];if(p&&p[0]!=='hum')later(.5,()=>{for(let i=0;i<3;i++)hear().street(p[0],hear().time+.02+i*60/pulse,{vel:p[2]*1.2})})}if(c.helped.length===3)aside('help');keep()}
   const due=[],later=(t,f)=>due.push([clock+t,f]);
-  function talk(id,pages,then,end='Continue'){folk.talk(id,H.x,H.z);turnTo(at[id][0],at[id][1]);ui.lines(pages,()=>{folk.release();then?.()},end)}
+  let talking=null;
+  function talk(id,pages,then,end='Continue'){tour=gone=null;talking=id;shot=null;folk.talk(id,H.x,H.z);{const p=folk.place(id);if(p.habit?.name==='hail')p.habit=null}turnTo(at[id][0],at[id][1]);eye.yaw=H.face;ui.lines(pages,()=>{folk.release();then?.()},end)}
   const turnTo=(x,z)=>{H.face=atan2(x-H.x,H.z-z)};
   // The first time they ask, then they wait, then they thank you.
   function meet(id){
     const q=quests[id],st=c.q[id]||0,then=t=>()=>{t?.();keep()};
     if(id==='sal'&&st===3&&c.stage===4)return talk('sal',say(['sal',q.ride]),ride,'Get in');
+    if(id==='loretta'&&c.q.clarence===1&&!c.n.needles)return talk('loretta',say(['loretta',q.needle]),then(()=>{c.n.needles=1;ui.note('A tin of needles, for Mr. Webb.')}));
     if(st===2)return talk(id,say([id,q.done]),()=>helped(id));
     if(st===3)return talk(id,say([id,q.done]),keep);
-    if(id==='loretta'&&c.q.clarence===1&&!c.n.needles)return talk('loretta',say(['loretta',q.needle]),then(()=>{c.n.needles=1;ui.note('A tin of needles, for Mr. Webb.')}));
     if(id==='clarence'&&st===1&&c.n.needles)return talk('clarence',say(['clarence','…']).slice(0,0).concat(say(['clarence',q.wait])),then(()=>{crank()}));
     if(id==='harriet'&&!st||id==='eddie'&&!st){const pages=say([id,q.ask]);pages[0][3]=q.answers.map((text,i)=>({text,pages:id==='harriet'?say([id,q.done]):[],pick(){c.n[id]=i+1}}));return talk(id,pages,()=>{if(id==='harriet'){helped('harriet');for(let i=0;i<14;i++)hear().street('key',hear().time+.1+i*.11+random()*.04,{vel:.5});later(1.8,()=>hear().street('return',0,{vel:.6}))}else{c.q.eddie=1;dialling()}})}
     if(id==='willem'&&st===1){if(hypot(P.x-at.willem[0],P.z-at.willem[1])<13)return talk('willem',[...q.meet(),...say(['willem',q.done])],()=>helped('willem'));return talk('willem',say(['willem',q.wait]))}
     if(!st)return talk(id,say([id,q.ask]),then(()=>{c.q[id]=1;if(id==='ferrante'&&!c.n.rolls)c.n.rolls=1;if(id==='willem'&&hypot(P.x-at.willem[0],P.z-at.willem[1])<13)return meet('willem');ui.note(q.goal,4600)}));
     return talk(id,say([id,q.wait]));
   }
-  function crank(){hear().street('crank',0,{vel:.8});c.q.clarence=2;later(1.9,()=>{play('shout');later(3.2,()=>talk('clarence',say(['clarence',quests.clarence.done]),()=>helped('clarence')))})}
-  function dialling(){hear().street('coin',0,{vel:.6});later(.7,()=>hear().street('dial',0,{vel:.7}));later(2.6,()=>hear().street('ring',0,{vel:.35}));later(5.2,()=>{c.q.eddie=2;talk('eddie',say(['eddie',quests.eddie.done]),()=>helped('eddie'))})}
+  function crank(){hear().street('crank',0,{vel:.8});c.q.clarence=2;later(1.9,()=>{play('shout');later(3.2,()=>thanks('clarence','Mr. Webb has the record going. He is waiting to tell you something.'))})}
+  // Whoever has walked on is not called back in the middle of a step.
+  function thanks(id,note){if(hypot(H.x-at[id][0],H.z-at[id][1])<8&&ui.mode()==='play'&&mode==='street')talk(id,say([id,quests[id].done]),()=>helped(id));else{keep();if(ui.mode()==='play')ui.note(note,4200)}}
+  function dialling(){hear().street('coin',0,{vel:.6});later(.7,()=>hear().street('dial',0,{vel:.7}));later(2.6,()=>hear().street('ring',0,{vel:.35}));later(5.2,()=>{c.q.eddie=2;thanks('eddie','Eddie has hung up. He looks as if he could fly.')})}
   // Holding, turning, knocking.
-  let hold=null,dial=null;const stations=[['static',.0],['static',.22],['talk',.41],['static',.6],['waller',.78],['static',1]];
+  let hold=null,dial=null,rung=null;
+  // Dot goes up the ladder, does what she does all day, and comes down again.
+  function climb(dt){
+    const r=rung,d=folk.place('dot'),[x,z,a]=things.ladder,foot=[x+sin(a)*.44,z+cos(a)*.44],home=at.dot;r.t+=dt;r.from??=[d.x,d.z];d.puppet??={x:d.x,z:d.z,yaw:d.yaw,speed:0};const q=d.puppet,go=(p,b,then)=>{const l=hypot(b[0]-p[0],b[1]-p[1]),u=min(1,r.t*1.3/max(.01,l));q.x=mix(p[0],b[0],u);q.z=mix(p[1],b[1],u);q.speed=u<1?1.3:0;q.act=undefined;if(u<1)q.yaw=atan2(b[0]-p[0],b[1]-p[1]);else{r.phase=then;r.t=0}};
+    if(r.phase==='go')go(r.from,foot,'up');else if(r.phase==='back')go(foot,home,'end');else if(r.phase==='end'){d.puppet=null;rung=null;r.done();return}else{q.x=foot[0];q.z=foot[1];q.yaw=a+PI;q.speed=0;q.act='hang';if(r.phase==='up')r.y=1.10*smooth(r.t/1.4);if(r.phase==='look'&&r.t>1.1){r.phase='down';r.t=0}if(r.phase==='down'){r.y=1.10*(1-smooth(r.t/1.1));if(r.t>1.15){r.y=0;r.phase='back';r.t=0}}}
+  }const stations=[['static',.0],['static',.22],['talk',.41],['static',.6],['waller',.78],['static',1]];
   function radio(){dial={v:.12,at:0};ui.dial(.12,v=>{dial.v=v});play('waller',{at:9});}
   function knock(i){const r=things.rails[i];turnTo(...r);hear().street('anvil',0,{vel:.45,rate:[1.35,1.9,.62][i]});ui.note(read.railings[i],2400);if(i===2){later(1.2,()=>{c.q.loretta=2;talk('loretta',say(['loretta',quests.loretta.done]),()=>helped('loretta'))})}}
-  const roll=id=>({at:at[id],r:2.2,label:'Give '+names[id].replace('Mr. ','')+' a hot roll',when:()=>c.q.ferrante===1&&!c.n['roll-'+id],act(){c.n['roll-'+id]=1;hear().street('shaker',0,{vel:.4});const left=quests.ferrante.thanks.filter(q=>!c.n['roll-'+q]).length;if(!left){c.q.ferrante=2;ui.note('Three warm people. Mr. Ferrante will know.')}else ui.note(left===1?'One roll left. Still warm.':'Two rolls left. Still hot.');keep()}});
+  const roll=id=>({at:at[id],r:2.2,first:true,label:'Give '+names[id].replace('Mr. ','')+' a hot roll',when:()=>c.q.ferrante===1&&!c.n['roll-'+id],act(){c.n['roll-'+id]=1;hear().street('shaker',0,{vel:.4});const left=quests.ferrante.thanks.filter(q=>!c.n['roll-'+q]).length;if(!left){c.q.ferrante=2;ui.note('Three warm people. Mr. Ferrante will know.')}else ui.note(left===1?'One roll left. Still warm.':'Two rolls left. Still hot.');keep()}});
   const act=(o)=>o;const things_=()=>[
     ...order.filter(id=>id!=='abe'||true).map(id=>({id,at:id==='abe'?[at.abe[0]+.05,at.abe[1]+1.35]:at[id],r:id==='abe'?1.5:1.95,label:'Talk with '+names[id],mark:!done(id),act:()=>meet(id)})),
     roll('gus'),roll('abe'),roll('willem'),
-    {at:things.horn,r:2.5,label:'Free the horn',when:()=>c.q.ruth===1,act(){hear().street('press',0,{vel:.8});c.q.ruth=2;c.n.horn=1;ui.note(read.stuck,3200);later(1.6,()=>{if(hypot(H.x-at.ruth[0],H.z-at.ruth[1])<22)talk('ruth',say(['ruth',quests.ruth.done]),()=>helped('ruth'))});keep()}},
-    {at:[things.ladder[0],things.ladder[1]],r:1.9,label:'Hold the wire',when:()=>c.q.dot===1,act(){hold={t:0,need:2.6,at:things.sign.at,done(){letter.set(1);hear().street('neon',0,{vel:.8});c.q.dot=2;later(1.0,()=>talk('dot',say(['dot',quests.dot.done]),()=>helped('dot')))}};ui.note('Hold on.',1600)}},
-    {at:park.general,r:3.0,label:'Call the Duchess',when:()=>c.q.gus===1,act(){turnTo(...park.general);hear().street('coo',0,{vel:.7});duchess.go(H.x+.25*sin(H.face)+.2,height(H.x,H.z)+1.52,H.z,()=>{ui.note(read.duchess,3400);later(2.6,()=>{hear().street('wings',0,{vel:.8});duchess.go(things.crate[0],KERB+1.16,things.crate[1],null,26);c.q.gus=2;later(1.5,()=>{helped('gus')});})},.6);hear().street('wings',0,{vel:.6})}},
-    ...things.rails.map((r,i)=>({at:r,r:1.5,label:'Knock on the railing',when:()=>c.q.loretta===1,act:()=>knock(i)})),
-    ...pages.map((o,i)=>({at:[o.position.x,o.position.z],r:1.5,label:'Pick up the front page',when:()=>c.q.abe===1&&!c.n['page'+i],act(){c.n['page'+i]=1;o.userData.taken=.01;hear().street('paper',0,{vel:.7});const n=pages.filter((_,k)=>c.n['page'+k]).length;ui.note(read.page[n-1],1900);if(n===5){c.q.abe=2;ui.note('Five. Back to Abe.')}keep()}})),
-    ...bits.map((o,i)=>({at:[o.position.x,o.position.z],r:1.5,label:'Pick up the tape',when:()=>c.q.tomasz===1&&!c.n['bit'+i],act(){c.n['bit'+i]=1;o.visible=false;hear().street('press',0,{vel:.6,rate:1.3});ui.note(read.strip[i],1900);const n=bits.filter((_,k)=>c.n['bit'+k]).length;if(n===3){c.q.tomasz=2;later(2,()=>ui.note('All three. Back to Tomasz.'))}keep()}})),
-    {at:things.taxi,r:2.6,label:'Turn the dial',when:()=>c.q.sal===1,act:radio},
+    {at:things.horn,r:3.1,first:true,label:'Free the horn',when:()=>c.q.ruth===1,act(){hear().street('press',0,{vel:.8});c.q.ruth=2;c.n.horn=1;ui.note(read.stuck,3200);later(1.6,()=>{if(hypot(H.x-at.ruth[0],H.z-at.ruth[1])<22)talk('ruth',say(['ruth',quests.ruth.done]),()=>helped('ruth'))});keep()}},
+    {at:[things.ladder[0],things.ladder[1]],r:1.9,first:true,label:'Hold the wire',when:()=>c.q.dot===1,act(){turnTo(things.ladder[0],things.ladder[1]);rung={t:0,y:0,phase:'go',from:null,done(){talk('dot',say(['dot',quests.dot.done]),()=>helped('dot'))}};hold={t:0,need:5.2,quiet:2.7,at:things.sign.at,done(){letter.set(1);hear().street('neon',0,{vel:.8});c.q.dot=2;rung.phase='look';rung.t=0}};ui.note('Hold on.',2600)}},
+    {at:park.general,r:3.4,first:true,label:'Call the Duchess',when:()=>c.q.gus===1,act(){turnTo(...park.general);hear().street('coo',0,{vel:.7});duchess.go(H.x+.25*sin(H.face)+.2,height(H.x,H.z)+1.52,H.z,()=>{ui.note(read.duchess,3400);later(2.6,()=>{hear().street('wings',0,{vel:.8});duchess.go(things.crate[0],KERB+1.16,things.crate[1],null,26);c.q.gus=2;later(1.5,()=>{helped('gus')});})},.6);hear().street('wings',0,{vel:.6})}},
+    ...things.rails.map((r,i)=>({at:r,r:1.7,first:true,label:'Knock on the railing',when:()=>c.q.loretta===1,act:()=>knock(i)})),
+    ...pages.map((o,i)=>({at:[o.position.x,o.position.z],r:1.6,first:true,label:'Pick up the front page',when:()=>c.q.abe===1&&!c.n['page'+i],act(){c.n['page'+i]=1;o.userData.taken=.01;hear().street('paper',0,{vel:.7});const n=pages.filter((_,k)=>c.n['page'+k]).length;ui.note(read.page[n-1],1900);if(n===5){c.q.abe=2;ui.note('Five. Back to Abe.')}keep()}})),
+    ...bits.map((o,i)=>({at:[o.position.x,o.position.z],r:1.6,first:true,label:'Pick up the tape',when:()=>c.q.tomasz===1&&!c.n['bit'+i],act(){c.n['bit'+i]=1;o.visible=false;hear().street('press',0,{vel:.6,rate:1.3});ui.note(read.strip[i],1900);const n=bits.filter((_,k)=>c.n['bit'+k]).length;if(n===3){c.q.tomasz=2;later(2,()=>ui.note('All three. Back to Tomasz.'))}keep()}})),
+    {at:things.taxi,r:3.8,first:true,label:'Turn the dial',when:()=>c.q.sal===1,act:radio},
     {at:[things.gramophone[0],things.gramophone[1]],r:1.5,label:'Wind the gramophone',when:()=>done('clarence')&&!band.machines.has('shout'),act(){hear().street('crank',0,{vel:.7});later(1.6,()=>play('shout'))}},
     {at:spots.phone,r:1.5,label:'Answer the telephone',when:()=>done('eddie')&&!c.seen.phone&&c.n.rings,act(){c.seen.phone=1;hear().street('coin',0,{vel:.4});later(.6,()=>sound.speak(ui.vincent,phone,1));ui.say('Vincent',phone,4);keep()}},
     {at:[doors.cafe.x,doors.cafe.z],r:1.5,label:'Try the door',act:()=>{hear().street('door',0,{vel:.4});ui.note(c.stage>4?'Now it is open. Now it is full.':read.cafe,4600)}},
@@ -134,15 +146,15 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
     {at:()=>square.easel,r:3.4,label:'Finish it',mark:true,when:()=>c.stage===4&&hypot(P.x-square.easel[0],P.z-square.easel[1])<16,act:()=>midnight()}
   ];
   let places=null,hot=null;
-  function nearest(){places??=things_();let best=null,d=9;for(const p of places){const a=typeof p.at==='function'?p.at():p.at;if(!a||p.when&&!p.when())continue;const q=hypot(a[0]-H.x,a[1]-H.z)-(p.mark===undefined&&p.id?-.3:0);if(q<p.r&&q-(p.label==='Finish it'?3:0)<d){d=q;best=p}}return best}
+  function nearest(){places??=things_();let best=null,d=9;for(const p of places){const a=typeof p.at==='function'?p.at():p.at;if(!a||p.when&&!p.when())continue;const q=hypot(a[0]-H.x,a[1]-H.z)-(p.mark===undefined&&p.id?-.3:0);const w=q-(p.first||p.label==='Finish it'?3:0);if(q<p.r&&w<d){d=w;best=p}}return best}
   // ——— Mondrian between the songs ———
   const way=()=>c.stage<=1?story.again()[0][1]:c.stage===2?story.way1:c.stage===3?story.way2:c.stage===4?story.way3:asides.night;
   function chat(){
     if(c.stage===0)return first();const pages=say(['piet',way()]);const list=[];if(ui.canAsk())list.push({text:'Ask him something',pages:[],pick(){booked=()=>{frameOn('piet');ui.ask(()=>{talkTo=null})}}});
     const extra=['enormous','night','fourth'].find(k=>!c.seen[k]);if(extra)list.push({text:extra==='enormous'?'What was your first night here like?':extra==='night'?'Do you like the night?':'What is wrong with this corner?',pages:()=>say(['piet',asides[extra]]),pick(){c.seen[extra]=1}});
     list.push({text:'Let’s go on.',leave:true,pages:[]});if(list.length>1)pages[0][3]=list;frameOn('piet');ui.lines(pages,()=>{talkTo=null;const b=booked;booked=null;b?.()},'Go on')}
-  function first(){frameOn('piet');ui.lines(story.meet(),()=>{talkTo=null;c.stage=1;keep();ui.note(ui.touch?'The Vanguard is up the avenue, under the red canopy.':'M · Map. The Vanguard is up the avenue, under the red canopy.',5600)},'Take the tape')}
-  let talkTo=null;const frameOn=id=>{talkTo=id;turnTo(P.x,P.z);piet.puppet.yaw=P.yaw=atan2(H.x-P.x,H.z-P.z)};
+  function first(){frameOn('piet');ui.lines(story.meet(),()=>{talkTo=null;c.stage=1;places=null;keep();ui.note(ui.touch?'The Vanguard is up the avenue, under the red canopy.':'M · Map. The Vanguard is up the avenue, under the red canopy.',5600)},'Take the tape')}
+  let talkTo=null;const frameOn=id=>{talkTo=id;mate.aside();const to=P.mode==='aside'?P.to:[P.x,P.z];turnTo(...to);eye.yaw=H.face};
   let line=null;
   // Every line on the screen comes past here, so that somebody says it.
   function spoken(name,text){
@@ -158,7 +170,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
   // ——— Down the stairs ———
   let dark=0,darker=0,step=null;const blind=(to,then)=>{darker=to;step=then};
   function down(id){
-    if(mode!=='street')return;mode='stairs';ui.prompt('');hear().street('door',0,{vel:.8});for(let i=0;i<9;i++)hear().street('step',hear().time+.35+i*.24,{vel:.30-.02*i});for(const q of [...band.machines.values()])q.stop(.6);
+    if(mode!=='street')return;mode='stairs';ui.prompt('');queue.length=0;passing=null;ui.say('');hear().street('door',0,{vel:.8});for(let i=0;i<9;i++)hear().street('step',hear().time+.35+i*.24,{vel:.30-.02*i});for(const q of [...band.machines.values()])q.stop(.6);
     ui.heading(titles[id]);for(const n of sounds[id])band.load(n).catch(()=>{});
     blind(1,async()=>{
       const guests=c.helped.filter(q=>q!=='sal').slice(-4);if(pocket)for(const p of folk.people)p.rig.dispose();club=makeClub(id,kit,{band,made:c,guests:clubs.indexOf(id)+1<c.stage?[]:guests,level,seconds,say:(w,t)=>{const l=speak(w,t);ui.say(names[w],t,l+.6);club.line_={who:w,text:t,seconds:l,age:0}},note:ui.note,save:keep,reduced,touch:ui.touch,feet:(k,corner)=>{if(k==='dance'){hear().street('step',0,{vel:corner?.5:.32})}}});
@@ -173,16 +185,17 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
   }
   function up(k){
     mode='stairs';const id=club.id;for(let i=0;i<8;i++)hear().street('step',hear().time+.1+i*.25,{vel:.14+.02*i});
-    blind(1,async()=>{club.dispose();club=null;const d=doors[id];stand(d.x+sin(d.yaw)*1.3,d.z+cos(d.yaw)*1.3,PI-d.yaw);P.x=d.x+sin(d.yaw+.7)*3.1;P.z=d.z+cos(d.yaw+.7)*3.1;P.yaw=d.yaw+PI;piet.x=P.x;piet.z=P.z;piet.yaw=P.yaw;plant(piet);draw();hero.rig.fetch();piet.rig.fetch();const t0=performance.now();while(!ended&&performance.now()-t0<5000&&!(hero.rig.ready&&piet.rig.ready))await new Promise(r=>setTimeout(r,60));mode='street';places=null;ui.prompt('');blind(0);
-      if(k!==undefined)later(1.0,()=>{wave(['wakeY','wakeR','wakeB'][k],d.x,d.z);hear().street('chime2',0,{vel:.6});later(1.8,()=>{queue.push([story.yellow,story.red,story.blue][k]);queue.push([story.way1,story.way2,story.way3][k])})})});
+    blind(1,async()=>{club.dispose();club=null;const d=doors[id];stand(d.x+sin(d.yaw)*1.3,d.z+cos(d.yaw)*1.3,PI-d.yaw);if(k!==undefined||c.stage<5){const l=course(d.x,d.z,{at:[d.x,d.z]}),e=l[l.length-1],a=atan2(e[0]-d.x,e[1]-d.z),g=target();c.stage<5&&mate.put(e[0]-cos(a)*.6,e[1]+sin(a)*.6,g&&g.at?a+wrap(atan2(g.at[0]-e[0],g.at[1]-e[1])-a)*.55:a)}draw();hero.rig.fetch();piet.rig.fetch();const t0=performance.now();while(!ended&&performance.now()-t0<5000&&!(hero.rig.ready&&piet.rig.ready))await new Promise(r=>setTimeout(r,60));mode='street';places=null;ui.prompt('');blind(0);
+      if(k!==undefined)mate.stay(13);if(k!==undefined)later(1.0,()=>{wave(['wakeY','wakeR','wakeB'][k],d.x,d.z);hear().street('chime2',0,{vel:.6});later(1.8,()=>{queue.push([story.yellow,story.red,story.blue][k]);queue.push([story.way1,story.way2,story.way3][k])})})});
   }
   // A colour goes out into the city from where the music was.
   const waves=[];function wave(k,x,z){look[k].value.set(x,z,0,1);waves.push({k,t:0})}
   function ripple(dt){for(let i=waves.length-1;i>=0;i--){const w=waves[i],v=look[w.k].value;w.t+=dt;v.z=6*w.t+2.4*w.t**2.35;v.w=exp(-w.t*.22);if(v.z>1400){v.z=3000;v.w=0;waves.splice(i,1)}}const u=town.stuff.u.uParty;u.value+=(party()-u.value)*(1-exp(-dt*.5))}
   // ——— Machines that play ———
-  function play(name,o={}){const q=band.record(name,{horn:name==='shout',vol:0,...o});if(q&&records[name]&&!c.seen['rec-'+name]){c.seen['rec-'+name]=1;const r=records[name];later(1.2,()=>ui.card(r[0],r[1],r[2]))}return q}
+  const present=r=>ui.mode()==='play'&&mode==='street'?ui.card(r[0],r[1],r[2]):later(1.5,()=>present(r));
+  function play(name,o={}){const q=band.record(name,{horn:name==='shout',vol:0,...o});if(q&&records[name]&&!c.seen['rec-'+name]){c.seen['rec-'+name]=1;later(1.2,()=>present(records[name]))}return q}
   function sources(){
-    const place=(name,x,z,reach_,vol)=>{const q=band.machines.get(name);if(!q)return;const d=hypot(x-H.x,z-H.z),a=atan2(x-H.x,H.z-z)-eye.yaw;q.place(vol*sat(1-d/reach_)**1.5,.7*sin(a),mix(900,4200,sat(1-d/reach_)))};
+    const place=(name,x,z,reach_,vol)=>{const q=band.machines.get(name);if(!q)return;if(hushed)vol*=.42;const d=hypot(x-H.x,z-H.z),a=atan2(x-H.x,H.z-z)-eye.yaw;q.place(vol*sat(1-d/reach_)**1.5,.7*sin(a),mix(900,4200,sat(1-d/reach_)))};
     if(clock>sources.next){sources.next=clock+.5;let near_=null,d=99;if(!dial&&c.stage>0)for(const w of windows){const q=hypot(w[1]-H.x,w[2]-H.z);if(q<w[3]&&q<d){d=q;near_=w}}for(const w of windows)if(band.machines.has(w[0])&&w!==near_&&hypot(w[1]-H.x,w[2]-H.z)>w[3]+4)band.machines.get(w[0]).stop(1.5);if(near_&&!band.machines.has(near_[0])&&band.connect())play(near_[0],{at:(clock*1)%60})}
     for(const w of windows)place(w[0],w[1],w[2],w[3],.34);place('shout',things.gramophone[0],things.gramophone[1],26,.62);const t=things.taxi;const q=band.machines.get('waller');if(q){if(dial){const k=exp(-(((dial.v-.78)/.035)**2));q.place(.6*k,0,3000);dial.at=k>.8?dial.at+1/60:0}else place('waller',t[0],t[1],24,.5)}
   }
@@ -197,79 +210,87 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
   }
   let ring=0;
   // ——— On foot ———
-  let gone=null,splash=0;
+  let gone=null,tour=null,splash=0;
+  // Chosen on the map: the feet know the way. Any step of your own ends it.
+  function guided(dt){
+    const t=tour;if((t.think-=dt)<0){t.think=.3;t.way=course(H.x,H.z,t);t.rest=along(t.way.slice(1))}const d=hypot(t.at[0]-H.x,t.at[1]-H.z);if(d<t.r||(t.stuck||0)>4){tour=null;return 0}
+    const near=d<9&&t.way.length===3,q=near?[t.at[0],t.at[1]]:carrot(t.way,min(5,max(2,t.rest))),side=(t.stuck||0)>.7?(t.turn??=random()<.5?1:-1)*1.15:(t.turn=undefined,0),a=atan2(q[0]-H.x,H.z-q[1])+side;eye.yaw+=wrap(a-side-eye.yaw)*(1-exp(-dt*1.15));return [a,min(2.3,.9+d*.6)];
+  }
   function walk(dt){
-    let x=input.x,y=input.y,l=hypot(x,y);if(l>1){x/=l;y/=l;l=1}
-    if(l>.05)gone=null;let want=0,dir=H.face;
+    let x=input.x,y=input.y,l=hypot(x,y);if(l>1){x/=l;y/=l;l=1}if(hold||rung){l=0;gone=null}
+    if(l>.05)gone=tour=null;let want=0,dir=H.face;
     if(gone){const dx=gone.x-H.x,dz=gone.z-H.z,d=hypot(dx,dz);if(d<.35||(gone.t+=dt)>14||gone.still>.7){const g=gone;gone=null;if(g.act&&hot)doAct()}else{want=min(2.9,1.0+d*.9);dir=atan2(dx,-dz)}}
+    else if(tour){const g=guided(dt);if(g){dir=g[0];want=g[1]}}
     else if(l>.08){dir=eye.yaw+atan2(x,y);want=input.run?3.3:l>.92?mix(1.75,2.9,sat(eye.swing)):1.0+l*.7;eye.swing=min(1,eye.swing+dt*(l>.92?.9:-2));eye.yaw+=wrap(dir-eye.yaw)*(1-exp(-dt*(abs(y)>.3?1.05:.55)))*min(1,l)*(y<-.5?.12:1)}
     if(l<.08&&!gone)eye.swing=max(0,eye.swing-dt*3);
     if(want){H.face+=wrap(dir-H.face)*(1-exp(-dt*9))}H.speed+=(want*max(.2,cos(wrap(dir-H.face)))-H.speed)*(1-exp(-dt*(want>H.speed?5:8)));if(H.speed<.03)H.speed=0;
     const px=H.x,pz=H.z,n=max(1,Math.ceil(H.speed*dt/.12));for(let i=0;i<n;i++){const q=push(H.x+sin(H.face)*H.speed*dt/n,H.z-cos(H.face)*H.speed*dt/n,.31);H.x=q[0];H.z=q[1]}
     // Nobody walks through anybody.
-    for(const p of folk.people)if(p!==hero&&!p.hidden){const dx=H.x-p.x,dz=H.z-p.z,d=hypot(dx,dz);if(d<.52&&d>.001){H.x+=dx/d*(.52-d);H.z+=dz/d*(.52-d)}}{const dx=H.x-cart.at.x,dz=H.z-cart.at.z,d=hypot(dx,dz);if(d<.95&&d>.001&&P.v<.1){H.x+=dx/d*(.95-d);H.z+=dz/d*(.95-d)}}
-    const m=hypot(H.x-px,H.z-pz),real=dt?m/dt:0;if(gone&&want>.5)gone.still=(gone.still||0)+(real<want*.2?dt:-dt);if(want&&real<H.speed*.6)H.speed=mix(H.speed,real,1-exp(-dt*6));
+    for(const p of folk.people)if(p!==hero&&!p.hidden){const dx=H.x-p.x,dz=H.z-p.z,d=hypot(dx,dz);if(d<.52&&d>.001){H.x+=dx/d*(.52-d);H.z+=dz/d*(.52-d)}}{const dx=H.x-cart.at.x,dz=H.z-cart.at.z,d=hypot(dx,dz);if(d<.95&&d>.001){H.x+=dx/d*(.95-d);H.z+=dz/d*(.95-d)}}
+    const m=hypot(H.x-px,H.z-pz),real=dt?m/dt:0;if(gone&&want>.5)gone.still=(gone.still||0)+(real<want*.2?dt:-dt);if(tour&&want>.5)tour.stuck=max(0,(tour.stuck||0)+(real<want*.25?dt:-dt*.6));if(want&&real<H.speed*.6)H.speed=mix(H.speed,real,1-exp(-dt*6));
     Object.assign(hero.puppet,{x:H.x,z:H.z,yaw:PI-H.face,speed:real>.05?H.speed:0});const last=trail[0];if(!last||hypot(last.x-H.x,last.z-H.z)>.45){trail.unshift({x:H.x,z:H.z});if(trail.length>160)trail.pop()}
     // Shoes on wet stone.
     H.steps+=m;const long=H.speed>2.2?1.05:.74;if(H.steps>long){H.steps%=long;const road=onRoad(H.x,H.z),v=min(.34,.10+.07*H.speed);hear().street('step',0,{vel:v,rate:.96+.08*random()});if(road&&random()<.45||random()<.16)hear().street('splash',0,{vel:v*.55})}void splash;
   }
-  // He follows where you have been, pushing his picture, and never hurries
-  // more than is dignified.
-  function follow(dt){
-    if(P.mode==='set'){P.v*=exp(-dt*8);return}let far=0,i=0;const keepOff=c.stage===0?0:3.3;let prev={x:H.x,z:H.z};for(;i<trail.length&&far<keepOff;i++){far+=hypot(trail[i].x-prev.x,trail[i].z-prev.z);prev=trail[i]}
-    const goal=trail[min(trail.length-1,i)],d0=hypot(H.x-P.x,H.z-P.z);if(c.stage===0||!goal){P.v=0;return}
-    if(d0>34){const q=trail[min(trail.length-1,42)];if(q){P.x=q.x;P.z=q.z}}
-    // The next point of the trail that he has not come to yet.
-    let k=trail.length-1,b=1e9;for(let j=0;j<trail.length;j++){const d=hypot(trail[j].x-P.x,trail[j].z-P.z);if(d<b){b=d;k=j}}const t=k>i?trail[max(i,k-3)]:null,off=d0-keepOff;
-    const want=t&&off>.25?min(2.45,max(.5,off*.8)):0;P.v+=(want-P.v)*(1-exp(-dt*3.2));if(P.v<.04&&!want)P.v=0;
-    if(t&&P.v>.03){const a=atan2(t.x-P.x,t.z-P.z);P.yaw+=wrap(a-P.yaw)*(1-exp(-dt*3.4));const q=push(P.x+sin(P.yaw)*P.v*dt,P.z+cos(P.yaw)*P.v*dt,.36);P.x=q[0];P.z=q[1]}
-    else if(d0<5&&ui.mode()==='play'){const a=atan2(H.x-P.x,H.z-P.z),e=wrap(a-P.yaw);if(abs(e)>1.2)P.yaw+=e*(1-exp(-dt*.8))}
-  }
-  function companion(dt){
-    Object.assign(piet.puppet,{x:P.x,z:P.z,yaw:P.yaw,speed:P.v});const by=1.34,cx=P.x+sin(P.yaw)*by,cz=P.z+cos(P.yaw)*by;if(P.mode==='set')return;if(P.mode==='beside'){if(c.stage===0||ui.mode()!=='play')return;P.mode='take';P.t=0}
-    // He takes hold of it, and the cart swings round to where he is going.
-    if(P.mode==='take'){P.t=min(1,P.t+dt/1.5);const k=1-exp(-dt*5*P.t-dt),a=cart.at;cart.place(mix(a.x,cx,k),mix(cart.group.position.y,height(cx,cz),k),mix(a.z,cz,k),a.yaw+wrap(P.yaw-a.yaw)*k);if(P.t>=1&&hypot(a.x-cx,a.z-cz)<.06)P.mode='wait';return}cart.place(cx,height(cx,cz),cz,P.yaw);
-  }
   const V=new T.Vector3(),W=new T.Vector3(),F=new T.Vector3(),N=new T.Vector3(),K=new T.Vector3();
-  function hands(dt){
-    if(P.mode==='set'||P.mode==='beside'||hypot(cam.position.x-P.x,cam.position.z-P.z)>24)return;piet.rig.root.updateMatrixWorld(true);cart.group.updateMatrixWorld(true);piet.rig.spine.rotation.x+=.10+.05*min(1,P.v);
-    for(let i=0;i<2;i++){V.set(...cart.handles[i?1:0]).applyMatrix4(cart.group.matrixWorld);V.x-=sin(P.yaw)*.055;V.z-=cos(P.yaw)*.055;V.y+=.02;F.set(sin(P.yaw),-.25,cos(P.yaw));N.set(0,-1,0);K.set((i?1:-1)*cos(P.yaw)*.6-sin(P.yaw)*.6,-1,-(i?1:-1)*sin(P.yaw)*.6-cos(P.yaw)*.6);reach(piet.rig,i,V,{pole:K,fingers:F,palm:N});piet.rig.arms[i].palm.tick(clock+i,dt,'hook',{life:.2,seed:i})}
-  }
   // ——— The eye ———
   const E=new T.Vector3(),A=new T.Vector3(),eyeAt=new T.Vector3(),aimAt=new T.Vector3();let cut=true,focus=3;
   function camera(dt){
     const tall=cam.aspect<.9,y=height(H.x,H.z);H.y=H.y===undefined?y:H.y+(y-H.y)*(1-exp(-dt*9));let fov=tall?56:44;
-    if(ui.mode()==='dialogue'&&folk.talking&&talkTo!=='piet'){if(folk.frame(cam)){eyeAt.copy(cam.position);focus=cam.userData.focus||1.5;lens(tall?44:38,dt);cam.updateMatrixWorld();cut=true;return}}
-    if(ui.mode()==='dialogue'&&talkTo==='piet'){const a=P.yaw+(P.mode==='beside'?-.10:.36),r=tall?1.95:1.6,h=height(P.x,P.z);E.set(P.x+sin(a)*r,h+1.62,P.z+cos(a)*r);A.set(P.x,h+(tall?1.38:1.48),P.z);fov=tall?46:38;focus=r;const k=cut?1:1-exp(-dt*4);eyeAt.lerp(E,k);aimAt.lerp(A,k);cut=false}
+    if(ui.mode()==='dialogue'&&folk.talking&&talkTo!=='piet'){const p=folk.place(line?.site&&at[line.site]?line.site:talking);if(p){if(shot!==p){const room=s=>min(.9,...[.5,.95,1.35].map(r=>gap(p.x+sin(p.yaw+.3*s)*r,p.z+cos(p.yaw+.3*s)*r)));side_=room(1)+.12<room(-1)?-1:1}portrait(p,p.yaw+.30*side_,tall,dt);cut=true;return}}
+    if(ui.mode()==='dialogue'&&talkTo==='piet'){const a=P.yaw-.22*Math.sign((cart.at.x-P.x)*cos(P.yaw)-(cart.at.z-P.z)*sin(P.yaw)),r=tall?1.95:1.6,h=height(P.x,P.z);E.set(P.x+sin(a)*r,h+1.62,P.z+cos(a)*r);A.set(P.x,h+(tall?1.38:1.48),P.z);fov=tall?46:38;focus=r;const k=cut?1:1-exp(-dt*4);eyeAt.lerp(E,k);aimAt.lerp(A,k);cut=false}
     else{
       const run=sat((H.speed-1.8)/1.5),arm=(tall?3.35:2.75)+.55*run,side=tall?.20:.42,cy=cos(eye.yaw),sy=sin(eye.yaw),hx=H.x+cy*side,hz=H.z+sy*side,cp=cos(eye.pitch);let r=.6;for(;r<arm;r+=.18){const x=hx-sy*r*cp,z=hz+cy*r*cp;if(gap(x,z)<.28)break}eye.arm+=(min(arm,r)-eye.arm)*(1-exp(-dt*(r<eye.arm?16:2.6)));
       const up=1.52+.10*run;E.set(hx-sy*eye.arm*cp,H.y+max(.22,up+sin(eye.pitch)*eye.arm+.10),hz+cy*eye.arm*cp);A.set(hx+sy*4,H.y+up-sin(eye.pitch)*4-.10,hz-cy*4);const k=cut?1:1-exp(-dt*15);eyeAt.lerp(E,k);aimAt.lerp(A,cut?1:1-exp(-dt*18));cut=false;focus=mix(eye.arm,eye.arm+2.2,run);fov+=run*4;
     }
     cam.position.copy(eyeAt);cam.position.y+=.0045*sin(clock*1.1)+.012*sin(clock*9.5)*sat(H.speed/3)*(reduced()?0:1);cam.up.set(0,1,0);cam.lookAt(aimAt);lens(fov,dt);cam.updateMatrixWorld();
   }
+  // Nobody stands in front of the lens, and nobody nose to nose.
+  function room_(dt){const to=talkTo==='piet'?P.mode==='aside'?P.to:[P.x,P.z]:folk.talking&&line?.site&&at[line.site]?at[line.site]:null;if(!to)return;const dx=H.x-to[0],dz=H.z-to[1],d=hypot(dx,dz)||1;if(d<1.7){const m=min(1.7-d,dt*1.2);const q=push(H.x+dx/d*m,H.z+dz/d*m,.31);H.x=q[0];H.z=q[1];Object.assign(hero.puppet,{x:H.x,z:H.z,speed:.6})}}
+  // A face, a little to the side of the middle and above the words, whether
+  // it sits, stands or bends down.
+  const face=new T.Vector3();
+  function portrait(p,a,tall,dt){
+    p.rig.head.updateWorldMatrix(true,false);p.rig.head.getWorldPosition(V);V.y+=.06;if(shot!==p){shot=p;face.copy(V)}else face.lerp(V,1-exp(-dt*3));const low=innerHeight<520,h=p.def.build.h;let r=(tall?1.95:1.5)*(.55+.45*h);for(;r>.95;r-=.12)if(gap(face.x+sin(a)*r,face.z+cos(a)*r)>.18)break;
+    eyeAt.set(face.x+sin(a)*r,face.y+.03,face.z+cos(a)*r);aimAt.set(face.x,face.y-(tall?.30:low?.27:.19),face.z);focus=r;cam.position.copy(eyeAt);cam.up.set(0,1,0);cam.lookAt(aimAt);lens(tall?44:38,dt);cam.updateMatrixWorld();
+  }
+  let shot=null,side_=1;
+  // How much light falls on a face from the lamps of the city, and what a
+  // photographer would add from the side.
+  const fall=(x,y,z,nx,nz)=>{let e=0;for(const {l,e:q} of town.lamps.at(x,y,z,10)){const dx=l.x-x,dy=l.y-y,dz=l.z-z,d=hypot(dx,dy,dz)||1;e+=q/3*max(0,((dx*nx+dz*nz)/d+.15)/1.2)}return e};
+  let key_=0;
+  function light(dt){
+    const who=ui.mode()==='dialogue'&&!night&&!club&&mode==='street'?talkTo==='piet'?piet:folk.talking?folk.place(line?.site&&at[line.site]?line.site:talking):null:null,k=town.stuff.u.uKey.value;let want=0;
+    if(who){const a=who.yaw,x=who.x,z=who.z,y=height(x,z)+1.55*who.def.build.h,b=a+.12,e=fall(x,y,z,sin(b),cos(b));light.e=e;want=max(0,light.t-e);const s=a-.62*(talkTo==='piet'?1:side_);k.x=x+sin(s)*1.3;k.y=y+.42;k.z=z+cos(s)*1.3;light.gain=e>light.t*1.8?Math.pow(light.t*1.8/e,.55):1}else light.gain=1;
+    key_+=(want-key_)*(1-exp(-dt*5));k.w=key_*1.9;light.g=(light.g??1)+((light.gain??1)-(light.g??1))*(1-exp(-dt*3));
+  }
+  light.t=1.1;
   const lens=(fov,dt)=>{eye.fov+=(fov-eye.fov)*(cut?1:1-exp(-dt*5));if(abs(cam.fov-eye.fov)>.01){cam.fov=eye.fov;cam.updateProjectionMatrix()}};
   // ——— Out of the picture, and into it again ———
   const top=[-70,-60];let flight=null;
   function fly(dt){
     const f=flight;f.t+=dt;const u=sat(f.t/f.s),b=board.u;clock+=0;const from=f.down;
     // Going down: first the lines bend, then the houses grow, then we land.
-    const v=from?u:1-u,bend=smooth((v-.06)/.36),grow=smooth((v-.34)/.50),e=1-(1-smooth(v))**1;
-    b.uBend.value=bend;b.uFrom.value.set(H.x,H.z);b.uWash.value=from?mix(-60,760,smooth((v-.30)/.58)**1.4):mix(760,-60,smooth((1-v-.10)/.55)**.8);b.uShow.value=1;town.stuff.u.uRise.value=grow;town.stuff.u.uFrom.value.set(H.x,H.z);town.stuff.u.uFog.value=mix(.0003,.0052,smooth((v-.4)/.55));
+    // Going up: the houses sink, the paint comes in over the streets, and last of all the lines straighten.
+    const v=from?u:1-u,bend=smooth(from?(v-.06)/.36:(v-.02)/.18),wash=from?mix(-60,760,smooth((v-.30)/.58)**1.4):mix(760,-60,smooth((u-.50)/.36)),grow=from?smooth((v-.34)/.50):min(1,max(0,(wash-70)/680));f.cover=v<(from?.29:.165);
+    b.uBend.value=bend;b.uFrom.value.set(H.x,H.z);b.uWash.value=wash;b.uShow.value=1;town.stuff.u.uRise.value=grow;town.stuff.u.uFrom.value.set(H.x,H.z);town.stuff.u.uFog.value=mix(.0003,.0052,smooth((v-.4)/.55));
     camera(0);E.copy(cam.position);A.copy(aimAt);const high=cam.aspect<.9?760:600,h=exp(mix(Math.log(high),Math.log(max(1.4,E.y)),smooth(v*1.02)**.9)),w=smooth((v-.16)/.44),tilt=smooth((v-.50)/.48);
     V.set(mix(top[0],E.x,w),h,mix(top[1],E.z,w));W.set(mix(top[0],A.x,w),mix(0,A.y,tilt),mix(top[1]-.01,A.z,w));K.set(0,0,-1).lerp(N.set(0,1,0),tilt).normalize();
     // Never straight down and level at once: aim a little further up the street.
     F.subVectors(W,V).normalize();if(tilt<1){const d=h*.001+tilt*.4;W.x+=sin(eye.yaw)*d*h*.6;W.z-=cos(eye.yaw)*d*h*.6}
     cam.position.copy(V);cam.up.copy(K);cam.lookAt(W);cam.near=max(.05,h*.015);cam.far=max(580,h*3);cam.fov=mix(40,eye.fov,tilt);cam.updateProjectionMatrix();cam.updateMatrixWorld();look.flat_.value=1-smooth((v-.2)/.5);focus=9;f.v=v;
-    if(u>=1){flight=null;cam.near=.05;cam.far=580;cam.updateProjectionMatrix();if(from){board.group.visible=false;b.uShow.value=0;look.flat_.value=0;town.stuff.u.uRise.value=1;cut=true}f.then?.()}
+    if(u>=1){flight=null;if(from){cam.near=.05;cam.far=580;cam.updateProjectionMatrix();board.group.visible=false;b.uShow.value=0;look.flat_.value=0;town.stuff.u.uRise.value=1;cut=true}f.then?.()}
   }
   function arrive(){
     if(mode!=='flat')return;town.scene.add(board.group);board.group.visible=true;mode='rise';cut=true;ui.cinema(true);flight={t:0,s:c.stage===0?9.5:6.5,down:true,then(){mode='street';ui.cinema(false);ui.heading(c.stage===0?'New York · 31 December 1943':'New York');if(c.stage===0)later(1.6,()=>ui.note(ui.touch?'An elderly gentleman with a handcart. Walk up to him.':'An elderly gentleman with a handcart. Walk up to him.',5200));else ui.note(hint(),4600)}};hear().street('chime3',0,{vel:.5})
   }
   // ——— Midnight ———
   let night=null;ui.cinema(true);
-  const ringOf=n=>Array.from({length:n},(_,i)=>{const a=-1.15+2.3*(n<2?.5:i/(n-1)),r=3.5+.55*(i%2);return [a,r]});
+  // Two wings of people, and room for the eye to walk backwards between them.
+  const ringOf=n=>Array.from({length:n},(_,i)=>{const s=i%2?1:-1,k=i>>1;return [s*(.40+.21*k),3.25+.62*(k%2)+.12*(i%3)]});
+  const joys=['wave','dance','heart','dance','salute','wave','dance','offer'];
   function midnight(){
-    ui.prompt('');mode='midnight';for(const q of [...band.machines.values()])q.stop(1.2);const [x,z,yaw]=square.easel,cx=x,cz=z,front=yaw;P.mode='set';cart.place(cx,KERB,cz,front);
+    ui.prompt('');ui.still(true);mode='midnight';for(const q of [...band.machines.values()])q.stop(1.2);const [x,z,yaw]=square.easel,cx=x,cz=z,front=yaw;P.mode='set';P.grip=0;cart.towards(false);cart.place(cx,KERB,cz,front);
     const left=k=>[cos(front)*k,-sin(front)*k];const a=left(-1.18),b=left(1.18),f=[sin(front),cos(front)];H.x=cx+b[0]*-1+f[0]*.42;H.z=cz+b[1]*-1+f[1]*.42;P.x=cx+b[0]+f[0]*.42;P.z=cz+b[1]+f[1]*.42;void a;
     H.speed=0;hero.puppet=Object.assign(hero.puppet,{x:H.x,z:H.z,yaw:front+PI*.72,speed:0});P.yaw=front-PI*.72;Object.assign(piet.puppet,{x:P.x,z:P.z,yaw:P.yaw,speed:0});
     const who=order.filter(id=>done(id)),list=ringOf(who.length);who.forEach((id,i)=>{const p=folk.place(id),[w,r]=list[i],a=front+w,q=[cx+sin(a)*r,cz+cos(a)*r];p.puppet={x:q[0],z:q[1],yaw:a+PI,speed:0};p.x=q[0];p.z=q[1];p.yaw=a+PI;plant(p);p.rig.fetch()});for(const [p,q] of [[hero,H],[piet,P]]){p.x=q.x;p.z=q.z;p.yaw=p.puppet.yaw;plant(p)}
@@ -279,7 +300,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
   function press(){
     if(night?.phase!=='press')return;night.phase='party';night.t=0;ui.prompt('');hear().street('press',0,{vel:1});c.stage=5;s.discoveries[4]=true;later(.18,()=>{draw();wave('wakeG',night.cx,night.cz);wave('wakeY',night.cx,night.cz);wave('wakeR',night.cx,night.cz);wave('wakeB',night.cx,night.cz);strip.visible=false});for(let i=0;i<12;i++)later(.4+i*1.35,()=>hear().street(['chime','chime2','chime3'][i%3],0,{vel:.30}));
     night.who.filter(id=>crowd.includes(id)).forEach((id,i)=>later(.5+i*.07+random()*.1,()=>speak(id,cheer,.6,(i%5-2)*.3)));for(const [t,k,v] of [[.9,'honk',.3],[1.4,'ship',.4],[1.7,'honk',.25],[2.6,'cork',.6],[3.1,'cork',.4],[3.4,'honk',.2]])later(t,()=>hear().street(k,0,{vel:v,pan:random()-.5}));
-    for(let i=0;i<14;i++)later(.4+i*.7,()=>air.confetti(night.cx+2*sin(night.front),6.5,night.cz+2*cos(night.front),18,8));later(4.4,()=>{const e=hear();for(const n of ['upright','bass','kit','tenor','grand'])band.load(n).catch(()=>{});const tune=night.tune=finalTune({tape:c.tape,trade:c.trade,dance:c.dance},night.who.length?night.who:order.slice(0,3),{play:()=>speak('loretta','Mmm.',.6)});e.start(tune,{bpm:pulse});for(let i=1;i<5;i++)later(i*8.6,()=>{tune.stage=i})});
+    for(let i=0;i<14;i++)later(.4+i*.7,()=>air.confetti(night.cx+2*sin(night.front),6.5,night.cz+2*cos(night.front),18,8));later(4.4,()=>{const e=hear();for(const n of ['upright','bass','kit','tenor','grand'])band.load(n).catch(()=>{});const tune=night.tune=finalTune({tape:c.tape,trade:c.trade,dance:c.dance},night.who.length?night.who:order.slice(0,3),{play:()=>speak('loretta',quests.loretta.hum,.6)});e.start(tune,{bpm:pulse});for(let i=1;i<5;i++)later(i*8.6,()=>{tune.stage=i})});
     later(7.2,()=>{const l=story.done();ui.say(names.piet,l[0][1],speak('piet',l[0][1])+.6)});later(13.5,()=>{const l=story.done();ui.say(names.piet,l[1][1],speak('piet',l[1][1])+.6)});keep();
     later(28,()=>{night.phase='rise';ui.cinema(true);flight={t:0,s:26,down:false,then(){night.phase='over';night.t=0;later(6.5,()=>ui.ending())}};town.scene.add(board.group);board.group.visible=true});
   }
@@ -288,33 +309,39 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
     // The strip hangs between four hands until it lies where it belongs.
     const inFace=K.set(0,cart.d,.035).applyMatrix4(cart.lean.matrixWorld),out=[sin(n.front),cos(n.front)],y=mix(KERB+1.10,inFace.y,n.drop),o=mix(.36,.0,n.drop);strip.position.set(inFace.x+out[0]*o,y+.008*sin(clock*2),inFace.z+out[1]*o);strip.rotation.set(-.13*n.drop,n.front,.010*sin(clock*1.7)*(1-n.drop),'YXZ');
     if(n.phase!=='rise'&&n.phase!=='over')for(const [p,s] of [[hero,-1],[piet,1]]){const free_=n.phase==='party'&&n.t>1.3;if(free_)break;V.set(s*.86,0,.02).applyEuler(strip.rotation).add(strip.position);for(let i=0;i<2;i++){const inner=(s<0)===(i===1);W.copy(V);W.x-=cos(n.front)*s*(inner?.16:.0);W.z+=sin(n.front)*s*(inner?.16:.0);W.y-=.02;F.set(-cos(n.front)*s,.1,sin(n.front)*s);N.set(-out[0],-.3,-out[1]);K.set(cos(n.front)*s*.5+out[0]*.5,-1,-sin(n.front)*s*.5+out[1]*.5);reach(p.rig,i,W,{pole:K,fingers:F,palm:N});p.rig.arms[i].palm.tick(clock+i,dt,'pinch',{life:.2,seed:i})}}
-    if(n.phase==='party'||n.phase==='rise')for(const id of n.who){const p=folk.place(id);p.puppet.act=n.t>1?(order.indexOf(id)%3===0&&n.t<5?'wave':'dance'):'idle'}if(n.phase==='party'&&n.t>5){hero.puppet.act='dance';piet.puppet.act='dance'}
+    if(n.phase==='party'||n.phase==='rise')n.who.forEach((id,i)=>{folk.place(id).puppet.act=n.t>.6+.13*(i*5%7)?joys[(i*3+floor((n.t+i*1.7)/(5+i%3)))%joys.length]:'idle'});if(n.phase==='party'&&n.t>5){hero.puppet.act='dance';piet.puppet.act=n.t%19<9?'dance':'heart'}
     if(n.tune)while(n.tune.events.length&&n.tune.events[0].at<=hear().time){const e=n.tune.events.shift();if(e.id)board.u.uBeat.value=1}board.u.uBeat.value*=exp(-dt*6);
-    const tall=cam.aspect<.9;if(!flight&&n.phase!=='over'){const a=n.front+(n.phase==='party'?.30*sin(n.t*.17):.06*sin(clock*.2)),r=n.phase==='party'?mix(tall?4.2:3.4,tall?7.2:6.4,smooth(n.t/9)):tall?3.9:2.9;E.set(n.cx+sin(a)*r,KERB+(n.phase==='party'?mix(1.5,2.5,smooth(n.t/9)):1.45),n.cz+cos(a)*r);A.set(n.cx,KERB+1.34,n.cz);const k=cut?1:1-exp(-dt*2.2);eyeAt.lerp(E,k);aimAt.lerp(A,k);cut=false;cam.position.copy(eyeAt);cam.up.set(0,1,0);cam.lookAt(aimAt);focus=r;lens(tall?56:44,dt);cam.updateMatrixWorld()}
+    const tall=cam.aspect<.9;if(!flight&&n.phase!=='over'){const see=n.phase==='talk'&&line?.text===story.square()[0][1],a=n.front+(n.phase==='party'?.13*sin(n.t*.17):.06*sin(clock*.2)),r=n.phase==='party'?mix(tall?4.2:3.4,tall?7.4:6.6,smooth(n.t/9)):tall?3.9:2.9;E.set(n.cx+sin(a)*r,KERB+(n.phase==='party'?mix(1.5,2.6,smooth(n.t/9)):1.45),n.cz+cos(a)*r);A.set(n.cx,KERB+1.34,n.cz);
+      // They have come from every corner. First one looks at them.
+      if(see){n.look=(n.look||0)+dt;const w=n.front+mix(.62,-.62,smooth(n.look/6.5));E.set(n.cx+sin(n.front)*.55,KERB+1.62,n.cz+cos(n.front)*.55);A.set(n.cx+sin(w)*3.6,KERB+1.36,n.cz+cos(w)*3.6)}if(see!==n.saw){n.saw=see;cut=true}const k=cut?1:1-exp(-dt*(see?5:2.2));eyeAt.lerp(E,k);aimAt.lerp(A,k);cut=false;cam.position.copy(eyeAt);cam.up.set(0,1,0);cam.lookAt(aimAt);focus=see?3.3:r;lens(tall?56:44,dt);cam.updateMatrixWorld()}
   }
   // Sal's shortcut: the longest way round, says Mondrian, was the shortest.
   function ride(){mode='stairs';hear().street('car',0,{vel:.8});ui.heading('Sheridan Square');blind(1,async()=>{await new Promise(r=>setTimeout(r,1500));stand(square.x+7,square.z+12,-.5);places=null;mode='street';blind(0);hear().street('door',0,{vel:.5});keep()})}
   // ——— One picture after the other ———
-  let rate=1,frames=0,sum=0,sparkle=0;
+  let rate=1,frames=0,sum=0,sparkle=0,hushed=false,flat_=false;
+  // Music steps back when somebody says something.
+  function hush(){const h=!!(line&&line.age<line.seconds+.2||passing||club?.line_);if(h!==hushed){hushed=h;hear().level?.(h?.44:1,h?.10:.45)}}
   function frame(dt,raw){
     clock+=dt;for(let i=0;i<due.length;i++)if(due[i][0]<=clock){const [f]=due.splice(i--,1);f[1]()}
-    renderer.getSize(V);const aspect=V.x/V.y;if(abs(cam.aspect-aspect)>.001){cam.aspect=aspect;cam.updateProjectionMatrix()}dark+=(darker-dark)*(1-exp(-dt*5.5));if(step&&abs(dark-darker)<.03){dark=darker;const f=step;step=null;f?.()}look.fade.value=smooth(dark);look.time.value=clock;if(line)line.age+=dt;hear().plan();
-    if(mode==='flat'){flat+=dt;board.u.uTime.value=clock;board.u.uBeat.value=max(0,1-((clock*1.87)%1)*3);look.flat_.value=1;look.own_.value=0;look.silver.value=1;look.expo.value=1.5;look.bloom.value=.02;const h=cam.aspect<.9?760:600;cam.position.set(top[0],h,top[1]);cam.up.set(0,0,-1);cam.lookAt(top[0],0,top[1]);cam.near=9;cam.far=1800;cam.fov=40;cam.updateProjectionMatrix();cam.updateMatrixWorld();film.aim(h,0,2);film.shoot(front,cam,bare,{mirrored:false});if(ready&&flat>(c.stage===0?3.6:1.6)&&ui.mode()==='play')arrive();return}
+    renderer.getSize(V);const aspect=V.x/V.y;if(abs(cam.aspect-aspect)>.001){cam.aspect=aspect;cam.updateProjectionMatrix()}dark+=(darker-dark)*(1-exp(-dt*5.5));if(step&&abs(dark-darker)<.03){dark=darker;const f=step;step=null;f?.()}look.fade.value=smooth(dark);look.time.value=clock;if(line)line.age+=dt;hush();hear().plan();
+    if(mode==='flat'){flat+=dt;if(!ready&&flat>6.5&&!flat_){flat_=true;ui.note('New York is going up, house by house.',5200)}board.u.uTime.value=clock;board.u.uBeat.value=max(0,1-((clock*1.87)%1)*3);look.flat_.value=1;look.own_.value=0;look.silver.value=1;look.expo.value=1.5;look.bloom.value=.02;const h=cam.aspect<.9?760:600;cam.position.set(top[0],h,top[1]);cam.up.set(0,0,-1);cam.lookAt(top[0],0,top[1]);cam.near=9;cam.far=1800;cam.fov=40;cam.updateProjectionMatrix();cam.updateMatrixWorld();film.aim(h,0,2);film.shoot(front,cam,bare,{mirrored:false});if(ready&&flat>(c.stage===0?3.6:1.6)&&ui.mode()==='play')arrive();return}
     if(club){
-      if(mode==='club'){if(!ui.lines_&&club.phase==='play'){club.game.stick?.(input.x,input.y)}const t=line||club.line_;if(club.line_&&(club.line_.age+=dt)>club.line_.seconds+.4)club.line_=null;club.tick(dt,cam,t&&t.who?t:null);ui.game(club.ui);if(club.done&&!club.over&&club.phase==='play'){club.over=true;later(club.id==='vanguard'?.9:1.6,finished)}}
-      club.camera(cam,dt);film.aim(club.focus,club.view==='talk'?9:4.5,11);look.silver.value=1;look.expo.value=2.4;look.own_.value=.2;look.bloom.value=.085;const w=[c.stage>1,c.stage>2,c.stage>3,c.stage>4];['wakeY','wakeR','wakeB','wakeG'].forEach((k,i)=>{club.kept??={};club.kept[k]??=look[k].value.clone();look[k].value.set(0,0,club.lit||w[i]||i===clubs.indexOf(club.id)&&club.phase==='play'?900:-20,0)});film.shoot(club.scene,cam,club.stuff,{mirrored:!!club.room.mirror});for(const k in club.kept)look[k].value.copy(club.kept[k]);club.kept=null;pace(raw);return}
+      if(mode==='club'){if(!ui.lines_&&club.phase==='play'){club.game.stick?.(input.x,input.y)}const t=line||club.line_;if(club.line_&&(club.line_.age+=dt)>club.line_.seconds+.4)club.line_=null;club.tick(dt,cam,t&&t.who?t:null);ui.game(club.phase==='play'&&ui.mode()==='play'?club.ui:{kind:club.id,hint:''});if(club.done&&!club.over&&club.phase==='play'){club.over=true;later(club.id==='vanguard'?.9:1.6,finished)}}
+      club.camera(cam,dt);film.aim(club.focus,club.view==='talk'?9:4.5,11);look.silver.value=1;club.expo_=mix(club.expo_??2.4,2.4*(club.view==='talk'?club.room.light?.[club.speaker]??1:1),1-exp(-dt*3));look.expo.value=club.expo_;look.own_.value=.2;look.bloom.value=.085;const w=[c.stage>1,c.stage>2,c.stage>3,c.stage>4];['wakeY','wakeR','wakeB','wakeG'].forEach((k,i)=>{club.kept??={};club.kept[k]??=look[k].value.clone();look[k].value.set(0,0,club.lit||w[i]||i===clubs.indexOf(club.id)&&club.phase==='play'?900:-20,0)});film.shoot(club.scene,cam,club.stuff,{mirrored:!!club.room.mirror});for(const k in club.kept)look[k].value.copy(club.kept[k]);club.kept=null;pace(raw);return}
     if(!town){film.shoot(front,cam,bare,{mirrored:false});return}
     if(night)vigil(dt);
-    const playing=ui.mode()==='play'&&mode==='street';if(playing){walk(dt);follow(dt)}else H.speed*=exp(-dt*8);if(mode==='street'||mode==='stairs'){if(!playing)hero.puppet.speed=0;if(ui.mode()==='dialogue'){P.v*=exp(-dt*6);hero.puppet.yaw=PI-H.face}companion(dt)}
-    if(hold){hold.t+=dt;if((sparkle-=dt)<0){sparkle=.09+random()*.12;air.spark(hold.at[0],KERB+things.sign.y+.3*random(),hold.at[1],5);hear().street('spark',0,{vel:.35+.3*random()})}letter.set(random()<hold.t/hold.need?1:0);if(hold.t>hold.need){const q=hold;hold=null;q.done()}}
+    const playing=ui.mode()==='play'&&mode==='street';if(playing)walk(dt);else H.speed*=exp(-dt*8);if(mode==='street'||mode==='stairs'){if(!playing){hero.puppet.speed=0;if(ui.mode()==='dialogue'){hero.puppet.yaw=PI-H.face;room_(dt)}}else if(P.mode==='aside'&&c.stage>0)mate.take();mate.tick(dt)}
+    if(rung)climb(dt);if(hold){hold.t+=dt;if(hold.t>hold.quiet&&(sparkle-=dt)<0){sparkle=.09+random()*.12;air.spark(hold.at[0],KERB+things.sign.y+.3*random(),hold.at[1],5);hear().street('spark',0,{vel:.35+.3*random()})}if(hold.t>hold.quiet)letter.set(random()<(hold.t-hold.quiet)/(hold.need-hold.quiet)?1:0);if(hold.t>hold.need){const q=hold;hold=null;q.done()}}
     if(dial&&dial.at>1.1){dial=null;ui.dial(null);c.q.sal=2;later(.6,()=>talk('sal',say(['sal',quests.sal.done]),()=>helped('sal')))}
     if(folk.talking&&line&&!line.mine)line.waiting=false;const q=piet.puppet,on=line&&line.who==='piet'||passing;q.talking=!!on;q.level=level(voiceOf('piet'))||0;piet.stage=on?(passing&&!(line&&line.who==='piet')?{text:passing.text,seconds:passing.seconds,age:passing.age}:line):{};for(const id of ['willem',...(night?night.who:[])]){const p=folk.place(id);if(p?.puppet){p.puppet.talking=line?.who===id||!!level(voiceOf(id));p.puppet.level=level(voiceOf(id))||0;p.stage=line?.who===id?line:{}}}
-    folk.tick(clock,{x:H.x,z:H.z,speed:H.speed,facing:H.face,talk:line||undefined},cam,reduced());if(mode==='street'||mode==='stairs'||flight?.down)hands(dt);if(night)vigil(0);
-    if(flight)fly(dt);else if(!night)camera(dt);
-    for(const o of pages)if(o.visible)flutter(o,clock,dt);duchess.tick(dt);air.tick(dt);if(c.q.tomasz===1)bits.forEach((o,i)=>{o.material.uniforms.uLift.value=.7+.5*sin(clock*3+i)});ripple(dt);if(mode==='street'){sources();city(dt);notice();murmurs(dt)}
-    if(playing){const h=hold||dial||flight?null:nearest();if(h!==hot||h&&h.label!==hot?.shown){hot=h;if(h)h.shown=h.label;ui.prompt(h?h.label:'')}}
-    const cold=flight?flight.v:1,tallness=cam.position.y;look.silver.value=1;look.own_.value=.85*smooth((cold-.3)/.5);look.expo.value=mix(1.5,2.5+.75*(1-sat(c.stage/4)),smooth((cold-.3)/.5));look.bloom.value=mix(.02,.085,smooth((cold-.3)/.5));board.u.uTime.value=clock;
-    for(const p of folk.people)p.hidden=tallness>70;cart.group.visible=tallness<70;
+    folk.tick(clock,{x:H.x,z:H.z,speed:H.speed,facing:H.face,talk:line||undefined},cam,reduced());if(rung?.y)folk.place('dot').rig.root.position.y+=rung.y;if(mode==='street'||mode==='stairs'||flight?.down)mate.hands(dt,clock);if(night)vigil(0);
+    if(flight)fly(dt);else if(!night)camera(dt);light(dt);
+    for(const o of pages)if(o.visible)flutter(o,clock,dt);duchess.tick(dt);air.tick(dt);if(c.q.tomasz===1)bits.forEach((o,i)=>{o.material.uniforms.uLift.value=.7+.5*sin(clock*3+i)});ripple(dt);if(mode==='street'){sources();city(dt);notice(dt);murmurs(dt)}
+    if(playing){const h=hold||rung||dial||flight?null:nearest();if(h!==hot||h&&h.label!==hot?.shown){hot=h;if(h)h.shown=h.label;ui.prompt(h?h.label:'')}}
+    const over=!flight&&night?.phase==='over',cold=flight?flight.v:over?0:1,tallness=cam.position.y,only=over||!!flight?.cover;look.silver.value=1;look.own_.value=mix(.85,.22,sat((c.stage-1)/2.5))*smooth((cold-.3)/.5);const bright=flight&&!flight.down?smooth((cold-.16)/.10):smooth((cold-.28)/.30);look.expo.value=(light.g||1)*mix(1.5,2.5+.75*(1-sat(c.stage/4))+(flight&&!flight.down?1.1*smooth((.8-cold)/.3):0),bright);board.u.uLum.value=.80*1.5/look.expo.value;look.bloom.value=mix(.02,.085,smooth((cold-.3)/.5));board.u.uTime.value=clock;
+    for(const p of folk.people)p.hidden=tallness>70;if(ui.mode()==='dialogue'&&!night&&hypot(H.x-cam.position.x,H.z-cam.position.z)<.95)hero.hidden=true;cart.group.visible=tallness<70;
+    // As long as only the painting can be seen, only the painting is drawn.
+    if(only!==(board.group.parent===front))(only?front:town.scene).add(board.group);if(only){film.aim(tallness,0,2);film.shoot(front,cam,bare,{mirrored:false});pace(raw);return}
     town.tick(clock,cam,{near:tallness>60?0:pocket?46:64,budget:pocket?3:5});if(!flight&&tallness<9)town.probe(renderer,cam.position.x,max(1.7,cam.position.y),cam.position.z);film.aim(focus,flight?0:ui.mode()==='dialogue'||night?7:3.4,flight?2:9);film.shoot(town.scene,cam,town.stuff,{mirrored:tallness<40,before:town.under});pace(raw);
     if((frame.swept=(frame.swept||0)+dt)>1.5){frame.swept=0;for(const p of folk.people)if(p!==hero&&p!==piet&&p.rig.ready&&hypot(p.x-H.x,p.z-H.z)>(pocket?85:130))p.rig.dispose()}
   }
@@ -322,16 +349,21 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
   // Smooth first: a slower machine gets a slightly coarser grain.
   function pace(raw){if(raw>.4)return;frames++;sum+=raw;if(frames>=45){const f=sum/frames;if(f>.026&&rate>.5){rate=max(.5,rate*.88);ui.density(rate)}else if(f<.0125&&rate<1){rate=min(1,rate*1.06);ui.density(rate)}frames=sum=0}}
   // Things he cannot pass without a remark.
-  function notice(){
-    if(c.stage<1||passing||queue.length)return;const d=(x,z)=>hypot(H.x-x,H.z-z);if(c.stage===1&&d(-24,-232)<16)aside('enormous');if(d(park.x,park.z)<13)aside('trees');if(d(-133.3,-72.4)<13)aside('fourth');if(d(doors.cafe.x,doors.cafe.z)<9&&c.stage>2)aside('cafe');if(H.x>18&&H.z<-60)aside('tower');if(c.stage>1&&c.q.ruth&&d(-60,-130)<12)aside('puddle');if(c.stage>3&&d(20,205)<16)aside('night');
+  let strolled=0,parted=0;
+  function notice(dt){
+    const d=(x,z)=>hypot(H.x-x,H.z-z),q=d(P.x,P.z);if(P.mode==='push'&&P.v>.8&&q<7)strolled+=dt;if(q>40)parted+=dt;
+    if(c.stage<1||passing||queue.length)return;if(c.stage<5&&strolled>7&&!mate.staying)aside('road');if(q<9){if(parted>25&&c.stage<5)aside('back');parted=0}if(c.stage===1&&d(-24,-232)<16)aside('enormous');if(d(park.x,park.z)<13)aside('trees');if(d(-133.3,-72.4)<13)aside('fourth');if(d(doors.cafe.x,doors.cafe.z)<9&&c.stage>2)aside('cafe');if(H.x>18&&H.z<-60)aside('tower');if(c.stage>1&&c.q.ruth&&d(-60,-130)<12)aside('puddle');if(c.stage>3&&d(20,205)<16)aside('night');
   }
-  function doAct(){if(night)return press();if(club){if(club.phase==='play')club.game.key?.('Space',true);return}if(mode==='rise'&&flight){flight.t=max(flight.t,flight.s*.9);return}if(mode==='flat'){if(ready)arrive();return}if(mode!=='street'||hold||dial)return;const h=nearest();if(h){gone=null;h.act()}else ui.note(hint(),4200)}
+  function doAct(){if(night)return press();if(club){if(club.phase==='play')club.game.key?.('Space',true);return}if(mode==='rise'&&flight){flight.t=max(flight.t,flight.s*.9);return}if(mode==='flat'){if(ready)arrive();return}if(mode!=='street'||hold||rung||dial)return;const h=nearest();if(h){gone=null;h.act()}else ui.note(hint(),4200)}
   // ——— Where to, and a map of it ———
   const target=()=>{if(c.stage===0)return {id:'piet',at:[P.x,P.z]};if(c.stage<4){const id=clubs[c.stage-1];return {id,at:[doors[id].x,doors[id].z]}}if(c.stage===4)return {id:'square',at:square.easel};return null};
   function hint(){return c.stage===0?'An elderly gentleman with a handcart is waiting on the corner.':c.stage===1?'The red canopy on Seventh Avenue. Down the stairs.':c.stage===2?'South along the avenue, to a narrow door on Tenth Street.':c.stage===3?'Past the square, down West Fourth, over Sixth Avenue. Follow the blue light.':c.stage===4?'Sheridan Square. It is almost midnight.':'Everything is awake. Walk as long as you like.'}
+  // Where a promise is kept.
+  const purpose=id=>{const close=(l,r)=>{const q=l.slice().sort((a,b)=>hypot(a[0]-H.x,a[1]-H.z)-hypot(b[0]-H.x,b[1]-H.z))[0];return q&&[q[0],q[1],r]},own=at[id]&&[at[id][0],at[id][1],1.5],left=(l,k)=>l.filter((_,i)=>!c.n[k+i]).map(o=>[o.position.x,o.position.z]);if(c.q[id]!==1)return own;
+    return {ruth:()=>close([things.horn],2.7),gus:()=>close([park.general],2.8),dot:()=>close([things.ladder],1.3),sal:()=>close([things.taxi],2.9),loretta:()=>close(things.rails,1.1),clarence:()=>c.n.needles?own:[at.loretta[0],at.loretta[1],1.5],abe:()=>close(left(pages,'page'),.9),tomasz:()=>close(left(bits,'bit'),.9),ferrante:()=>close(quests.ferrante.thanks.filter(q=>!c.n['roll-'+q]).map(q=>at[q]),1.5)}[id]?.()||own};
   const errands=()=>order.filter(id=>c.q[id]===1||c.q[id]===2).map(id=>({id,name:names[id],text:c.q[id]===2?'Back to '+names[id]:quests[id].goal}));
-  const api={state:c,cam,film,get mode(){return mode},get club(){return club},get ready(){return ready},get band(){return ear},clubs,hero:H,piet:P,frame,act:doAct,hint,errands,target,
-    get at(){return at},doors,park,square,done,
+  const api={state:c,cam,film,get mode(){return mode},get club(){return club},get ready(){return ready},get band(){return ear},clubs,hero:H,piet:P,get mate(){return mate},get town(){return town},get folk(){return folk},lit:light,closest(){const h=nearest();return h?h.label:null},frame,act:doAct,hint,errands,target,
+    get at(){return at},doors,park,square,done,what:things,lost:id=>(id==='abe'?pages:bits).map(o=>[o.position.x,o.position.z]),near(){const a=at.willem;mate.put(a[0]+4,a[1]+7,0)},
     // What the fingers do.
     input(x,y,run){input.x=x;input.y=y;input.run=run},
     drag(dx,dy,w,h){if(club||night||flight)return;eye.yaw+=dx*3.1/min(w*1.35,920);eye.pitch=max(-.42,min(.62,eye.pitch+dy*1.7/h))},
@@ -343,10 +375,14 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
       if(best){const dx=best[0]-H.x,dz=best[1]-H.z,l=hypot(dx,dz);gone={x:best[0]-dx/l*1.25,z:best[1]-dz/l*1.25,t:0,act:true};return}if(d.y<-.01){const t=(o.y-.08)/-d.y;if(t<60)gone={x:o.x+d.x*t,z:o.z+d.z*t,t:0}}},
     key(k,on){if(club){if(club.phase!=='play'||mode!=='club')return false;return !!club.game.key?.(k,on)}if(dial&&on&&(k==='ArrowLeft'||k==='ArrowRight'||k==='KeyA'||k==='KeyD')){dial.v=sat(dial.v+(k==='ArrowLeft'||k==='KeyA'?-.012:.012));ui.dial(dial.v);return true}if(night&&on&&(k==='Space'||k==='Enter'||k==='KeyF')){press();return true}return false},
     pad(i){club?.game.pad?.(i)},leave(){if(!club||club.done)return;if(club.game.leave&&club.phase==='play'&&c.stage===1&&club.game.step<4)return;club.done=true;club.ear.stop(.8)},
-    line:spoken,quiet(){line=null},release(){folk?.release?.();talkTo=null},follow(){const t=target();if(t&&mode==='street'){gone=null;eye.yaw=atan2(t.at[0]-H.x,H.z-t.at[1]);ui.note(hint(),4200)}},
+    line:spoken,quiet(){line=null},release(){folk?.release?.();talkTo=null},look(yaw){eye.yaw=yaw},
+    // Look down the street that leads there.
+    ahead(m=9,t=target()){if(!t)return null;const l=t.id==='piet'?[[H.x,H.z],t.at,t.at]:course(H.x,H.z,{...t,open:true}),q=carrot(l,m);return atan2(q[0]-H.x,H.z-q[1])},follow(){const a=api.ahead();if(a!==null&&mode==='street'){gone=null;eye.yaw=a;ui.note(hint(),4200)}},
+    // Chosen on the map: walk there.
+    visit(id){if(mode!=='street'||hold||rung||dial)return;const p=id==='square'?[...square.easel.slice(0,2),2.2]:id==='piet'?[P.x,P.z,2]:doors[id]?[doors[id].x,doors[id].z,1.2]:purpose(id);if(!p)return;tour={at:[p[0],p[1]],r:p[2],open:true,think:0,way:null,rest:0};gone=null;eye.yaw=api.ahead(6,{id,at:tour.at});ui.note(ui.touch?'Steer yourself to stop.':'Any key of your own stops the walk.',2600)},
     go(x,z,yaw=0){if(ready){stand(x,z,yaw);cut=true;places=null}},route:()=>{const t=target();return t?route(H.x,H.z,t.at[0],t.at[1]):[]},wave,helped,meet,down,midnight,
     // Out of the picture and back to the square, on the first of January.
-    descend(){if(!night||flight?.down)return;mode='rise';for(const p of folk.people)if(p.puppet)p.puppet.act=undefined;flight={t:0,s:9,down:true,then(){mode='street';ui.cinema(false);night=null;P.mode='wait';P.v=0;places=null;trail.length=0;for(let i=0;i<9;i++)trail.push({x:mix(H.x,P.x,i/8),z:mix(H.z,P.z,i/8)});ui.heading('New York · 1 January 1944');later(5,()=>hear().stop(4))}}},
+    descend(){if(!night||flight?.down)return;mode='rise';for(const p of folk.people)if(p.puppet)p.puppet.act=undefined;flight={t:0,s:9,down:true,then(){mode='street';ui.cinema(false);ui.still(false);night=null;places=null;trail.length=0;for(let i=0;i<9;i++)trail.push({x:mix(H.x,P.x,i/8),z:mix(H.z,P.z,i/8)});ui.heading('New York · 1 January 1944');later(5,()=>hear().stop(4))}}},
     dispose(){ended=true;band.silence();club?.dispose();if(folk)for(const p of folk.people)p.rig.dispose();const drop=o=>{o.geometry?.dispose?.();for(const m of [o.material].flat())m?.dispose?.()};town?.scene.traverse(drop);front.traverse(drop);film.dispose();for(const t of [kit?.surfaces?.colour,kit?.surfaces?.relief,kit?.signs,kit?.show,town?.lamps.tex,town?.lamps.grid])t?.dispose?.();board.dispose()}};
   api.loading=load();return api;
 }

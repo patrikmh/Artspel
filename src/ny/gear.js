@@ -98,8 +98,8 @@ export function tenorSax(stuff){
   // Rods, cups and pearls.
   const at=u=>{const i=min(path.length-2,floor(u)),f=u-i;return path[i].map((v,k)=>v+(path[i+1][k]-v)*f)};M.use(MAT.chrome,0xd2ab58);for(const s of [-1,1])M.tube([5.1,5.8,6.4,7,7.6].map(u=>{const p=at(u);return [p[0]+s*.030-.0,p[1],p[2]+.018]}),.0028,5,{world:true});
   for(let i=0;i<9;i++){const u=5.05+i*.32,p=at(u),q=[p[0]+(i%2?.026:-.026),p[1],p[2]+.026+.010*sat((u-5)/3)];M.use(MAT.chrome,0xd2ab58);const c=M.n;M.tube([q,[q[0],q[1],q[2]+.012]],[.013+.002*i/3,.012],10,{world:true,caps:true});void c;M.use(MAT.gloss,0xe8e4da);M.tube([[q[0]*.6+p[0]*.4,q[1]+.018,q[2]+.012],[q[0]*.6+p[0]*.4,q[1]+.018,q[2]+.016]],[.008,.007],8,{world:true,caps:true})}
-  M.use(MAT.flat,0x141210);M.tube([[-.05,.36,.30],[-.09,.44,.18],[-.075,.575,.02],[0,.60,-.07],[.075,.575,.02],[.02,.44,.18],[-.05,.36,.30]],.006,5,{world:true});
-  return {group:mesh(M.build(),stuff),hands:[[-.075,.15,.355],[-.028,.40,.365]],bell:[-.139,.27,.50]};
+  const L=new Mason(1024);L.use(MAT.flat,0x141210);L.tube([[-.05,.36,.30],[-.09,.44,.18],[-.075,.575,.02],[0,.60,-.07],[.075,.575,.02],[.02,.44,.18],[-.05,.36,.30]],.006,5,{world:true});
+  const strap=mesh(L.build(),stuff),group=mesh(M.build(),stuff);strap.frustumCulled=false;group.add(strap);return {group,strap,hands:[[-.075,.15,.355],[-.028,.40,.365]],bell:[-.139,.27,.50]};
 }
 // ——— Furniture ———
 export function chair(M,x,z,yaw,{colour=0x3a2214,y=0}={}){

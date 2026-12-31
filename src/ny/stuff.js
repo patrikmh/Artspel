@@ -225,11 +225,11 @@ void main(){
     vec3 col=room*(1.-fres)+env(reflect(-V,N),.08)*fres+gs*fres*.6;
     vec2 e=min(uv,size-uv);if(min(e.x,e.y)<.035)col=vCol.rgb*(gl*.3+uGlow*.4);
     pc_fragColor=vec4(mix(col,uHaze,1.-exp(-far*uFog)),uOwn);return;
-  }else if(m<26.5){alb=vCol.rgb;metal=1.;f0=.75;ro=.16+.12*vnoise(uv*30.);}
+  }else if(m<26.5){alb=vCol.rgb;metal=1.;f0=.46;ro=.13+.06*vnoise(uv*5.);alb*=.80+.20*vnoise(uv*3.+7.);}
   else if(m<27.5){
     // Coach paint, washed by the rain and full of drops.
     alb=vCol.rgb;ro=.13;f0=.045;wet=1.;vec2 g=vP.xz*46.+vP.y*31.;vec2 c=floor(g),f=fract(g)-.5;vec2 o=vec2(hash(c),hash(c+7.7))-.5;float r=.10+.22*hash(c+3.);vec2 e=f-o*.5;float dl=length(e);
-    if(uDry<.5&&far<14.&&hash(c+1.3)>.45&&dl<r&&N.y>-.2)n=normalize(N+(T*e.x+B*e.y)/r*1.3*(1.-far/14.));
+    if(uDry<.5&&far<6.5&&hash(c+1.3)>.45&&dl<r&&N.y>-.2)n=normalize(N+(T*e.x+B*e.y)/r*1.2*smoothstep(6.5,2.2,far));
   }else if(m<28.5){alb=vCol.rgb;ro=.82;wrap=.1;
 #ifdef GROUND
     if(vnoise(vP.xz*6.)*.55+vnoise(vP.xz*27.)*.45<.47)discard;alb*=.62;ro=.5;
@@ -306,7 +306,7 @@ export function makeSky(stuff){
 export function makeHalos(stuff,list){
   const n=list.length,p=new Float32Array(n*3),c=new Float32Array(n*4);list.forEach((l,i)=>{p.set([l.x,l.y,l.z],i*3);c.set([...l.c,l.size],i*4)});const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('glow',new T.BufferAttribute(c,4));
   const m=new T.ShaderMaterial({glslVersion:T.GLSL3,transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,uniforms:{uScreen:stuff.u.uScreen,uFog:stuff.u.uFog,uRise:stuff.u.uRise},
-    vertexShader:'in vec4 glow;out vec3 vC;uniform vec2 uScreen;uniform float uFog,uRise;void main(){vec4 v=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;float d=length(v.xyz);gl_PointSize=min(uScreen.y*.7,glow.w*projectionMatrix[1][1]*uScreen.y/max(-v.z,.1));vC=glow.rgb*exp(-d*uFog*.8)*smoothstep(.6,3.,d)*step(.98,uRise);}',
+    vertexShader:'in vec4 glow;out vec3 vC;uniform vec2 uScreen;uniform float uFog,uRise;void main(){vec4 v=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;float d=length(v.xyz);gl_PointSize=min(uScreen.y*.7,glow.w*projectionMatrix[1][1]*uScreen.y/max(-v.z,.1));vC=glow.rgb*exp(-d*uFog*.8)*smoothstep(.6,3.,d)*smoothstep(.55,.98,uRise);}',
     fragmentShader:'precision highp float;in vec3 vC;out vec4 pc_fragColor;void main(){float r=length(gl_PointCoord-.5)*2.;float a=exp(-r*r*7.)*.6+exp(-r*3.2)*.4;a*=smoothstep(1.,.6,r);pc_fragColor=vec4(vC*a,0.);}'});
   const o=new T.Points(g,m);o.frustumCulled=false;o.renderOrder=20;return o;
 }
@@ -316,7 +316,7 @@ export function makeStuff(surfaces,lamps,{signs=null,show=null,lite=false,dry=fa
     uStone:{value:surfaces.colour},uRelief:{value:surfaces.relief},uSigns:{value:signs},uShow:{value:show},uEnv:{value:null},uEnvOn:{value:0},
     uLights:{value:lamps.tex},uGrid:{value:lamps.grid},uBox:{value:new T.Vector4(lamps.x0,lamps.z0,1/lamps.cell,0)},uCells:{value:new T.Vector2(lamps.w,lamps.h)},uDim:{value:1},
     uEye:{value:new T.Vector3()},uSky:{value:new T.Color(.020,.025,.038)},uGlow:{value:new T.Color(.060,.050,.042)},uHaze:{value:new T.Color(.034,.033,.037)},uTime:{value:0},uFog:{value:.0052},uOwn:{value:0},uParty:{value:0},uDry:{value:dry?1:0},
-    uRise:{value:1},uFrom:{value:new T.Vector2()},uFlip:{value:0},uWind:{value:new T.Vector3(.6,0,.4)},
+    uKey:{value:new T.Vector4(0,0,0,0)},uKeyC:{value:new T.Color(1,.84,.66)},uRise:{value:1},uFrom:{value:new T.Vector2()},uFlip:{value:0},uWind:{value:new T.Vector3(.6,0,.4)},
     uMirror:{value:null},uGutter:{value:null},uGut:{value:new T.Vector4()},uMirrorOn:{value:0},uScreen:{value:new T.Vector2(1,1)},uPuddle:{value:0}
   };
   const make=(defines={},own=null,opts={})=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:vertex,fragmentShader:fragment,uniforms:own?{...u,...own}:u,defines:{LIT:lite?1:3,...defines},...opts});
@@ -384,7 +384,7 @@ const fleshFragment=`
 precision highp float;precision highp int;precision highp sampler2DArray;
 in vec3 vP,vN,vR,vO;in vec4 vC;in vec2 vUv;flat in float vK;out vec4 pc_fragColor;
 uniform sampler2DArray uStone,uRelief;uniform sampler2D uMap,uForm;uniform samplerCube uEnv;
-uniform vec3 uEye,uSky,uGlow,uHaze;uniform float uTime,uFog,uEnvOn,uOwn,uWet;
+uniform vec3 uEye,uSky,uGlow,uHaze,uKeyC;uniform vec4 uKey,uHair;uniform float uTime,uFog,uEnvOn,uOwn,uWet;
 ${lightGLSL}
 vec3 env(vec3 r,float ro){return uEnvOn>.5?textureLod(uEnv,r,ro*5.5).rgb:mix(uGlow,uSky,smoothstep(-.05,.75,r.y));}
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
@@ -408,7 +408,7 @@ void main(){
     vec3 a=abs(vO);vec2 w=a.x>a.y&&a.x>a.z?vR.zy:a.z>a.y?vR.xy:vR.xz;float k=smoothstep(4.5,1.2,far);if(k>0.){w*=15.;vec4 q=texture(uRelief,vec3(w,12.));float th=texture(uStone,vec3(w,12.)).g;mat2x3 G=along(N,w);vec2 g=(q.xy*2.-1.)*k*.42;n=normalize(n+G[0]*g.x+G[1]*g.y);alb*=mix(1.,.62+.95*th,k*.75);}
 #endif
     nap=.55;gloss=.16;
-  }else if(K<2.5){n=normalize(N+(F[0]*r.x+F[1]*r.y)*1.7);ro=mix(.62,.44,uWet);gloss=mix(.10,.34,uWet);wrap=.35;}
+  }else if(K<2.5){n=normalize(N+(F[0]*r.x+F[1]*r.y)*1.7);ro=mix(.62,.44,uWet);gloss=mix(.10,.34,uWet)*uHair.w;wrap=.35;alb=min(alb,uHair.rgb);}
   else if(K<3.5){n=normalize(N+(F[0]*r.x+F[1]*r.y)*.8);ro=.40;gloss=.62;f0=.040;}
   else if(K<4.5){metal=1.;ro=.24;f0=.8;}
   else if(K<5.5){ro=.10;gloss=1.;f0=.035;wrap=.25;alb*=.86;}
@@ -418,9 +418,11 @@ void main(){
   // Under the skin red light travels further than blue: shadows get warm edges.
   if(skin&&far<9.){vec3 E=vec3(0.),Z=vec3(0.);cityLight(vP,normalize(mix(n,N,.75)),V,ro,.40,LIT,E,Z);D=vec3(mix(D.r,E.r,.82),mix(D.g,E.g,.34),mix(D.b,E.b,.18));}
 #endif
+  // Whoever is spoken to stands in a little light of their own.
+  if(uKey.w>0.){vec3 L=uKey.xyz-vP;float d2=dot(L,L);if(d2<9.){L*=inversesqrt(d2);float e=uKey.w/(d2+.3)*smoothstep(9.,2.5,d2),nl=dot(n,L);D+=uKeyC*e*clamp((nl+wrap+.12)/1.25,0.,1.);if(nl>0.)S+=uKeyC*e*nl*1.5*pow(max(dot(n,normalize(L+V)),0.),30.);}}
   if(skin){float l=dot(D,vec3(.33));D=mix(vec3(l),D,.66);}else if(K<1.5)alb=mix(vec3(dot(alb,vec3(.3,.55,.15))),alb,.76);
   float open_=mix(.30,1.,ao),up=n.y*.5+.5,nv=max(dot(n,V),0.),rim=pow(1.-nv,3.);D*=open_;S*=open_*open_;
-  vec3 amb=mix(uGlow*.75,uSky*.9+uGlow*.5,up)*ao;float fr=f0+(1.-f0)*pow(1.-nv,5.)*(1.-ro*.8);
+  vec3 amb=mix(uGlow*.75,uSky*.9+uGlow*.5,up)*ao;float fr=f0+(1.-f0)*pow(1.-nv,5.)*(1.-ro*.8);if(K>1.5&&K<2.5)fr=min(fr,.07);
   vec3 col=alb*(1.-metal)*(D*.318+amb)+(S*.6+min(env(reflect(-V,n),ro),vec3(metal>.5?20.:1.2))*(1.-ro*.7)*ao)*mix(vec3(fr*gloss),alb*f0,metal);
   col+=nap*rim*(D*.085+amb*.8)*(.20+alb);
   if(K>1.5&&K<2.5)col+=alb*rim*D*.10;
@@ -434,7 +436,7 @@ void main(){
 #if HAIR==2
   pc_fragColor=vec4(col*a_,a_);
 #else
-  pc_fragColor=vec4(col,uOwn);
+  pc_fragColor=vec4(col,skin||K>4.5?max(uOwn,.5):uOwn);
 #endif
 }`;
 export function makeSkins(stuff,{lite=false}={}){

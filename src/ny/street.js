@@ -15,12 +15,14 @@ export function makeCart(stuff,paint){
   for(let i=0;i<5;i++)M.box(-.50,.50,-.55+i*.185,.50,.535,-.38+i*.185,'');M.use(MAT.wood,0x4a3626,5);for(const s of [-1,1]){M.box(s*.50-.03,.46,-.62,s*.50+.03,.53,.44,'');M.tube([[s*.42,.50,-.50],[s*.42,.62,-.86],[s*.36,.86,-1.16]],[.022,.020,.019],7);M.tube([[s*.40,.47,.36],[s*.40,.0,.40]],.020,6)}
   M.tube([[-.38,.87,-1.17],[.38,.87,-1.17]],.017,8,{caps:true});M.use(MAT.iron,0x2a2c2e);M.tube([[-.60,.33,.0],[.60,.33,.0]],.014,6);for(const s of [-1,1])M.box(s*.50-.02,.33,-.03,s*.50+.02,.47,.03,'');
   // A rack of laths: two that catch the corner, two that lean back.
-  M.use(MAT.wood,0x8a6c48,4);for(const s of [-1,1]){M.tube([[s*.16,.535,.06],[s*.62,1.00,.02]],.016,5);M.tube([[s*.30,.535,-.34],[s*.30,1.75,-.06]],.015,5)}M.tube([[-.34,1.40,-.14],[.34,1.40,-.14]],.014,5);
-  g.add(lay(M,stuff));const wheels=[-1,1].map(s=>{const W=new Mason(2048);W.use(MAT.iron,0x3a3c3e,2);const c=[];for(let i=0;i<=26;i++){const a=i/26*TAU;c.push([0,.33*cos(a),.33*sin(a)])}W.tube(c,.016,6,{world:true});W.use(MAT.wood,0x7a5a3c);for(let i=0;i<12;i++){const a=i/12*TAU;W.tube([[0,0,0],[0,.32*cos(a),.32*sin(a)]],.010,4,{world:true})}W.tube([[-.05,0,0],[.05,0,0]],.045,9,{world:true,caps:true});const w=lay(W,stuff);w.position.set(s*.60,.33,0);g.add(w);return w});
+  const turn=new T.Group(),L=new Mason(1<<10);g.add(turn);L.use(MAT.wood,0x8a6c48,4);for(const s of [-1,1]){L.tube([[s*.16,.535,.06],[s*.62,1.00,.02]],.016,5);L.tube([[s*.30,.535,-.34],[s*.30,1.75,-.06]],.015,5)}L.tube([[-.34,1.40,-.14],[.34,1.40,-.14]],.014,5);
+  g.add(lay(M,stuff));turn.add(lay(L,stuff));const wheels=[-1,1].map(s=>{const W=new Mason(2048);W.use(MAT.iron,0x3a3c3e,2);const c=[];for(let i=0;i<=26;i++){const a=i/26*TAU;c.push([0,.33*cos(a),.33*sin(a)])}W.tube(c,.016,6,{world:true});W.use(MAT.wood,0x7a5a3c);for(let i=0;i<12;i++){const a=i/12*TAU;W.tube([[0,0,0],[0,.32*cos(a),.32*sin(a)]],.010,4,{world:true})}W.tube([[-.05,0,0],[.05,0,0]],.045,9,{world:true,caps:true});const w=lay(W,stuff);w.position.set(s*.60,.33,0);g.add(w);return w});
   // The picture leans a little, so that one can look it in the face.
-  const {g:shape,d}=diamond(1.27),canvas=document.createElement('canvas');canvas.width=canvas.height=768;const pic=new T.CanvasTexture(canvas);pic.colorSpace=T.SRGBColorSpace;pic.anisotropy=8;const lean=new T.Group();lean.position.set(0,.56,.05);lean.rotation.x=-.13;g.add(lean);
+  const {g:shape,d}=diamond(1.27),canvas=document.createElement('canvas');canvas.width=canvas.height=768;const pic=new T.CanvasTexture(canvas);pic.colorSpace=T.SRGBColorSpace;pic.anisotropy=8;const lean=new T.Group();lean.position.set(0,.56,.05);lean.rotation.x=-.13;turn.add(lean);
   const face=new T.Mesh(shape,paint.make({map:pic,rough:.8,lift:.03}));face.position.set(0,d,.018);face.layers.mask=3;const back=new T.Mesh(shape,paint.make({rough:.9,own:0}));back.position.set(0,d,-.012);back.rotation.y=PI;back.layers.mask=3;const rim=new Mason(256);rim.use(MAT.wood,0xd8d0bc,2);for(let i=0;i<4;i++){const a=i*PI/2,b=a+PI/2,o=.004,p=(q)=>[(d+o)*sin(q),d-(d+o)*cos(q)];const A=p(a),B=p(b);rim.tube([[A[0],A[1],.003],[B[0],B[1],.003]],.0165,4,{world:true})}lean.add(face,back,lay(rim,stuff));
-  let seen='';const api={group:g,face,lean,d,pic,canvas,handles:[[-.30,.89,-1.17],[.30,.89,-1.17]],at:{x:0,z:0,yaw:0},roll:0,
+  let seen='';const api={group:g,turn,face,lean,d,pic,canvas,handles:[[-.30,.89,-1.17],[.30,.89,-1.17]],at:{x:0,z:0,yaw:0},roll:0,
+    // Towards him while he walks, towards everybody when it is finished.
+    towards(him){turn.rotation.y=him?PI:0},
     draw(made,stage,last=false){const k=JSON.stringify([made.tape,made.trade?.length,made.dance?.length,stage,last]);if(k===seen)return;seen=k;compose(canvas.getContext('2d'),768,{...made,stage,last});pic.needsUpdate=true},
     place(x,y,z,yaw){const m=(x-api.at.x)*sin(yaw)+(z-api.at.z)*cos(yaw);api.roll+=abs(m)<3?m/.33:0;api.at={x,z,yaw};g.position.set(x,y,z);g.rotation.y=yaw;for(const w of wheels)w.rotation.x=api.roll}};return api;
 }
@@ -36,6 +38,25 @@ export function makePigeon(stuff){
       g.position.set(st.x,st.y,st.z);g.rotation.y=st.yaw;const w=st.t*30;wings.forEach((q,i)=>{const s=i?1:-1;if(flap){q.visible=true;q.rotation.set(0,0,s*(.25+.95*sin(w)));q.scale.setScalar(1)}else{q.rotation.set(0,-s*1.28,-s*.95);q.scale.set(.62,1,1)}});
       // She looks at you with one eye, and then with the other.
       const j=floor(st.t*1.3),k=sin(j*12.9)*43758%1;head.rotation.set(.10*sin(st.t*2.1),flap?0:k*1.2,0);head.position.z=.066+(flap?0:.010*max(0,sin(st.t*5)))}};
+}
+// ——— Minton ———
+// He has been missing since 1943, and has not missed anybody. He sleeps in a
+// ring, and opens one eye at a time.
+export function makeCat(stuff,{coat=0x1b1a1f,white=0xd8d4cc}={}){
+  const g=new T.Group(),oval=(M,m,c,cx,cy,cz,rx,ry,rz,n=14)=>{M.use(m,c,4);const f=M.n;for(let i=0;i<=n;i++){const a=i/n*PI;for(let j=0;j<=n;j++){const b=j/n*TAU,N=[sin(a)*cos(b),cos(a),sin(a)*sin(b)],l=hypot(N[0]/rx,N[1]/ry,N[2]/rz);M.vert([cx+N[0]*rx,cy+N[1]*ry,cz+N[2]*rz],[N[0]/rx/l,N[1]/ry/l,N[2]/rz/l],j/n*.3,i/n*.2,.55+.45*sat(.6+.6*N[1]))}}for(let i=0;i<n;i++)for(let j=0;j<n;j++){const p=f+i*(n+1)+j,q=p+n+1;M.I.push(p,p+1,q+1,p,q+1,q)}};
+  // From the rump round the back to the shoulders.
+  const ring=(a,r=1)=>[.098*cos(a)*r,.0,.088*sin(a)*r],B=new Mason(1<<12),path=[],rad=[];for(let i=0;i<=16;i++){const u=i/16,a=-2.55+u*3.75,p=ring(a);path.push([p[0],.064+.012*sin(u*PI),p[2]]);rad.push(.030+.050*Math.pow(sin((.12+u*.80)*PI),.6))}B.use(MAT.cloth,coat,4);B.tube(path,rad,16,{world:true,caps:true});oval(B,MAT.cloth,coat,path[2][0],.058,path[2][2],.074,.060,.070);oval(B,MAT.cloth,coat,path[13][0],.058,path[13][2],.064,.058,.062);
+  oval(B,MAT.cloth,white,.012,.020,.112,.021,.017,.036,10);oval(B,MAT.cloth,white,-.034,.018,.106,.020,.016,.034,10);const body=lay(B,stuff);g.add(body);
+  const K=new Mason(1<<11),k=[];for(let i=0;i<=12;i++){const u=i/12,p=ring(-2.5-u*2.35,1.62-.42*u);k.push([p[0],.020+.004*sin(u*9),p[2]])}K.use(MAT.cloth,coat,4);K.tube(k,k.map((_,i)=>.018-.0065*i/12),10,{world:true,caps:true});const tail=lay(K,stuff);g.add(tail);
+  // The head has its own joint, so that he can lift it when he must.
+  const H=new Mason(1<<12);oval(H,MAT.cloth,coat,0,0,0,.047,.040,.045);oval(H,MAT.cloth,coat,0,-.012,.034,.024,.019,.022,10);oval(H,MAT.cloth,white,0,-.022,.036,.016,.011,.018,8);H.use(MAT.gloss,0x6a4a48);H.tube([[-.005,-.004,.0545],[.005,-.004,.0545]],.0035,6,{world:true,caps:true});
+  for(const s of [-1,1]){H.use(MAT.cloth,coat,4);H.tube([[s*.026,.026,.000],[s*.033,.052,-.004],[s*.036,.068,-.006]],[.017,.010,.0015],7,{world:true,caps:true});H.use(MAT.cloth,0x6a4a4c,4);H.tube([[s*.0275,.030,.010],[s*.0335,.052,.004]],[.009,.002],5,{world:true});H.use(MAT.flat,0xb8b4ac);for(let i=-1;i<2;i++)H.tube([[s*.018,-.012,.046],[s*.062,-.010+i*.011,.036]],.0006,3,{world:true})}
+  const head=new T.Group(),eyes=new T.Group(),Y=new Mason(512);head.add(lay(H,stuff));for(const s of [-1,1]){oval(Y,MAT.gloss,0xe8b41c,s*.0195,.006,.0385,.0085,.0072,.0050,10);oval(Y,MAT.gloss,0x050505,s*.0200,.006,.0425,.0020,.0062,.0024,8)}eyes.add(lay(Y,stuff));eyes.position.y=.006;eyes.children[0].position.y=-.006;head.add(eyes);g.add(head);
+  let up=0,want=0,left=0,t=random()*20,twitch=3;const at=ring(1.42,1.02);
+  return {group:g,head,get awake(){return want>0},wake(s=6){want=1;left=s},
+    tick(_,dt){t+=dt;if(left>0&&(left-=dt)<=0)want=0;up+=(want-up)*(1-exp(-dt*(want?4:1.4)));if((twitch-=dt)<0)twitch=2.5+random()*5;const f=twitch<.22?sin(twitch/.22*PI):0,b=sin(t*1.55);
+      body.scale.set(1+.008*b,1+.030*b,1+.008*b);head.position.set(at[0]-.018,.062+.050*up+.0016*b,at[2]+.010+.012*up);head.rotation.set(.34-.42*up+.02*sin(t*.7),-.5+.62*up+.10*sin(t*.4)*up,.30*(1-up)-.06*f,'YXZ');
+      const lid=up<.25?0:sat((up-.25)/.4)*(t%4.3<.16?.1:1);eyes.scale.y=max(.02,lid);eyes.visible=lid>.05;tail.rotation.y=.05*sin(t*1.1)*(.3+up)+.10*f*up;tail.position.y=0}};
 }
 // ——— Paper, tape, bread ———
 export function makePages(paint,list){

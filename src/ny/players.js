@@ -16,7 +16,7 @@ class Hand{constructor(p){this.p=p.clone();this.v=new T.Vector3()}
 // ——— The piano. gear: what upright() or grand() returned ———
 export function pianist(p,gear,{split=52,hum=1}={}){
   const g=gear.group,notes=[[],[]],hands=[1,-1].map(s=>new Hand(V.set(s*.22,.78,.2))),last=[.25,-.25];let nod=0,feet=0;
-  p.puppet.sit=1;p.puppet.ground=true;p.puppet.low=.36;p.puppet.reach=[.36,.30];
+  p.puppet.sit=1;p.puppet.ground=true;p.puppet.low=.33;p.puppet.reach=[.20,.13];
   return {note(m,when,dur){gear.press(m,when,max(.09,dur*.9));const h=m>=split?0:1;notes[h].push({m,when,dur});if(notes[h].length>24)notes[h].shift()},
     tick(now,dt,beat){
       gear.tick(now,dt);nod+=(((beat??0)%1<.25?1:0)-nod)*(1-exp(-dt*12));feet=beat===null?0:max(0,.5-((beat*1)%1));p.puppet.tap=[.0,feet*.05];
@@ -60,13 +60,16 @@ export function bassist(p,gear){
 }
 // ——— The tenor. gear.group hangs in her spine ———
 export function hornPlayer(p,gear){
-  p.rig.spine.add(gear.group);const notes=[];let blow=0,bend=0,pitch=0;const finger=[0,0,0,0];
+  p.rig.spine.add(gear.group);const notes=[],home=gear.group.position.clone(),tilt=gear.group.rotation.x;let blow=0,bend=0,pitch=0,rest=0;// The strap is fast at both ends: one follows the horn, the other her neck.
+  const at=gear.strap?.geometry.attributes.position,was=at?.array.slice(),A=new T.Matrix4(),B=new T.Matrix4();let hung=0;gear.group.updateMatrix();A.copy(gear.group.matrix);
+  function hang(){if(!at||rest<.002&&!hung||abs(rest-hung)<.002&&rest>.002)return;hung=rest<.002?0:rest;gear.group.updateMatrix();B.copy(gear.group.matrix).invert().multiply(A);for(let i=0;i<at.count;i++){V.set(was[i*3],was[i*3+1],was[i*3+2]);const k=sat((.60-V.y)/.23);W.copy(V).applyMatrix4(B).lerp(V,k);at.setXYZ(i,W.x,W.y,W.z)}at.needsUpdate=true}
   return {note(m,when,dur){notes.push({m,when,dur});if(notes.length>30)notes.shift()},get blowing(){return blow},
-    tick(now,dt,beat,on=true){
-      while(notes.length&&notes[0].when+notes[0].dur<now-.25)notes.shift();const c=notes.find(n=>n.when<=now&&now<n.when+n.dur),soon=notes.some(n=>n.when-now<.9&&n.when>now);blow+=(((c?1:soon?.35:0))-blow)*(1-exp(-dt*(c?26:6)));if(c)pitch+=(((c.m-70)/12)-pitch)*(1-exp(-dt*9));
+    // Off: it hangs in its strap, out of the way of what she has to say.
+    tick(now,dt,beat,off=false){
+      rest+=((off?1:0)-rest)*(1-exp(-dt*4.5));gear.group.position.set(home.x,home.y-.175*rest,home.z+.035*rest);gear.group.rotation.x=tilt+.16*rest;hang();while(notes.length&&notes[0].when+notes[0].dur<now-.25)notes.shift();const c=notes.find(n=>n.when<=now&&now<n.when+n.dur),soon=notes.some(n=>n.when-now<.9&&n.when>now);blow+=(((c?1:soon?.35:0))-blow)*(1-exp(-dt*(c?26:6)));if(c)pitch+=(((c.m-70)/12)-pitch)*(1-exp(-dt*9));
       bend+=((blow>.2?.10+.12*pitch:0)-bend)*(1-exp(-dt*3));p.rig.spine.rotation.x+=-bend*.8+.03*sin(now*2.2)*blow;p.rig.spine.rotation.z+=.05*sin(now*1.1)*(.4+blow);p.rig.head.rotation.x+=.10*blow;
       p.rig.spine.updateWorldMatrix(true,true);const M=gear.group.matrixWorld;
-      for(let i=0;i<2;i++){V.set(...gear.hands[i]);V.x+=i?.045:-.05;V.z+=.02;W.copy(V).applyMatrix4(M);F.set(i?-.6:.55,-.30,i?.45:.35).transformDirection(M);Pm.set(i?-.7:.7,0,-.65).transformDirection(M);Pole.set(i?.9:-.9,-1,-.15).transformDirection(M);reach(p.rig,i,W,{pole:Pole,fingers:F,palm:Pm,weight:on?1:.0});
+      for(let i=0;i<2;i++){V.set(...gear.hands[i]);V.x+=i?.045:-.05;V.z+=.02;W.copy(V).applyMatrix4(M);F.set(i?-.6:.55,-.30,i?.45:.35).transformDirection(M);Pm.set(i?-.7:.7,0,-.65).transformDirection(M);Pole.set(i?.9:-.9,-1,-.15).transformDirection(M);reach(p.rig,i,W,{pole:Pole,fingers:F,palm:Pm});
         const k=c?Math.floor(c.m*7.3+c.when*3):0,s=[0,1,2,3].map(f=>.42+(k>>f+i*3&1?.22:0));p.rig.arms[i].palm.tick(now,dt,[...s,.2,.5],{life:.2,seed:i})}
       p.stage={...(p.stage||{})};p.blow=blow;
     },rest(){notes.length=0}};
