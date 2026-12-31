@@ -32,7 +32,7 @@ export async function makeTown({lite=false}={}){
   herd('lamp',lamppost(),230,stuff.city,5,lamppost(false),30);herd('signal',signal(),110);herd('hydrant',hydrant(),46,stuff.city,1.5);herd('mail',mailbox(),50,stuff.city,1.5);herd('can',ashcan(),46,stuff.city,1.5);herd('tank',tank(),260,stuff.city,7);
   for(let i=0;i<3;i++)herd('tree'+i,tree(11+i*7),95,stuff.tree,6);
   for(const k of ['sedan','coupe','truck','taxi'])herd(k,car(k),115,stuff.city,3.4,car(k,false),24);
-  const r=dice(1943),obstacles=[],halo=[],warm=0xffb56b;
+  const r=dice(1943),obstacles=[],halo=[],warm=0xffc084;
   for(const e of edges){
     const l=e.len,t=[(e.b[0]-e.a[0])/l,(e.b[1]-e.a[1])/l],n=[-t[1],t[0]],road=e.w/2-e.walk,at=(s,d)=>[e.a[0]+t[0]*s+n[0]*d,e.a[1]+t[1]*s+n[1]*d];
     const cut=id=>{const q=edges.filter(q=>q!==e&&(q.from===id||q.to===id));return q.length?max(...q.map(q=>q.w/2-q.walk)):2},c0=cut(e.from)+2.2,c1=l-cut(e.to)-2.2;if(c1-c0<4)continue;

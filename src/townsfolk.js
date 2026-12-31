@@ -239,6 +239,8 @@ function pose(p,t,out){
   if(act==='rub'){const k=sin(n*8);A(0,-.62+.07*k,0,.05,-1.5-.1*k,.60,.2*k);A(1,-.62-.07*k,0,-.05,-1.5+.1*k,-.60,-.2*k);out[3]+=.24;out[0]+=.05;out[25]=.5;out[20]=.1*sin(n*1.2)}
   if(act==='call'){const k=smooth(sin(n*.9)*4-.4);A(0,mix(-.6,-1.6,k),0,mix(-.05,.12,k),mix(-1.4,-2.15,k),.5,0);A(1,mix(-.6,-1.6,k),0,mix(.05,-.12,k),mix(-1.4,-2.15,k),-.5,0);out[0]+=.14+.16*k;out[3]+=.12*k;out[4]+=.3;out[21]=.012*k}
   if(act==='jug'){const t=smooth(sin(n*.5)*5-2.4);A(1,-.95-.15*t,0,-.16,-1.35-.25*t,-.42,.35);A(0,-.95-.15*t,0,.16,-1.35-.25*t,.42,.35);out[0]-=.04;out[3]+=.26+.1*t;out[5]+=.09*sin(n*.6);out[2]+=.05*sin(n*.6);out[23]=.4}
+  // Work this village has never heard of.
+  p.acts?.[act]?.({n,p,out,A,e,w,sin,cos,mix,smooth});
   // A habit of their own, laid over whatever they are doing.
   p.doing=null;
   if(p.def.duet)p.doing=duet(p.def.duet,p.duetClock||0,out,{width:q.w,small:q.age===0,seed:p.index});
@@ -258,15 +260,15 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
   const kit={night,flesh:oil.clone(),fabric:oil.clone(),locks:oil.clone()};kit.flesh.map=null;kit.fabric.map=weave('cloth');kit.locks.map=weave('hair');
   if(night){standInLight(kit.flesh,night,.85,weave('hair'));const of=(map,o)=>pasteMaterial(night,{weave:map,color:oil.color,...o});kit.paste={cloth:of(kit.fabric.map),hair:of(kit.locks.map),thing:of(null),skin:of(null,{how:.8}),falling:()=>of(kit.fabric.map,{draped:true})}}
   if(options.extras)for(const d of options.extras)colliders.push({x:d.plan[0][0],z:d.plan[0][1],w:.52,d:.54,low:true});
-  const free=(x,z,r=.3)=>!colliders.some(b=>abs(b.x-x)<b.w/2+r&&abs(b.z-z)<b.d/2+r);
-  const dot=new T.CircleGeometry(.5,18),dark=new T.MeshBasicMaterial({color:0x0c1430,transparent:true,opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+  const free=options.free||((x,z,r=.3)=>!colliders.some(b=>abs(b.x-x)<b.w/2+r&&abs(b.z-z)<b.d/2+r));
+  const dot=new T.CircleGeometry(.5,18),dark=options.shade||new T.MeshBasicMaterial({color:0x0c1430,transparent:true,opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
   (options.only||[...cast,...(options.extras||[])]).forEach((def,index)=>{
-    const rig=person(oil,def,kit),plan=def.plan,s0=index*37%plan.length,at=plan[s0];
+    const rig=(options.person||person)(oil,def,kit),plan=def.plan,s0=index*37%plan.length,at=plan[s0];
     const shade=new T.Mesh(dot,dark);shade.rotation.x=-PI/2;shade.scale.set(.85*def.build.w,.62,1);shade.renderOrder=1;
     scene.add(rig.root,shade);if(rig.yarn)scene.add(rig.yarn);
     const p={def,rig,shade,index,x:at[0],z:at[1],yaw:def.yaw??rand()*TAU,soul:makeSoul(def.id,index+11),v:0,phase:rand(),motion:0,clock:rand()*40,breath:rand()*6,step:s0,mode:'act',left:3+rand()*at[3],act:at[2],
       path:[],energy:0,beat:0,goal:new Float32Array(joints),now:new Float32Array(joints),vel:new Float32Array(joints),feet:[0,1].map(()=>({x:0,z:0,go:-1,fx:0,fz:0,a:0,fa:0})),
-      blink:1+rand()*3,greet:1,talked:0,lookX:0,lookY:0,hidden:false,inside:0,mouth:0,speak:null,say:''};
+      blink:1+rand()*3,greet:1,talked:0,lookX:0,lookY:0,hidden:false,inside:0,mouth:0,speak:null,say:'',acts:options.acts};
     pose(p,0,p.goal);p.now.set(p.goal);plant(p);people.push(p);
   });
   const byId=Object.fromEntries(people.map(p=>[p.def.id,p]));
@@ -297,7 +299,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
   function next(p){
     const plan=p.def.plan;p.step=(p.step+1)%plan.length;
     const [x,z]=plan[p.step];
-    p.path=makeRoute(1,colliders,{x:p.x,z:p.z},[x,z,'',.7]);
+    p.path=options.route?options.route(p,x,z):makeRoute(1,colliders,{x:p.x,z:p.z},[x,z,'',.7]);
     if(hypot(x-p.x,z-p.z)>.5&&free(x,z))p.path.push({x,z});
     p.mode='go';p.act='walk';p.stuck=0;
   }
@@ -390,8 +392,8 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     const seen=away<4.2&&abs(wrap(atan2(dx,dz)-p.yaw))<1.9&&!hidden(p,s),pace=s.speed??1,towards=s.facing===undefined?0:abs(wrap(atan2(p.x-s.x,-(p.z-s.z))-s.facing));
     p.met=seen&&away<2.9&&pace<3.6&&towards<1.15?(p.met||0)+dt:max(0,(p.met||0)-dt*2);
     if(p.act!==p.was){p.was=p.act;p.since=0;p.told=false}p.since+=dt;
-    if(!conversation&&!p.about&&!anchored){
-      const L=phrases[p.def.id],say=(kind,key,every,reach,again,then)=>{const list=api.morning?every.filter(l=>!nightly.test(l[0])):every;if(!list.length)return;const line=director.draw(key+(api.morning?'*':''),list,again);
+    if(!conversation&&!p.about&&!anchored&&(options.phrases||phrases)[p.def.id]){
+      const L=(options.phrases||phrases)[p.def.id],say=(kind,key,every,reach,again,then)=>{const list=api.morning?every.filter(l=>!nightly.test(l[0])):every;if(!list.length)return;const line=director.draw(key+(api.morning?'*':''),list,again);
         if(line)director.propose({who:p.def.id,line,kind,key,d:away,reach,play:()=>{then?.();return prepare(p,line,kind)}})};
       if(p.met>.45&&p.greet<0){
         const stained=options.stained?.()&&L.stained;
@@ -597,7 +599,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
       g.ky=hy-.41*cos(hip.rotation.x);g.kz=p.seat+.41*sin(-hip.rotation.x);
     }
     // A shin shows when the hem flies, never through the cloth of someone standing.
-    if(p.def.build.skirt)for(const {knee} of rig.legs)for(const o of knee.children)if(o.isMesh)o.visible=m>.4;
+    if(p.def.build.skirt&&!p.def.build.knee)for(const {knee} of rig.legs)for(const o of knee.children)if(o.isMesh)o.visible=m>.4;
     if(rig.skirt&&away<58)drape(p,pelvis,dt);
     carry(p,dt,m,a,y);
     // From far off only the first thin layer can be seen.

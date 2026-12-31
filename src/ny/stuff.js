@@ -323,3 +323,50 @@ export function makeStuff(surfaces,lamps,{signs=null,show=null,lite=false}={}){
     // Cheaper light for the picture upside down.
     mirrored:make({LIT:1},{uOwn:{value:0}}),mirroredThin:make({LIT:1,DOUBLE:1},null,{side:T.DoubleSide})};
 }
+
+// ——— People ———
+// Wool, skin, hair, leather and brass, under the same lamps as the houses.
+const bodyVertex=`in vec3 color;out vec3 vP,vN,vC;out vec2 vUv;void main(){vUv=uv;vC=color;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
+const bodyFragment=`
+precision highp float;precision highp int;precision highp sampler2DArray;
+in vec3 vP,vN,vC;in vec2 vUv;out vec4 pc_fragColor;
+uniform sampler2DArray uStone,uRelief;uniform sampler2D uSkin,uForm;uniform samplerCube uEnv;uniform mat4 modelMatrix;
+uniform vec3 uEye,uSky,uGlow,uHaze,uShade;uniform float uTime,uFog,uEnvOn,uOwn,uWhat,uWeave,uDamp;
+${lightGLSL}
+vec3 env(vec3 r,float ro){return uEnvOn>.5?textureLod(uEnv,r,ro*5.5).rgb:mix(uGlow,uSky,smoothstep(-.05,.75,r.y));}
+float h1(float x){return fract(sin(x*127.1)*43758.5453);}
+float strand(float u){float w=fwidth(u),s=0.;for(int i=0;i<3;i++){float f=i==0?150.:i==1?420.:1100.,x=u*f,k=smoothstep(.9,.25,w*f);s+=(mix(h1(floor(x)),h1(floor(x)+1.),smoothstep(0.,1.,fract(x)))-.5)*k;}return s;}
+void main(){
+  vec3 N=normalize(vN),V=uEye-vP;float far=length(V);V/=far;if(!gl_FrontFacing)N=-N;
+  vec3 n=N,alb=vC*uShade;float ro=.86,wrap=.22,f0=.04,nap=0.,gloss=.5,metal=0.,ao=1.;
+  vec3 a=dFdx(vP),b=dFdy(vP);vec2 c=dFdx(vUv),d=dFdy(vUv);vec3 p=cross(b,N),q=cross(N,a),T=p*c.x+q*d.x,B=p*c.y+q*d.y;float iv=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-12));
+  if(uWhat<.5){vec4 r=texture(uRelief,vec3(vUv*uWeave,12.));float w=texture(uStone,vec3(vUv*uWeave,12.)).g;vec2 g=(r.xy*2.-1.)*smoothstep(9.,2.,far)*.55;vec2 u=vUv*vec2(9.,11.);float q1=u.y*2.1+sin(u.x*1.7+u.y*.6)*1.9,q2=u.x*2.6+sin(u.y*1.9+2.)*1.5;g+=vec2(cos(q2)*.12+cos(q1)*cos(u.x*1.7+u.y*.6)*.13,cos(q1)*.17+cos(q2)*cos(u.y*1.9+2.)*.10);n=normalize(N+(T*g.x+B*g.y)*iv);alb*=.55+1.15*w;alb=mix(vec3(dot(alb,vec3(.3,.55,.15))),alb,.80);nap=.55;gloss=.18;}
+  else if(uWhat<1.5){vec4 s=texture(uSkin,vUv),f=texture(uForm,vUv);alb=s.rgb*uShade;n=normalize(mat3(modelMatrix)*(f.xyz*2.-1.));ao=f.a;ro=mix(.60,.34,s.a);wrap=.16;gloss=.85;f0=.030;}
+  else if(uWhat<2.5){float g=strand(vUv.x+.004*sin(vUv.y*23.));n=normalize(N+T*iv*g*.75);alb*=.95+.75*g;ro=.46;gloss=.42;}
+  else if(uWhat<3.5){ro=.24;gloss=1.;f0=.05;}
+  else if(uWhat<4.5){metal=1.;ro=.20;f0=.8;}
+  else if(uWhat<5.5){wrap=.34;ro=.5;gloss=.7;}
+  vec3 D=vec3(0.),S=vec3(0.);cityLight(vP,n,V,ro,wrap,LIT,D,S);
+#if LIT>1
+  // Red goes further in under the skin than blue does, so it turns the corner.
+  if(uWhat>.5&&uWhat<1.5&&far<9.){vec3 E=vec3(0.),Z=vec3(0.);cityLight(vP,normalize(mix(n,N,.65)),V,ro,.42,LIT,E,Z);D=vec3(mix(D.r,E.r,.85),mix(D.g,E.g,.38),mix(D.b,E.b,.22));}
+#endif
+  D*=mix(.45,1.,ao);S*=ao;
+  float up=n.y*.5+.5,nv=max(dot(n,V),0.),rim=pow(1.-nv,3.);
+  // Light that goes in at the ear comes out red.
+  if(uWhat>.5&&uWhat<1.5||uWhat>4.5){float l=dot(D,vec3(.33));D=mix(vec3(l),D,.78)*vec3(1.02,.99,.97);}
+  vec3 amb=mix(uGlow*.75,uSky*.9+uGlow*.5,up)*ao;float fr=f0+(1.-f0)*pow(1.-nv,5.)*(1.-ro*.8);
+  vec3 col=alb*(1.-metal)*(D*.318+amb)+(S*.6+env(reflect(-V,n),ro)*(1.-ro*.7)*ao)*mix(vec3(fr*gloss),alb*f0,metal);
+  col+=nap*rim*(D*.09+amb*.8)*(.25+alb);
+  // A film of drizzle on the shoulders.
+  col+=uDamp*smoothstep(.55,.95,n.y)*(S*.05+amb*.35);
+  pc_fragColor=vec4(mix(col,uHaze,1.-exp(-far*uFog)),uOwn);
+}`;
+export const FABRIC=0,SKIN=1,HAIR=2,LEATHER=3,BRASS=4,HAND=5;
+export function makeBodies(stuff,{lite=false}={}){
+  const cache=new Map(),shared=stuff.u,own={value:0};
+  return (what,{skin=null,weave=9,shade=null,keep=own,key=''}={})=>{
+    const id=what+'|'+weave+'|'+key+(skin?skin.uuid:'')+(shade?shade.getHexString():'');if(cache.has(id))return cache.get(id);
+    const m=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:bodyVertex,fragmentShader:bodyFragment,side:T.DoubleSide,defines:{LIT:lite?1:2},uniforms:{...shared,uSkin:{value:skin},uForm:{value:skin?.userData?.form||null},uWhat:{value:what},uWeave:{value:weave},uShade:{value:shade||new T.Color(1,1,1)},uOwn:keep,uDamp:{value:.5}}});m.userData.lit=true;cache.set(id,m);return m;
+  };
+}
