@@ -51,7 +51,7 @@ vec4 sharp(vec2 u){
 void main(){
  float d=dist(v),k=circle(d);vec4 A=sharp(v);vec3 c=A.rgb;if(any(isnan(c))||any(isinf(c)))c=vec3(0.);vec4 S=texture(soft,v);
  // A moving lens smears what it passes, as long as the shutter is open.
- if(blur>.001&&d>blurFrom){vec4 w0=back*vec4(v*2.-1.,texture(zed,v).r*2.-1.,1.),q=was*vec4(w0.xyz/w0.w,1.);if(q.w>0.){vec2 e=(v-(q.xy/q.w*.5+.5))*blur;float l=length(e);e*=min(1.,.045/max(l,1e-5));if(l>px.x){float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);vec3 m=c;float w=1.;for(int i=0;i<7;i++){vec2 u=v+e*((float(i)+j)/7.-.5);float z=dist(u);float g=z>blurFrom?1.:0.;m+=min(texture(a,u).rgb,vec3(8.))*g;w+=g;}c=m/w;}}}
+ if(blur>.001&&d>blurFrom){vec4 w0=back*vec4(v*2.-1.,texture(zed,v).r*2.-1.,1.),q=was*vec4(w0.xyz/w0.w,1.);if(q.w>0.){vec2 e=(v-(q.xy/q.w*.5+.5))*blur;float l=length(e);e*=min(1.,.045/max(l,1e-5));if(l>px.x){float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);vec3 m=c;float w=1.;for(int i=0;i<7;i++){vec2 u=v+e*((float(i)+j)/7.-.5);float z=dist(u);float g=z>blurFrom?1.:0.;vec3 o=min(texture(a,u).rgb,vec3(8.));if(any(isnan(o)))g=0.,o=c;m+=o*g;w+=g;}c=m/w;}}}
  if(ao_>.0){float s=texture(ao,v).r;s=mix(1.,s,ao_*smoothstep(44.,24.,d)*smoothstep(2.2,.7,max(c.r,max(c.g,c.b))));c*=s;S.rgb*=s;}
  float m=max(smoothstep(.9,2.2,abs(k)),S.a<0.?smoothstep(.9,2.4,-S.a*2.):0.);c=mix(c,S.rgb,m);
  c+=texture(glow,v).rgb*bloom;c*=expo;

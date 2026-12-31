@@ -425,7 +425,7 @@ const fleshFragment=`
 precision highp float;precision highp int;precision highp sampler2DArray;
 in vec3 vP,vN,vR,vO;in vec4 vC;in vec2 vUv;flat in float vK;out vec4 pc_fragColor;
 uniform sampler2DArray uStone,uRelief;uniform sampler2D uMap,uForm;uniform samplerCube uEnv;
-uniform vec3 uEye,uSky,uGlow,uHaze,uKeyC;uniform vec4 uKey,uHair;uniform float uTime,uFog,uEnvOn,uOwn,uWet,uTailor;
+uniform vec3 uEye,uSky,uGlow,uHaze,uKeyC;uniform vec4 uKey,uHair;uniform float uTime,uFog,uEnvOn,uOwn,uWet,uTailor,uCape;
 ${lightGLSL}
 vec3 env(vec3 r,float ro){return uEnvOn>.5?textureLod(uEnv,r,ro*5.5).rgb:mix(uGlow,uSky,smoothstep(-.05,.75,r.y));}
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
@@ -438,13 +438,15 @@ void main(){
 #elif HAIR==2
   if(tex.a>.56||tex.a<.04)discard;
 #endif
+  // Shoulders and upper arms are under the cape, whatever the arms are doing.
+  if(uCape>.5&&K>.5&&K<1.5&&abs(vR.x)>.105&&vR.y>1.13&&tex.g*vC.g*vC.g>tex.b*vC.b*vC.b*.7)discard;
   vec3 N=normalize(vN),V=uEye-vP;float far=length(V);V/=far;bool back=!gl_FrontFacing;if(back)N=-N;
   vec3 alb=tex.rgb*vC.rgb*vC.rgb,n=N;float ao=vC.a,ro=.86,wrap=.20,f0=.04,gloss=.2,nap=0.,metal=0.;
   mat2x3 F=along(N,vUv);vec3 r=texture(uForm,vUv).xyz*2.-1.;r.y=-r.y;
   bool skin=K<.5;
   if(skin){n=normalize(N+(F[0]*r.x+F[1]*r.y)*1.15);float l=dot(alb,vec3(.33));ro=mix(.56,.40,smoothstep(.02,.35,l));ro+=.10*(h2(floor(vUv*2048.))-.5);wrap=.10;gloss=.95;f0=.030;}
   else if(K<1.5){
-    n=normalize(N+(F[0]*r.x+F[1]*r.y)*1.25);
+    n=normalize(N+(F[0]*r.x+F[1]*r.y)*.95);wrap=.42; // wool lets the light round the corner
 #ifdef FINE
     vec3 a=abs(vO);vec2 w=a.x>a.y&&a.x>a.z?vR.zy:a.z>a.y?vR.xy:vR.xz;float k=smoothstep(4.5,1.2,far);if(k>0.){w*=15.;vec4 q=texture(uRelief,vec3(w,12.));float th=texture(uStone,vec3(w,12.)).g;mat2x3 G=along(N,w);vec2 g=(q.xy*2.-1.)*k*.42;n=normalize(n+G[0]*g.x+G[1]*g.y);alb*=mix(1.,.62+.95*th,k*.75);}
 #endif
@@ -458,11 +460,11 @@ void main(){
       if(alb.b>alb.r*1.05&&q.y>.56){
         float e=0.,st=0.;
         if(arm<.5){
-          if(vO.z<-.05){e=max(e,SEAM(q.x)*step(q.y,1.375));e=max(e,SEAM(ax-.118-.020*sin((q.y-.60)*3.6)-.05*smoothstep(1.05,1.30,q.y))*step(q.y,1.27));e=max(e,SEAM(q.y-1.300+.10*ax*ax*8.)*step(ax,.18));
+          if(vO.z<-.05){e=max(e,SEAM(q.x)*step(q.y,1.375)*step(.80,q.y));e=max(e,SEAM(ax-.118-.020*sin((q.y-.60)*3.6)-.05*smoothstep(1.05,1.30,q.y))*step(q.y,1.27)*smoothstep(.72,.90,q.y));e=max(e,SEAM(q.y-1.300+.10*ax*ax*8.)*step(ax,.18));
             float v=smoothstep(.80,.79,q.y);H+=v*.0022*smoothstep(-.002,.003,q.x);dark*=1.-.55*v*(1.-smoothstep(.0,.010,abs(q.x-.002)));
             vec2 b=abs(vec2(q.x,q.y-.985))-vec2(.150,.0235);float d=max(b.x,b.y);H+=.0042*smoothstep(.0015+px,-.0025,d);dark*=1.-.50*smoothstep(.013,.0,d)*step(0.,d)*smoothstep(.01,-.02,q.y-.985);st=max(st,(1.-smoothstep(.0007,.0016+px,abs(d+.0048)))*step(.35,fract((ax+q.y)*170.)));
             float bt=length(vec2(ax-.134,q.y-.985));hornK=max(hornK,smoothstep(.0118+px,.0105,bt));H+=.0035*smoothstep(.012,.009,bt)-.0018*smoothstep(.007,.005,bt);horn=vec3(.050,.026,.014)*(1.+.8*smoothstep(.0085,.011,bt))*(1.-.9*smoothstep(.0014,.0008,abs(length(vec2(abs(ax-.134)-.0022,abs(q.y-.985)-.0022)))));}
-          else{vec2 c=vec2(ax-.128,q.y-.815-.16*(ax-.128)),b=abs(c)-vec2(.058,.024);float d=max(b.x,b.y);H+=.0032*smoothstep(.0015+px,-.0025,d);dark*=1.-.55*smoothstep(.012,.0,d)*step(0.,d)*step(c.y,-.018);st=max(st,(1.-smoothstep(.0007,.0016+px,abs(d+.0045)))*step(.35,fract((ax+q.y)*170.)));e=max(e,SEAM(ax-.150-.01*sin(q.y*5.))*step(q.y,.78));}
+          else{vec2 c=vec2(ax-.128,q.y-.815-.16*(ax-.128)),b=abs(c)-vec2(.058,.024);float d=max(b.x,b.y);H+=.0032*smoothstep(.0015+px,-.0025,d);dark*=1.-.55*smoothstep(.012,.0,d)*step(0.,d)*step(c.y,-.018);st=max(st,(1.-smoothstep(.0007,.0016+px,abs(d+.0045)))*step(.35,fract((ax+q.y)*170.)));e=max(e,SEAM(ax-.112-.03*(q.y-.85))*step(.845,q.y)*step(q.y,1.20)*.7);}
         }else{float cu=q.y-.905;e=max(e,SEAM(cu));H+=.0020*smoothstep(.002,-.003,cu);st=max(st,(1.-smoothstep(.0007,.0016+px,abs(cu+.006)))*step(.35,fract((q.x+q.z)*170.)));e=max(e,SEAM(q.z+.018)*step(q.y,1.30));vec2 b=vec2(q.z+.030,q.y-.880);float bt=min(length(b),length(b-vec2(0.,-.026)));if(vO.x*q.x>-.2){hornK=max(hornK,smoothstep(.0085+px,.0075,bt));H+=.003*smoothstep(.0085,.006,bt);horn=vec3(.05,.026,.014);}}
         H-=e*.0026;dark*=1.-.40*e;
         float zig=abs(fract(q.x*36.+q.z*36.)-.5)*2.,w=sin((q.y*520.+zig*7.));alb*=1.+.10*w*smoothstep(.0035,.0008,px);alb=mix(alb,alb*1.7,st*.55);
