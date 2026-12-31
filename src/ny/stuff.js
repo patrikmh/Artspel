@@ -129,7 +129,7 @@ precision highp float;precision highp int;precision highp sampler2DArray;
 in vec3 vP,vN;in vec2 vUv;in vec4 vCol;flat in vec4 vDat;in float vRise;
 out vec4 pc_fragColor;
 uniform sampler2DArray uStone,uRelief;uniform sampler2D uSigns,uShow,uShowD,uHome,uHomeD;uniform samplerCube uEnv;
-uniform vec3 uEye,uSky,uGlow,uHaze;uniform float uTime,uFog,uEnvOn,uOwn,uParty,uDry,uShut;
+uniform vec3 uEye,uSky,uGlow,uHaze;uniform float uTime,uFog,uEnvOn,uOwn,uParty,uDry,uShut,uSnow;
 ${lightGLSL}
 #ifdef GROUND
 uniform sampler2D uMirror,uGutter;uniform vec4 uGut,uWell[3],uWellN[3];uniform vec2 uScreen;uniform float uMirrorOn,uPuddle;
@@ -298,6 +298,16 @@ void main(){
   rp*=pool*smoothstep(26.,6.,far);
   n=normalize(mix(n,N,pool*.96));n=normalize(n+vec3(rp.x,0.,rp.y)*.16+vec3(vnoise(vP.xz*2.+uTime*.35)-.5,0.,vnoise(vP.xz*2.+7.-uTime*.3)-.5)*.012*pool);
 #endif
+  // Snow lies first where nobody walks, and where it is a little colder.
+  float white=0.;if(uSnow>.002&&uDry<.5){float g=vnoise(vP.xz*.55+4.)*.44+vnoise(vP.xz*3.1)*.30+vnoise(vP.xz*17.)*.26;float t=1.06-uSnow*1.16;
+#ifdef GROUND
+    t+=(road*.16+pool*.30)*(1.-uSnow*.6);
+#endif
+    white=smoothstep(.58,.90,N.y)*smoothstep(t,t+.16,g);float fine=vnoise(vP.xz*46.)*.6+vnoise(vP.xz*110.)*.4;alb=mix(alb,vec3(.66,.70,.77)*(.86+.22*fine),white);ro=mix(ro,.62,white);f0=mix(f0,.03,white);metal*=1.-white;emit*=1.-white*.9;n=normalize(mix(n,N+vec3(fine-.5,0.,vnoise(vP.zx*61.)-.5)*.30*smoothstep(16.,3.,far),white));wrap=mix(wrap,.35,white);
+#ifdef GROUND
+    film*=1.-white;pool*=1.-white;
+#endif
+  }
   vec3 D=vec3(0.),S=vec3(0.);cityLight(vP,n,V,ro,wrap,LIT,D,S);
   vec3 amb=mix(uGlow*.55,uSky*.8+uGlow*.35,n.y*.5+.5)*ao;
   float nv=max(dot(n,V),0.),fr=f0+(1.-f0)*pow(max(1.-nv,0.),5.)*(1.-ro*.85);
@@ -356,7 +366,7 @@ export function makeStuff(surfaces,lamps,{signs=null,show=null,lite=false,dry=fa
   const u={
     uStone:{value:surfaces.colour},uRelief:{value:surfaces.relief},uSigns:{value:signs},uShow:{value:show?.colour},uShowD:{value:show?.depth},uHome:{value:show?.home},uHomeD:{value:show?.homeDepth},uShut:{value:0},uEnv:{value:null},uEnvOn:{value:0},
     uLights:{value:lamps.tex},uGrid:{value:lamps.grid},uBox:{value:new T.Vector4(lamps.x0,lamps.z0,1/lamps.cell,0)},uCells:{value:new T.Vector2(lamps.w,lamps.h)},uDim:{value:1},
-    uEye:{value:new T.Vector3()},uSky:{value:new T.Color(.020,.025,.038)},uGlow:{value:new T.Color(.060,.050,.042)},uHaze:{value:new T.Color(.034,.033,.037)},uTime:{value:0},uFog:{value:.0052},uOwn:{value:0},uParty:{value:0},uDry:{value:dry?1:0},
+    uEye:{value:new T.Vector3()},uSky:{value:new T.Color(.020,.025,.038)},uGlow:{value:new T.Color(.060,.050,.042)},uHaze:{value:new T.Color(.034,.033,.037)},uTime:{value:0},uFog:{value:.0052},uOwn:{value:0},uParty:{value:0},uSnow:{value:0},uDry:{value:dry?1:0},
     uKey:{value:new T.Vector4(0,0,0,0)},uKeyC:{value:new T.Color(1,.84,.66)},uRise:{value:1},uFrom:{value:new T.Vector2()},uFlip:{value:0},uWind:{value:new T.Vector3(.6,0,.4)},
     uWell:{value:[0,1,2].map(()=>new T.Vector4(1e5,1e5,0,0))},uWellN:{value:[0,1,2].map(()=>new T.Vector4(0,1,0,0))},uMirror:{value:null},uGutter:{value:null},uGut:{value:new T.Vector4()},uMirrorOn:{value:0},uScreen:{value:new T.Vector2(1,1)},uPuddle:{value:0}
   };

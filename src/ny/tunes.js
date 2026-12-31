@@ -95,3 +95,14 @@ export function finalTune(made,who,{play:sayHum}={}){
     if(e===0)seen(q,{at:when,bar});
   };return q;
 }
+// ——— A dance that is seven years late. Slow, and nobody is in a hurry ———
+export function slowTune(){
+  const q={events:[],hot:0};
+  q.play=(n,when,beat,b)=>{const bar=floor(n/8),e=n%8,root=36+[0,0,9,9,2,2,7,7][bar%8],next=36+[0,0,9,9,2,2,7,7][(bar+1)%8],minor=[9,2].includes([0,0,9,9,2,2,7,7][bar%8]);
+    if(e===0||e===4)b.bass(e?root+7:root,when,{vel:.66,dur:beat*1.8});if(e===6&&next!==root)b.bass(next-1,when,{vel:.42,dur:beat*.8});
+    if(e===2||e===6)for(const k of [minor?3:4,7,minor?10:9])b.upright(root+24+k,when+.004*k,{vel:.40,dur:beat*1.1,pan:-.15});
+    if(e%4===0)b.drum('pedal',when,.0001+.22);if(e===4)b.drum('soft',when,.24);
+    // The melody holds its breath as long as the two of them do.
+    const tune=[[7,,,9,7,,4,],[2,,,4,,,,],[9,,,12,9,,7,],[4,,,,,,,],[5,,,9,12,,9,],[14,,12,,9,,,],[11,,,14,11,,7,],[7,,,,5,4,2,]][bar%8][e];if(tune!==undefined)b.upright(60+tune,when,{vel:.50+.12*q.hot,dur:beat*(e?1:1.7),pan:.12});
+    seen(q,{at:when,e})};return q;
+}

@@ -22,6 +22,11 @@ export const story={
   tape5:'Yes. Leave it. If one looks too long, it becomes decoration.',
   up1:()=>[...say('ada','Honey, that’s eight to the bar. We had it all along.'),...say('piet','So did I. I only didn’t know that it was yellow.')],
   yellow:'It was grey when we went down. Look at the windows.',
+  // ——— The card with a hole in it
+  card:()=>say('piet','Before we go on. I have cut a window in a card. Hold it up, and walk until the street behaves.'),
+  avenue:'There. The avenue has stopped pretending to be deep.',
+  tree:()=>say('piet','You looked at it. I heard you looking.','I painted a tree like that for three years. First it was red. Then it was grey. Then it was only what holds a tree up. Since then I cross the street.'),
+  sea:()=>say('piet','That is not a puddle. That is the sea at Domburg, at night. I stood on the pier and counted the waves. All plus and minus. It was the other war.'),
   way1:'South, along the avenue. There is a narrow door on Tenth Street. I pass it every day, and I have never seen it open.',
   // ——— Smalls, 1994
   down2:()=>[...say('june','Door’s open. It’s ninety-four, it’s New Year’s Eve, and we’re short a piano. You with the band?'),...say('piet','Nineteen hundred and ninety-four?'),...say('june','Last time I looked.'),...say('piet','Fifty years. And nobody has tidied up.'),...say('june','I play two bars, you play two bars. Nobody gets hurt.')],
@@ -39,10 +44,18 @@ export const story={
     ['I’d rather not say.','piet','That is kind. Then we finish it as if nothing depended on it. It is the only way.'])),...say('ellis','I don’t know who you are, sir. But you’ve been in my left hand since I was nine years old.'),...say('piet','One strip is left, and I know where it goes. Where the roads meet.')],
   blue:'Blue. For what goes on.',
   way3:'Sheridan Square. Quickly. It is almost midnight.',
+  // ——— Twenty past eleven: the wind
+  lost:'The strip! No. Leave it. The wind has made up its mind.',
+  bench:()=>[...asks(say('piet','Sit. I am seventy-one. In London a bomb fell next door. I picked the glass out of a picture, and went on. One day one is allowed not to go on.'),pick(
+    ['Then leave it unfinished.','piet','Unfinished is not the same as left behind.'],
+    ['It’s only a strip of tape.','piet','Only. Yes. That is what they say about a left hand.'],
+    ['I’ll get it. Wait here.','piet','You cannot outrun the wind. But it goes straight. Remember that.']))],
+  found:()=>say('piet','A tree. Naturally.','Good evening. It has been thirty years.','Look how it holds the strip. Straight, in the middle of all that crookedness. It has kept it for me.'),
+  let:()=>say('piet','I said there was too much of the old in the new. I was wrong. I had only left it standing outside. Come. Both of us, before twelve.'),
   // ——— Midnight
   square:()=>say('piet','Look. They have all come.','Take the other end. Don’t press before I say so.'),
   now:'Now.',
-  done:()=>say('piet','There is no old in it any more. Not one bit.','Happy New Year. Go home, before somebody frames us.'),
+  done:()=>say('piet','Now the old is in it too. And look, it dances.','Happy New Year. Go home, before somebody frames us.'),
   label:'The strip you laid is still not glued. Leave it like that. P. M.'
 };
 // Said in passing, once each, where they belong.
@@ -56,7 +69,11 @@ export const asides={
   tower:'A clock. Round, naturally.',
   puddle:'Everything twice, and the second time upside down. That is how one should paint.',
   help:'You help people. It makes us late. Go on doing it.',
-  night:'No night. No day. Only the relation between them.'
+  night:'No night. No day. Only the relation between them.',
+  snow:'Snow. The city is putting on a white ground. At last.',
+  lessons:'I took lessons in Paris, and practised at home with a chair. The chair was very good.',
+  three:'Because all the others are only these three, being polite to each other.',
+  fear:'Of midnight? No. Only of five past twelve.'
 };
 // Twelve people who are out tonight.
 export const quests={
@@ -74,6 +91,51 @@ export const quests={
   ferrante:{ask:'Three rolls, still hot. One for the pigeon man, one for Abe, one for the sailor. If they get cold, I’ll know. I always know.',done:'They ate? Good. Now the night can begin.',wait:'Go, go! Bread doesn’t wait.',goal:'Bring the hot rolls to Gus, Abe and Willem',gives:'Flour through a sieve',thanks:['gus','abe','willem']}
 };
 export const order=['ruth','gus','dot','sal','harriet','clarence','loretta','eddie','abe','willem','tomasz','ferrante'];
+// Later the same night. Those who have been helped have something to do with
+// each other, and need somebody who walks between them. Every step belongs to a
+// person or a place; the words before it are said, the goal is what is left to do.
+export const tales={
+  dance:{who:['clarence','loretta'],from:3,title:'The dance he owes',steps:[
+    {at:'clarence',say:['A dance? She remembers that? My knee gave out that night, and I was too proud to say so.'],goal:'Tell Loretta why Mr. Webb never came'},
+    {at:'loretta',say:['His knee? Seven years I thought it was me! Bring that man here. Slow is a tempo, too.'],goal:'Fetch Mr. Webb'},
+    {at:'clarence',say:['Slow, she says? Well, then. Walk ahead of me, and mind the wet stones.'],goal:'Walk Mr. Webb to Loretta',lead:'clarence'},
+    {at:'loretta',clap:true,say:['There. That’s paid. Now don’t you let go.'],lead:'clarence'}],end:'Seven years late, and exactly on the beat.'},
+  letter:{who:['willem','harriet'],from:2,title:'Dear Mother',steps:[
+    {at:'willem',say:['I have paper now. I have written: Dear Mother. Then it stops.'],goal:'Find somebody who knows how a letter goes on'},
+    {at:'harriet',say:['Dear Mother is the hard part. Tell me what he can see from here, and I’ll type.'],write:true,goal:'Post the letter in the green box'},
+    {place:'post',label:'Post the letter',goal:'Tell Willem that it is on its way'},
+    {at:'willem',say:['It is on its way? Then tonight she has a son again.']}],end:'It reached Amersfoort in the summer of 1945.'},
+  ship:{who:['eddie','dot'],from:2,title:'Third seam from the bow',steps:[
+    {at:'eddie',say:['You know what scares me? Not the sea. The seams. Who puts those ships together?'],goal:'Ask somebody who welds ships'},
+    {at:'dot',say:['His ship? I closed her myself! Third seam from the bow, there’s a D in it. Tell him to put his hand there.'],goal:'Tell Eddie about the third seam'},
+    {at:'eddie',say:['A D. I’ll find it in the dark. Tell her nobody sinks Dot.']}],end:'He put his hand on it every night.'},
+  awake:{who:['ruth','sal'],from:3,title:'The one who isn’t asleep',steps:[
+    {at:'ruth',say:['One of my forty is awake. Nineteen, by the window. He asked if there’d be any music tonight.'],goal:'Ask Sal about his radio'},
+    {at:'sal',say:['Under the ward? Take the radio, it comes out. Everything in this car comes out.'],goal:'Put the radio down below the ward'},
+    {place:'ward',label:'Put down the radio',radio:true,goal:'Ruth is listening, too'},
+    {at:'ruth',say:['He’s tapping on the rail. That hand hasn’t done a thing since Salerno.']}],end:'He asked who the piano player was.'},
+  cat:{who:['ferrante'],from:3,title:'Answers to Minton',steps:[
+    {at:'ferrante',say:['Minton! Black, white socks, a thief. Every night I put out the milk, and the milk stays.'],answers:['I’ve seen him. He’s warm, and there’s music.','He’s fine. He’s asleep on a piano.','He’ll be gone a while. He’s happy.'],goal:'Put the milk outside the narrow door on Tenth Street'},
+    {place:'milk',label:'Put down the milk',goal:'Tell Mr. Ferrante where the milk is'},
+    {at:'ferrante',say:['With musicians? Then he eats badly and sleeps well. Good. The bowl stays out.']}],end:'In 1994 there is still a bowl by the door.'},
+  list:{who:['abe','gus'],from:2,title:'Page two',steps:[
+    {at:'abe',say:['Page two is the names. My Danny’s on a convoy. You look. I only sell them.'],read:true,goal:'Read page two for Abe'},
+    {at:'abe',say:['Not there? Not there. Then I’ll bring Gus his coffee. He used to read them, too.'],goal:'Look in on Gus'},
+    {at:'gus',say:['My boy was on it in March. So I feed forty-four. Sit down, Abe. The Duchess likes you.']}],end:'They read it together after that.'},
+  scraps:{who:['tomasz'],from:2,title:'Hania, seven years old',steps:[
+    {at:'tomasz',say:['My Hania made a picture of the scraps. Would the gentleman look at it? She’s seven. She’s not afraid of anybody.'],goal:'Show Mondrian the picture'},
+    {at:'piet',say:['She leaves more white than I dare. May I borrow it until tomorrow?'],goal:'Tell Tomasz what he said'},
+    {at:'tomasz',say:['He wants to borrow it? From Hania? I’ll never hear the end of this!']}],end:'It hung on his wall for a month.'}
+};
+export const taleOrder=['letter','ship','list','scraps','dance','awake','cat'];
+// What Harriet types. Three things that can be seen from here.
+export const letter=[
+  ['You would laugh, the streets here are numbered.','I have a room with a window and half a tree.','There is a man here from beside the school.'],
+  ['Tonight a whole city stayed up to wait for one minute.','Somebody played the piano under the street.','A stranger asked me your name.'],
+  ['When I come home I will ring the Long John myself.','Keep the chair by the stove.','I am well. I am well. I am well.']
+];
+// Shouted after a strip of tape that is in a hurry.
+export const shouts={tomasz:'There! Over the awning!',harriet:'Yellow? It went past me like a sentence!',loretta:'The park, honey! Run!',eddie:'It’s up in the tree!'};
 // The telephone rings once more after Eddie has gone. A voice from another
 // picture: it is recorded there.
 export const phone='More yellow. Always more yellow.';
@@ -99,5 +161,5 @@ How you speak: a gentle, dry, exact man with a Dutch turn of phrase. One to thre
 export function spoken(){
   const out=[],put=(who,t)=>{if(t&&!out.some(q=>q[0]===who&&q[1]===t))out.push([who,t])},back=Object.fromEntries(Object.entries(names).map(([k,v])=>[v,k])),pages=l=>{for(const [n,t,,a] of l){if(n!=='You')put(back[n],t);if(a)for(const q of a)pages(q.pages)}};
   for(const v of Object.values(story))typeof v==='function'?pages(v()):v!==story.label&&put('piet',v);for(const t of Object.values(asides))put('piet',t);
-  for(const [id,q] of Object.entries(quests)){for(const k of ['ask','done','wait','ride','needle','hum'])if(q[k])put(id,q[k]);if(q.meet)pages(q.meet())}for(const [id,l] of Object.entries(calls))for(const t of l)put(id,t);for(const id of crowd){if(crowd.indexOf(id)<7)put(id,count);put(id,cheer)}return out;
+  for(const [id,q] of Object.entries(quests)){for(const k of ['ask','done','wait','ride','needle','hum'])if(q[k])put(id,q[k]);if(q.meet)pages(q.meet())}for(const q of Object.values(tales))for(const k of q.steps)for(const t of k.say||[])put(k.at,t);for(const [id,t] of Object.entries(shouts))put(id,t);for(const [id,l] of Object.entries(calls))for(const t of l)put(id,t);for(const id of crowd){if(crowd.indexOf(id)<7)put(id,count);put(id,cheer)}return out;
 }

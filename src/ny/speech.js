@@ -1,7 +1,7 @@
 import {takes} from './voicebank.js';
 import {lips} from './lips.js';
 import {direct,hearing} from '../acting.js';
-import {story,quests,asides,calls} from './script.js';
+import {story,quests,asides,calls,tales,shouts} from './script.js';
 // How everybody in New York means what they say, sentence by sentence, and
 // what their mouths do meanwhile: that was read out of the recordings.
 const letters='0123456789abcdefghijklmnopqrstuvwxyz',book=new Map();
@@ -62,4 +62,15 @@ act(q.willem.ask,'sad','worry','sad','annoyed');act(q.willem.wait,'sad');act('Yo
 act(q.tomasz.ask,'proud','joy','tender','worry','hope');act(q.tomasz.done,'joy','tender','proud');act(q.tomasz.wait,'curious','awe');
 act(q.ferrante.ask,'proud','intent','worry','annoyed');act(q.ferrante.done,'curious','joy','tender');act(q.ferrante.wait,'annoyed','dry');
 act('Five! Four! Three! Two! One!','joy','joy','joy','joy','laugh');act('Happy New Year!','laugh');
+// Between the cellars, and after eleven.
+act(story.card()[0][1],'intent','proud','mischief');act(story.avenue,'joy','dry');act(story.tree()[0][1],'annoyed','secret');act(story.tree()[1][1],'tender','tender','weary','awe','sad');act(story.sea()[0][1],'dry','awe','tender','intent','sad');
+act(story.lost,'surprise','sad','weary','dry');act(story.bench()[0][1],'weary','weary','pain','intent','sad');act('Unfinished is not the same as left behind.','tender');act('Only. Yes. That is what they say about a left hand.','dry','dry','tender');act('You cannot outrun the wind. But it goes straight. Remember that.','tender','secret','hope');
+act('A tree. Naturally.','surprise','dry');act('Good evening. It has been thirty years.','tender','sad');act(story.found()[2][1],'awe','awe','tender');act(story.let()[0][1],'doubt','regret','tender','hope','intent');
+act(asides.snow,'surprise','joy','tender');act(asides.lessons,'proud','mischief');act(asides.three,'dry');act(asides.fear,'calm','dry','secret');act('She leaves more white than I dare. May I borrow it until tomorrow?','awe','tender');
+{const t=tales,l=(k,i)=>t[k].steps[i].say[0];
+act(l('dance',0),'surprise','awe','regret');act(l('dance',1),'surprise','laugh','intent','tender');act(l('dance',2),'surprise','worry','mischief');act(l('dance',3),'tender','joy','tender');
+act(l('letter',0),'worry','sad','sad');act(l('letter',1),'tender','intent');act(l('letter',3),'surprise','awe');act(l('ship',0),'worry','doubt','worry','curious');act(l('ship',1),'surprise','proud','proud','tender');act(l('ship',2),'awe','hope','joy');
+act(l('awake',0),'weary','tender','tender');act(l('awake',1),'doubt','tender','mischief');act(l('awake',3),'awe','awe');act(l('cat',0),'annoyed','annoyed','sad');act(l('cat',2),'surprise','dry','joy','tender');
+act(l('list',0),'worry','worry','intent','regret');act(l('list',1),'surprise','awe','tender','sad');act(l('list',2),'sad','dry','tender','mischief');act(l('scraps',0),'proud','doubt','proud','joy');act(l('scraps',2),'surprise','joy','laugh')}
+for(const t of Object.values(shouts))act(t,'surprise','joy');
 direct(m);void calls;

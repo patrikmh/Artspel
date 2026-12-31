@@ -49,3 +49,17 @@ for(const l of licks)for(const [e,len,k] of l)assert(e>=0&&e<16&&len>0&&Math.abs
 // ——— A night that begins ———
 const f=fresh();assert.equal(f.stage,0);assert.deepEqual(f.helped,[]);assert(!Object.is(fresh().q,f.q));
 console.log(`New York: ${lines.length} lines spoken by ${Object.keys(takes).length}, ${along(course(...stops[1],{at:stops[2]})).toFixed(0)} + ${along(course(...stops[2],{at:stops[3]})).toFixed(0)} m between the cellars, twelve errands, four pieces of music.`);
+// ——— Between the cellars ———
+import {windows,windowIds,makeLook,waves,pictureOf} from '../src/ny/card.js';
+import {beatOf,hints,taleOpen,taleAt,taleStep,tree} from '../src/ny/beats.js';
+import {tales,taleOrder,letter,shouts} from '../src/ny/script.js';
+import {slowTune} from '../src/ny/tunes.js';
+for(const id of windowIds){const w=windows[id];assert(gap(...w.at)>.5,id+': one can stand there');for(const [a,b,,,to] of w.lines)for(const p of [a,b,...(to||[])])assert(Math.abs(p[0])<=1.01&&Math.abs(p[1])<=1.01,id);assert(pictureOf(id).lines.length===w.lines.length);
+  // Whoever looks for it finds it, and nobody finds it by accident.
+  const l=makeLook(id,{x:w.at[0]+.7,z:w.at[1]-.5,yaw:w.yaw+1.4,pitch:0});for(let i=0;i<60;i++)l.tick(1/60);assert.equal(l.phase,'look',id+' is not given away');for(let i=0;i<900&&l.phase==='look';i++){l.turn(Math.max(-.01,Math.min(.01,(w.yaw-l.yaw)*.06)),Math.max(-.01,Math.min(.01,(w.pitch-l.pitch)*.06)));const dx=-l.ox,dz=-l.oz,d=Math.hypot(dx,dz)||1,k=Math.min(1,d*4);l.tick(1/60,(Math.cos(l.yaw)*dx+Math.sin(l.yaw)*dz)/d*k,(Math.sin(l.yaw)*dx-Math.cos(l.yaw)*dz)/d*k)}assert.equal(l.phase,'found',id+' can be found');for(let i=0;i<90;i++)l.tick(1/60);assert(Math.abs(l.yaw-w.yaw)<.002)}
+assert(waves().length>60);
+{const c=fresh(),said=[];c.stage=2;const flag={card:'card',avenue:'w_avenue',tree:'w_tree',toldTree:'toldTree',sea:'w_sea',toldSea:'toldSea',lost:'lost',bench:'bench',chase:'caught',found:'found'};for(const st of [2,3,4]){c.stage=st;for(let b;b=beatOf(c);){said.push(b);assert(hints[b],b);c.n[flag[b]]=1}}assert.deepEqual(said,Object.keys(flag),'the night in its order')}
+{const c=fresh();c.stage=4;for(const id of order)c.q[id]=3;const met=new Set();for(const id of taleOrder){const t=tales[id];assert(t.steps.every(s=>s.at||s.place));let n=0;while(taleOpen(c,id)&&n++<9){const s=t.steps[taleStep(c,id)];if(s.at){met.add(s.at);if(s.at!=='piet')assert(taleAt(c,s.at),id)}c.t[id]=taleStep(c,id)+1}assert.equal(taleStep(c,id),t.steps.length,id)}for(const id of order)assert(met.has(id),id+' has a second half');c.stage=5;assert(!taleOrder.some(id=>taleOpen(c,id)))}
+assert(letter.length===3&&letter.every(l=>l.length===3));for(const id in shouts)assert(order.includes(id));assert(gap(tree.x,tree.z)>1);
+{const out=perform(slowTune(),128,60/76).out;assert(out.filter(q=>q[0]==='upright').length>60)}
+console.log(`Between them: ${windowIds.length} windows, ten beats, ${taleOrder.length} stories that need somebody to walk, ${Object.values(tales).reduce((a,t)=>a+t.steps.length,0)} steps.`);
