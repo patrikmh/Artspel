@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {Mason} from './mason.js';
 import {MAT} from './stuff.js';
-import {blocks,edges,ends,nodes,bounds,toSegment,inside} from './plan.js';
+import {blocks,edges,ends,nodes,bounds,toSegment,inside,onRoad} from './plan.js';
 import {PARK,SQUARE,ISLANDS,houses} from './lots.js';
 import {KERB} from './houses.js';
 // The floor of the city: one sheet of road, slabs along every house, granite
@@ -83,6 +83,10 @@ export function yards(){
     if(q>.55){M.use(MAT.wood,0x54483c,h.seed+5);const u=h.w*.1;M.box(u,0,-d-D+.3,u+1.9,2.1,-d-D+2.1,'u')}
     if(D>5.5&&s>.42)trees.push([...at(h.w*(.3+.4*q),-d-D*.62),q]);
     if(s<.30&&!b.outer)bulbs.push([...at(h.w*(.3+.4*q),-d-.35),2.5+q,q]);
+    // At the edge of the quarter another row of houses stands behind the first.
+    if(b.outer){const w0=-d-D-3-3*q,dd=9+7*s,free=[.1,.9].every(k=>[0,.5,1].every(m=>{const [x,z]=at(h.w*k,w0-dd*m);return !onRoad(x,z)&&!hit(x,z,h)&&!blocks.some(o=>!o.outer&&inside(o.pts,x,z))}));
+      if(free){const H=8+9*((h.seed*31%97)/97);M.use(MAT.brick,[0x7a5648,0x8c8074,0x5c4a44,0x9a8a78][h.seed%4],h.seed+9);M.box(.1,0,w0-dd,h.w-.1,H,w0,'u');M.use(MAT.roof,[0xa0a0a0,0x7c7c7c,0x94867a][h.seed%3],h.seed);M.box(0,H,w0-dd-.1,h.w,H+.25,w0+.1,'');M.use(MAT.brick,0x6c5448,h.seed);M.box(h.w*.2,H,w0-dd*.6,h.w*.2+1.1,H+1.6,w0-dd*.6+.8,'u');
+        if(q>.35){M.use(MAT.lamp,[0xffd9a0,0xffe9c8,0xd8ffd8][h.seed%3],0,3);const u=h.w*(.3+.4*s);M.box(u,H+.26,w0-dd*.35,u+1.3,H+.32,w0-dd*.35+.9,'')}}}
     // A line between two posts, with sheets on it.
     if(s>.62&&D>5){const w=-d-D*.42;M.use(MAT.cloth,[0xc9c4b8,0xb8bcc4,0xc4b49c][h.seed%3],h.seed);for(let k=0;k<3;k++){const u=h.w*(.12+.27*k);M.face([u,1.0,w],[u+h.w*.2,1.0,w],[u+h.w*.2,2.0,w-.2],[u,2.0,w-.2],[0,.6,.8],[[0,0],[1,0],[1,1],[0,1]])}}
   }

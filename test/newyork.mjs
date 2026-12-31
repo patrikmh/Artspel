@@ -9,6 +9,9 @@ import {course,carrot,along} from '../src/ny/companion.js';
 import {gap,fresh,clubs,records} from '../src/ny/city.js';
 import {spoken,story,quests,order,names,crowd,asides,calls} from '../src/ny/script.js';
 import {takes} from '../src/ny/voicebank.js';
+import {lips} from '../src/ny/lips.js';
+import '../src/ny/speech.js';
+import {score,moods} from '../src/acting.js';
 import samples from '../src/ny/samples.js';
 import {tapeTune,tradeTune,danceTune,finalTune,answer,licks,padNote,parts,pulse} from '../src/ny/tunes.js';
 const asset=n=>new URL('../dist/assets/'+n,import.meta.url),size=n=>fs.statSync(asset(n)).size;
@@ -41,6 +44,8 @@ function perform(tune,steps,beat=60/130,each){
 for(const l of licks)for(const [e,len,k] of l)assert(e>=0&&e<16&&len>0&&Math.abs(k)<25);assert(answer([{e:0,l:1,k:5},{e:4,l:2,k:10}]).at(-1)[2]===0,'home again');
 {const st={steps:0},t=danceTune(st),out=perform(t,288,60/126,(n,b)=>{if(n%2===0){st.steps=n/2;t.step(b,n*.2,{idx:n%13,corner:n%14===0?1+n/14:0,beat:.47,n})}}).out;assert(out.length>600)}
 {const who=order.slice(),t=finalTune({tape:null,trade:[],dance:[]},who,{play(){}}),out=perform(t,16*12,60/pulse,n=>{t.stage=Math.min(4,Math.floor(n/32))}).out;for(const n of ['street','bass','upright','tenor','drum'])assert(out.some(q=>q[0]===n),'the last piece has '+n)}
+// ——— Mouths: the shapes fill the line they were heard in, and every feeling exists ———
+{let missing=0;for(const [who,l] of Object.entries(takes)){const keys=Object.keys(l);assert.equal(lips[who]?.length,keys.length,who);keys.forEach((t,i)=>{const s=lips[who][i];if(!s){missing++;return}assert(/^([_pftdcrkwoaei][1-9a-z])+$/.test(s),who+': '+t);const d=[...s].filter((_,k)=>k%2).reduce((a,c)=>a+parseInt(c,36)*.02,0);assert(Math.abs(d-l[t][1])<1,`${who}: ${t} ${d} ${l[t][1]}`);const q=score(t,l[t][1],who);assert(q.lips?.length>1,who+": "+t+" "+s);for(const m of q.sentences)assert(moods[m.mood],m.mood)})}assert(missing<=2,missing+' lines without lips')}
 // ——— A night that begins ———
 const f=fresh();assert.equal(f.stage,0);assert.deepEqual(f.helped,[]);assert(!Object.is(fresh().q,f.q));
 console.log(`New York: ${lines.length} lines spoken by ${Object.keys(takes).length}, ${along(course(...stops[1],{at:stops[2]})).toFixed(0)} + ${along(course(...stops[2],{at:stops[3]})).toFixed(0)} m between the cellars, twelve errands, four pieces of music.`);

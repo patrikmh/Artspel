@@ -535,7 +535,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     const sway=m*w.sway*-cos(load),list=m*(.05+w.sway*.6)*cos(load+.3);
     rig.frame.position.y=0;
     // On a chair: the seat takes the weight, and short legs swing in the air.
-    const sits=p.puppet?.sit||0,hipY=.9+bob-.012*m-.5*abs(now[19])*.3-(p.puppet?.low??.17)*sits;
+    const sits=p.puppet?.sit||0,hipY=(p.def.build.real?.8965:.9)+bob-(p.def.build.real?.004:.012)*m-.5*abs(now[19])*.3-(p.puppet?.low??.17)*sits;
     // Bending down, the hips go back so that nobody falls on their nose.
     const seat=-.30*max(0,now[0]-.17)*(1-m)-.30*sits;p.seat=(p.seat||0)+(seat-(p.seat||0))*(1-exp(-dt*12));
     rig.hips.position.set(sway+now[19]+now[20]*.12,hipY,p.seat);
@@ -586,12 +586,12 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
       if(sits&&p.puppet.ground){z=mix(z,p.puppet.reach?.[i]??.15,sits);x=mix(x,side*(p.puppet.wide??.12),sits);lift=mix(lift,p.puppet.tap?.[i]||0,sits);toe=mix(toe,(p.puppet.tap?.[i]||0)*-3,sits)}else if(sits){z=mix(z,.12+.10*sin(p.clock*3.1+i*2.6),sits);x=mix(x,side*.085,sits);lift+=sits*(.13+.05*max(0,sin(p.clock*3.1+i*2.6)));toe=mix(toe,-.25,sits)}
       z=max(-.5,min(.5,z));
       const gx=p.x+(c*x+sn*z)*h,gz=p.z+(c*z-sn*x)*h,ground=max(-.3,min(.3,(land.height(gx,gz)-y)/h));
-      const g=p.feet[i];g.X=x;g.Z=z;g.toe=toe;g.fy=ground+lift+.085+(toe<0?-toe*.09:toe*.05);
+      const g=p.feet[i];g.X=x;g.Z=z;g.toe=toe;g.fy=ground+lift+(p.def.build.real?.062:.085)+(toe<0?-toe*(p.def.build.real?.105:.09):toe*.05);
       g.hx=side*(rig.hip??.088*p.def.build.w)+rig.hips.position.x*.8;
     }
     // The pelvis sinks into a long step instead of snapping the knee straight.
     let room=9;
-    for(let i=0;i<2;i++){const g=p.feet[i],top=g.fy+Math.sqrt(max(.2,.803*.803-(g.Z-p.seat)**2-(g.X-g.hx)**2))+.02;const d=abs(room-top);room=min(room,top)-(d<.3?.014*Math.log(1+exp(-d/.014)):0)}
+    for(let i=0;i<2;i++){const g=p.feet[i],top=g.fy+Math.sqrt(max(.2,(p.def.build.real?.8165*.8165:.803*.803)-(g.Z-p.seat)**2-(g.X-g.hx)**2))+(p.def.build.real?.018:.02);const d=abs(room-top);room=min(room,top)-(d<.3?.014*Math.log(1+exp(-d/.014)):0)}
     const low=min(hipY,room);p.sunk=p.sunk===undefined?hipY-low:p.sunk+((hipY-low)-p.sunk)*(1-exp(-dt*30));
     const d0=hipY-room,pelvis=hipY-max(p.sunk,.5*(d0+Math.sqrt(d0*d0+.0004)));rig.hips.position.y=pelvis;
     for(let i=0;i<2;i++){

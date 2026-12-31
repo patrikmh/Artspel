@@ -263,7 +263,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
     const tall=cam.aspect<.9,y=height(H.x,H.z);H.y=H.y===undefined?y:H.y+(y-H.y)*(1-exp(-dt*9));let fov=tall?56:44;
     if(shot_)return threshold(dt,tall);
     if(ui.mode()==='dialogue'&&folk.talking&&talkTo!=='piet'){const p=folk.place(line?.site&&at[line.site]?line.site:talking);if(p){if(shot!==p){const room=s=>min(.9,...[.5,.95,1.35].map(r=>gap(p.x+sin(p.yaw+.3*s)*r,p.z+cos(p.yaw+.3*s)*r)));side_=room(1)+.12<room(-1)?-1:1}portrait(p,p.yaw+.30*side_,tall,dt);cut=true;return}}
-    if(ui.mode()==='dialogue'&&talkTo==='piet'){const s=Math.sign((cart.at.x-P.x)*cos(P.yaw)-(cart.at.z-P.z)*sin(P.yaw))||1,a=P.yaw-(.22+.05*sin(clock*.11))*s,r=(tall?1.95:1.6)-.10*sat((line?.age||0)/9),h=height(P.x,P.z);E.set(P.x+sin(a)*r,h+1.62,P.z+cos(a)*r);A.set(P.x,h+(tall?1.38:1.48),P.z);if(settle_.x===undefined||dolly.name!=='piet')settle_.copy(E);else settle_.lerp(E,1-exp(-dt*4));aimAt.copy(A);eyeAt.copy(settle_);focus=dolly.take('piet',settle_,A,tall?46:38,r,dt,{secs:1.25,swing:.45*s,still:1});cut=true;return}
+    if(ui.mode()==='dialogue'&&talkTo==='piet'){const s=Math.sign((cart.at.x-P.x)*cos(P.yaw)-(cart.at.z-P.z)*sin(P.yaw))||1,a=P.yaw-(.22+.05*sin(clock*.11))*s,r=(tall?1.50:1.42)-.10*sat((line?.age||0)/9),h=height(P.x,P.z);E.set(P.x+sin(a)*r,h+1.62,P.z+cos(a)*r);A.set(P.x,h+(tall?1.38:1.48),P.z);if(settle_.x===undefined||dolly.name!=='piet')settle_.copy(E);else settle_.lerp(E,1-exp(-dt*4));aimAt.copy(A);eyeAt.copy(settle_);focus=dolly.take('piet',settle_,A,tall?46:38,r,dt,{secs:1.25,swing:.45*s,still:1});cut=true;return}
     shot=null;
     const run=sat((H.speed-1.8)/1.5),arm=(tall?3.35:2.75)+.55*run,side=tall?.20:.42,cy=cos(eye.yaw),sy=sin(eye.yaw),hx=H.x+cy*side,hz=H.z+sy*side,cp=cos(eye.pitch);let r=.6;for(;r<arm;r+=.18){const x=hx-sy*r*cp,z=hz+cy*r*cp;if(gap(x,z)<.28)break}eye.arm+=(min(arm,r)-eye.arm)*(1-exp(-dt*(r<eye.arm?16:2.6)));
     const up=1.52+.10*run;E.set(hx-sy*eye.arm*cp,H.y+max(.22,up+sin(eye.pitch)*eye.arm+.10),hz+cy*eye.arm*cp);A.set(hx+sy*4,H.y+up-sin(eye.pitch)*4-.10,hz-cy*4);const k=cut?1:1-exp(-dt*15);eyeAt.lerp(E,k);aimAt.lerp(A,cut?1:1-exp(-dt*18));cut=false;eye.wide=(eye.wide||0)+(run*4-(eye.wide||0))*(1-exp(-dt*3));eye.fov=fov+eye.wide;
@@ -289,7 +289,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
   // it sits, stands or bends down. The longer somebody speaks, the closer one listens.
   const face=new T.Vector3();
   function portrait(p,a,tall,dt){
-    p.rig.head.updateWorldMatrix(true,false);p.rig.head.getWorldPosition(V);V.y+=.06;if(shot!==p){shot=p;face.copy(V);portrait.near=0}else face.lerp(V,1-exp(-dt*3));portrait.near+=(sat((line?.age||0)/8)-portrait.near)*(1-exp(-dt*.9));a+=.055*sin(clock*.13);const low=innerHeight<520,h=p.def.build.h;let r=(tall?1.95:1.5)*(.55+.45*h)-.13*portrait.near;for(;r>.95;r-=.12)if(gap(face.x+sin(a)*r,face.z+cos(a)*r)>.18)break;portrait.r=portrait.r===undefined||dolly.name!=='face:'+p.def.id?r:portrait.r+(r-portrait.r)*(1-exp(-dt*3));r=portrait.r;
+    p.rig.head.updateWorldMatrix(true,false);p.rig.head.getWorldPosition(V);V.y+=.06;if(shot!==p){shot=p;face.copy(V);portrait.near=0}else face.lerp(V,1-exp(-dt*3));portrait.near+=(sat((line?.age||0)/8)-portrait.near)*(1-exp(-dt*.9));a+=.055*sin(clock*.13);const low=innerHeight<520,h=p.def.build.h;let r=(tall?1.50:1.34)*(.55+.45*h)-.13*portrait.near;for(;r>.95;r-=.12)if(gap(face.x+sin(a)*r,face.z+cos(a)*r)>.18)break;portrait.r=portrait.r===undefined||dolly.name!=='face:'+p.def.id?r:portrait.r+(r-portrait.r)*(1-exp(-dt*3));r=portrait.r;
     E.set(face.x+sin(a)*r,face.y+.03,face.z+cos(a)*r);A.set(face.x,face.y-(tall?.30:low?.27:.19),face.z);eyeAt.copy(E);aimAt.copy(A);const s=Math.sign((E.x-dolly.now.e.x)*cos(H.face)+(E.z-dolly.now.e.z)*sin(H.face))||1;focus=dolly.take('face:'+p.def.id,E,A,tall?44:38,r,dt,{secs:dolly.name?.startsWith('face')||dolly.name==='piet'?.85:1.2,swing:.42*s,still:1});
   }
   let shot=null,side_=1;
@@ -298,7 +298,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
   let tilt_=0,slide_=0,risen=null;
   function above(p,dt){
     const f=p?ui.sheet?.()??0:0;let want=0,aside_=0;
-    if(f>.02){p.rig.head.updateWorldMatrix(true,false);p.rig.head.getWorldPosition(V);V.y+=.075*(p.def.build.h||1);V.applyMatrix4(K4.copy(cam.matrixWorld).invert());if(V.z<-.2){const y=.5-.5*V.y/(-V.z*Math.tan(cam.fov*PI/360));want=max(-.08,min(.36,y-(1-f)*.49));const x=.5+.5*V.x/(-V.z*Math.tan(cam.fov*PI/360)*cam.aspect);aside_=max(-.3,min(.3,x-max(.36,min(.64,x))))}}
+    if(f>.02){p.rig.head.updateWorldMatrix(true,false);p.rig.head.getWorldPosition(V);V.y+=.075*(p.def.build.h||1);V.applyMatrix4(K4.copy(cam.matrixWorld).invert());if(V.z<-.2){const y=.5-.5*V.y/(-V.z*Math.tan(cam.fov*PI/360));want=max(-.08,min(.36,y-(1-f)*.49));const x=.5+.5*V.x/(-V.z*Math.tan(cam.fov*PI/360)*cam.aspect);const m=cam.aspect<.9?.44:.36;aside_=max(-.3,min(.3,x-max(m,min(1-m,x))))}}
     if(p!==risen&&!dolly.moving&&dt===0){tilt_=want;slide_=aside_}risen=p;{const k=1-exp(-dt*(dolly.moving?3.4:5.5));tilt_+=(want-tilt_)*k;slide_+=(aside_-slide_)*k}
     if(abs(tilt_)+abs(slide_)>.002){renderer.getSize(W2);cam.setViewOffset(W2.x,W2.y,slide_*W2.x,tilt_*W2.y,W2.x,W2.y)}else if(cam.view)cam.clearViewOffset();
   }
@@ -321,7 +321,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
     // Going down: first the lines bend, then the houses grow, then we land.
     // Going up: the houses sink, the paint comes in over the streets, and last of all the lines straighten.
     const v=from?u:1-u,bend=smooth(from?(v-.06)/.36:(v-.02)/.18),wash=from?mix(-60,760,smooth((v-.30)/.58)**1.4):mix(760,-60,smooth((u-.50)/.36)),grow=from?smooth((v-.34)/.50):min(1,max(0,(wash-70)/680));f.cover=v<(from?.29:.165);
-    b.uBend.value=bend;b.uFrom.value.set(H.x,H.z);b.uWash.value=wash;b.uShow.value=1;town.stuff.u.uRise.value=grow;town.stuff.u.uFrom.value.set(H.x,H.z);town.stuff.u.uFog.value=mix(.0003,.0052,smooth((v-.4)/.55));
+    b.uBend.value=bend;b.uFrom.value.set(H.x,H.z);b.uWash.value=wash;b.uShow.value=1;b.uGo.value.set(0,0,0);b.uGlowing.value=0;b.uNear.value=smooth((v-.05)/.2);b.uLamp.value.set(1,1,1);b.uEye.value.copy(cam.position);town.stuff.u.uRise.value=grow;town.stuff.u.uFrom.value.set(H.x,H.z);town.stuff.u.uFog.value=mix(.0003,.0052,smooth((v-.4)/.55));
     dolly.cut();camera(0);E.copy(cam.position);A.copy(aimAt);const high=cam.aspect<.9?760:600,h=exp(mix(Math.log(high),Math.log(max(1.4,E.y)),smooth(v*1.02)**.9)),w=smooth((v-.16)/.44),tilt=smooth((v-.50)/.48);
     V.set(mix(top[0],E.x,w),h,mix(top[1],E.z,w));W.set(mix(top[0],A.x,w),mix(0,A.y,tilt),mix(top[1]-.01,A.z,w));K.set(0,0,-1).lerp(N.set(0,1,0),tilt).normalize();
     // Never straight down and level at once: aim a little further up the street.
@@ -372,7 +372,9 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
     if(mode!=='street'||club||night||!town||reduced())return 0;ui.prompt('');ui.cinema(true);mode='rise';town.scene.add(board.group);board.group.visible=true;board.u.uBend.value=1;flight={t:0,s:2.5,down:false,out:true,at:[H.x,H.z],e:cam.position.clone(),a:aimAt.clone(),fov:cam.fov};hear().street('chime3',0,{vel:.3});return 2.35;
   }
   function go_(dt){
-    const f=flight;f.t+=dt;const v=sat(f.t/f.s),b=board.u,k=v*v*(1.6-.6*v);b.uShow.value=1;b.uNear.value=smooth(v/.4);b.uFrom.value.set(...f.at);b.uWash.value=mix(105,-46,sat((v-.04)/.80)**.85);f.v=1-.72*smooth(v);f.cover=false;
+    const f=flight;f.t+=dt;const v=sat(f.t/f.s),b=board.u,k=v*v*(1.6-.6*v);b.uShow.value=1;b.uNear.value=1;b.uFrom.value.set(...f.at);b.uWash.value=-9999;
+    // The way in, backwards: the lines catch along their streets, the squares come out of the traffic, the white is woven in between.
+    b.uGo.value.set(1-sat((v-.42)/.42),1-sat((v-.03)/.62),1-sat((v-.18)/.55));b.uGlowing.value=1.9/look.expo.value;f.v=1-.72*smooth(v);f.cover=false;
     town.stuff.u.uFrom.value.set(...f.at);town.stuff.u.uRise.value=1-smooth((v-.22)/.76);b.uLamp.value.set(1.06,1,.90);
     const l=smooth((v-.05)/.85);V.copy(f.e);V.y+=52*k;V.x-=sin(eye.yaw)*9*k;V.z+=cos(eye.yaw)*9*k;W.copy(f.a);W.x=mix(W.x,f.at[0]+sin(eye.yaw)*6,l);W.z=mix(W.z,f.at[1]-cos(eye.yaw)*6,l);W.y=mix(W.y,.5,l);
     cam.position.copy(V);cam.up.set(0,1,0);cam.lookAt(W);cam.near=max(.05,V.y*.012);cam.fov=mix(f.fov,44,l);cam.updateProjectionMatrix();cam.updateMatrixWorld();b.uEye.value.copy(V);look.flat_.value=smooth((v-.4)/.6);focus=V.distanceTo(W);dolly.cut();

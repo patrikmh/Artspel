@@ -15,8 +15,8 @@ import {makeDolly} from './dolly.js';
 // that cannot happen without you.
 const {min,max,abs,sin,cos,exp,PI,atan2,hypot,floor,random}=Math,sat=x=>min(1,max(0,x)),mix=(a,b,t)=>a+(b-a)*t,smooth=x=>(x=sat(x),x*x*(3-2*x));
 export const manner={
-  hero:{speed:1.62,stride:.35,bounce:.018,sway:.014,lean:.05,swing:.46,hunch:.0,run:[2.05,2.9,.40]},piet:{speed:1.12,stride:.31,sway:.010,bounce:.010,lean:.02,swing:.34,hunch:.02,run:[1.75,2.5,.36]},
-  plain:{speed:1.15,stride:.32,bounce:.016,sway:.018,lean:.04,swing:.42,hunch:.02}};
+  hero:{speed:1.62,stride:.285,bounce:.010,sway:.012,lean:.045,swing:.40,hunch:.0,run:[2.05,2.9,.40]},piet:{speed:1.12,stride:.228,sway:.010,bounce:.006,lean:.03,swing:.27,hunch:.02,run:[1.75,2.5,.36]},
+  plain:{speed:1.15,stride:.245,bounce:.008,sway:.014,lean:.03,swing:.33,hunch:.02}};
 export const voiceOf=id=>'ny-'+id;
 export const person=(index,id,{body=id,name=id,walk='plain',plan,yaw,dry=false}={})=>({id,body,name,short:name,dry,build:{real:true,h:index[body].h||1.05,w:1,age:index[body].age||.4,cape:body==='ruth',hat_:{clarence:.030,abe:.040,tomasz:.040,sal:.040}[body]||0,cap:{abe:.88,tomasz:.84,sal:.86}[body]||0,coat:{hero:.553,piet:.478,tomasz:.625}[body]||0,hem:['ruth','harriet'].includes(body)?.455:0,skin:0,hair:0},walk:typeof walk==='string'?manner[walk]:walk,voice:voiceOf(id),plan:plan||[[0,0,'idle',1e6]],yaw,talk:[[['…','…']]],hum:[]});
 // When no sound can be heard the beat goes on all the same.
@@ -128,7 +128,7 @@ export function makeClub(id,kit,{band,made={},guests=[],voice,level,seconds,say,
   // Each room has a place from where one sees both hands and faces.
   function framing(portrait){
     if(club.view==='talk'){
-      const p=who[club.speaker]||who.piet,h=p.def.build.h,y=stageAt(p.x,p.z),near_=portrait?1.75:1.45,a=p.yaw+(R.sides?.[p.def.id]??.42);let r=near_;for(;r>.8;r-=.1)if(inside(R.ring.map(q=>[q[0]*.93,q[1]*.93]),p.x+sin(a)*r,p.z+cos(a)*r))break;
+      const p=who[club.speaker]||who.piet,h=p.def.build.h,y=stageAt(p.x,p.z),near_=portrait?1.48:1.34,a=p.yaw+(R.sides?.[p.def.id]??.42);let r=near_;for(;r>.8;r-=.1)if(inside(R.ring.map(q=>[q[0]*.93,q[1]*.93]),p.x+sin(a)*r,p.z+cos(a)*r))break;
       E.set(p.x+sin(a)*r,y+h*(p.puppet.sit?1.18:1.56),p.z+cos(a)*r);A.set(p.x,y+h*(p.puppet.sit?1.06:portrait?1.36:1.42),p.z);const low=p.puppet.sit?.30:0;A.y-=low*0;return [portrait?46:40,r];
     }
     if(id==='vanguard'){E.set(.10*sin(time*.13),portrait?2.42:2.02,portrait?2.72:.72);A.set(0,portrait?.84:1.02,portrait?-2.0:-2.35);return [portrait?66:50,E.distanceTo(V.set(0,1,-1.75))]}

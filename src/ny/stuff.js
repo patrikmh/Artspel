@@ -462,7 +462,7 @@ void main(){
   if(skin){n=normalize(N+(F[0]*r.x+F[1]*r.y)*1.15);float l=dot(alb,vec3(.33));ro=mix(.56,.40,smoothstep(.02,.35,l));ro+=.10*(h2(floor(vUv*2048.))-.5);wrap=.10;gloss=.95;f0=.030;
     // Dark skin is brown, not red, and it is never one colour all over.
     float lk=dot(alb,vec3(.3,.55,.15));alb=mix(vec3(lk)*vec3(1.05,.98,.92),alb,mix(.72,.96,smoothstep(.02,.20,lk)));
-#ifdef FINE
+#if defined(FINE)||defined(FACE)
     if(far<3.2&&vR.y>uFace.x-.085&&vO.z>-.15){
       float px=length(fwidth(vR))*.7,close=smoothstep(3.2,1.6,far),H=0.,front=smoothstep(.05,.35,vO.z);vec2 w=folds(vR,px)*close*front*smoothstep(.12,.42,dot(N,V));
       float pore=n3(vR*1500.)*.6+n3(vR*760.)*.4,fine=smoothstep(.00075,.00025,px)*close;H-=w.x*.00062;H-=smoothstep(.58,.82,pore)*.000085*fine;H+=(n3(vR*vec3(330.,420.,330.))-.5)*.00010*close*smoothstep(.0016,.0006,px);
@@ -544,10 +544,10 @@ void main(){
 #endif
 }`;
 export function makeSkins(stuff,{lite=false}={}){
-  const u=stuff.u,make=(own,mode,fine)=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:fleshVertex,fragmentShader:fleshFragment,side:T.DoubleSide,defines:{LIT:lite?1:fine?3:1,HAIR:mode,...(fine?{FINE:1}:{})},uniforms:{...u,...own},
+  const u=stuff.u,make=(own,mode,fine,face=false)=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:fleshVertex,fragmentShader:fleshFragment,side:T.DoubleSide,defines:{LIT:lite?1:fine?3:face?2:1,HAIR:mode,...(fine?{FINE:1}:face?{FACE:1}:{})},uniforms:{...u,...own},
     ...(mode===2?{transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}:{})});
   let pane=null;
-  return {fine:(own,mode)=>make(own,mode,true),plain:(own,mode)=>make(own,mode,false),
+  return {fine:(own,mode)=>make(own,mode,true),near:(own,mode)=>make(own,mode,false,true),plain:(own,mode)=>make(own,mode,false),
     // Two thin panes that catch the lamps and nothing else.
     glass:()=>pane??=new T.ShaderMaterial({glslVersion:T.GLSL3,transparent:true,depthWrite:false,side:T.DoubleSide,defines:{LIT:lite?1:3},blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,uniforms:u,
       vertexShader:'out vec3 vP,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}',

@@ -167,3 +167,40 @@ det som syntes och vad som gjordes åt det.
 132. Strålkastarna på nära håll var mörka glas framför ett grått moln. Nu lyser de.
 133. Dörren längst ned i trappan var en vit fyrkant.
 134. På en stående telefon såg man ut genom taket när man kom ned i klubben, rakt in i blått. Kameran håller sig under taket.
+
+## Resan in och ut (nyårsafton, kväll)
+
+135. Rutmönstret och klippet till en platt karta är borta. Man går fram till duken, kameran följer över axeln och rakt in i en korsning av gula linjer.
+136. Duken har väv, penseldrag och krackelerad gul färg när man är nära.
+137. Linjerna böjer sig tills de ligger exakt på gatorna, sett rakt uppifrån, och husen reser sig ur det vita.
+138. Det vita repas upp tråd för tråd. De gula strecken brinner ut längs sina gator, de små rutorna krymper till bilar och försvinner sist.
+139. Färgen rinner ur staden samtidigt som strecken. Silvernatten är det som blir kvar.
+140. Kameran dyker mellan husen, lutar sig i kurvan och landar bakom någon som kommer gående, inte någon som står och väntar.
+141. Gårdarna bakom husen var tom asfalt uppifrån: staket, träd, tvätt, skjul, lampor över köksdörrar.
+142. Ett hus till bakom varje hus i utkanten.
+143. Tillbaka till museet: väven tråds in över gatan, husen sjunker, och kameran backar ut ur tavlan på väggen.
+144. En bildruta av fel värld ritades i själva bytet.
+
+## Ansikten
+
+145. Munnarna följer nu inspelningen ljud för ljud (tools/ny/sound/voices/lips.py), inte bokstäverna i texten. Två av 128 repliker går fortfarande på bokstäver.
+146. Fem nya muskler: läppar utåt, överläpp, underläpp, haka, näsborrar.
+147. Varje mening i New York har fått en egen känsla, satt för hand.
+148. Blicken: vänster öga, höger öga, munnen. Man tittar bort för att leta efter ord, uppåt för en idé och nedåt för en sorg, och huvudet följer lite efter.
+149. Blinkningar kommer när blicken flyttar sig.
+150. Veck i pannan, mellan brynen, vid ögonen och från näsa till mun, djupare med åren och med minen.
+151. Porer, ojämn hudton, röda näsor och kinder av kylan, färg i läpparna.
+152. Ögonvitorna lyste. Ögat ligger nu i skugga under locket och är rosa i vrårna.
+153. Mörk hy var röd. Den är brun.
+154. Ögonfransarna var sotade på alla, även gubbarna.
+155. Man kunde se gatan genom mungipan.
+
+## Kroppar
+
+156. Alla gick med böjda knän några centimeter ovanför marken, med nästan dubbelt så långa steg som en människa.
+157. Händer som pratar siktar på platser framför kroppen, med handflatan åt rätt håll, och kommer ned på den betonade stavelsen.
+158. Mondrian höll händerna stilla när han talade.
+159. Kepsarna var uppblåsta, håret växte genom Mr. Webbs hatt, och prickarna på Dots schalett svävade bredvid den.
+160. På vägen ut ur staden syntes ingen färg alls. Nu tänds strecken längs gatorna igen, rutorna kommer ur trafiken och den vita väven sluts runt husen.
+161. Samtalskameran står närmare ansiktet, och i telefonens höjdformat står den som talar mitt i bilden.
+162. Testet kontrollerar att varje inspelad replik har munformer lika långa som ljudet.
