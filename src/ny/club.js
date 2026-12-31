@@ -17,7 +17,7 @@ export const manner={
   hero:{speed:1.62,stride:.35,bounce:.018,sway:.014,lean:.05,swing:.46,hunch:.0,run:[2.05,2.9,.40]},piet:{speed:1.12,stride:.31,sway:.010,bounce:.010,lean:.02,swing:.34,hunch:.02,run:[1.75,2.5,.36]},
   plain:{speed:1.15,stride:.32,bounce:.016,sway:.018,lean:.04,swing:.42,hunch:.02}};
 export const voiceOf=id=>'ny-'+id;
-export const person=(index,id,{body=id,name=id,walk='plain',plan,yaw,dry=false}={})=>({id,body,name,short:name,dry,build:{h:index[body].h||1.05,w:1,age:index[body].age||.4,skin:0,hair:0},walk:typeof walk==='string'?manner[walk]:walk,voice:voiceOf(id),plan:plan||[[0,0,'idle',1e6]],yaw,talk:[[['…','…']]],hum:[]});
+export const person=(index,id,{body=id,name=id,walk='plain',plan,yaw,dry=false}={})=>({id,body,name,short:name,dry,build:{real:true,h:index[body].h||1.05,w:1,age:index[body].age||.4,skin:0,hair:0},walk:typeof walk==='string'?manner[walk]:walk,voice:voiceOf(id),plan:plan||[[0,0,'idle',1e6]],yaw,talk:[[['…','…']]],hum:[]});
 // When no sound can be heard the beat goes on all the same.
 export function quiet(){
   const t=()=>performance.now()/1000,no=()=>null;let c=null;const api={upright:no,grand:no,bass:no,tenor:no,drum:no,street:no,strike:no,level:no,load:()=>Promise.resolve(),ready:()=>true,get time(){return t()},get clock(){return c},
@@ -135,7 +135,7 @@ export function makeClub(id,kit,{band,made={},guests=[],voice,level,seconds,say,
     const k=min(1,(club.ui.steps||0)/20);{const f=portrait?who.hero.puppet.x*.42:0;E.set(.5*sin(time*.10)*(portrait?.3:1)+f,portrait?3.08:3.10,portrait?5.95:5.75);A.set(f,portrait?.30:.42,portrait?.30:-.30)}return [portrait?78:49,E.distanceTo(V.set(0,.8,R.floor.z(4)))];
   }
   club.camera=(cam,dt)=>{
-    const portrait=cam.aspect<.9,[f,focus]=framing(portrait),k=first?1:1-exp(-dt*(club.view==='talk'?3.4:2.2));first=false;eye.lerp(E,k);aim.lerp(A,k);fov+=(f-fov)*k;cam.position.copy(eye);cam.position.y+=.004*sin(time*.9);cam.up.set(0,1,0);cam.lookAt(aim);if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}cam.updateMatrixWorld();club.focus=mix(club.focus||focus,focus,k);
+    if(club.view==='talk'&&club.speaker!==club.shown_){club.shown_=club.speaker;first=true}const portrait=cam.aspect<.9,[f,focus]=framing(portrait),k=first?1:1-exp(-dt*(club.view==='talk'?3.4:2.2));first=false;eye.lerp(E,k);aim.lerp(A,k);fov+=(f-fov)*k;cam.position.copy(eye);cam.position.y+=.004*sin(time*.9);cam.up.set(0,1,0);cam.lookAt(aim);if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}cam.updateMatrixWorld();club.focus=mix(club.focus||focus,focus,k);
   };
   club.tick=(dt,cam,talk)=>{
     time+=dt;u.uTime.value=time;ear.plan();const chat=club.view==='talk';stoop+=((chat?0:1)-stoop)*(1-exp(-dt*4));if(chat||club.stood!==false)for(const k in R.talk||{})if(who[k]&&!(id==='bluenote'&&club.phase==='play'))who[k].puppet.yaw=chat?R.talk[k]:stand[k][3];club.stood=chat;for(let i=0;i<due.length;i++)if(due[i][0]<=time){const [f]=due.splice(i--,1);f[1]()}

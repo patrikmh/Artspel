@@ -1,6 +1,7 @@
 // Sweep the camera boom continuously. A small post can fit between the
 // samples of a stepped ray. A traveller already inside the outer branches
 // of a tree must still be able to look out from under them.
+import {margins} from './margins.js';
 const {abs,min,max,sqrt,sin,cos}=Math;
 const sat=x=>min(1,max(0,x));
 const ease=x=>{x=sat(x);return x*x*(3-2*x)};
@@ -24,7 +25,11 @@ export function clearView(colliders,x,z,dx,dz,dy,world){
      u=dx*co-dz*si;v=dz*co+dx*si;
    }
    const branch=b.canopyRadius;
-   const w=b.w*.5+.14,d=b.d*.5+.14;
+   // Beside a house the lens needs more air than its own width: a wall that
+   // only grazes the shot still fills a third of a wide screen. Whoever stands
+   // that close already keeps the narrow clearance.
+   const wide=world===1&&!branch&&min(b.w,b.d)>3.5&&(abs(a)>b.w*.5+.62||abs(c)>b.d*.5+.62)?.36:.14;
+   const w=b.w*.5+wide,d=b.d*.5+wide;
    if(abs(a)>abs(u)+max(w,branch||0)||abs(c)>abs(v)+max(d,branch||0))continue;
    let t;
    if(branch||max(w,d)<.92){
@@ -74,6 +79,23 @@ const motifs=[
  [[-7.7,14.4],[-15.6,4.2],[-23,-8],[24.42,6.12],[19,-22.6],[5,-24.5],[4,-7.5],[-5.9,9.5],[-2.91,6.6],[-1.71,5.23],[-4.23,7.44],[-4.25,-12.2],[2,-14.5],[12.6,-11.8]],
  [],[[-2.66,-6.42],[4.8,-8.8],[-10.64,-12.23],[0,0],[3.88,4.15],[-4.45,5.32],[-5.84,3.06],[9.33,-15.38],[-16.58,-9.41],[-7.96,18.55],[12.35,5.6],[-12.6,4.2],[-34,3],[32,4],[6,41],[-30,43],[38,39]]
 ];
+// Keepsakes in the valley do not stop a walker, but they may not sit in
+// front of the lens either.
+const keepsakes=Object.values(margins).map(({x,z})=>({x,z,w:1.5,d:1.5}));
+// A wall right beside the lens is all one sees on a wide phone. Step away
+// from it, sideways, as somebody with a camera would. The push fades to
+// nothing three metres out, so walking along a street never jerks the view.
+export function elbowRoom(colliders,x,z,cosY,sinY){
+ let push=0;
+ for(const b of colliders){
+   if(b.low||b.canopyRadius||min(b.w,b.d)<3.5)continue;
+   const dx=x-b.x,dz=z-b.z,ox=max(0,abs(dx)-b.w*.5),oz=max(0,abs(dz)-b.d*.5),d=sqrt(ox*ox+oz*oz);
+   if(d>3||d<1e-4)continue;
+   const across=dx*cosY+dz*sinY,side=Math.sign(across)*ease(abs(across)/1.6);
+   push+=side*2.6*ease((3-d)/1.7)
+ }
+ return max(-2.6,min(2.6,push))
+}
 export function compose(s,cam,stage,sinY,cosY,arm,angle,shoulder,close,vista){
  const wide=ease((cam.aspect-.48)/1.06);
  const world=s.world;
@@ -93,9 +115,14 @@ export function compose(s,cam,stage,sinY,cosY,arm,angle,shoulder,close,vista){
  const reach=arm*cos(angle),lift=arm*sin(angle);
  const parallel=shoulder+Math.sign(shoulder)*drift;
  const offset=near*(.12+close*1.52)*(.74+.26*wide)*(1-vista);
- const amount=Math.sign(parallel)*min(2.12,abs(parallel)+offset);
  const a=-reach*sinY,b=reach*cosY;
- const sweep=k=>clearView(stage.cameraObstacles||stage.colliders,s.x,s.z,a+k*cosY,b+k*sinY,lift,world);
+ const own=Math.sign(parallel)*min(2.12,abs(parallel)+offset);
+ // Never so far that she leaves the frame herself.
+ const amount=max(-2.2,min(2.2,own+(world===1?elbowRoom(stage.colliders,s.x+a+own*cosY,s.z+b+own*sinY,cosY,sinY)*(1-vista):0)));
+ const sweep=k=>{
+   const free=clearView(stage.cameraObstacles||stage.colliders,s.x,s.z,a+k*cosY,b+k*sinY,lift,world);
+   return world===1?min(free,clearView(keepsakes,s.x,s.z,a+k*cosY,b+k*sinY,lift,world)):free
+ };
  let extent=sweep(amount),shift=amount;
  if(extent<.99){
    // Fold the shoulder in first when a building only touches the outside

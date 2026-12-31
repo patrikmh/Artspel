@@ -31,15 +31,36 @@ const observations={
  dawn:'Two sparks on the horizon. The boy is waiting for the sun to rise.',
  light:'Paint around the spark with the brush. Sun yellow is already chosen.',
  wind:'Both pennants hang still. Where does the wind begin?',
- star:'Four small lights. The boy is waiting for your line to meet his.',
+ star:'The boy has got as far as the ring. The four lights are waiting for their rays.',
  bridge:'The boat’s lantern shows how high the arch must reach. Thin paint holds poorly.',
  crows:'The crow follows blue paint. See how it shies from the whirls.',
  orbit:'The star pulls the paint along. Can you get it out of its orbit?',
  quay:'Which lights are missing in the water? Notice how high they sit.',
  almond:'Three buds are waiting for sap. One branch can carry several others.',
- pond:'Two lights belong together. Why does the water paint the same stroke as you?',
+ pond:'Whatever Vincent paints, the boy has to paint too. What holds their hands together?',
  grove:'Two trees. One memory. What do you see in the space between?'
 };
+// Why it matters, and to whom. It stands beside the palette from the start:
+// the riddle is how, never what for.
+export const reasons={
+ light:'The woman at the well needs light to see her rope.',
+ bridge:'The road to the harbour and the sailcloth goes across here.',
+ quay:'With three lights in the water the boatman can leave, and spare you some sailcloth.',
+ wind:'The crows and the mill are both waiting for this wind.',
+ crows:'The wind only reaches the mill when the flock flies together.',
+ mill:'When the sails turn, the mill twists a new rope for the well.',
+ well:'One jug for her. One for the almond tree.',
+ almond:'Vincent wants to see something that dares to flower early.',
+ grove:'Somebody is missing from Vincent’s night. Here you can see who.',
+ letter:'The letter to Theo holds the seal to the telescope.',
+ orbit:'Vincent has kept one star still, so that nothing will change.',
+ chart:'The lights show the boy which way the morning lies.',
+ star:'The boy only gets night on his paper. Help him draw something of his own.',
+ pond:'As long as the two hands are tied, the boy can only copy Vincent.',
+ dawn:'Vincent has never painted a morning here. The boy needs one to grow up in.'
+};
+// Seconds of standing still before the game says what to do, and shows it.
+export const patience={say:11,show:13};
 export function brushExample(tag,w,h,ink){
  if(studies[tag].example)return (tag==='grove'||tag==='dawn'?studies[tag].example(ink):studies[tag].example()).map(l=>l.map(([x,y,i])=>[x,y,10,colors[i],0]));
  if(tag!=='light')return [];
@@ -172,6 +193,7 @@ const paintingCSS=`
  #art #confirm{padding:8px 14px}
  #art #purpose{font-size:13px;letter-spacing:.05em}
 }
+#art #brushReason{width:0;min-width:100%;font:500 15px/1.25 Ink,Georgia,serif;color:#f1dfb4;text-align:center;text-wrap:balance;padding-top:3px}
 #art #groundStudy{position:absolute;pointer-events:none}
 #art.board #groundStudy{background:#0d1d39;outline:1px solid #e1bc7282;outline-offset:3px;box-shadow:0 12px 55px #020813aa}
 #art.board{background:linear-gradient(#050f1eef,#06142696 45%,#061023ee)}
@@ -348,6 +370,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
  const tip=add(art,'i','tip');tip.hidden=true;tip.setAttribute('aria-hidden','true');
  const replay=add(legend,'button','brushReplay');
  const options=add(el('rack'),'div','brushOptions');options.append(palette,el('tools'));
+ const reason=add(el('rack'),'div','brushReason');
  const caption=add(signature,'div','sigCaption');
  signature.prepend(caption);caption.appendChild(el('sigLabel'));
  const sigTitle=add(caption,'div','sigTitle'),sigHint=add(caption,'div','sigHint','brushHint');
@@ -357,7 +380,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
  let box,board,cacheFrame,history=[],future=[],returnToBook,help=0,lifting=false;
  const drafts=new Map(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
  let time,prev,completed,strokeTime,paths;
- let spark;
+ let spark,start=null,coach=0,misses=0,coachTimer=null;
  const evaluate=()=>identify(lines,tag,spark);
  let scale,paper,glass,finger,hover=-1;
  function clearDetail(){
@@ -378,6 +401,20 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
  }
  function schedule(){
   if(cacheFrame==null&&can&&signature.hidden&&!art.hidden)cacheFrame=requestAnimationFrame(animate)
+ }
+ // Riddle, then words, then the brush itself. Hesitation and near misses
+ // both move the help along. A stroke in the right direction resets the wait.
+ function wait(){
+  clearTimeout(coachTimer);coachTimer=null;
+  if(!can||tag==='free'||returnToBook||coach>1||art.hidden)return;
+  coachTimer=setTimeout(()=>{coachTimer=null;if(pointer===null&&signature.hidden&&can)assist();else wait()},1000*(coach?patience.show:patience.say));
+  coachTimer?.unref?.()
+ }
+ function assist(){
+  if(!can||tag==='free'||coach>1||!el('finish').disabled)return;
+  coach++;misses=0;
+  if(coach===2){if(!study.colors?.includes(colour))pick(study.ink);guide(true)}
+  assess();wait()
  }
  function resume(){
   if(!can||!signature.hidden||art.hidden)return;
@@ -447,9 +484,19 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   g.save();
   study.draw(g,paths,night,{time,dt,age:completed==null?0:time-completed,
    solved:completed!=null,reduced:reduce.matches,painting:!!active,strokeAge:time-strokeTime});
+  if(coach&&!paths.length&&!active&&overlay.hidden)beckon(now);
   g.restore();
   showDetail();
   if(!reduce.matches)schedule()
+ }
+ // Once the player has hesitated, the place to begin breathes a little.
+ function beckon(now){
+  start??=brushExample(tag,1000,600,colour)[0]?.[0];if(!start)return;
+  const x=start[0]*1000,y=start[1]*600;
+  for(const k of [0,.5]){
+   const u=reduce.matches?.5:(now/1500+k)%1;
+   g.beginPath();g.arc(x,y,15+30*u,0,Math.PI*2);g.strokeStyle=`rgba(255,244,205,${.85*(1-u)})`;g.lineWidth=4*(1-u)+1;g.stroke()
+  }
  }
  function redraw(){
   paths=null;
@@ -482,13 +529,18 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   else if(wrong)hint.textContent='Choose '+study.colors.map(i=>names[i].toLowerCase()).join(' or ')+'.';
   else{
    const hasPigment=tag==='free'||lines.some(line=>study.colors.includes(colors.indexOf(line[0][3])));
-   hint.textContent=lines.length&&hasPigment?check.error:help?study.how:observations[tag]||study.how
+   hint.textContent=lines.length&&hasPigment?check.error:help||coach?study.how:observations[tag]||study.how
   }
+  reason.textContent=reasons[tag]||'';reason.hidden=!reasons[tag];
+  palette.hidden=study.colors?.length===1&&!wrong;
   el('finish').disabled=!valid;el('undo').disabled=!history.length;redo.disabled=!future.length;
   lift.disabled=!lines.length;
   if(lifting)hint.textContent='Hold on a stroke and let go to lift it. Drag outside the canvas to cancel.';
   replay.hidden=tag==='free'||valid;
   const next=check.ink??study.ink;
+  // Only the colours that mean something here. Six pots for one job was a
+  // question nobody had asked.
+  Array.from(palette.children).forEach((b,j)=>{b.hidden=!!study.colors&&!study.colors.includes(j)});
   Array.from(palette.children).forEach((b,j)=>b.classList.toggle('suggest',!valid&&j!==colour&&
     (wrong&&study.colors.includes(j)||j===next&&check.ink!=null)));
   if(valid||wrong)guide(false)
@@ -644,7 +696,7 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   if(pointer!==null)discard();
   if(!finished&&(lines.length||future.length))drafts.set(draftKey(),{lines,history,future,tool,colour,mark});
   else drafts.delete(draftKey());
-  stop();can=false;active=pointer=null;guide(false);
+  stop();can=false;active=pointer=null;clearTimeout(coachTimer);guide(false);
   if(returnToBook)returnToBook(finished?lines:null);else onCancel()
  }
  el('cancel').onclick=()=>close();
@@ -724,8 +776,12 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
    if(sig){if(mark.length>9)mark.shift();showMark()}
    else{
     if(tapped)refresh();
-    else{remember(lines.at(-1),lines.length-1);strokeTime=time;if(study.project)refresh();else redraw()}
-    assess();
+    else{
+     remember(lines.at(-1),lines.length-1);strokeTime=time;if(study.project)refresh();else redraw();
+     const check=evaluate();
+     if(check.error&&!check.partial&&++misses>1)assist();else if(check.partial)misses=0
+    }
+    assess();wait();
     if(tapped&&!lines.length&&(!study.colors||study.colors.includes(colour))){
      hint.textContent='Hold and draw with your finger or mouse.';
      if(tag==='light')hint.textContent=study.how
@@ -750,7 +806,11 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   const ratio=board?5/3:innerWidth/innerHeight;
   const knots=lines.filter(l=>l.length>1).map(l=>l.filter((p,i)=>i%Math.max(1,Math.floor(l.length/80))===0||i===l.length-1)
    .map(p=>[finite(p[0]*ratio),p[1],p[2],p[3],p[4]]));
-  onFinish({tag,...check,knots,mark})
+  // Where the strokes were on the screen, for the flight into the world.
+  const paths=displayLines(study,lines).filter(l=>l.length>1).map(l=>l.filter((p,i)=>i%Math.max(1,Math.floor(l.length/28))===0||i===l.length-1)
+   .map(p=>[box.left+p[0]*box.width,box.top+p[1]*box.height,p[2]*scale,p[3]]));
+  paths.height=box.height;clearTimeout(coachTimer);
+  onFinish({tag,...check,knots,mark},paths)
  };
  window.addEventListener('resize',()=>{
   if(!can||art.hidden)return;
@@ -766,8 +826,9 @@ export function initPainting({state,onFinish,onCancel,bristle,night}){
   art.classList.toggle('rehearsal',!!returnToBook);
   mark=draft?.mark??null;lines=draft?.lines||[];history=draft?.history||[];future=draft?.future||[];tool=draft?.tool||0;
   board=!!study.draw;ground.hidden=!board&&tag!=='light';art.classList.toggle('board',board);
-  labelTool();
+  labelTool();coach=misses=0;start=null;
   guide(false);signing(false);pick(draft?.colour??study.ink);resize();
+  wait();
   if(draft)el('purpose').textContent=(returnToBook?'Practise · ':'')+study.place+' · Draft'
  }
  open.lantern=()=>can&&tag==='light'&&!returnToBook?spark:null;

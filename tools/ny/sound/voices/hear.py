@@ -22,5 +22,5 @@ for k,b in bank.items():
   for (t,(o,s,z)),want in zip(b.items(),allT[k]):
     x=subprocess.run(['ffmpeg','-v','error','-f','mp3','-i','-','-f','s16le','-ac','1','-ar','16000','-'],input=buf[o:o+z],capture_output=True).stdout
     d.start_utt();d.process_raw(x,full_utt=True);d.end_utt();h=d.hyp().hypstr if d.hyp() else '-';n+=1
-    if h!=want:bad+=1;print(k,t[:60],'| heard:',h[:60])
+    if h!=want:bad+=1;print(k,t,'| heard:',h)
 print('doubtful',bad,'of',n)

@@ -170,6 +170,9 @@ const hard=['argue','dance','scold'];
 // The last one says whether the other hand joins in.
 const signs={self:[-.55,0,.06,-1.95,.42,0,0],you:[-1.12,0,-.1,-.5,0,-.3,0],sky:[-2.5,0,-.28,-.25,0,.1,0],down:[-.8,0,-.18,-.12,0,.35,0],far:[-1.35,0,-1.0,-.14,0,0,0],small:[-.72,0,.06,-1.32,.42,0,1],big:[-1.05,0,-.95,-.3,0,0,1],shrug:[-.5,0,-.5,-1.5,-.42,-.7,1],
  wait:[-1.35,0,-.08,-1.15,0,-.9,0],listen:[-1.75,0,-.62,-2.25,.35,0,0],count:[-1.0,0,-.04,-1.5,0,0,0],paint:[-1.35,0,-.12,-.85,0,.1,0],hand:[-.85,0,.02,-1.6,.18,.5,0],light:[-.7,0,.1,-1.5,.35,.3,1],eyes:[-1.45,0,-.02,-2.0,.22,0,0],give:[-.95,0,-.12,-.7,0,-.6,0],no:[-.95,0,-.16,-1.0,0,-.5,0]};
+// The same words from somebody with a real pair of arms, seen from up close:
+// the elbows stay bent and near the body.
+const modest={you:[-.78,0,-.10,-1.0,.05,-.25,0],sky:[-2.1,0,-.24,-.6,0,.1,0],down:[-.6,0,-.16,-.5,0,.35,0],far:[-1.05,0,-.70,-.6,0,0,0],big:[-.66,0,-.42,-1.0,-.12,-.1,1],wait:[-1.05,0,-.08,-1.35,0,-.9,0]};
 // How far the forearm is turned: 1 shows the palm to the sky, -1 to the other.
 const turned={self:-.1,you:.75,sky:.1,down:-.7,far:.55,small:.15,big:.85,shrug:1.15,wait:-1.05,listen:-.35,count:-.95,paint:-.1,hand:-.95,light:.85,eyes:-.2,give:1.15,no:-1};
 // What the hands look like when they are busy.
@@ -224,7 +227,7 @@ function pose(p,t,out){
       lay(arm,v,.85*e,0,0,-.22*(p.stress||0));if(two)lay(1-arm,v2,.6*e,0,0,-.12*(p.stress||0));out[1]+=(arm?-1:1)*.10*e;out[19]+=.045*(p.beat%2?1:-1)*e;out[2]+=.03*(p.beat%2?1:-1)*e;out[24]=p.beat%2?1:-1}
     p.arm=arm;p.two=two;
     if(b){
-      const q=signs[b.kind],k=b.k,u=b.u,c=p.clock,wob={paint:[.2*sin(c*5),.16*cos(c*5),0],count:[0,0,.28*abs(sin(u*5.2))*Math.exp(-u*.9)],no:[0,.24*sin(u*9)*Math.exp(-u),0],eyes:[.35*smooth((u-.35)/.3),-.12*smooth((u-.35)/.3),1.35*smooth((u-.35)/.3)],hand:[0,0,.12*sin(c*2)]}[b.kind]||[.03*sin(c*3),0,.05*sin(c*2.3)];
+      const q=p.def.build.real&&modest[b.kind]||signs[b.kind],k=b.k,u=b.u,c=p.clock,wob={paint:[.2*sin(c*5),.16*cos(c*5),0],count:[0,0,.28*abs(sin(u*5.2))*Math.exp(-u*.9)],no:[0,.24*sin(u*9)*Math.exp(-u),0],eyes:[.35*smooth((u-.35)/.3),-.12*smooth((u-.35)/.3),1.35*smooth((u-.35)/.3)],hand:[0,0,.12*sin(c*2)]}[b.kind]||[.03*sin(c*3),0,.05*sin(c*2.3)];
       lay(arm,q,k,...wob);if(q[6]&&two)lay(1-arm,q,k,...wob);
       const s1=arm?-1:1;
       if(b.kind==='sky'){out[3]-=.36*k;out[0]-=.07*k;out[4]-=.15*s1*k}if(b.kind==='down'||b.kind==='small'||b.kind==='hand'||b.kind==='light'){out[3]+=.22*k;out[0]+=.05*k}

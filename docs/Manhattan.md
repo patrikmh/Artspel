@@ -36,12 +36,16 @@ Mondrian går före med tavlan vänd mot sig (`companion.js`). Han följer gatun
 - **Människorna:** `human.js` skelett, fingrar, ansiktsmuskler och rockar, `reach.js` händer som måste vara någonstans på centimetern, `players.js` musikerna. Agerandet är samma motor som i Stjärnenatt, `src/townsfolk.js`.
 - **Klubbarna:** `rooms.js` tre rum, `gear.js` instrument och möbler, `club.js` tejp, växelspel och dans, `tape.js` duken och tavlan på kärran.
 - **Musiken:** `band.js` instrumenten, `samples.js` var varje ton ligger, `tunes.js` fyra stycken som inte är klara förrän någon spelar dem.
-- **Berättelsen:** `script.js` allt som sägs, `voicebank.js` var varje inspelad replik ligger, `city.js` natten, sysslorna, kameran och midnatt, `companion.js` Mondrian och kärran, `street.js` kärran, duvan, katten, tidningarna, `route.js` vägen dit, `ui.js` texter, karta och skissbok.
+- **Berättelsen:** `script.js` allt som sägs, `voicebank.js` var varje inspelad replik ligger, `city.js` natten, sysslorna, kameran och midnatt, `companion.js` Mondrian och kärran, `street.js` kärran, duvan, katten, tidningarna, `route.js` vägen dit, `ui.js` texter och karta, `notes.js` skissbokens uppslag.
 - `plug.js` låter resten av spelet fråga staden om ledtrådar och kartor. Utan grafikkort visas det gamla, platta kapitlet (`src/boogie.js`).
 - Bilder: `ny-stone.webp`, `ny-relief.webp`, `ny-signs.webp`, `ny-show.webp`. Verktygen som gjorde dem ligger i `tools/ny/`.
 
 ## Röster
-Sexton röster från ElevenLabs, 128 repliker, engelska. Varje person har en fil där varje replik är en egen liten mp3, `v-ny-<namn>.mp3`. En ny replik: skriv den i `script.js`, spela in, lägg till den i `tools/ny/sound/voices/lines.json` och `cut.py`, kör `pack.py`. `test/newyork.mjs` säger till om någon är stum. De fria frågorna till Mondrian har ingen röst. De besvaras av Claude i sidan och bara på claude.ai.
+Sexton röster från ElevenLabs, 128 repliker, engelska. Dialekten är vald, inte beskriven: varje roll läses av en röst som själv talar så. New York-borna har röster från New York (Brooklyn, Long Island, Harlem), Mondrian och Willem läses av holländare, Tomasz av en polack, Mr. Ferrante av en italiensk New York-bo. Ada är från Södern, som många av pianisterna. Rösternas namn, id och inställningar står i `tools/ny/sound/voices/cast.json`.
+
+`tools/ny/sound/voices/accent.py` mäter hur mycket New York det är i en tagning: ett r efter vokal drar ner tredje formanten, i gammal New York-dialekt gör det inte det. Höj `similarity` till .85–.9 om dialekten blir för svag.
+
+Varje person har en fil där varje replik är en egen liten mp3, `v-ny-<namn>.mp3`. En ny replik: skriv den i `script.js`, spela in, lägg till den i `tools/ny/sound/voices/lines.json` och `cut.py`, kör `pack.py`. Nedräkningen före midnatt läggs på samma puls för alla sju, och Lorettas ton stäms till G. `test/newyork.mjs` säger till om någon är stum. De fria frågorna till Mondrian har ingen röst. De besvaras av Claude i sidan och bara på claude.ai.
 
 ## Inspelningarna
 Alla är utgivna i USA till och med 1925 och har varit fria där senast sedan 1 januari 2026. Hämtade hos Internet Archive, tvättade varsamt med `tools/ny/sound/recs.py`.

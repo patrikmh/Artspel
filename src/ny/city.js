@@ -165,7 +165,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
   let passing=null;const queue=[];const aside=(k,text=asides[k])=>{if(c.seen[k])return;c.seen[k]=1;queue.push(text)};
   function murmurs(dt){
     if(passing&&(passing.t-=dt)<0){passing=null;ui.say('')}
-    if(!passing&&queue.length&&ui.mode()==='play'&&hypot(P.x-H.x,P.z-H.z)<11){const text=queue.shift(),l=speak('piet',text,1);passing={text,t:l+.5,seconds:l,age:0};ui.say(names.piet,text)}if(passing)passing.age+=dt;
+    if(!passing&&queue.length&&ui.mode()==='play'&&hypot(P.x-H.x,P.z-H.z)<11){const text=queue.shift(),l=speak('piet',text,1);passing={text,t:l+.5,seconds:l,age:0};if(ui.captions())ui.say(names.piet,text)}if(passing)passing.age+=dt;
   }
   // ——— Down the stairs ———
   let dark=0,darker=0,step=null;const blind=(to,then)=>{darker=to;step=then};
@@ -255,6 +255,16 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
     eyeAt.set(face.x+sin(a)*r,face.y+.03,face.z+cos(a)*r);aimAt.set(face.x,face.y-(tall?.30:low?.27:.19),face.z);focus=r;cam.position.copy(eyeAt);cam.up.set(0,1,0);cam.lookAt(aimAt);lens(tall?44:38,dt);cam.updateMatrixWorld();
   }
   let shot=null,side_=1;
+  // The words lie on a sheet over the lower part of the picture. The lens is
+  // shifted, as on a view camera, until the face is in the middle of the rest.
+  let tilt_=0,slide_=0,risen=null;
+  function above(p,dt){
+    const f=p?ui.sheet?.()??0:0;let want=0,aside_=0;
+    if(f>.02){p.rig.head.updateWorldMatrix(true,false);p.rig.head.getWorldPosition(V);V.y+=.075*(p.def.build.h||1);V.applyMatrix4(K4.copy(cam.matrixWorld).invert());if(V.z<-.2){const y=.5-.5*V.y/(-V.z*Math.tan(cam.fov*PI/360));want=max(-.08,min(.36,y-(1-f)*.49));const x=.5+.5*V.x/(-V.z*Math.tan(cam.fov*PI/360)*cam.aspect);aside_=max(-.3,min(.3,x-max(.36,min(.64,x))))}}
+    if(p!==risen){tilt_=want;slide_=aside_;risen=p}else{const k=1-exp(-dt*6);tilt_+=(want-tilt_)*k;slide_+=(aside_-slide_)*k}
+    if(abs(tilt_)+abs(slide_)>.002){renderer.getSize(W2);cam.setViewOffset(W2.x,W2.y,slide_*W2.x,tilt_*W2.y,W2.x,W2.y)}else if(cam.view)cam.clearViewOffset();
+  }
+  const K4=new T.Matrix4(),W2=new T.Vector2();
   // How much light falls on a face from the lamps of the city, and what a
   // photographer would add from the side.
   const fall=(x,y,z,nx,nz)=>{let e=0;for(const {l,e:q} of town.lamps.at(x,y,z,10)){const dx=l.x-x,dy=l.y-y,dz=l.z-z,d=hypot(dx,dy,dz)||1;e+=q/3*max(0,((dx*nx+dz*nz)/d+.15)/1.2)}return e};
@@ -296,7 +306,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
     const who=order.filter(id=>done(id)),list=ringOf(who.length);who.forEach((id,i)=>{const p=folk.place(id),[w,r]=list[i],a=front+w,q=[cx+sin(a)*r,cz+cos(a)*r];p.puppet={x:q[0],z:q[1],yaw:a+PI,speed:0};p.x=q[0];p.z=q[1];p.yaw=a+PI;plant(p);p.rig.fetch()});for(const [p,q] of [[hero,H],[piet,P]]){p.x=q.x;p.z=q.z;p.yaw=p.puppet.yaw;plant(p)}
     strip.visible=true;night={t:0,phase:'talk',front,cx,cz,who,drop:0,wait:0};cut=true;blind(0);dark=1;const pages=story.square();ui.lines(who.length>2?pages:pages.slice(1),()=>{line=null;night.phase='count';night.t=0;counting()},'Take the other end');
   }
-  function counting(){const l=night.who.filter(id=>crowd.includes(id)&&crowd.indexOf(id)<7);l.forEach((id,i)=>later(.25+i*.05,()=>speak(id,count,.55+.2*random(),(i%5-2)*.3)));for(let i=0;i<5;i++)later(.3+i*.92,()=>hear().street('anvil',0,{vel:.14,rate:.5}));later(4.9,()=>{speak('piet',story.now);ui.say(names.piet,story.now,1.2);night.phase='press';ui.prompt('Press')})}
+  function counting(){const l=night.who.filter(id=>crowd.includes(id)&&crowd.indexOf(id)<7);l.forEach((id,i)=>later(.26,()=>speak(id,count,.55+.2*random(),(i%5-2)*.3)));for(let i=0;i<5;i++)later(.3+i*.92,()=>hear().street('anvil',0,{vel:.14,rate:.5}));later(4.9,()=>{speak('piet',story.now);ui.say(names.piet,story.now,1.2);night.phase='press';ui.prompt('Press')})}
   function press(){
     if(night?.phase!=='press')return;night.phase='party';night.t=0;ui.prompt('');hear().street('press',0,{vel:1});c.stage=5;s.discoveries[4]=true;later(.18,()=>{draw();wave('wakeG',night.cx,night.cz);wave('wakeY',night.cx,night.cz);wave('wakeR',night.cx,night.cz);wave('wakeB',night.cx,night.cz);strip.visible=false});for(let i=0;i<12;i++)later(.4+i*1.35,()=>hear().street(['chime','chime2','chime3'][i%3],0,{vel:.30}));
     night.who.filter(id=>crowd.includes(id)).forEach((id,i)=>later(.5+i*.07+random()*.1,()=>speak(id,cheer,.6,(i%5-2)*.3)));for(const [t,k,v] of [[.9,'honk',.3],[1.4,'ship',.4],[1.7,'honk',.25],[2.6,'cork',.6],[3.1,'cork',.4],[3.4,'honk',.2]])later(t,()=>hear().street(k,0,{vel:v,pan:random()-.5}));
@@ -327,7 +337,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
     if(mode==='flat'){flat+=dt;if(!ready&&flat>6.5&&!flat_){flat_=true;ui.note('New York is going up, house by house.',5200)}board.u.uTime.value=clock;board.u.uBeat.value=max(0,1-((clock*1.87)%1)*3);look.flat_.value=1;look.own_.value=0;look.silver.value=1;look.expo.value=1.5;look.bloom.value=.02;const h=cam.aspect<.9?760:600;cam.position.set(top[0],h,top[1]);cam.up.set(0,0,-1);cam.lookAt(top[0],0,top[1]);cam.near=9;cam.far=1800;cam.fov=40;cam.updateProjectionMatrix();cam.updateMatrixWorld();film.aim(h,0,2);film.shoot(front,cam,bare,{mirrored:false});if(ready&&flat>(c.stage===0?3.6:1.6)&&ui.mode()==='play')arrive();return}
     if(club){
       if(mode==='club'){if(!ui.lines_&&club.phase==='play'){club.game.stick?.(input.x,input.y)}const t=line||club.line_;if(club.line_&&(club.line_.age+=dt)>club.line_.seconds+.4)club.line_=null;club.tick(dt,cam,t&&t.who?t:null);ui.game(club.phase==='play'&&ui.mode()==='play'?club.ui:{kind:club.id,hint:''});if(club.done&&!club.over&&club.phase==='play'){club.over=true;later(club.id==='vanguard'?.9:1.6,finished)}}
-      club.camera(cam,dt);film.aim(club.focus,club.view==='talk'?9:4.5,11);look.silver.value=1;club.expo_=mix(club.expo_??2.4,2.4*(club.view==='talk'?club.room.light?.[club.speaker]??1:1),1-exp(-dt*3));look.expo.value=club.expo_;look.own_.value=.2;look.bloom.value=.085;const w=[c.stage>1,c.stage>2,c.stage>3,c.stage>4];['wakeY','wakeR','wakeB','wakeG'].forEach((k,i)=>{club.kept??={};club.kept[k]??=look[k].value.clone();look[k].value.set(0,0,club.lit||w[i]||i===clubs.indexOf(club.id)&&club.phase==='play'?900:-20,0)});film.shoot(club.scene,cam,club.stuff,{mirrored:!!club.room.mirror});for(const k in club.kept)look[k].value.copy(club.kept[k]);club.kept=null;pace(raw);return}
+      club.camera(cam,dt);above(ui.mode()==='dialogue'&&club.view==='talk'?club.who[club.speaker]||club.who.piet:null,dt);film.aim(club.focus,club.view==='talk'?9:4.5,11);look.silver.value=1;club.expo_=mix(club.expo_??2.4,2.4*(club.view==='talk'?club.room.light?.[club.speaker]??1:1),1-exp(-dt*3));look.expo.value=club.expo_;look.own_.value=.2;look.bloom.value=.085;const w=[c.stage>1,c.stage>2,c.stage>3,c.stage>4];['wakeY','wakeR','wakeB','wakeG'].forEach((k,i)=>{club.kept??={};club.kept[k]??=look[k].value.clone();look[k].value.set(0,0,club.lit||w[i]||i===clubs.indexOf(club.id)&&club.phase==='play'?900:-20,0)});film.shoot(club.scene,cam,club.stuff,{mirrored:!!club.room.mirror});for(const k in club.kept)look[k].value.copy(club.kept[k]);club.kept=null;pace(raw);return}
     if(!town){film.shoot(front,cam,bare,{mirrored:false});return}
     if(night)vigil(dt);
     const playing=ui.mode()==='play'&&mode==='street';if(playing)walk(dt);else H.speed*=exp(-dt*8);if(mode==='street'||mode==='stairs'){if(!playing){hero.puppet.speed=0;if(ui.mode()==='dialogue'){hero.puppet.yaw=PI-H.face;room_(dt)}}else if(P.mode==='aside'&&c.stage>0)mate.take();mate.tick(dt)}
@@ -335,7 +345,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
     if(dial&&dial.at>1.1){dial=null;ui.dial(null);c.q.sal=2;later(.6,()=>talk('sal',say(['sal',quests.sal.done]),()=>helped('sal')))}
     if(folk.talking&&line&&!line.mine)line.waiting=false;const q=piet.puppet,on=line&&line.who==='piet'||passing;q.talking=!!on;q.level=level(voiceOf('piet'))||0;piet.stage=on?(passing&&!(line&&line.who==='piet')?{text:passing.text,seconds:passing.seconds,age:passing.age}:line):{};for(const id of ['willem',...(night?night.who:[])]){const p=folk.place(id);if(p?.puppet){p.puppet.talking=line?.who===id||!!level(voiceOf(id));p.puppet.level=level(voiceOf(id))||0;p.stage=line?.who===id?line:{}}}
     folk.tick(clock,{x:H.x,z:H.z,speed:H.speed,facing:H.face,talk:line||undefined},cam,reduced());if(rung?.y)folk.place('dot').rig.root.position.y+=rung.y;if(mode==='street'||mode==='stairs'||flight?.down)mate.hands(dt,clock);if(night)vigil(0);
-    if(flight)fly(dt);else if(!night)camera(dt);light(dt);
+    if(flight)fly(dt);else if(!night)camera(dt);above(ui.mode()==='dialogue'&&!night&&!flight?talkTo==='piet'?piet:folk.talking?folk.place(line?.site&&at[line.site]?line.site:talking):null:null,dt);light(dt);
     for(const o of pages)if(o.visible)flutter(o,clock,dt);duchess.tick(dt);air.tick(dt);if(c.q.tomasz===1)bits.forEach((o,i)=>{o.material.uniforms.uLift.value=.7+.5*sin(clock*3+i)});ripple(dt);if(mode==='street'){sources();city(dt);notice(dt);murmurs(dt)}
     if(playing){const h=hold||rung||dial||flight?null:nearest();if(h!==hot||h&&h.label!==hot?.shown){hot=h;if(h)h.shown=h.label;ui.prompt(h?h.label:'')}}
     const over=!flight&&night?.phase==='over',cold=flight?flight.v:over?0:1,tallness=cam.position.y,only=over||!!flight?.cover;look.silver.value=1;look.own_.value=mix(.85,.22,sat((c.stage-1)/2.5))*smooth((cold-.3)/.5);const bright=flight&&!flight.down?smooth((cold-.16)/.10):smooth((cold-.28)/.30);look.expo.value=(light.g||1)*mix(1.5,2.5+.75*(1-sat(c.stage/4))+(flight&&!flight.down?1.1*smooth((.8-cold)/.3):0),bright);board.u.uLum.value=.80*1.5/look.expo.value;look.bloom.value=mix(.02,.085,smooth((cold-.3)/.5));board.u.uTime.value=clock;

@@ -1,7 +1,6 @@
 import {blocks,edges,nodes} from './plan.js';
-import {quests,order,names,spirit,signs} from './script.js';
+import {order,spirit,signs} from './script.js';
 import {PARK,SQUARE} from './lots.js';
-import {records} from './city.js';
 // What lies on top of the picture in the city: a line of speech, a card about
 // a record, six pads, a dial, a question to Mondrian, and the map.
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
@@ -34,22 +33,21 @@ export function makeOverlay({touch=false,pad,leave,answer}){
     remove(){clearTimeout(sayT);clearTimeout(cardT);busy?.abort();root.remove()}};return api;
 }
 // ——— The sketchbook ———
-const P=p=>p[0].toFixed(1)+' '+p[1].toFixed(1);
-export function cityMap(city,clubs){
-  const c=city.state,h=city.hero,box=[-205,-330,330,700],t=city.target(),way=city.ready?city.route():[],col={vanguard:'#d9a514',smalls:'#b8281c',bluenote:'#24509c'},title={vanguard:'Village Vanguard',smalls:'Smalls',bluenote:'Blue Note'};
+// The district is twice as long as it is wide. A phone held upright gets it
+// with north at the top. On a wide screen it lies down, north to the left.
+export function cityMap(city,clubs,flat=typeof innerWidth!=='undefined'&&innerWidth>innerHeight*1.12){
+  const Q=flat?(x,z)=>[z,-x]:(x,z)=>[x,z],P=p=>{const q=Q(p[0],p[1]);return q[0].toFixed(1)+' '+q[1].toFixed(1)};
+  const c=city.state,h=city.hero,box=flat?[-334,-154,740,350]:[-208,-332,362,738],t=city.target(),way=city.ready?city.route():[],col={vanguard:'#e3ae17',smalls:'#b8281c',bluenote:'#24509c'},title={vanguard:'Village Vanguard',smalls:'Smalls',bluenote:'Blue Note'};
   const land=blocks.filter(b=>!b.outer).map(b=>`<path d="M${b.kerb.map(P).join('L')}Z" fill="${b.id===PARK?'#c9cfae':b.id===SQUARE?'#eadfbd':'#fffdf5'}" stroke="#8a7a5c" stroke-width=".9"/>`).join(''),done=c.stage>4;
-  const pin=(x,z,fill,n,active)=>`<g transform="translate(${x.toFixed(1)} ${z.toFixed(1)})"><rect x="-12" y="-12" width="24" height="24" fill="${fill}" stroke="#2a221a" stroke-width="${active?2.6:1}"/><text text-anchor="middle" y="6.2" fill="#fffdf5" style="font:bold 18px Georgia,serif">${n}</text></g>`;
+  const pin=(x,z,fill,n,active)=>{const q=Q(x,z);return `<g transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)})"><rect x="-12" y="-12" width="24" height="24" fill="${fill}" stroke="#2a221a" stroke-width="${active?2.8:1}"/><text text-anchor="middle" y="6.4" fill="${fill==='#e3ae17'?'#1b1a16':'#fffdf5'}" stroke="none" style="font:700 18px Georgia,serif">${n}</text></g>`};
   const pins=clubs.map((id,i)=>pin(city.doors[id].x,city.doors[id].z,col[id],i+1,t?.id===id)).join('')+pin(city.square.x,city.square.z,'#2a221a','★',t?.id==='square');
-  const folk=order.map(id=>{const p=city.at[id],q=c.q[id]||0;return q===3?`<circle cx="${p[0]}" cy="${p[1]}" r="4.6" fill="#2a221a"/>`:`<circle cx="${p[0]}" cy="${p[1]}" r="6.6" fill="${q?'#e8b21c':'#fffdf5'}" stroke="#2a221a" stroke-width="1.5"/>`}).join('');
-  const label=(x,z,s,a='start')=>`<text x="${x}" y="${z}" text-anchor="${a}" fill="#4a3f30" style="font:italic 17px Georgia,serif">${s}</text>`;
+  const folk=order.map(id=>{const p=Q(...city.at[id]),q=c.q[id]||0;return q===3?`<circle cx="${p[0]}" cy="${p[1]}" r="4.6" fill="#2a221a"/>`:`<circle cx="${p[0]}" cy="${p[1]}" r="6.8" fill="${q?'#e8b21c':'#fffdf5'}" stroke="#2a221a" stroke-width="1.6"/>`}).join('');
+  const label=(x,z,s,a='start')=>{const q=Q(x,z);return `<text x="${q[0]}" y="${q[1]}" text-anchor="${a}" fill="#3d3426" stroke="none" style="font:italic 16px Georgia,serif">${s}</text>`};
+  const names=flat?label(23,-278,'Seventh Avenue')+label(-190,-64,'West 10th','middle')+label(-6,146,'West 4th','middle')+label(100,252,'Sixth Avenue'):label(4,-262,'Seventh Avenue')+label(-199,-64,'West 10th')+label(-2,118,'West 4th')+label(52,236,'Sixth Avenue');
+  const n=flat?[-312,178]:[-186,374],north=`<g transform="translate(${n[0]} ${n[1]}) rotate(${flat?-90:0})"><path d="M0-15L6 5 0 1-6 5Z" fill="#3d3426" stroke="none"/></g><text x="${n[0]+(flat?14:0)}" y="${n[1]+(flat?6:22)}" text-anchor="${flat?'start':'middle'}" fill="#3d3426" stroke="none" style="font:700 14px Georgia,serif">N</text>`;
   const rows=clubs.map((id,i)=>`<button data-id="${id}" class="jb-row ${t?.id===id?'current':''}"><i>${i+1}</i>${title[id]}<small>${c.stage>i+1?'✓':t?.id===id?'Next':''}</small></button>`).join('')+`<button data-id="square" class="jb-row ${t?.id==='square'?'current':''}"><i>★</i>Sheridan Square<small>${done?'✓':t?.id==='square'?'Midnight':''}</small></button>`;
   const errands=city.errands().map(e=>`<button data-id="${e.id}" class="jb-row"><i>•</i>${esc(e.text)}</button>`).join('');
-  return `<div class="jb-map jb-city ny-map"><svg aria-label="Map of Greenwich Village" viewBox="${box.join(' ')}"><rect x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}" fill="#e2d6b4"/>${land}${way.length?`<path d="M${way.map(P).join('L')}" fill="none" stroke="#b8281c" stroke-width="3.4" stroke-dasharray="2 7" stroke-linecap="round"/>`:''}${label(4,-262,'Seventh Avenue')}${label(-196,-64,'W 10th')}${label(-2,118,'West 4th')}${label(52,236,'Sixth Avenue')}${folk}${pins}<g transform="translate(${h.x.toFixed(1)} ${h.z.toFixed(1)}) rotate(${(h.face*180/Math.PI).toFixed(0)})"><path d="M0-11L7 8 0 4-7 8Z" fill="#fff" stroke="#8b2018" stroke-width="2"/></g></svg><div class="jb-index">${rows}${errands?`<div class="ny-list"><b>Promised tonight</b>${errands}</div>`:''}<p class="jb-caption">Choose a place to walk there. Steer yourself to stop.${errands?'':' The rings are people who are out tonight. Some of them could use a hand.'}</p></div></div>`;
-}
-export function cityNotes(city){
-  const c=city.state,got=order.filter(id=>c.q[id]===3),heard=Object.keys(records).filter(k=>c.seen['rec-'+k]),st=c.stage;
-  const text=st===0?'New York, New Year’s Eve 1943. Everything is grey, like an old photograph.':st===1?'A man with a handcart. On the cart a square that stands on its corner. He says it needs a better rhythm.':st===2?'We laid tape until it walked by itself. When we came up, everything yellow was yellow.':st===3?'She played two bars and left two for me. The bricks turned out to be red.':st===4?'We danced round the corners. Now there is blue behind the windows, and one strip is left.':'At midnight we laid the last strip. It isn’t glued. He asked me to leave it like that.';
-  const list=(a,f)=>a.length?`<ul class="ny-got">${a.map(f).join('')}</ul>`:'';
-  return `<div class="spread"><div class="paper"><div class="small">Piet Mondrian · New York</div><h2>${st>4?'Victory':'The last night of 1943'}</h2><p>${text}</p>${list(got,id=>`<li><b>${esc(names[id])}</b> ${esc(quests[id].gives)}</li>`)}${got.length?`<p class="jb-caption">${got.length} of 12 will play at midnight.</p>`:''}</div><div class="paper"><div class="small">Heard through windows</div>${heard.length?list(heard,k=>`<li><b>${esc(records[k][0])}</b> ${esc(records[k][1])}, ${records[k][2]}</li>`):'<p>Somebody has a gramophone on. I should walk closer.</p>'}</div></div>`;
+  const me=Q(h.x,h.z);
+  return `<div class="jb-map jb-city ny-map"><svg aria-label="Map of Greenwich Village" viewBox="${box.join(' ')}">${land}${way.length?`<path d="M${way.map(P).join('L')}" fill="none" stroke="#b8281c" stroke-width="3.6" stroke-dasharray="2 7" stroke-linecap="round"/>`:''}${names}${north}${folk}${pins}<g transform="translate(${me[0].toFixed(1)} ${me[1].toFixed(1)}) rotate(${(h.face*180/Math.PI-(flat?90:0)).toFixed(0)})"><path d="M0-12L8 9 0 4-8 9Z" fill="#fffdf5" stroke="#8b2018" stroke-width="2.4"/></g></svg><div class="jb-index">${rows}${errands?`<div class="ny-list"><b>Promised tonight</b>${errands}</div>`:''}<p class="jb-caption">Choose a place to walk there. Steer yourself to stop.${errands?'':' The rings are people who are out tonight. Some of them could use a hand.'}</p></div></div>`;
 }
 export {signs};

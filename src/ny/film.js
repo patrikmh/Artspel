@@ -85,7 +85,7 @@ export function makeFilm(renderer){
     clip.value.set(cam.near,cam.far);cam.updateMatrixWorld();cam.getWorldPosition(pos);stuff.u.uEye.value.copy(pos);
     if(mirrored&&stuff.u.uMirrorOn.value>.5){
       // The same eye, as far below the street as it is above it.
-      under.fov=cam.fov;under.aspect=cam.aspect;under.near=cam.near;under.far=Math.min(cam.far,260);under.updateProjectionMatrix();cam.getWorldDirection(dir);upv.set(0,1,0).applyQuaternion(cam.quaternion);
+      under.fov=cam.fov;under.aspect=cam.aspect;under.near=cam.near;under.far=Math.min(cam.far,260);{const v=cam.view;if(v?.enabled)under.setViewOffset(v.fullWidth,v.fullHeight,-v.offsetX,v.offsetY,v.width,v.height);else if(under.view?.enabled)under.clearViewOffset()}under.updateProjectionMatrix();cam.getWorldDirection(dir);upv.set(0,1,0).applyQuaternion(cam.quaternion);
       under.position.set(pos.x,-pos.y,pos.z);under.up.set(upv.x,-upv.y,upv.z);under.lookAt(pos.x+dir.x,-(pos.y+dir.y),pos.z+dir.z);under.updateMatrixWorld();
       stuff.u.uEye.value.copy(under.position);before?.(true);renderer.setRenderTarget(mirror);renderer.render(scene,under);before?.(false);stuff.u.uEye.value.copy(pos);stuff.u.uMirror.value=mirror.texture;
     }

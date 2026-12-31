@@ -4,7 +4,9 @@ import numpy as np
 S='/tmp/claude-0/s/734925845647/scratchpad/';sys.path.insert(0,S)
 sr=44100
 R='/root/.claude/projects/-home-claude/5ebba4c2-7500-505d-b5bf-ddce610c1a67/tool-results/'
-plan={'piet':'Ay8OL3UehctB7Wv2IuEY 7cFFBSbnSoNtFFg4O848 9bK7XreXPSTjzklsBUVv aXhUkAcPurQLQ8OVHmlk 57VVIXqCLbU414mtf15n SXVLdcWZuW845nizGdPb DoSKtYjrpyWTyZ9qRG1K l6YfMcL0wNKNWkf424wj f5fv3i6mMJNXbM0oLveF 4D1ecm0OnFluSIs8fpLh jRpZqdM9HCFwORYDFpIV kISNaC1RClWnh7x5vbkP','ada':'US8kaUvRR29dT1JpaKv0','june':'BVfL6ysos85ygqmYfNXB q3iqyUttaJbNpBEFrV3y','ruth':'O3NKKthIxqORqMsLA93e','gus':'UXaqBEAcLJ9d9JcpEu0R','dot':'FBlHdS3Eh3PpwO5unQZL','sal':'Q6cTRuQIAce22p5TDOeU','harriet':'hSfLJQCgQan7AMnjdDao','clarence':'EFIYTUKweQ5BG9tAugmb','loretta':'bqdxhkUIa5qYp4pm02gI ph87vgNdFteiFRcIUpuf qg7o6NvxN2keMAcc8fuc','abe':'zZNJKuc96D5hMlYcFeRF','eddie':'siGPUqt3CzRflCZAN8Ag','willem':'CnEaG7fPbUlrCSf5H0bA','tomasz':'TSc1jX3L6B4PSDvSuxfG','ferrante':'dMRQKjQV7wHq6cWIwOmD','ellis':'C9mYQGGhBgkGbdAO0cYi'}
+plan={'piet':'Ay8OL3UehctB7Wv2IuEY 7cFFBSbnSoNtFFg4O848 9bK7XreXPSTjzklsBUVv aXhUkAcPurQLQ8OVHmlk 57VVIXqCLbU414mtf15n SXVLdcWZuW845nizGdPb DoSKtYjrpyWTyZ9qRG1K l6YfMcL0wNKNWkf424wj f5fv3i6mMJNXbM0oLveF 4D1ecm0OnFluSIs8fpLh jRpZqdM9HCFwORYDFpIV kISNaC1RClWnh7x5vbkP',
+ 'ada':'US8kaUvRR29dT1JpaKv0','june':'eaioax23UDbln87EvgyK','ruth':'XCQrcnk04gSBPUgZucCU','gus':'mHRhhCtmPY0BXarHh1gd','dot':'FBlHdS3Eh3PpwO5unQZL','sal':'Q6cTRuQIAce22p5TDOeU','harriet':'Q4dnJzO2dHy17OGPJEBi','clarence':'BMDXdXggmH1MZsN2at5d',
+ 'loretta':'tSTD2wGVACKydBjpdcAH yptPvYckx1xoJlx7cPiR','abe':'7n0qp7PaFdIrd7QiPqNa','eddie':'DmIS4dVSPgzug7Xvu17W uUT62SauDde43CSdppJA','willem':'CnEaG7fPbUlrCSf5H0bA','tomasz':'TSc1jX3L6B4PSDvSuxfG','ferrante':'dMRQKjQV7wHq6cWIwOmD','ellis':'LGaHyEYnp1p4VjbT69ES'}
 def media():
   out={}
   for f in glob.glob(R+'*.txt'):
@@ -35,7 +37,7 @@ def lines(m):
       if t.endswith(']') or ']' in t and not t.rsplit(']',1)[1].startswith('['):
         rest=t.rsplit(']',1)[1]
         inside=False
-        if 'long pause' in tag:
+        if 'pause' in tag:
           if cur:out.append(cur);cur=[]
           mark=w['end']
         if rest:cur.append([rest,w['start'],w['end']])
@@ -84,7 +86,7 @@ def takes():
   """id -> line text -> list of (samples, seconds)"""
   import re as _r
   L=json.load(open(S+'nyv/lines.json'));M=media();out={}
-  groups={'piet':[q for q in [(0,9),(9,21),(21,31),(31,42),(42,52),(52,54)] for _ in (0,1)],'june':[(0,12),(12,13)],'loretta':[(0,6),(6,7),(6,7)]}
+  groups={'piet':[q for q in [(0,9),(9,21),(21,31),(31,42),(42,52),(52,54)] for _ in (0,1)],'loretta':[(0,1),(1,7)],'eddie':[(0,1),(1,4)]}
   norm=lambda t:_r.sub(r'[^a-z0-9]','',t.lower())
   urls={}
   for f in glob.glob(R+'*.txt'):

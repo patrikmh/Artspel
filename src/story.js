@@ -67,29 +67,29 @@ export function goal(s){
 // explored in either order. The first unfinished thread drives guidance.
 export const night=[
  ['vincent','vincent','Talk to Vincent','On the hill stands a man with a brush in his hand.'],
- ['light','light','Give the lamp light','Below the slope stands an unlit lamp. Try what the brush can do with the spark.'],
- ['confide','vincent','Bring Vincent the light','The lamp is burning. The man on the hill would like to see what you did with his spark.'],
- ['woman','woman','Who is calling by the well?','Follow the voice to the well, left of the lamp.'],
- ['boy','boy','Look in on the boy','West of the church somebody is still awake. Vincent asked you to look in on him.'],
- ['bridge','bridge','A way across the water','The road east disappears into the stream. The footings are still there on both banks.'],
- ['quay','quay','Sailcloth from the harbour','At the quay a boat is waiting for three lights. What do they look like below the waterline?'],
- ['wind','wind','Read the wind at the church','Two pennants are waiting for the same gust above the church roof.'],
- ['crows','crows','Where is the flock flying?','In the west a storm is tearing a flock apart. One of the crows is carrying a thread.'],
- ['mill','mill','Catch the wind in the sails','On the ridge in the north-east the windmill stands still. Look at the one whole sail.'],
- ['well','woman','Help at the well','Now there is rope. How must it run to carry a full bucket?'],
+ ['light','light','Give the lamp light','Below the slope stands an unlit lamp. The woman at the well can’t see her rope without it. Try what the brush can do with the spark.'],
+ ['confide','vincent','Bring Vincent the light','The lamp is burning. Go back up to Vincent. He will want to know what you did with his spark.'],
+ ['woman','woman','Who is calling by the well?','Follow the voice to the well, left of the lamp. Now that there is light she can see what is wrong.'],
+ ['boy','boy','Look in on the boy','West of the church a boy is awake, drawing. Vincent asked you to look in on him, but would not say who he is.'],
+ ['bridge','bridge','A way across the water','The well needs rope, the mill needs sails, and the sailcloth is in the harbour. The road there disappears into the stream.'],
+ ['quay','quay','Sailcloth from the harbour','The boatman has sailcloth to spare for the mill. First his boat needs three lights to steer by.'],
+ ['wind','wind','Read the wind at the church','Sails are no use without wind. Two pennants above the church roof are waiting for the same gust.'],
+ ['crows','crows','Where is the flock flying?','The wind has reached the wheat, but a storm is tearing the flock apart. The crows show the wind the way to the mill.'],
+ ['mill','mill','Catch the wind in the sails','You have the sailcloth and the wind. Dress the windmill on the ridge in the north-east, and it can twist a new rope.'],
+ ['well','woman','Help at the well','Take the new rope to the woman by the well. How must it run to carry a full bucket?'],
  ['doubt','vincent','Twelve chairs','The well sings again. Up on the hill Vincent has stopped painting. Go and see him.'],
- ['almond','almond','Water the almond tree','The woman gave you a jug of water. Look for the dry branches in the south-east.'],
- ['grove','grove','What shows between the trees?','An empty bowl, or two people? Look into the gap between the cypresses.'],
- ['letter','letter','A letter to Theo','The blue post box stands on the hill in the south-west. The letter has stamps from the whole valley.'],
- ['theo','vincent','Who was the first Vincent?','You have read the letter. There is something Vincent did not write in it.'],
- ['orbit','orbit','Follow the morning star','A circle of brass high above the village. Can the light find its way out?'],
- ['chart','orbit','Eleven lights over the valley','Stop at the observatory. Three small sketches in the lid show how the stars belong together.'],
- ['star','boy','A hand in the window','West of the church a boy is sitting up. Four small lights tremble on his sheet.'],
- ['returned','vincent','Show Vincent the sketch','Take the boy’s drawing to Vincent on the hill. Who recognises the sun?'],
- ['linked','book','Two drawings','In the sketchbook are a sun and an easel. Can one single line touch both?'],
- ['pond','pond','Who guides the hand?','Look down into the mill pond. What is it that ties the two hands together?'],
- ['stone','boy','A name on a stone','The hands have let go. The boy has a question he does not want to ask alone.'],
- ['dawn','boy','Paint with young Vincent','Take the sketch to the window again. What does a star look like in daylight?']
+ ['almond','almond','Water the almond tree','Carry the jug of water to the dry branches in the south-east. Vincent wants to see something flower.'],
+ ['grove','grove','What shows between the trees?','Vincent keeps saying he is alone in his night. Look into the gap between the cypresses west of the village.'],
+ ['letter','letter','A letter to Theo','What Vincent can’t say about the boy, he may have written to his brother. The blue post box stands on the hill in the south-west.'],
+ ['theo','vincent','Who was the first Vincent?','You have read the letter to Theo. Ask Vincent about the name he shares with the boy.'],
+ ['orbit','orbit','Follow the morning star','The seal from the letter fits the telescope on the mountain. Vincent has kept one star still there. Let it go.'],
+ ['chart','orbit','Eleven lights over the valley','Stay at the telescope. Three small sketches in the lid show how the stars belong together, and which way the morning lies.'],
+ ['star','boy','A hand in the window','The last star points to the boy’s window. All he can draw is Vincent’s night. Help him draw something of his own.'],
+ ['returned','vincent','Show Vincent the sketch','The boy drew a sun. Take it to Vincent on the hill, who once drew the same one.'],
+ ['linked','book','Two drawings','The boy’s sun and Vincent’s easel are by the same hand. Join them with one line in the sketchbook.'],
+ ['pond','pond','Who guides the hand?','The boy does whatever Vincent does. Look down into the mill pond, and free the one hand from the other.'],
+ ['stone','boy','A name on a stone','The hands have let go. The boy wants to ask about the first Vincent, but not alone.'],
+ ['dawn','boy','Paint with young Vincent','Now the boy can choose for himself. Go to his window and paint the morning Vincent never dared to finish.']
 ].map(([key,site,title,clue])=>({key,site,title,clue}));
 const home={key:'gate',site:'gate',title:'Dawn in the valley',clue:'The frame on the hill leads to the museum. There are also four small memories to find in the valley.'};
 // The first morning is something one goes round with.
@@ -126,6 +126,14 @@ export function hint(s){
  if(!s.world)return s.finished?'My signature is still in the valley. The frame is still open.':'Walk straight into one of the five paintings in the gallery. The Starry Night hangs at the front.';
  return nightStep(s).clue
 }
+// Lines without a speaker say plainly what the two of them only circle:
+// who the boy is, and why somebody has to paint him a morning.
+const aside=(...texts)=>texts.map(t=>['',t,'']);
+export const meeting=[
+ ...aside('A boy of eight at a window. In the corner of his paper he has written his name.','Vincent. The man on the hill signs his pictures the same way.'),
+ ...scenes.meet,
+ ...aside('Every sheet on the windowsill shows the same night.','He will not grow a day older until somebody paints him a morning.')
+];
 export function story({s,lines,paint,enter,book,ending,save,change,memory=(id,then)=>then(),greeted=()=>{},dawn=()=>{}}){
  const speak=(who,...list)=>list.map(([en,sv])=>[who,en,sv]);
  const note=(...texts)=>texts.map(t=>['',t,'']);
@@ -191,7 +199,7 @@ export function story({s,lines,paint,enter,book,ending,save,change,memory=(id,th
   }
   if(id==='boy'){
    if(s.finished&&hasStudy(s,'dawn')&&!s.stone&&nightStep(s).site==='boy'){
-    if(!s.boy){lines(scenes.meet,()=>set('boy'),'Back to Vincent');return}
+    if(!s.boy){lines(meeting,()=>set('boy'),'Back to Vincent');return}
     lines(from('sky',scenes.stone),()=>memory('sky',()=>{set('stone');dawn()}),'Climb into the sky');return
    }
    if(morning(s)&&unmet('boy')){hello('boy','The boy');return}
@@ -207,7 +215,7 @@ export function story({s,lines,paint,enter,book,ending,save,change,memory=(id,th
    if(s.star&&nightStep(s).key!=='pond'){lines(note(hint(s)));return}
    if(s.star){lines(boy(['His hand is still here. Look at the water.','Hans hand är kvar här. Titta i vattnet.']),null,'Close');return}
    if(missing(s,'star')){
-    lines([...(first?scenes.meet:[]),...boy(['I’m trying to draw the morning. All I get is his night.','Jag försöker rita morgonen. Det blir bara hans natt.']),...note(hint(s))]);return
+    lines([...(first?meeting:[]),...boy(['I’m trying to draw the morning. All I get is his night.','Jag försöker rita morgonen. Det blir bara hans natt.']),...note(hint(s))]);return
    }
    lines(boy(['My name is Vincent too. Watch his hand when I do this.','Jag heter också Vincent. Titta på hans hand när jag gör så här.'],
     ['See? Even when he shuts his eyes. Can you draw between the lights?','Ser du? Till och med när han blundar. Kan du rita mellan ljusen?']),

@@ -1,246 +1,53 @@
 {
- "piet": {
-  "who": "piet",
-  "lines": [
-   0,
-   1,
-   2,
-   3,
-   4,
-   5,
-   6,
-   7,
-   8,
-   9
-  ],
-  "text": "[Dutch accent][gently warning] Careful, please. The paint is dry. The tape is not finished.\n\n[long pause]\n\n[Dutch accent][friendly, precise] Piet Mondrian. That is my picture on the cart. It was ready last week. Then I heard a better rhythm.\n\n[long pause]\n\n[Dutch accent][quietly pleased] It is a square that has begun to dance.\n\n[long pause]\n\n[Dutch accent][amused] No, no. The streets are a map of it. They only haven’t noticed.\n\n[long pause]\n\n[Dutch accent][thoughtful] There will be a victory in the name. First there has to be one.\n\n[long pause]\n\n[Dutch accent][determined] In three hours it is 1944, and I want to walk in with a finished picture. There is still too much of the old in the new.\n\n[long pause]\n\n[Dutch accent][confiding] The answer is under the pavement. Do you hear? Take the tape. We go down.\n\n[long pause]\n\n[Dutch accent][calm] Under the red canopy. Down the stairs.\n\n[long pause]\n\n[Dutch accent][firm, dry humour] No melody, please. A melody is a curve.\n\n[long pause]\n\n[Dutch accent][focused, softly] One line across. Something for her left hand."
- },
- "piet1": {
-  "who": "piet",
-  "lines": [
-   10,
-   11,
-   12,
-   13,
-   14,
-   15,
-   16,
-   17,
-   18,
-   19,
-   20
-  ],
-  "text": "[Dutch accent][brisk] Now the traffic. Lines that stand up.\n\n[long pause]\n\n[Dutch accent][delighted] Good. Now it is too much. Take one away, and it becomes more.\n\n[long pause]\n\n[Dutch accent][curious, softly] Every crossing is a note. Press one, and it changes its mind.\n\n[long pause]\n\n[Dutch accent][content] Yes. Leave it. If one looks too long, it becomes decoration.\n\n[long pause]\n\n[Dutch accent][amused] So did I. I only didn’t know that it was yellow.\n\n[long pause]\n\n[Dutch accent][quietly amazed] It was grey when we went down. Look at the windows.\n\n[long pause]\n\n[Dutch accent][practical, friendly] South, along the avenue. There is a narrow door on Tenth Street. I pass it every day, and I have never seen it open.\n\n[long pause]\n\n[Dutch accent][astonished] Nineteen hundred and ninety-four?\n\n[long pause]\n\n[Dutch accent][dry] Fifty years. And nobody has tidied up.\n\n[long pause]\n\n[Dutch accent][laughing softly, delighted] You break the melody in pieces, and then you throw away the pieces. Wonderful.\n\n[long pause]\n\n[Dutch accent][moved] Handed down. So it was carried on."
- },
- "piet2": {
-  "who": "piet",
-  "lines": [
-   21,
-   22,
-   23,
-   24,
-   25,
-   26,
-   27,
-   28,
-   29,
-   30
-  ],
-  "text": "[Dutch accent][amazed] Red. The bricks were red the whole time.\n\n[long pause]\n\n[Dutch accent][practical] Now the far one. Past the square, down West Fourth, over Sixth Avenue. Follow the blue light.\n\n[long pause]\n\n[Dutch accent][serious, dignified] I dance very seriously. People laugh. I don’t mind.\n\n[long pause]\n\n[Dutch accent][inviting] Only straight lines. And corners. Shall we?\n\n[long pause]\n\n[Dutch accent][searching, quiet] You come from further on. You look at me the way one looks at a label on a wall. What does it say?\n\n[long pause]\n\n[Dutch accent][quietly resolved] Nineteen forty-four. Then there is no time to be slow.\n\n[long pause]\n\n[Dutch accent][warm] Good. A finished thing hangs on a wall. An unfinished one goes on.\n\n[long pause]\n\n[Dutch accent][tender] That is kind. Then we finish it as if nothing depended on it. It is the only way.\n\n[long pause]\n\n[Dutch accent][sure] One strip is left, and I know where it goes. Where the roads meet.\n\n[long pause]\n\n[Dutch accent][softly] Blue. For what goes on."
- },
- "piet3": {
-  "who": "piet",
-  "lines": [
-   31,
-   32,
-   33,
-   34,
-   35,
-   36,
-   37,
-   38,
-   39,
-   40,
-   41
-  ],
-  "text": "[Dutch accent][urgent] Sheridan Square. Quickly. It is almost midnight.\n\n[long pause]\n\n[Dutch accent][moved, softly] Look. They have all come.\n\n[long pause]\n\n[Dutch accent][whispering, excited] Take the other end. Don’t press before I say so.\n\n[long pause]\n\n[Dutch accent][firm] Now.\n\n[long pause]\n\n[Dutch accent][quietly happy] There is no old in it any more. Not one bit.\n\n[long pause]\n\n[Dutch accent][warm, dry humour] Happy New Year. Go home, before somebody frames us.\n\n[long pause]\n\n[Dutch accent][politely displeased] Trees. I shall look at the other side of the street.\n\n[long pause]\n\n[Dutch accent][remembering, enthusiastic] My first night here, a friend put on a record with two pianos. I could only say one word. Enormous. Enormous!\n\n[long pause]\n\n[Dutch accent][mildly outraged] West Fourth Street crosses West Tenth. Who allows such a thing?\n\n[long pause]\n\n[Dutch accent][dignified] I have danced in there. My partner said it was like dancing with a very polite elevator.\n\n[long pause]\n\n[Dutch accent][dry] A clock. Round, naturally."
- },
- "piet4": {
-  "who": "piet",
-  "lines": [
-   42,
-   43,
-   44,
-   45,
-   46,
-   47,
-   48,
-   49,
-   50,
-   51
-  ],
-  "text": "[Dutch accent][musing] Everything twice, and the second time upside down. That is how one should paint.\n\n[long pause]\n\n[Dutch accent][warm] You help people. It makes us late. Go on doing it.\n\n[long pause]\n\n[Dutch accent][musing, softly] No night. No day. Only the relation between them.\n\n[long pause]\n\n[Dutch accent][surprised, warm] Amersfoort. I was born there, beside the school.\n\n[long pause]\n\n[Dutch accent][wistful] He rings a little out of tune. It is the only thing I miss.\n\n[long pause]\n\n[Dutch accent][gentle] Write to her. Write as if it arrives.\n\n[long pause]\n\n[Dutch accent][counting, playful] Straight on.\n\n[long pause]\n\n[Dutch accent][playful] And corner!\n\n[long pause]\n\n[Dutch accent][amused, stern] No, no. That was nearly a curve.\n\n[long pause]\n\n[Dutch accent][pleased] Good. Now you are a grid."
- },
- "ada": {
-  "who": "ada",
-  "lines": [
-   0,
-   1,
-   2
-  ],
-  "text": "[warm, teasing] You heard the man. Lay me a line, and I’ll play it.\n\n[long pause]\n\n[chuckling, warm] Honey, that’s eight to the bar. We had it all along.\n\n[long pause]\n\n[playful] Go on, mister. Give me something to walk on."
- },
- "june": {
-  "who": "june",
-  "lines": [
-   0,
-   1,
-   2,
-   3,
-   4,
-   5,
-   6,
-   7,
-   8,
-   9,
-   10,
-   11
-  ],
-  "text": "[easygoing, friendly] Door’s open. It’s ninety-four, it’s New Year’s Eve, and we’re short a piano. You with the band?\n\n[long pause]\n\n[shrugging] Last time I looked.\n\n[long pause]\n\n[playful] I play two bars, you play two bars. Nobody gets hurt.\n\n[long pause]\n\n[impressed] Where’d you learn that?\n\n[long pause]\n\n[amused] Then somebody left it lying there.\n\n[long pause]\n\n[surprised, warm] Ada? My teacher’s teacher learned from Ada.\n\n[long pause]\n\n[smiling] That’s all it ever was.\n\n[long pause]\n\n[thoughtful, warm] That left hand? It’s older than all of us. People just keep handing it down.\n\n[long pause]\n\n[casual] Your two.\n\n[long pause]\n\n[approving] Mm-hm. Say it again, lower.\n\n[long pause]\n\n[playful] Steal that. I did.\n\n[long pause]\n\n[encouraging] Last one. Make it simple."
- },
- "ellis": {
-  "who": "ellis",
-  "lines": [
-   0,
-   1,
-   2
-  ],
-  "text": "[warm, slow, amused] Evening, gentlemen. It’s 1981, in case he’s asking. He looks like a man who’s asking.\n\n[long pause]\n\n[moved, quiet] I don’t know who you are, sir. But you’ve been in my left hand since I was nine years old.\n\n[long pause]\n\n[smiling] Twelve bars, gentlemen. Then home."
- },
- "ruth": {
-  "who": "ruth",
-  "lines": [
-   0,
-   1,
-   2,
-   3,
-   4
-  ],
-  "text": "[tired, wry] Eleven hours on my feet, forty beds asleep, and somebody’s horn is stuck right under the ward. Could you find that car? I’m not allowed to hit one.\n\n[long pause]\n\n[relieved, soft] Listen to that. That’s forty people breathing.\n\n[long pause]\n\n[wry] It’s down the avenue. You can’t miss it, I wish you could.\n\n[long pause]\n\n[shouting, counting down, slowly] Five! Four! Three! Two! One!\n\n[long pause]\n\n[shouting, joyful] Happy New Year!"
- },
- "gus": {
-  "who": "gus",
-  "lines": [
-   0,
-   1,
-   2,
-   3
-  ],
-  "text": "[worried, gruff] Forty-three. Should be forty-four. It’s the white one that’s gone, the Duchess. She likes a man on a pedestal.\n\n[long pause]\n\n[tender, relieved] There you are, your grace. Forty-four. Now nobody’s missing.\n\n[long pause]\n\n[proud, gruff] White. Proud. Looks at you like you owe her money.\n\n[long pause]\n\n[shouting, joyful] Happy New Year!"
- },
- "dot": {
-  "who": "dot",
-  "lines": [
-   0,
-   1,
-   2,
-   3,
-   4
-  ],
-  "text": "[brassy, cheerful, fast] All day long I weld battleships, and I can’t fix a three-letter word. Hold this wire steady while I climb. And don’t lick it.\n\n[long pause]\n\n[triumphant] Look at that A. She’s singing! If they ask what you did in the war, tell them you held the wire.\n\n[long pause]\n\n[kind, brisk] The wire, sweetheart. It’s right there by the ladder.\n\n[long pause]\n\n[shouting, counting down, slowly] Five! Four! Three! Two! One!\n\n[long pause]\n\n[shouting, joyful] Happy New Year!"
- },
- "sal": {
-  "who": "sal",
-  "lines": [
-   0,
-   1,
-   2,
-   3,
-   4,
-   5
-  ],
-  "text": "[grumbling, Brooklyn accent] Radio’s dead as a Wednesday. New Year’s Eve, and all I got is the wipers. Turn the dial for me, will ya? I got no patience in my fingers.\n\n[long pause]\n\n[thrilled] That’s Fats! Fats Waller, nineteen twenty-two, and he’s still sittin’ on my dashboard. You need a ride tonight, you wave.\n\n[long pause]\n\n[impatient] Little to the left. No, your left.\n\n[long pause]\n\n[cheerful] Sheridan Square? Hop in, both of ya. What’s that, a window?\n\n[long pause]\n\n[shouting, counting down, slowly] Five! Four! Three! Two! One!\n\n[long pause]\n\n[shouting, joyful] Happy New Year!"
- },
- "harriet": {
-  "who": "harriet",
-  "lines": [
-   0,
-   1,
-   2
-  ],
-  "text": "[wry, thoughtful] I have ninety-nine lines about this street, and the last one won’t come. What would you say about it?\n\n[long pause]\n\n[quietly struck] Yes. That’s been standing on this corner all night, waiting for somebody to say it.\n\n[long pause]\n\n[shouting, joyful] Happy New Year!"
- },
- "clarence": {
-  "who": "clarence",
-  "lines": [
-   0,
-   1,
-   2,
-   3,
-   4
-  ],
-  "text": "[gentle, amused] I’ve got the record and I’ve got the crank. What I haven’t got is a needle. Miss Loretta on Sheridan Square keeps a tin of them.\n\n[long pause]\n\n[remembering, delighted] That’s James P. Johnson. I shined those shoes, up in Harlem. Never once did that left foot stand still.\n\n[long pause]\n\n[kindly] Loretta. Red coat, a feather, and a tin of needles.\n\n[long pause]\n\n[shouting, counting down, slowly] Five! Four! Three! Two! One!\n\n[long pause]\n\n[shouting, joyful] Happy New Year!"
- },
- "loretta": {
-  "who": "loretta",
-  "lines": [
-   0,
-   1,
-   2,
-   3,
-   4,
-   5
-  ],
-  "text": "[playful, warm] I go on at midnight, and my first note has walked off. It’s in one of those railings. Knock on them for me, would you?\n\n[long pause]\n\n[softly satisfied] There she is. Low, and a little bit sorry. I’ll take it from here.\n\n[long pause]\n\n[humming] It goes like this. Mmm.\n\n[long pause]\n\n[amused] Needles? For Mr. Webb? Tell him he still owes me a dance.\n\n[long pause]\n\n[shouting, counting down, slowly] Five! Four! Three! Two! One!\n\n[long pause]\n\n[shouting, joyful] Happy New Year!"
- },
- "abe": {
-  "who": "abe",
-  "lines": [
-   0,
-   1,
-   2,
-   3,
-   4
-  ],
-  "text": "[dismayed] My front pages! The wind took five of them. That’s tomorrow’s news all over the park, and it isn’t even tomorrow.\n\n[long pause]\n\n[relieved, quiet] Five out of five. You know what it says at the top? It says 1944. I was afraid to look.\n\n[long pause]\n\n[brisk] Five. They can’t have gone far, they’re heavy with news.\n\n[long pause]\n\n[shouting, counting down, slowly] Five! Four! Three! Two! One!\n\n[long pause]\n\n[shouting, joyful] Happy New Year!"
- },
- "eddie": {
-  "who": "eddie",
-  "lines": [
-   0,
-   1,
-   2,
-   3
-  ],
-  "text": "[nervous, young] I ship out at six, and I’ve had this nickel in my hand for an hour. What do you say to a girl on the telephone?\n\n[long pause]\n\n[overjoyed] She said my name before I could say hers. She’s going to wait. She’s going to wait!\n\n[long pause]\n\n[shouting, counting down, slowly] Five! Four! Three! Two! One!\n\n[long pause]\n\n[shouting, joyful] Happy New Year!"
- },
- "willem": {
-  "who": "willem",
-  "lines": [
-   0,
-   1,
-   2,
-   3
-  ],
-  "text": "[Dutch accent][homesick, quiet] No letter since May 1940. My mother is in Amersfoort. That’s in Holland. Nobody here can even say it.\n\n[long pause]\n\n[Dutch accent][moved] He talks like home. I had forgotten that it has corners.\n\n[long pause]\n\n[Dutch accent][hopeful] Do you know anybody who talks like home?\n\n[long pause]\n\n[Dutch accent][surprised, happy] You’ve heard the Long John? The tower?"
- },
- "tomasz": {
-  "who": "tomasz",
-  "lines": [
-   0,
-   1,
-   2
-  ],
-  "text": "[Polish accent][warm, humble] Every morning I sweep up little pieces of colour. Good tape! My daughter saves them. Tonight I dropped three. You have young eyes.\n\n[long pause]\n\n[Polish accent][grateful, proud] Three! Give them to the gentleman. Tell him I sweep around his pictures, never through them.\n\n[long pause]\n\n[Polish accent][helpful] Yellow, red, blue. They shine when it’s wet."
- },
- "ferrante": {
-  "who": "ferrante",
-  "lines": [
-   0,
-   1,
-   2,
-   3
-  ],
-  "text": "[Italian accent][bossy, warm] Three rolls, still hot. One for the pigeon man, one for Abe, one for the sailor. If they get cold, I’ll know. I always know.\n\n[long pause]\n\n[Italian accent][satisfied] They ate? Good. Now the night can begin.\n\n[long pause]\n\n[Italian accent][impatient] Go, go! Bread doesn’t wait.\n\n[long pause]\n\n[Italian accent][shouting, joyful] Happy New Year!"
- }
+ "piet": [
+  "[Dutch accent][musing] Everything twice, and the second time upside down. That is how one should paint.\n\n[long pause]\n\n[Dutch accent][warm] You help people. It makes us late. Go on doing it.\n\n[long pause]\n\n[Dutch accent][musing, softly] No night. No day. Only the relation between them.\n\n[long pause]\n\n[Dutch accent][surprised, warm] Amersfoort. I was born there, beside the school.\n\n[long pause]\n\n[Dutch accent][wistful] He rings a little out of tune. It is the only thing I miss.\n\n[long pause]\n\n[Dutch accent][gentle] Write to her. Write as if it arrives.\n\n[long pause]\n\n[Dutch accent][counting, playful] Straight on.\n\n[long pause]\n\n[Dutch accent][playful] And corner!\n\n[long pause]\n\n[Dutch accent][amused, stern] No, no. That was nearly a curve.\n\n[long pause]\n\n[Dutch accent][pleased] Good. Now you are a grid.",
+  "[Dutch accent] [dry, a little out of breath] I look at the picture, so I cannot see the road. That is why I need you.\n\n[long pause]\n\n[Dutch accent] [amused, relieved] There you are. I thought you had met a curve."
+ ],
+ "ada": [
+  "[warm, teasing] You heard the man. Lay me a line, and I’ll play it.\n\n[long pause]\n\n[chuckling, warm] Honey, that’s eight to the bar. We had it all along.\n\n[long pause]\n\n[playful] Go on, mister. Give me something to walk on."
+ ],
+ "june": [
+  "[easygoing, friendly] Door’s open. It’s ninety-four, it’s New Year’s Eve, and we’re short a piano. You with the band?\n\n[pause]\n\n[casual] Last time I looked.\n\n[pause]\n\n[playful] I play two bars, you play two bars. Nobody gets hurt.\n\n[pause]\n\n[impressed] Where’d you learn that?\n\n[pause]\n\n[amused] Then somebody left it lying there.\n\n[pause]\n\n[surprised, warm] Ada? My teacher’s teacher learned from Ada.\n\n[pause]\n\n[warmly] That’s all it ever was.\n\n[pause]\n\n[thoughtful, warm] That left hand? It’s older than all of us. People just keep handing it down.\n\n[pause]\n\n[casual] Your two.\n\n[pause]\n\n[approving] Mm-hm. Say it again, lower.\n\n[pause]\n\n[playful] Steal that. I did.\n\n[pause]\n\n[encouraging] Last one. Make it simple.\n\n[pause]\n\n[casual, amused] That’s Minton. He’s been lost since the war, and he likes it."
+ ],
+ "ruth": [
+  "[tired, wry] Eleven hours on my feet, forty beds asleep, and somebody’s horn is stuck right under the ward. Could you find that car? I’m not allowed to hit one.\n\n[pause]\n\n[relieved, softly] Listen to that. That’s forty people breathing.\n\n[pause]\n\n[wry] It’s down the avenue. You can’t miss it, I wish you could.\n\n[pause]\n\n[shouting, counting down slowly] Five! Four! Three! Two! One!\n\n[pause]\n\n[shouting, joyful] Happy New Year!"
+ ],
+ "gus": [
+  "[worried, gruff] Forty-three. Should be forty-four. It’s the white one that’s gone, the Duchess. She likes a man on a pedestal.\n\n[pause]\n\n[tender, relieved] There you are, your grace. Forty-four. Now nobody’s missing.\n\n[pause]\n\n[proud, gruff] White. Proud. Looks at you like you owe her money.\n\n[pause]\n\n[shouting, joyful] Happy New Year!"
+ ],
+ "dot": [
+  "[brassy, cheerful, fast] All day long I weld battleships, and I can’t fix a three-letter word. Hold this wire steady while I climb. And don’t lick it.\n\n[long pause]\n\n[triumphant] Look at that A. She’s singing! If they ask what you did in the war, tell them you held the wire.\n\n[long pause]\n\n[kind, brisk] The wire, sweetheart. It’s right there by the ladder.\n\n[long pause]\n\n[shouting, counting down, slowly] Five! Four! Three! Two! One!\n\n[long pause]\n\n[shouting, joyful] Happy New Year!"
+ ],
+ "sal": [
+  "[grumbling, Brooklyn accent] Radio’s dead as a Wednesday. New Year’s Eve, and all I got is the wipers. Turn the dial for me, will ya? I got no patience in my fingers.\n\n[long pause]\n\n[thrilled] That’s Fats! Fats Waller, nineteen twenty-two, and he’s still sittin’ on my dashboard. You need a ride tonight, you wave.\n\n[long pause]\n\n[impatient] Little to the left. No, your left.\n\n[long pause]\n\n[cheerful] Sheridan Square? Hop in, both of ya. What’s that, a window?\n\n[long pause]\n\n[shouting, counting down, slowly] Five! Four! Three! Two! One!\n\n[long pause]\n\n[shouting, joyful] Happy New Year!"
+ ],
+ "harriet": [
+  "[wry, thoughtful] I have ninety-nine lines about this street, and the last one won’t come. What would you say about it?\n\n[pause]\n\n[quietly struck] Yes. That’s been standing on this corner all night, waiting for somebody to say it.\n\n[pause]\n\n[shouting, joyful] Happy New Year!"
+ ],
+ "clarence": [
+  "[gentle, amused] I’ve got the record and I’ve got the crank. What I haven’t got is a needle. Miss Loretta on Sheridan Square keeps a tin of them.\n\n[pause]\n\n[remembering, delighted] That’s James P. Johnson. I shined those shoes, up in Harlem. Never once did that left foot stand still.\n\n[pause]\n\n[kindly] Loretta. Red coat, a feather, and a tin of needles.\n\n[pause]\n\n[shouting, counting down slowly] Five! Four! Three! Two! One!\n\n[pause]\n\n[shouting, joyful] Happy New Year!"
+ ],
+ "loretta": [
+  "[playful, warm] I go on at midnight, and my first note has walked off. It’s in one of those railings. Knock on them for me, would you?",
+  "[softly, satisfied] There she is. Low, and a little bit sorry. I’ll take it from here.\n\n[pause]\n\n[humming] It goes like this. Mmm.\n\n[pause]\n\n[amused] Needles? For Mr. Webb? Tell him he still owes me a dance.\n\n[pause]\n\n[shouting, counting down slowly] Five! Four! Three! Two! One!\n\n[pause]\n\n[shouting, joyful] Happy New Year!\n\n[pause]\n\n[humming one long, low note] Mmmmmmmm."
+ ],
+ "abe": [
+  "[dismayed] My front pages! The wind took five of them. That’s tomorrow’s news all over the park, and it isn’t even tomorrow.\n\n[pause]\n\n[relieved, quietly] Five out of five. You know what it says at the top? It says 1944. I was afraid to look.\n\n[pause]\n\n[brisk] Five. They can’t have gone far, they’re heavy with news.\n\n[pause]\n\n[shouting, counting down slowly] Five! Four! Three! Two! One!\n\n[pause]\n\n[shouting, joyful] Happy New Year!"
+ ],
+ "eddie": [
+  "[nervous] I ship out at six, and I’ve had this nickel in my hand for an hour. What do you say to a girl on the telephone?",
+  "[overjoyed] She said my name before I could say hers. She’s going to wait. She’s going to wait!\n\n[pause]\n\n[shouting, counting down slowly] Five! Four! Three! Two! One!\n\n[pause]\n\n[shouting, joyful] Happy New Year!"
+ ],
+ "willem": [
+  "[Dutch accent][homesick, quiet] No letter since May 1940. My mother is in Amersfoort. That’s in Holland. Nobody here can even say it.\n\n[long pause]\n\n[Dutch accent][moved] He talks like home. I had forgotten that it has corners.\n\n[long pause]\n\n[Dutch accent][hopeful] Do you know anybody who talks like home?\n\n[long pause]\n\n[Dutch accent][surprised, happy] You’ve heard the Long John? The tower?"
+ ],
+ "tomasz": [
+  "[Polish accent][warm, humble] Every morning I sweep up little pieces of colour. Good tape! My daughter saves them. Tonight I dropped three. You have young eyes.\n\n[long pause]\n\n[Polish accent][grateful, proud] Three! Give them to the gentleman. Tell him I sweep around his pictures, never through them.\n\n[long pause]\n\n[Polish accent][helpful] Yellow, red, blue. They shine when it’s wet."
+ ],
+ "ferrante": [
+  "[Italian accent][bossy, warm] Three rolls, still hot. One for the pigeon man, one for Abe, one for the sailor. If they get cold, I’ll know. I always know.\n\n[long pause]\n\n[Italian accent][satisfied] They ate? Good. Now the night can begin.\n\n[long pause]\n\n[Italian accent][impatient] Go, go! Bread doesn’t wait.\n\n[long pause]\n\n[Italian accent][shouting, joyful] Happy New Year!"
+ ],
+ "ellis": [
+  "[warm, slow, amused] Evening, gentlemen. It’s 1981, in case he’s asking. He looks like a man who’s asking.\n\n[pause]\n\n[moved, quietly] I don’t know who you are, sir. But you’ve been in my left hand since I was nine years old.\n\n[pause]\n\n[warmly] Twelve bars, gentlemen. Then home."
+ ]
 }

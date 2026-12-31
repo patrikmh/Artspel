@@ -75,7 +75,7 @@ export function winterMap(state){
    <circle stroke="#fff9e1" stroke-width=".61" r="1.77" opacity=".8"/><circle r="1.77" stroke="${red}" stroke-width=".33"/>
    ${near?'':`<circle r="1.12" stroke="none" fill="${red}"/>`}
   </g>
-  </svg><div class="jb-index"><h3 style="font-size:22px">Vinterbyn · ${clock(dayState(w).minute)}</h3><div class="jb-legend">${rows}</div>
+  </svg><div class="jb-index"><h3 style="font-size:22px">The winter village · ${clock(dayState(w).minute)}</h3><div class="jb-legend">${rows}</div>
   <p class="jb-caption">The red ring shows where you are. Choose a name or a number to walk there. Steer yourself to cancel.</p></div></div>`
 }
 
