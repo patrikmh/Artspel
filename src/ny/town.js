@@ -9,6 +9,7 @@ import {hang} from './neon.js';
 import {signs} from './signs.js';
 import signmap from './signmap.js';
 import {assetURL} from '../assets.js';
+import {makePlaces,gates,doors,things,spots} from './places.js';
 import {Herd,lamppost,signal,hydrant,mailbox,ashcan,tank,tree,car} from './props.js';
 // Puts the whole quarter together and keeps only as much of it in detail as
 // the eye can use from where it stands.
@@ -33,6 +34,8 @@ export async function makeTown({lite=false}={}){
   for(let i=0;i<3;i++)herd('tree'+i,tree(11+i*7),95,stuff.tree,6);
   for(const k of ['sedan','coupe','truck','taxi'])herd(k,car(k),115,stuff.city,3.4,car(k,false),24);
   const r=dice(1943),obstacles=[],halo=[],warm=0xffc084;
+  // Nobody parks in front of a club tonight, nor where somebody is working.
+  gates();const kept=[...Object.values(doors).map(d=>[d.x,d.z,11]),[-103.2,-14.2,8],[-108.6,-9.6,8],[8.6,183.8,8],[-31.6,-190.6,6],[-99.6,-76.4,7],[-42.6,-222.4,6],[-30.8,124.6,6],[-77,7.2,8],[-153,12.5,7]],vacant=(x,z)=>!kept.some(q=>hypot(q[0]-x,q[1]-z)<q[2]);
   for(const e of edges){
     const l=e.len,t=[(e.b[0]-e.a[0])/l,(e.b[1]-e.a[1])/l],n=[-t[1],t[0]],road=e.w/2-e.walk,at=(s,d)=>[e.a[0]+t[0]*s+n[0]*d,e.a[1]+t[1]*s+n[1]*d];
     const cut=id=>{const q=edges.filter(q=>q!==e&&(q.from===id||q.to===id));return q.length?max(...q.map(q=>q.w/2-q.walk)):2},c0=cut(e.from)+2.2,c1=l-cut(e.to)-2.2;if(c1-c0<4)continue;
@@ -40,13 +43,15 @@ export async function makeTown({lite=false}={}){
     for(let i=0;i<count;i++){const s=c0+(c1-c0)*(i+.5)/count,d=(i%2?1:-1)*(road+.62),p=at(s,d);if(open(...p)<.35)continue;const turn=atan2(-n[1]*-Math.sign(d),n[0]*-Math.sign(d));herds.lamp.add(p[0],KERB,p[1],turn);obstacles.push([p[0],p[1],.26]);const a=[p[0]+cos(turn)*1.24,p[1]-sin(turn)*1.24];lamps.add(a[0],KERB+5.45,a[1],warm,e.w>25?330:240,e.w>25?29:24,{kind:1});halo.push({x:a[0],y:KERB+5.5,z:a[1],c:[.17,.115,.062],size:2.6})}
     // Parked for the night, nose to tail, with a gap where somebody left.
     const kinds=['sedan','sedan','coupe','truck','sedan','coupe'],paint=[0x0c0d0f,0x101a28,0x1c2a20,0x2a1210,0x23201c,0x3a3a38,0x14100e,0x0e1216,0x2c2a20];
-    if(road>3.4)for(const side of e.kind==='narrow'?[1]:[1,-1]){let s=c0+3+r()*4;while(s<c1-4.5){if(r()<.56){const k=r()<.05?'taxi':kinds[floor(r()*kinds.length)],p=at(s+2.7,side*(road-1.12+r()*.12)),turn=atan2(t[0]*side,t[1]*side);herds[k].add(p[0],0,p[1],turn+(r()-.5)*.03,1,k==='taxi'?0xe8a50a:paint[floor(r()*paint.length)]);obstacles.push([p[0],p[1],1.0,t[0],t[1],2.7])}s+=6.3+r()*.9}}
+    if(road>3.4)for(const side of e.kind==='narrow'?[1]:[1,-1]){let s=c0+3+r()*4;while(s<c1-4.5){if(vacant(...at(s+2.7,side*(road-1.12)))&&r()<.56){const k=r()<.05?'taxi':kinds[floor(r()*kinds.length)],p=at(s+2.7,side*(road-1.12+r()*.12)),turn=atan2(t[0]*side,t[1]*side);herds[k].add(p[0],0,p[1],turn+(r()-.5)*.03,1,k==='taxi'?0xe8a50a:paint[floor(r()*paint.length)]);obstacles.push([p[0],p[1],1.0,t[0],t[1],2.7])}s+=6.3+r()*.9}}
     const green=['Perry Street','Charles Street','West 11th Street','Waverly Place','Grove Street','Barrow Street','Washington Place','West 10th Street'].includes(e.name);
     if(green)for(const side of [1,-1])for(let s=c0+4+r()*7;s<c1-3;s+=9+r()*8){const p=at(s,side*(road+.7));if(obstacles.some(o=>hypot(o[0]-p[0],o[1]-p[1])<1.9&&o[2]<.5))continue;herds['tree'+floor(r()*3)].add(p[0],KERB,p[1],r()*6.28,.85+.4*r());obstacles.push([p[0],p[1],.2])}
     for(const [k,every,rad] of [['hydrant',70,.2],['can',26,.3],['mail',120,.3]])for(let s=c0+r()*every;s<c1;s+=every*(.7+.6*r())){const side=r()<.5?1:-1,p=k==='can'&&r()<.5?at(s,side*(e.w/2-.45)):at(s,side*(road+.55));if(obstacles.some(o=>o.length===3&&hypot(o[0]-p[0],o[1]-p[1])<1.2))continue;herds[k].add(p[0],KERB,p[1],atan2(-n[0]*side,-n[1]*side));obstacles.push([p[0],p[1],rad])}
   }
   // Two-colour signals on the corners of the big crossings.
   for(const [id,p] of Object.entries(nodes)){const l=edges.filter(e=>e.from===id||e.to===id);if(l.length<3||!l.some(e=>e.w>25))continue;for(const b of blocks)for(const k of b.kerb)if(hypot(k[0]-p[0],k[1]-p[1])<21&&r()<.6){const c=b.pts[b.kerb.indexOf(k)],d=hypot(c[0]-k[0],c[1]-k[1])||1,q=[k[0]+(c[0]-k[0])/d*.8,k[1]+(c[1]-k[1])/d*.8];herds.signal.add(q[0],KERB,q[1],r()*6);obstacles.push([q[0],q[1],.2]);lamps.add(q[0],KERB+3.6,q[1],0xff3018,3.2,7,{kind:2})}}
+  // ——— All that there is only one of ———
+  const places=makePlaces(lamps,herds,obstacles);for(const g of places.near)put(g,stuff.city,3);put(places.far,stuff.city,3);
   // ——— Houses ———
   const lists=[];{let q=null;for(const e of houses){if(!q||q.block!==e.block||q.side!==e.side||q.w+e.w>46){q={block:e.block,side:e.side,w:0,list:[]};lists.push(q)}q.list.push(e);q.w+=e.w}}
   for(const q of lists){const m=q.list.map(e=>spot(e,e.w/2,0));q.x=m.reduce((a,p)=>a+p[0],0)/m.length;q.z=m.reduce((a,p)=>a+p[1],0)/m.length;q.r=q.w/2+3}

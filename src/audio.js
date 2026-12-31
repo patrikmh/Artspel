@@ -297,6 +297,8 @@ export function makeSound(){
   get enabled(){return enabled},
   // Whether anything can be heard at all: allowed by the browser and not muted.
   get audible(){return !!ctx&&ctx.state==='running'},
+  // For whoever brings a band of their own: where to plug in.
+  graph:()=>ctx?{ctx,master,...(scape.knobs?.()||{})}:null,
   sleep(h){away=h;blocks.hide(h);if(!ctx)return;if(h){carry(false);ctx.suspend().catch(()=>{})}else if(enabled)start()}
  }
 }

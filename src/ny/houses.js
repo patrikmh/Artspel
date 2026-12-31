@@ -222,7 +222,7 @@ export function rough(M,h){
   if(h.kind==='gas'){M.use(MAT.flat,0x3a332c);M.wall(0,0,h.w,11,-h.deep);M.use(MAT.tile,0xb0aca0);M.box(h.w*.3,0,-h.deep,h.w*.76,3.6,-h.deep+5.5,'bu');M.use(MAT.walk,0xb0b0b0);M.face([0,.01,0],[h.w,.01,0],[h.w,.01,-h.deep],[0,.01,-h.deep],[0,1,0],[[0,0],[h.w,0],[h.w,h.deep],[0,h.deep]]);return}
   if(h.kind==='theatre'){M.use(MAT.lime,h.tint,h.seed);M.wall(0,0,h.w,h.H);M.use(MAT.lamp,0xffc878,0,16);M.box(h.w*.14,3.5,0,h.w*.86,4.75,3.3,'b');roof(M,h);return}
   if(h.kind==='row'){M.use(MAT.brown,0x9a8a7e,h.seed);M.wall(0,0,h.w,y);const uc=h.w/h.bays*((h.stoop<0?0:h.bays-1)+.5);M.box(uc-.8,0,0,uc+.8,y*.62,1.4,'bu')}
-  else if(h.shop>=0)shop(M,h,false);else{M.use(h.brick,shade(h.tint,.9),h.seed);M.wall(0,0,h.w,y,0,.6,1)}
+  else if(h.shop>=0)shop(M,h,false);else if(h.kind!=='club'){M.use(h.brick,shade(h.tint,.9),h.seed);M.wall(0,0,h.w,y,0,.6,1)}
   if(n>0){M.use(MAT.far,h.tint,h.seed,0,h.brick);M.face([0,y,0],[h.w,y,0],[h.w,y+n*h.fh,0],[0,y+n*h.fh,0],[0,0,1],[[0,0],[h.bays,0],[h.bays,n],[0,n]],[1,1,.6,.6])}
   const t=y+max(0,n)*h.fh;if(h.H-t>.02){M.use(h.brick,h.tint,h.seed);M.wall(0,t,h.w,h.H,0,.6,.6)}
   cornice(M,h,false);roof(M,h,false);if(h.escape)escape(M,h,false);if(h.board){const s=signs.advert(h.seed);if(s){const W=min(h.w*.86,9),H=W/s.ratio;M.use(MAT.sign,0xc0c0c0);M.sheet((h.w-W)/2,h.H+.7,(h.w+W)/2,h.H+.7+H,-.42,s.uv)}}

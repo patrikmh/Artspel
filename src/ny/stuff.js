@@ -36,9 +36,9 @@ export async function loadSurfaces(size=512){
 // kind 0 shines all round, 1 hangs in a shade and shines down, 2 is a glow
 // that only tints what is close.
 export class Lamps{
-  constructor(box,cell=5){
+  constructor(box,cell=5,most=2048){
     this.list=[];this.cell=cell;this.x0=box.x0;this.z0=box.z0;this.w=Math.ceil((box.x1-box.x0)/cell);this.h=Math.ceil((box.z1-box.z0)/cell);
-    this.max=1024;this.data=new Float32Array(this.max*2*4);this.tex=new T.DataTexture(this.data,512,this.max/256,T.RGBAFormat,T.FloatType);this.tex.needsUpdate=true;
+    this.max=most;this.data=new Float32Array(this.max*2*4);this.tex=new T.DataTexture(this.data,512,this.max/256,T.RGBAFormat,T.FloatType);this.tex.needsUpdate=true;
     this.cells=new Uint16Array(this.w*this.h*12).fill(65535);
     this.grid=new T.DataTexture(this.cells,this.w*3,this.h,T.RGBAIntegerFormat,T.UnsignedShortType);this.grid.internalFormat='RGBA16UI';this.grid.needsUpdate=true;
     this.moving=[];

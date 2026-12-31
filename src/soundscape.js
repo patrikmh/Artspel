@@ -286,6 +286,6 @@ export function makeSoundscape(){
     if(t>strokeUntil){const v=min(1,.25+speed*.12);strokeUntil=t+hit(strokes[tool]||'brush',{volume:.35+.5*v,rate:.88+.22*v,vary:.1})*.72}
     return true;
   }
-  return {connect,mix,tick,hit,bed,say,level,place,seconds,hush,sting,footstep,stroke,load,
+  return {connect,knobs:()=>({...knobs}),mix,tick,hit,bed,say,level,place,seconds,hush,sting,footstep,stroke,load,
     has:name=>!!(ctx&&have(name)),quiet(){for(const id of [...speaking.keys()])hush(id)},get ready(){return !!(ctx&&have('s-foley'))}};
 }
