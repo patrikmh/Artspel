@@ -29,6 +29,21 @@ for(const k of ['snow','tile'])assert.ok(echoes[k].length>=7,k);
 for(const k in loops)assert.ok(statSync(file('s-'+k)).size>(loops[k]+.5)*11500,k+' is shorter than its loop');
 for(const k in music)assert.ok(statSync(file('m-'+k)).size>music[k]*13500,k);
 assert.ok(statSync(file('s-band')).size>25000);
+// The track that keeps a silenced iPhone talking, and its leave to do so.
+{
+  const kept={window:globalThis.window,Audio:globalThis.Audio,document:globalThis.document,fetch:globalThis.fetch},heard={},log=[];
+  const node=()=>new Proxy(function(){},{get:(t,k)=>k==='gain'||k==='frequency'||k==='Q'||k==='pan'?{value:0,setTargetAtTime(){},setValueAtTime(){},exponentialRampToValueAtTime(){}}:k==='getChannelData'?()=>new Float32Array(8):t[k]??(()=>node()),set:(t,k,v)=>(t[k]=v,true)});
+  const ctx={state:'suspended',currentTime:0,sampleRate:8000,destination:{},resume(){log.push('resume');return Promise.resolve()},suspend(){return Promise.resolve()},createGain:node,createBuffer:node,createBufferSource:node,createBiquadFilter:node,decodeAudioData:()=>new Promise(()=>{})};
+  globalThis.window={AudioContext:function(){return ctx}};globalThis.document={addEventListener:(k,f)=>{heard[k]=f}};globalThis.fetch=()=>new Promise(()=>{});
+  globalThis.Audio=class{constructor(u){this.src=u;this.paused=true}play(){this.paused=false;log.push('play');return Promise.resolve()}pause(){this.paused=true;log.push('pause')}};
+  const {makeSound}=await import('../src/audio.js'),sound=makeSound();sound.start();
+  assert.deepEqual(log,['play','resume']);assert.equal(sound.audible,false);
+  for(const k of ['pointerup','touchend','click','keydown']){log.length=0;heard[k]();assert.deepEqual(log,['resume'],k)}
+  ctx.state='running';log.length=0;heard.click();assert.deepEqual(log,[]);assert.equal(sound.audible,true);
+  sound.sleep(true);assert.ok(log.includes('pause'));log.length=0;heard.click();assert.deepEqual(log,[],'silent in the background');sound.sleep(false);assert.ok(log.includes('play'));
+  log.length=0;sound.toggle();assert.ok(log.includes('pause'));Object.assign(globalThis,kept);
+}
+assert.ok(statSync(file('hush')).size>4000);
 // All five paintings and the museum.
 assert.deepEqual([0,2,3,4,5].map(world=>chooseCue({world})[0]),['museum','garden','winter',null,'coast']);
 for(const w of [2,3,5])assert.ok(existsSync(file('m-'+chooseCue({world:w})[0])));

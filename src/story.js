@@ -4,6 +4,7 @@ import {gardenGoal} from './giverny.js';
 import {winterGoal} from './december.js';
 import {coastGoal} from './hours.js';
 import {cityGoal} from './score.js';
+import {plug} from './ny/plug.js';
 import {scenes} from './kinship.js';
 import {mornings,greeting,awake,everybody} from './mornings.js';
 import {works,slots,slotWorld,miniMap,miniHint} from './works.js';
@@ -55,7 +56,7 @@ export function goal(s){
  if(s.world===2)return gardenGoal(s);
  if(s.world===3)return winterGoal(s);
  if(s.world===5)return coastGoal(s);
- if(s.world===4)return cityGoal(s);
+ if(s.world===4)return plug.live?'gate':cityGoal(s);
  if(s.world>1)return s.discoveries?.[s.world]?'gate':'moment';
  if(!s.world)return 'gate';
  return nightStep(s).site

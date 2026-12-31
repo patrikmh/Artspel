@@ -1,0 +1,63 @@
+import * as T from 'three';
+import {Mason} from './mason.js';
+import {MAT} from './stuff.js';
+import {blocks,edges,ends,nodes,bounds,toSegment,inside} from './plan.js';
+import {PARK,SQUARE,ISLANDS,houses} from './lots.js';
+import {KERB} from './houses.js';
+// The floor of the city: one sheet of road, slabs along every house, granite
+// kerbs, stone setts in the old lanes, worn paint and iron lids.
+const {max,min,hypot,round,ceil,floor,PI,cos,sin}=Math;
+const old=['Gay Street','Minetta Lane','Minetta Street','Jones Street','Cornelia Street','Charles Street','Washington Place','Barrow Street'];
+export const setts=name=>old.includes(name);
+// How far to the nearest kerb, for the water that collects there.
+export function gutters(cell=.6,reach=3){
+  const w=ceil((bounds.x1-bounds.x0)/cell),h=ceil((bounds.z1-bounds.z0)/cell),d=new Uint8Array(w*h).fill(255);
+  for(const b of blocks)for(const s of b.kerbSides){
+    const x0=max(0,floor((min(s.a[0],s.b[0])-reach-bounds.x0)/cell)),x1=min(w-1,ceil((max(s.a[0],s.b[0])+reach-bounds.x0)/cell)),z0=max(0,floor((min(s.a[1],s.b[1])-reach-bounds.z0)/cell)),z1=min(h-1,ceil((max(s.a[1],s.b[1])+reach-bounds.z0)/cell));
+    for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++){const q=toSegment(bounds.x0+(i+.5)*cell,bounds.z0+(j+.5)*cell,s.a,s.b)[0]/reach*255;if(q<d[j*w+i])d[j*w+i]=q}
+  }
+  const t=new T.DataTexture(d,w,h,T.RedFormat,T.UnsignedByteType);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t;
+}
+const strip=(M,a,b,c,d,y,mat,tint,seed,ao=1)=>{
+  // a b along the house, d c along the kerb. Slabs follow the street.
+  const l=hypot(b[0]-a[0],b[1]-a[1])||1,t=[(b[0]-a[0])/l,(b[1]-a[1])/l],n=[-t[1],t[0]],uv=p=>[(p[0]-a[0])*t[0]+(p[1]-a[1])*t[1],-((p[0]-a[0])*n[0]+(p[1]-a[1])*n[1])];
+  M.use(mat,tint,seed);const i=M.n;for(const p of [a,d,c,b]){const [u,v]=uv(p);M.vert([p[0],y,p[1]],[0,1,0],u,v,ao)}M.I.push(i,i+1,i+2,i,i+2,i+3);
+};
+export function pave(){
+  const M=new Mason(1<<14),x0=bounds.x0-40,x1=bounds.x1+40,z0=bounds.z0-40,z1=bounds.z1+40;
+  // The road, cut into fields so that far corners keep their precision.
+  M.use(MAT.asphalt,0xb5b5b5,1);const step=60;for(let x=x0;x<x1;x+=step)for(let z=z0;z<z1;z+=step){const a=min(x1,x+step),b=min(z1,z+step),i=M.n;for(const [p,q] of [[x,z],[x,b],[a,b],[a,z]])M.vert([p,0,q],[0,1,0],p,-q,1);M.I.push(i,i+1,i+2,i,i+2,i+3)}
+  for(const b of blocks){
+    const n=b.sides.length,isle=ISLANDS.includes(b.id),green=b.id===PARK,square=b.id===SQUARE;
+    for(let i=0;i<n;i++){const s=b.sides[i],k=b.kerbSides[i];if(!s.edge)continue;
+      strip(M,s.a,s.b,k.b,k.a,KERB,MAT.walk,[0xb5b5b5,0xaeb0b2,0xb8b2aa][(b.id+i)%3],b.id*7+i);
+      // Granite, a hand high, worn round by wheels.
+      const l=hypot(k.b[0]-k.a[0],k.b[1]-k.a[1])||1,t=[(k.b[0]-k.a[0])/l,(k.b[1]-k.a[1])/l];M.home(k.a[0],0,k.a[1],t[0],t[1]);M.use(MAT.lime,0x8f9092,b.id);M.wall(0,-.02,l,KERB,0,.5,.9);M.face([0,KERB+.004,0],[l,KERB+.004,0],[l,KERB+.004,-.17],[0,KERB+.004,-.17],[0,1,0],[[0,0],[l,0],[l,.17],[0,.17]]);
+    }
+    if(isle||green||square)M.use(isle?MAT.walk:square?MAT.cobble:MAT.walk,0xb0b0b0,b.id).plate(b.pts,KERB,{});
+  }
+  return M;
+}
+// What lies on top of the road: setts, stripes, lids.
+export function overlay(){
+  const M=new Mason(1<<13),y=.0;
+  for(const e of edges){
+    const l=e.len,t=[(e.b[0]-e.a[0])/l,(e.b[1]-e.a[1])/l],half=e.w/2-e.walk;M.home(e.a[0],0,e.a[1],t[0],t[1]);
+    const cut=id=>{const near=edges.filter(q=>q!==e&&(q.from===id||q.to===id));return near.length?max(...near.map(q=>q.w/2-q.walk))+.6:0};const c0=cut(e.from),c1=l-cut(e.to);
+    if(c1-c0<3)continue;
+    if(setts(e.name)){M.use(MAT.cobble,0xb5b5b5,3);const n=ceil((c1-c0)/20);for(let i=0;i<n;i++){const a=c0+(c1-c0)*i/n,b=c0+(c1-c0)*(i+1)/n;M.face([a,y,half],[b,y,half],[b,y,-half],[a,y,-half],[0,1,0],[[-half,a],[-half,b],[half,b],[half,a]])}}
+    // Two worn lines where people cross, as they were painted before the war.
+    M.use(MAT.flat,0xd8d4c8,9);
+    if(e.w>15)for(const [q,s] of [[c0+.6,1],[c1-.6,-1]]){if((s>0?cut(e.from):cut(e.to))<1)continue;for(const d of [0,2.9]){const a=q+s*d;M.face([a-.13,y,half-.3],[a+.13,y,half-.3],[a+.13,y,-half+.3],[a-.13,y,-half+.3],[0,1,0],[[0,0],[.26,0],[.26,half*2],[0,half*2]])}}
+    if(e.w>28&&l>40)for(let u=c0+8;u<c1-10;u+=7.5)M.face([u,y,.07],[u+2.4,y,.07],[u+2.4,y,-.07],[u,y,-.07],[0,1,0],[[0,0],[2.4,0],[2.4,.14],[0,.14]]);
+    for(let u=c0+5,i=0;u<c1-4;u+=17+((i*7+l|0)%9),i++){const w=((i*37+(l|0))%10/10-.5)*half*1.1,p=M.at(u,y,w),r=.37;lids.push([p[0],p[2]]);M.use(MAT.iron,0x4a4d50,i);const k=M.vert([p[0],y,p[2]],[0,1,0],0,0,1),f=M.n;for(let j=0;j<=18;j++){const a=-j/18*2*PI;M.vert([p[0]+r*cos(a),y,p[2]+r*sin(a)],[0,1,0],r*cos(a)*2.2,r*sin(a)*2.2,1)}for(let j=0;j<18;j++)M.tri(k,f+j,f+j+1)}
+  }
+  return M;
+}
+export const lids=[];
+// Cellar doors, coal holes and gratings in the pavement in front of the shops.
+export function hatches(){
+  const M=new Mason(4096);
+  for(const h of houses){if(!(h.shop>=0)||h.seed%3)continue;M.home(h.x,KERB+.002,h.z,h.t[0],h.t[1]);const u=min(h.w-1.9,.5+(h.seed%4)*.5);if(u<.2)continue;M.use(MAT.iron,0x6a6e70,h.seed);for(const k of [0,.78])M.face([u+k,0,1.5],[u+k+.74,0,1.5],[u+k+.74,0,.25],[u+k,0,.25],[0,1,0],[[0,0],[.74,0],[.74,1.25],[0,1.25]])}
+  return M;
+}

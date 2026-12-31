@@ -1,0 +1,98 @@
+{
+ "piet": {
+  "voice": "Ron - Trusted old narrator",
+  "id": "0WRJFGZJYMMvGlGCMWLp",
+  "accent": "nl-standard",
+  "similarity": "default"
+ },
+ "ada": {
+  "voice": "Latrice - Down-To-Earth Southern",
+  "id": "tmHt9OXLAa0z2IPF4k0Y",
+  "accent": "en-us-southern/us southern",
+  "similarity": "default"
+ },
+ "june": {
+  "voice": "Brooklyn - African American New Yorker",
+  "id": "zWoalRDt5TZrmW4ROIA7",
+  "accent": "american/en-american",
+  "similarity": 0.9
+ },
+ "ruth": {
+  "voice": "Yessi LaFla - East Coast Female",
+  "id": "1DK13gbBkB04nKeIIhTd",
+  "accent": "en-american",
+  "similarity": 0.85
+ },
+ "gus": {
+  "voice": "Tony - Tough, Confident and Cocky",
+  "id": "ICwKbPHDHAM3eal5tHEZ",
+  "accent": "en-american",
+  "similarity": 0.85
+ },
+ "dot": {
+  "voice": "Jennifer Ann - Chill",
+  "id": "34F2lEVzztiQXkKfdpRl",
+  "accent": "en-new-york/new york",
+  "similarity": "default"
+ },
+ "sal": {
+  "voice": "Pauly - Brooklyn Wise Guy",
+  "id": "OBLxU3DhFiBOh33EeRvi",
+  "accent": "en-new-york/new york",
+  "similarity": "default"
+ },
+ "harriet": {
+  "voice": "Zuri - Casual, Calm and Clear",
+  "id": "C3x1TEM7scV4p2AXJyrp",
+  "accent": "New York",
+  "similarity": 0.85
+ },
+ "clarence": {
+  "voice": "Mike",
+  "id": "tSRyqOc4ZdRFxdv4fzdi",
+  "accent": "en-new-york",
+  "similarity": 0.85
+ },
+ "loretta": {
+  "voice": "NYC Calm Alto - Warm, Confident Black Female Voice",
+  "id": "DZ2ULBbuhpX6zJYCQic4",
+  "accent": "en-new-york",
+  "similarity": 0.85
+ },
+ "abe": {
+  "voice": "Uncle Dan",
+  "id": "v54DUrx2qPTkyzeYbsyW",
+  "accent": "en-american",
+  "similarity": 0.85
+ },
+ "eddie": {
+  "voice": "Peter - Neutral, Calm, and Clipped",
+  "id": "zfpxqh60b0TrMkJHDLsR",
+  "accent": "new york",
+  "similarity": 0.9
+ },
+ "willem": {
+  "voice": "Elias Wayfarer - Warm, natural, narrator",
+  "id": "Hl5MYvTNIOvWmbAFKThO",
+  "accent": "nl-standard",
+  "similarity": "default"
+ },
+ "tomasz": {
+  "voice": "Cezary",
+  "id": "a0dqNixIRHh8WNiryxzp",
+  "accent": "pl-standard",
+  "similarity": "default"
+ },
+ "ferrante": {
+  "voice": "Antonio - Grumpy Grandpa",
+  "id": "s2wvuS7SwITYg8dqsJdn",
+  "accent": "italian, New York",
+  "similarity": "default"
+ },
+ "ellis": {
+  "voice": "Devonne - From Long Island",
+  "id": "mebpJiU5ynbOgzIo9cOc",
+  "accent": "en-african-american",
+  "similarity": 0.85
+ }
+}

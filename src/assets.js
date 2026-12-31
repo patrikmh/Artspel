@@ -3,6 +3,9 @@
 const node = globalThis.document?.getElementById?.('efterbild-archive');
 const archive = node?.textContent ? JSON.parse(node.textContent) : null;
 
+// The single file has no room for New York. There the flat board is played.
+export const roomy = !archive || !!archive.files['ny-stone.webp'];
+
 export function assetURL(name) {
   if (!archive) return 'assets/' + name;
   const url = archive.files[name];
