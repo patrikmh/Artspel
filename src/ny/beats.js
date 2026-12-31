@@ -147,7 +147,7 @@ export function makeBeats(X){
   // ——— Dawn ———
   const day={k:0,to:0},base=['uSky','uGlow','uHaze'].map(k=>X.stuff.u[k].value.clone()),light=[new T.Color(.235,.262,.325),new T.Color(.34,.275,.235),new T.Color(.235,.225,.235)];
   function morning(k){day.k=k;['uSky','uGlow','uHaze'].forEach((n,i)=>X.stuff.u[n].value.copy(base[i]).lerp(light[i],k));X.stuff.u.uDim.value=mix(1,.40,k);X.stuff.u.uFog.value=mix(.0052,.0072,k);snow.u.uLight.value=mix(1,1.5,k)}
-  function dawn(now){day.to=1;if(now)morning(1);snow.now(.10);X.stuff.u.uSnow.value=1;for(const p of X.people())if(p.def.id!=='hero')p.hidden_=!['tomasz','ferrante'].includes(p.def.id);X.cart.group.visible=false;for(const o of [radio,milk,pane.m])o.visible=false;note(true);X.quiet()}
+  function dawn(now){day.to=1;for(const id of ['tomasz','ferrante'])X.move(id,...at[id]);if(now)morning(1);snow.now(.10);X.stuff.u.uSnow.value=1;for(const p of X.people())if(p.def.id!=='hero')p.hidden_=!['tomasz','ferrante'].includes(p.def.id);X.cart.group.visible=false;for(const o of [radio,milk,pane.m])o.visible=false;note(true);X.quiet()}
   // Snow lies thicker the longer it falls.
   function weather(dt){
     if(c.stage===4&&c.n.lost&&!snow.much)snow.much=c.n.found?.5:.34;if(c.stage===4&&c.n.lost){const w=c.n.found?.34:.16,u=X.stuff.u.uSnow;u.value+=(w-u.value)*(1-exp(-dt*.02))}

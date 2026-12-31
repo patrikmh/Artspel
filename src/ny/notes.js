@@ -19,7 +19,7 @@ export const truths=[
   ['Enormous, enormous','1940','Piet Mondrian came to New York by ship in October 1940. On his first night a friend put on boogie-woogie records, and all he could say was: Enormous. Enormous!'],
   ['Tape','1941–1944','He laid his lines in coloured tape, so that he could move them. On Victory Boogie Woogie some of it is still loose. He was changing it in January 1944, and died on the first of February.'],
   ['Three cellars','1935, 1981, 1994','The Village Vanguard has played in its cellar since 1935. The Blue Note opened in 1981 and Smalls in 1994. In the game they stand where they stand in the city.'],
-  ['The records','1921–1925','What you hear behind the windows are the real recordings, a hundred years old. The people you meet, and everything they say, are made up.']
+  ['The records','1921–1926','What you hear behind the windows are the real recordings, a hundred years old. The people you meet, and everything they say, are made up.']
 ];
 export function cityNotes(city){
   const c=city.state,st=c.stage,got=order.filter(id=>c.q[id]===3),ask=city.errands(),heard=Object.keys(records).filter(k=>c.seen['rec-'+k]),t=city.target?.();

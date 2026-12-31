@@ -204,3 +204,38 @@ det som syntes och vad som gjordes åt det.
 160. På vägen ut ur staden syntes ingen färg alls. Nu tänds strecken längs gatorna igen, rutorna kommer ur trafiken och den vita väven sluts runt husen.
 161. Samtalskameran står närmare ansiktet, och i telefonens höjdformat står den som talar mitt i bilden.
 162. Testet kontrollerar att varje inspelad replik har munformer lika långa som ljudet.
+
+## Mellan klubbarna
+
+163. Ett kort med ett hål i. Genom det blir gatan en av hans bilder när man står rätt.
+164. Trädet i kortet är först rött, sedan grått, sedan bara det som håller det uppe.
+165. Vattenpölen på West Fourth blir havet vid Domburg, med små streck på tvären och på längden.
+166. Kryss av tejp på trottoaren visar var man ska stå.
+167. Bilderna man hittar klistras in i skissboken.
+168. Vinden tar sista remsan ur tavlan, och kameran följer den om man inte styr själv.
+169. Löv och tidningsbitar blåser åt samma håll som remsan.
+170. En bänk utanför Blue Note, där två kan sitta.
+171. De man har hjälpt ropar vart remsan tog vägen.
+172. Remsan fastnar i just det trädet han inte ville titta på.
+173. De första flingorna faller efter elva. De närmaste är oskarpa.
+174. Snön lägger sig först där ingen går, sist i körbanan.
+175. På morgonen är staden vit, med spår efter skorna.
+176. En lapp på en pinne där tavlan stod.
+
+## Människorna emellan
+
+177. Sju berättelser binder ihop de tolv. Ingen av dem är ett ärende för ärendets skull.
+178. Mr. Webb går med dig, så fort som knät tillåter.
+179. Han och Loretta håller varandra i handen när de dansar, och man klappar på två och fyra.
+180. Willems brev skrivs på Harriets maskin, rad för rad, och postas i lådan på hörnet.
+181. En radio på en motorhuv, ett fönster som tänds och en hand som slår takten.
+182. Abe flyttar över till Gus när de har läst sidan två.
+183. Skålen med mjölk står kvar vid dörren på Tenth Street.
+
+## Sömmar
+
+184. Musiken hörs genom klubbdörren på avstånd och klarnar för varje trappsteg.
+185. Kroppar, kläder och ljud till nästa klubb hämtas medan man går dit.
+186. Midnatt börjar med att man ser upp i himlen, inte med svart.
+187. Målningens vita duk blir snön på morgonen, i samma tagning.
+188. Folk går förbi på trottoarerna, viker runt hörnen, tittar på dig och går åt sidan.

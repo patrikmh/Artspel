@@ -30,6 +30,29 @@ Kom till New York i oktober 1940, 68 år. Bodde 353 East 56th Street, från hös
 
 Mondrian går före med tavlan vänd mot sig (`companion.js`). Han följer gatunätet till nästa mål, håller höger, väntar när man är mer än åtta meter efter och hinner ikapp utom synhåll om man springer ifrån honom.
 
+## Mellan klubbarna (1 januari 2027)
+De tre rummen ger staden dess färger. Vägen mellan dem handlar om mannen med kärran: "för mycket av det gamla i det nya". Ordningen står i `beatOf` i `beats.js`.
+
+| Klockan | Händer | Vad han lär sig |
+| --- | --- | --- |
+| Efter gult | Han ger dig **kortet**, en pappbit med hål. Första fönstret: Seventh Avenue. | Gatan slutar låtsas vara djup. |
+| Efter rött | **Trädet** i den lilla parken. Han går inte in. Du tittar åt honom, sedan berättar han. | Rött, grått, sedan bara det som håller trädet uppe. |
+| | **Havet**: en vattenpöl på West Fourth. | Vågorna vid Domburg, plus och minus. |
+| Efter blått | **Vinden** tar sista remsan. Han sätter sig på en bänk och tänker inte resa sig. Du springer efter den, folk du har hjälpt ropar vart den tog vägen. | |
+| Strax före tolv | Remsan hänger i trädet han inte ville se. | "Jag hade bara låtit det gamla stå kvar utanför." |
+| Midnatt | Kameran ser upp i himlen, och när den kommer ned har alla kommit. | "Nu är det gamla med också. Och se, det dansar." |
+| Morgon | Målningens vita duk är snö. Du går ensam ned till en lapp där tavlan stod. | |
+
+**Kortet** (`card.js`): sex fönster, tre hör till berättelsen. Man står på ett kryss av tejp och letar tills gatans linjer sammanfaller med tejpens. Sedan rätar de ut sig och blir en bild i skissboken.
+
+**Andra halvan** (`tales` i `script.js`): sju berättelser som binder ihop de tolv. De öppnas när båda är hjälpta. Dansen Mr. Webb är skyldig, Willems brev hem, Dots skarv på Eddies fartyg, Ruths vakne patient och Sals radio, Ferrantes katt, namnen på sidan två, och Hanias bild.
+
+**Längd:** ungefär 75–100 minuter med allt, 40–50 minuter för huvudberättelsen. Uppskattat från gångvägar, repliker och spel, inte uppmätt med spelare.
+
+**Sömmar:** musiken hörs genom klubbdörren och klarnar för varje trappsteg, kropparna och ljuden hämtas medan man går dit, midnatt börjar utan svart, och målningen blir morgon utan meny.
+
+**Väder:** torrt till klockan elva, sedan de första flingorna, snö som lägger sig, och en vit stad på morgonen (`wind.js`, `uSnow` i `stuff.js`).
+
 ## Kod, src/ny/
 - **Staden:** `plan.js` gatunätet ur verkliga koordinater, `lots.js` tomter och hus, `houses.js` husen nära och långt bort, `ground.js` gata och trottoar, `props.js` lyktor, bilar, träd, `neon.js` neon ur enstreckade bokstäver, `signs.js`/`signmap.js` skyltar, `places.js` allt det bara finns ett av, `town.js` sätter ihop det.
 - **Ytan:** `stuff.js` ett enda material för hela staden, lampor i ett rutnät, hud, hår och tyg. `film.js` spegel, glöd, skärpedjup, silver till färg. En färg vaknar som en våg i världens koordinater (`wakeY`, `wakeR`, `wakeB`, `wakeG`). Alfa 1 betyder alltid i färg, alfa 0,5 hud.
@@ -41,14 +64,16 @@ Mondrian går före med tavlan vänd mot sig (`companion.js`). Han följer gatun
 - Bilder: `ny-stone.webp`, `ny-relief.webp`, `ny-signs.webp`, `ny-show.webp`. Verktygen som gjorde dem ligger i `tools/ny/`.
 
 ## Röster
-Sexton röster från ElevenLabs, 128 repliker, engelska. Dialekten är vald, inte beskriven: varje roll läses av en röst som själv talar så. New York-borna har röster från New York (Brooklyn, Long Island, Harlem), Mondrian och Willem läses av holländare, Tomasz av en polack, Mr. Ferrante av en italiensk New York-bo. Ada är från Södern, som många av pianisterna. Rösternas namn, id och inställningar står i `tools/ny/sound/voices/cast.json`.
+Sexton röster från ElevenLabs, 171 repliker, engelska. Dialekten är vald, inte beskriven: varje roll läses av en röst som själv talar så. New York-borna har röster från New York (Brooklyn, Long Island, Harlem), Mondrian och Willem läses av holländare, Tomasz av en polack, Mr. Ferrante av en italiensk New York-bo. Ada är från Södern, som många av pianisterna. Rösternas namn, id och inställningar står i `tools/ny/sound/voices/cast.json`.
 
 `tools/ny/sound/voices/accent.py` mäter hur mycket New York det är i en tagning: ett r efter vokal drar ner tredje formanten, i gammal New York-dialekt gör det inte det. Höj `similarity` till .85–.9 om dialekten blir för svag.
+
+Nya repliker läggs till med `add.py`: den klipper tagningen, ger den samma klang som rösten hade förut och lägger den sist i filen. Sedan `lips.py`.
 
 Varje person har en fil där varje replik är en egen liten mp3, `v-ny-<namn>.mp3`. En ny replik: skriv den i `script.js`, spela in, lägg till den i `tools/ny/sound/voices/lines.json` och `cut.py`, kör `pack.py`. Nedräkningen före midnatt läggs på samma puls för alla sju, och Lorettas ton stäms till G. `test/newyork.mjs` säger till om någon är stum. De fria frågorna till Mondrian har ingen röst. De besvaras av Claude i sidan och bara på claude.ai.
 
 ## Inspelningarna
-Alla är utgivna i USA till och med 1925 och har varit fria där senast sedan 1 januari 2026. Hämtade hos Internet Archive, tvättade varsamt med `tools/ny/sound/recs.py`.
+Alla är utgivna i USA till och med 1926. De från 1925 och tidigare har varit fria där senast sedan 1 januari 2026, den från 1926 sedan 1 januari 2027. Hämtade hos Internet Archive, tvättade varsamt med `tools/ny/sound/recs.py`.
 
 | Hörs | Vem | Låt | Inspelad |
 | --- | --- | --- | --- |
@@ -59,6 +84,7 @@ Alla är utgivna i USA till och med 1925 och har varit fria där senast sedan 1 
 | Seventh Avenue | Jelly Roll Morton | Jelly Roll Blues | 9 juli 1924, Gennett 5552 |
 | West 10th Street | Jimmy Blythe | Chicago Stomp | april 1924, Paramount 12207 |
 | Sheridan Square | Bix Beiderbecke and His Rhythm Jugglers | Davenport Blues | 26 januari 1925, Gennett |
+| Seventh Avenue vid Tenth Street | Louis Armstrong and his Hot Five | Muskrat Ramble | 26 februari 1926, OKeh 8300 |
 | Sheridan Square | Bessie Smith | Dixie Flyer Blues | 15 maj 1925, Columbia |
 
 Musiken i klubbarna är skriven för spelet och spelas ton för ton av inspelade instrument: Versilian Community Sample Library, Virtuosity Drums, Karoryfer Meatbass och Weresax (alla CC0) och Splendid Grand Piano (public domain).
