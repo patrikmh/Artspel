@@ -653,7 +653,7 @@ function pause(){
    if(morning(s)&&lens)repeat.push(['See the sunrise again',()=>{back();firstMorning()}])
  }
  if(s.world===5)repeat.push(['Replay the minute',coast.restart]);
- if(s.world===4)repeat.push(['Replay Broadway',restartCity]);
+ if(s.world===4)repeat.push([city?'Begin the night again':'Replay Broadway',restartCity]);
  if(!s.world)repeat.push(['To the middle of the gallery',()=>{teleport(0,6.4,0);back()}]);
  const [title]=s.world===1?[lesson(s,goal(s))[0]]:[s.world?works[s.world].title:'The museum'],use=id=>'<svg viewBox="0 0 32 32" aria-hidden="true"><use href="#'+id+'"/></svg>';
  const ways=[['i-book','Sketchbook',()=>book()],['i-map','Map',()=>book(1)],['i-sound','Settings',settings],['i-pen','How to play',instructions],...(s.world?[['i-star','To the museum',()=>{back();enter()}]]:[])];
