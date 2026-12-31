@@ -54,7 +54,7 @@ export function makeNight({moon=[.47,.56,-.68],fog=0x38528a,thick=.0071}={}){
     tick(t,cam,{day=0,state=null,height=720}={}){
       shared.clock.value=t;shared.sheet.value??=strokeSheet();shared.wick.value=1-.94*day;
       if(!cam)return;
-      const face=cam.userData?.portrait||0,e=cam.matrixWorld.elements,k=shared.key.value;k.set(cam.position.x-e[0]*1.1+e[4]*.75,cam.position.y-e[1]*1.1+e[5]*.75,cam.position.z-e[2]*1.1+e[6]*.75,.34*face*(1-.6*day));
+      const face=cam.userData?.portrait||0,e=cam.matrixWorld.elements,k=shared.key.value;k.set(cam.position.x-e[0]*1.1+e[4]*.75,cam.position.y-e[1]*1.1+e[5]*.75,cam.position.z-e[2]*1.1+e[6]*.75,.62*face*(1-.6*day));
       cam.getWorldDirection(ahead);spot.copy(cam.position).addScaledVector(ahead,7);
       shared.grain.value=2*Math.tan((cam.fov||55)*PI/360)/(cam.zoom||1)/height;
       for(const q of all)q.d=(q.x-spot.x)**2+(q.y-spot.y)**2+(q.z-spot.z)**2;

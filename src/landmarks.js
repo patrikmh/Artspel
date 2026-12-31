@@ -687,10 +687,10 @@ function windmill(parent,{pigment}){
  const tower=new Oil(pigment),rotor=new T.Group(),spars=new Oil(pigment),linen=new Oil(pigment);
  const umber=0x6a4530,ink=0x1b2445,ochre=0xc18147;
  const shades=[0x213765,0x354a87,0x566a94,0x96a7bf,0xbbab89,0xe9c889];
- const point=(a,y,w=3.12-.089*y)=>[w*sin(a),y,-4.4+w*cos(a)];
+ const point=(a,y,w=3.06-.089*y)=>[w*sin(a),y,-4.4+w*cos(a)];
  for(let j=0;j<52;j++){
    const a=j*turn/52,b=(j+1)*turn/52;
-   const shade=max(0,cos(a-.91)),c=shades[Math.floor(shade*5.99)];
+   const shade=.5+.5*cos(a-.91),q=shade*shade*(shades.length-1.01),k=Math.floor(q),c=tint(shades[k],1).lerp(new T.Color(shades[k+1]),q-k);
    tower.face(point(a,-.52),point(b,-.52),point(b,9),point(a,9),tint(c,.6),c,1.3,4);
    tower.tri(point(a,8.82,2.88),point(b,8.82,2.88),[.08,12.18,-4.46],pick([ink,0x48273d,0x673539,0x984533]),0xb87743);
    for(let i=0;i<5;i++){
@@ -698,7 +698,7 @@ function windmill(parent,{pigment}){
     tower.bar(point(a,y,2.51+i*.086),point(b,y,2.51+i*.086),.085,i%2?umber:ink)
    }
    for(let i=0;i<19;i++){
-    const u=R(a,b),y=R(.02,8.22),w=3.18-.089*y;
+    const u=R(a,b),y=R(.02,8.22),w=3.07-.089*y;
     tower.pull(point(u,y,w),point(u+.012,y+.25,w),point(u+R(-.07,.08),y+R(.27,.75),w-.041),R(.014,.081),
       tint(c,R(.51,1.65)),2,.55,.09)
    }

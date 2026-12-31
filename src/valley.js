@@ -7,6 +7,7 @@ import {makeTurf} from './turf.js';
 import {waterMaterial,streamGeometry,lakeGeometry} from './nightwater.js';
 import {makeStonework} from './stonework.js';
 import {makeDoorsteps,dressVillage} from './doorsteps.js';
+import {dressFarSites} from './farsites.js';
 import {makeFoliage} from './foliage.js';
 import * as T from 'three';
 import {paintSoil} from './ground.js';
@@ -2032,6 +2033,7 @@ export function makeValley(scene,masonry,software=false,mountains=null) {
     C.restore();
   }
   tile(sway(margin.finish('Grass outside the village'),grasses),29,39);
+  if(hands&&turf)dressFarSites(hands,turf,{height:paintLevel,hit,shade,onLane,wet:(x,z)=>lake(x,z)<1.2});
   turf?.finish(scene);hands?.finish(scene);fire?.finish(scene);
   const grass=sway(meadow.finish('Wind over the field'),tips);
   // Build terrain last, once the projected footprints and indirect lighting are painted in.

@@ -1538,7 +1538,7 @@ function moveCam(dt,bob,nearGate){
    hero.root.visible=false;cam.position.set(2,h-offset,-4+d);
    cam.lookAt(2,h-offset,-4);cam.userData.focus=d
  }
- if(mode==='dialogue'&&s.world===1&&town?.frame(cam)){hero.root.visible=false;return}
+ if(mode==='dialogue'&&s.world===1&&town?.frame(cam,min(.6,$('lines').clientHeight/innerHeight))){hero.root.visible=false;return}
  // The last conversation is framed around two versions of the player's own drawing.
  if((mode==='dialogue'||mode==='reveal')&&s.world===1){
    const site=near(s);

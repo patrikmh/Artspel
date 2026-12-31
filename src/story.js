@@ -244,7 +244,7 @@ export function story({s,lines,paint,enter,book,ending,save,change,memory=(id,th
     wind:'Both pennants lift. Far to the west a crow answers.',
     bridge:'A boat glides under the bridge. Your paint has set to stone.',
     mill:'The new rope runs through your hands. The woman is waiting by the well.',
-    grove:'It smells of resin. In the studio you can try the other picture.',
+    grove:'It smells of resin. In the sketchbook you can try the other picture.',
     letter:'The smallest star is stuck under the stamp.',
     pond:'The pearl-white line takes a little detour on its own.'
    })[id]));return
