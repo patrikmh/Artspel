@@ -18,7 +18,7 @@ export const manner={
   hero:{speed:1.62,stride:.35,bounce:.018,sway:.014,lean:.05,swing:.46,hunch:.0,run:[2.05,2.9,.40]},piet:{speed:1.12,stride:.31,sway:.010,bounce:.010,lean:.02,swing:.34,hunch:.02,run:[1.75,2.5,.36]},
   plain:{speed:1.15,stride:.32,bounce:.016,sway:.018,lean:.04,swing:.42,hunch:.02}};
 export const voiceOf=id=>'ny-'+id;
-export const person=(index,id,{body=id,name=id,walk='plain',plan,yaw,dry=false}={})=>({id,body,name,short:name,dry,build:{real:true,h:index[body].h||1.05,w:1,age:index[body].age||.4,cape:body==='ruth',coat:{hero:.605,piet:.52,tomasz:.665}[body]||0,hem:['ruth','harriet'].includes(body)?.455:0,skin:0,hair:0},walk:typeof walk==='string'?manner[walk]:walk,voice:voiceOf(id),plan:plan||[[0,0,'idle',1e6]],yaw,talk:[[['…','…']]],hum:[]});
+export const person=(index,id,{body=id,name=id,walk='plain',plan,yaw,dry=false}={})=>({id,body,name,short:name,dry,build:{real:true,h:index[body].h||1.05,w:1,age:index[body].age||.4,cape:body==='ruth',coat:{hero:.553,piet:.478,tomasz:.625}[body]||0,hem:['ruth','harriet'].includes(body)?.455:0,skin:0,hair:0},walk:typeof walk==='string'?manner[walk]:walk,voice:voiceOf(id),plan:plan||[[0,0,'idle',1e6]],yaw,talk:[[['…','…']]],hum:[]});
 // When no sound can be heard the beat goes on all the same.
 export function quiet(){
   const t=()=>performance.now()/1000,no=()=>null;let c=null;const api={upright:no,grand:no,bass:no,tenor:no,drum:no,street:no,strike:no,level:no,load:()=>Promise.resolve(),ready:()=>true,get time(){return t()},get clock(){return c},
@@ -140,7 +140,8 @@ export function makeClub(id,kit,{band,made={},guests=[],voice,level,seconds,say,
     lens??=makeDolly(cam,reduced);const portrait=cam.aspect<.9;let name,opt;
     if(came&&(came.t+=dt)<2.6||came&&club.view==='talk'&&!club.greeted_){
       // From the last step: the whole room, sinking and drawing nearer.
-      const v=club.view;club.view='play';const [f,d]=framing(portrait);club.view=v;const u=smooth(came.t/3.2);E.y+=.42*(1-u);const back=.55*(1-u);V.subVectors(E,A).normalize();E.addScaledVector(V,inside(R.ring.map(q=>[q[0]*.95,q[1]*.95]),E.x+V.x*back,E.z+V.z*back)?back:0);club.focus=lens.take('room',E,A,f,d,dt,{cut:came.t<=dt+.001});if(club.phase==='play')came=null;return}
+      const v=club.view;club.view='play';const [f,d]=framing(portrait);club.view=v;const u=smooth(came.t/3.2);E.y=min({vanguard:2.52,smalls:2.24,bluenote:3.17}[id],E.y+.42*(1-u)); // under the ceiling
+      const back=.55*(1-u);V.subVectors(E,A).normalize();E.addScaledVector(V,inside(R.ring.map(q=>[q[0]*.95,q[1]*.95]),E.x+V.x*back,E.z+V.z*back)?back:0);club.focus=lens.take('room',E,A,f,d,dt,{cut:came.t<=dt+.001});if(club.phase==='play')came=null;return}
     const [f,focus]=framing(portrait);if(club.view==='talk'){name='talk:'+club.speaker;opt={secs:lens.name==='room'?1.7:.9,swing:.22,still:1}}else{name='play';opt={secs:1.8,swing:0,still:1}}
     // Follow what moves, softly, inside the shot.
     if(first||lens.name!==name){eye.copy(E);aim.copy(A);fov=f;first=false}else{const k=1-exp(-dt*(club.view==='talk'?3.4:2.2));eye.lerp(E,k);aim.lerp(A,k);fov+=(f-fov)*k}

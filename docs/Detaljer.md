@@ -141,7 +141,7 @@ det som syntes och vad som gjordes åt det.
 112. Midnatt började med ett svart klipp. Nu går ljuset ned.
 113. Rörelseoskärpa när kameran flyttar sig.
 114. Mörker där ting möts, under bilar, i hörn och bakom stuprör.
-115. Enstaka svarta rutor när ljuset föll på ett visst sätt.
+115. En hel bildruta blev svart varje gång spelet sänkte upplösningen på en långsam maskin. Bytet görs nu före ritningen.
 116. Handhållen kamera, knappt märkbar, och ingen alls för den som bett om mindre rörelse.
 
 ## Sidor och text (hela spelet)
@@ -158,3 +158,12 @@ det som syntes och vad som gjordes åt det.
 123. Taken på sneda hörnhus stack ut över gatan.
 124. Skorstenar och vattentorn kunde stå bredvid huset.
 125. Den målade tegelputsen flagade som ett leopardmönster.
+126. Små vanor (gäspa, gnugga händerna, klia sig) la armen över ansiktet. Handen söker nu sitt ställe på just den kroppen och följer huvudet.
+127. Händer som skulle mötas gick igenom varandra. Nu möts handflatorna.
+128. Ruths axlar stack ut genom capen när hon rörde armarna.
+129. Ruths och Harriets kjolar slutade ovanför benen, med ett glapp. Fållen är nedlagd till under knät.
+130. Låren trängde ut genom långa rockar i steget.
+131. Skuggan på ylle hade en sönderriven kant. Den går mjukt runt nu.
+132. Strålkastarna på nära håll var mörka glas framför ett grått moln. Nu lyser de.
+133. Dörren längst ned i trappan var en vit fyrkant.
+134. På en stående telefon såg man ut genom taket när man kom ned i klubben, rakt in i blått. Kameran håller sig under taket.

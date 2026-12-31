@@ -439,7 +439,7 @@ void main(){
   if(tex.a>.56||tex.a<.04)discard;
 #endif
   // Shoulders and upper arms are under the cape, whatever the arms are doing.
-  if(uCape>.5&&K>.5&&K<1.5&&abs(vR.x)>.105&&vR.y>1.13&&tex.g*vC.g*vC.g>tex.b*vC.b*vC.b*.7)discard;
+  if(uCape>.5&&K>.5&&K<1.5&&(uCape>2.5?vR.x:uCape>1.5?-vR.x:abs(vR.x))>.105&&vR.y>1.13&&tex.g*vC.g*vC.g>tex.b*vC.b*vC.b*.7)discard;
   vec3 N=normalize(vN),V=uEye-vP;float far=length(V);V/=far;bool back=!gl_FrontFacing;if(back)N=-N;
   vec3 alb=tex.rgb*vC.rgb*vC.rgb,n=N;float ao=vC.a,ro=.86,wrap=.20,f0=.04,gloss=.2,nap=0.,metal=0.;
   mat2x3 F=along(N,vUv);vec3 r=texture(uForm,vUv).xyz*2.-1.;r.y=-r.y;

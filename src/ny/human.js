@@ -124,7 +124,10 @@ export function makeHumans(index,skins,{phone=false}={}){
     };
     // ——— What hangs round the legs ———
     rig.after=(p,dt,far)=>{
-      rig.show(far*view.near);if(far>30)return;const n=max(1,min(6,Math.ceil(dt*60))),e=min(.05,dt/n),spin=p.spin||0,run=p.v||0;const f=legs.map(l=>-l.hip.rotation.x),sd=legs.map(l=>l.hip.rotation.z),tilt=hips.rotation.x;
+      rig.show(far*view.near);if(far>30)return;
+      // An arm that is lifted comes out of the cape, shoulder and all.
+      if(b.cape){const low=arms.map((a,i)=>{V.fromArray(rig.limb[0]);if(i)V.x*=-1;return V.applyQuaternion(a.shoulder.quaternion).normalize().y<-.15});own.uCape.value=low[0]&&low[1]?1:low[0]?2:low[1]?3:0}
+      const n=max(1,min(6,Math.ceil(dt*60))),e=min(.05,dt/n),spin=p.spin||0,run=p.v||0;const f=legs.map(l=>-l.hip.rotation.x),sd=legs.map(l=>l.hip.rotation.z),tilt=hips.rotation.x;
       for(const c of coat){const u=c.userData,s=sin(u.a),k=cos(u.a),wl=.5+.5*s,wr=1-wl,mean=(f[0]*wr+f[1]*wl),lead=k>0?max(f[0]*(wr*.55+.45),f[1]*(wl*.55+.45),mean):min(f[0]*(wr*.55+.45),f[1]*(wl*.55+.45),mean);
         const sit=smooth((min(f[0],f[1])-.7)/.5),fx=mix(mix(mean*.84,lead*(k>0?1:.66),abs(k)),k>-.2?mean*.96:mean*.30,sit)-tilt*.5-.05*run*(1-.4*k),out=.035*abs(spin)*.5+.010*run,wind=.012*drift((p.clock||0)*.9+u.a,3),tx=-(fx+k*(out+wind)),tz=(sd[0]*wr+sd[1]*wl)*.8+s*(out+wind);
         for(let j=0;j<n;j++){u.vx+=e*(150*(tx-u.x)-15*u.vx);u.x+=e*u.vx;u.vz+=e*(150*(tz-u.z)-15*u.vz);u.z+=e*u.vz}c.rotation.set(u.x,0,u.z)}
