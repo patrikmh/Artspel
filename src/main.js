@@ -1,4 +1,5 @@
 import {prefs,setPref,loadPrefs,dress} from './prefs.js';
+import {dressScreens,part,write,anew} from './scenery.js';
 import {stretchCanvas} from './duk.js';
 import {portrait,sitter} from './visages.js';
 import {frameSpeaker} from './nocturne.js';
@@ -79,6 +80,7 @@ const {abs,min,max,sin,cos,hypot,PI,atan2,exp}=Math, TAU=2*PI;
 const interactiveTouch=matchMedia('(pointer:coarse)').matches;
 const noop=()=>{},key='efterbild-01-2026',base={x:0,z:6.4,yaw:0,world:0,changes:0,art:[]};
 let lens,ground,landmarks,guide;
+dressScreens();
 const dust=makeDust(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let mode='cover',started=false,ready=false,haveSave=false,scene,stage,renderer,museum,valley,hero,echo,contact,sky,objTick,draw,showBook,act,hasEntries=false;
 loadPrefs();stretchCanvas();dress();
@@ -305,6 +307,7 @@ function heading(t){
 function clearInput(){
  penUp();plumePointer=null;keys.clear();detailView.clear();walkTo=null;aim=null;drag.id=null;stick.id=null;stick.x=stick.y=0;$('joystick').firstElementChild.style.transform='';eye=false;held=0;speed=moveX=moveZ=0
 }
+let mode_='';
 function show(m){
  if(mode==='journal'&&m!==mode)showBook?.stopDuet?.();
  if(outlook&&m!=='play'){penUp();gardenFocus(null)}
@@ -313,6 +316,7 @@ function show(m){
  mode=m;artStill=false;
  if(m==='transit'||m==='art'||m==='dialogue'||m==='stock'||m==='observe'||m==='frost'){setLoupe(false);detailView.reset();cam.userData.closeView=0}
  document.body.classList.remove('remember');
+ if(m!==mode_&&['dialogue','panel','journal'].includes(mode_)&&!(mode_==='panel'&&!started))part($(mode_));mode_=m;
  for(const n of ['cover','dialogue','art','panel','journal'])$(n).hidden=n!==m&&!(n==='cover'&&m==='panel'&&!started);
  $('cover').inert=m==='panel'&&!started;
  $('loupe').hidden=$('daylight').hidden=s.world!==2;
@@ -359,7 +363,7 @@ function lingering(pages){
 let advance=0;
 function renderLine(){
   const [name,english,translation,answers]=dialog[dpos],mine=name==='You',box=$('answers');clearTimeout(advance);lineAt=elapsed;
-  $('speaker').innerText=mine?'You':name;likeness(name);box.dataset.count=answers?.length||0;$('quote').innerText=english;$('translation').innerText=english?'':translation;
+  {const w=mine?'You':name;if($('speaker').innerText!==w)anew($('speaker'));$('speaker').innerText=w}likeness(name);box.dataset.count=answers?.length||0;write($('quote'),english);$('translation').innerText=english?'':translation;
   $('dialogue').classList.toggle('mine',mine);sheetAge=0;
   $('lines').scrollTop=0;
   if(s.world===1&&english){
@@ -371,7 +375,7 @@ function renderLine(){
   coast.page(dpos===dialog.length-1);
   box.replaceChildren();box.hidden=!answers;$('next').hidden=!!answers||mine;
   if(!english&&dialog[dpos][4]){$('next').hidden=true;advance=setTimeout(()=>mode==='dialogue'&&next(),dialog[dpos][4])}
-  if(answers)for(const a of answers){const b=document.createElement('button');b.innerHTML='<i></i><span></span>';b.firstChild.textContent=answers.indexOf(a)+1;b.lastChild.textContent=a.text;if(a.leave)b.className='leave';b.onclick=e=>{e.stopPropagation();lastTone=a.tone||tones[answers.indexOf(a)];answeredAt=elapsed;reply(a)};box.append(b)}
+  if(answers)for(const a of answers){const b=document.createElement('button');b.innerHTML='<i></i><span></span>';b.firstChild.textContent=answers.indexOf(a)+1;b.lastChild.textContent=a.text;b.style.setProperty('--k',answers.indexOf(a));if(a.leave)b.className='leave';b.onclick=e=>{e.stopPropagation();lastTone=a.tone||tones[answers.indexOf(a)];answeredAt=elapsed;reply(a)};box.append(b)}
   // Only the last page has something to press. Before that, anywhere will do.
   const end=dpos===dialog.length-1,plain=!end||$('next').dataset.last==='Continue';
   $('next').innerText=end?$('next').dataset.last:'Next';$('next').classList.toggle('more',plain);

@@ -10,6 +10,7 @@ import {reach} from './reach.js';
 import {inside} from './plan.js';
 import {makeCat} from './street.js';
 import {story,calls} from './script.js';
+import {makeDolly} from './dolly.js';
 // One evening in a cellar. Who is there, where the eye is, and the one thing
 // that cannot happen without you.
 const {min,max,abs,sin,cos,exp,PI,atan2,hypot,floor,random}=Math,sat=x=>min(1,max(0,x)),mix=(a,b,t)=>a+(b-a)*t,smooth=x=>(x=sat(x),x*x*(3-2*x));
@@ -134,8 +135,16 @@ export function makeClub(id,kit,{band,made={},guests=[],voice,level,seconds,say,
     if(id==='smalls'){E.set(portrait?-.38:.98,portrait?2.02:1.62,portrait?1.10:-1.15);A.set(portrait?-.90:-.62,portrait?1.00:1.10,-4.1);return [portrait?60:50,E.distanceTo(V.set(-1.0,1.1,-3.75))]}
     const k=min(1,(club.ui.steps||0)/20);{const f=portrait?who.hero.puppet.x*.42:0;E.set(.5*sin(time*.10)*(portrait?.3:1)+f,portrait?3.08:3.10,portrait?5.95:5.75);A.set(f,portrait?.30:.42,portrait?.30:-.30)}return [portrait?78:49,E.distanceTo(V.set(0,.8,R.floor.z(4)))];
   }
+  let lens=null,came=null;club.arrive=()=>{came={t:0}};
   club.camera=(cam,dt)=>{
-    if(club.view==='talk'&&club.speaker!==club.shown_){club.shown_=club.speaker;first=true}const portrait=cam.aspect<.9,[f,focus]=framing(portrait),k=first?1:1-exp(-dt*(club.view==='talk'?3.4:2.2));first=false;eye.lerp(E,k);aim.lerp(A,k);fov+=(f-fov)*k;cam.position.copy(eye);cam.position.y+=.004*sin(time*.9);cam.up.set(0,1,0);cam.lookAt(aim);if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}cam.updateMatrixWorld();club.focus=mix(club.focus||focus,focus,k);
+    lens??=makeDolly(cam,reduced);const portrait=cam.aspect<.9;let name,opt;
+    if(came&&(came.t+=dt)<2.6||came&&club.view==='talk'&&!club.greeted_){
+      // From the last step: the whole room, sinking and drawing nearer.
+      const v=club.view;club.view='play';const [f,d]=framing(portrait);club.view=v;const u=smooth(came.t/3.2);E.y+=.42*(1-u);const back=.55*(1-u);V.subVectors(E,A).normalize();E.addScaledVector(V,inside(R.ring.map(q=>[q[0]*.95,q[1]*.95]),E.x+V.x*back,E.z+V.z*back)?back:0);club.focus=lens.take('room',E,A,f,d,dt,{cut:came.t<=dt+.001});if(club.phase==='play')came=null;return}
+    const [f,focus]=framing(portrait);if(club.view==='talk'){name='talk:'+club.speaker;opt={secs:lens.name==='room'?1.7:.9,swing:.22,still:1}}else{name='play';opt={secs:1.8,swing:0,still:1}}
+    // Follow what moves, softly, inside the shot.
+    if(first||lens.name!==name){eye.copy(E);aim.copy(A);fov=f;first=false}else{const k=1-exp(-dt*(club.view==='talk'?3.4:2.2));eye.lerp(E,k);aim.lerp(A,k);fov+=(f-fov)*k}
+    club.focus=lens.take(name,eye,aim,fov,focus,dt,opt);
   };
   club.tick=(dt,cam,talk)=>{
     time+=dt;u.uTime.value=time;ear.plan();const chat=club.view==='talk';stoop+=((chat?0:1)-stoop)*(1-exp(-dt*4));if(chat||club.stood!==false)for(const k in R.talk||{})if(who[k]&&!(id==='bluenote'&&club.phase==='play'))who[k].puppet.yaw=chat?R.talk[k]:stand[k][3];club.stood=chat;for(let i=0;i<due.length;i++)if(due[i][0]<=time){const [f]=due.splice(i--,1);f[1]()}

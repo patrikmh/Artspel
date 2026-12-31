@@ -46,16 +46,37 @@ function cornice(M,h,near=true){
   return over;
 }
 function roof(M,h,near){
-  const d=h.deep,H=h.H;M.use(near?MAT.roof:MAT.flat,near?0xb5b5b5:0x232220,h.seed);
-  M.face([0,H,0],[h.w,H,0],[h.w,H,-d],[0,H,-d],[0,1,0],[[0,0],[h.w,0],[h.w,d],[0,d]]);
+  const d=h.deep,H=h.H;M.use(MAT.roof,near?0xb5b5b5:0xa0a0a0,h.seed);
+  const [d0,d1]=h.back||[d,d],square=d0===d1;M.face([0,H,0],[h.w,H,0],[h.w,H,-d1],[0,H,-d0],[0,1,0],[[0,0],[h.w,0],[h.w,d1],[0,d0]]);
   M.use(near?h.brick:MAT.flat,near?shade(h.tint,.82):shade(h.brick===2||h.brick===4?0x5a554c:0x4a352c,.8),h.seed+9);
   if(!h.ends[0])M.face([0,0,-d],[0,0,0],[0,H,0],[0,H,-d],[-1,0,0],[[0,0],[d,0],[d,H],[0,H]]);
   if(!h.ends[1])M.face([h.w,0,0],[h.w,0,-d],[h.w,H,-d],[h.w,H,0],[1,0,0],[[0,0],[d,0],[d,H],[0,H]]);
-  M.face([h.w,0,-d],[0,0,-d],[0,H,-d],[h.w,H,-d],[0,0,-1],[[0,0],[h.w,0],[h.w,H],[0,H]]);
+  if(hypot(h.w,d0-d1)>.5)M.face([h.w,0,-d1],[0,0,-d0],[0,H,-d0],[h.w,H,-d1],[0,0,-1],[[0,0],[h.w,0],[h.w,H],[0,H]]);
+  if(!square||h.ends[0]||h.ends[1])return;
+  // A wall round the roof, a hut over the stairs, a pane of light over them.
+  const q=dice(h.seed*7+1),wall=near?h.brick:MAT.flat,tint=near?shade(h.tint,.8):shade(h.brick===2||h.brick===4?0x5a554c:0x4a352c,.8),P=.42+.3*q();M.use(wall,tint,h.seed);M.box(0,H,-d,h.w,H+P,-d+.24,'u');M.box(0,H,-d+.24,.24,H+P,-.05,'uf');M.box(h.w-.24,H,-d+.24,h.w,H+P,-.05,'uf');if(near){M.use(MAT.lime,0x8a857a,h.seed);M.box(-.03,H+P,-d-.03,h.w+.03,H+P+.06,-d+.27,'u');M.box(-.03,H+P,-d+.27,.27,H+P+.06,-.05,'uf');M.box(h.w-.27,H+P,-d+.27,h.w+.03,H+P+.06,-.05,'uf')}
+  if(h.w>4.5&&d>6&&h.kind!=='theatre'){const u=q()<.5?.8:h.w-2.6;M.use(wall,tint,h.seed+3);M.box(u,H,-d*.72,u+1.8,H+2.2,-d*.72+2.6,'u');M.use(MAT.roof,0x909090,h.seed);M.box(u-.1,H+2.2,-d*.72-.1,u+1.9,H+2.32,-d*.72+2.7,'');if(near){M.use(MAT.enamel,0x4a3a30,3);M.box(u+.45,H+.05,-d*.72+2.6,u+1.3,H+2.0,-d*.72+2.64,'b')}
+    const v=u<h.w/2?h.w-2.0:.7;if(v>.4&&v+1.2<h.w){M.use(MAT.iron,0x3a3d40,h.seed);M.box(v,H,-d*.5,v+1.2,H+.35,-d*.5+1.6,'ut');M.use(MAT.lit,0,0,0);M.use(MAT.lamp,h.seed%3?0x4a3a22:0xffc880,0,h.seed%3?2:7);M.face([v,H+.35,-d*.5+1.6],[v+1.2,H+.35,-d*.5+1.6],[v+1.2,H+.62,-d*.5+.8],[v,H+.62,-d*.5+.8],[0,.95,.3],[[0,0],[1,0],[1,1],[0,1]]);M.face([v+1.2,H+.35,-d*.5],[v,H+.35,-d*.5],[v,H+.62,-d*.5+.8],[v+1.2,H+.62,-d*.5+.8],[0,.95,-.3],[[0,0],[1,0],[1,1],[0,1]])}}
+  if(near){// Vents, a wireless aerial, and washing that has frozen stiff.
+    M.use(MAT.iron,0x5a5d60,h.seed);for(let i=0;i<3;i++){const x=.6+q()*(h.w-1.2),w=-1.2-q()*(d-3),p=M.at(x,H,w);M.turn(p[0],p[1],p[2],[[0,.07],[.5+.4*q(),.07],[.52+.4*q(),.13],[.75,.13],[.85,.02]],8)}
+    if(h.seed%3===0&&d>5){const a=M.at(.5,H,-2),b=M.at(h.w-.5,H,-d+1);M.tube([a,[a[0],a[1]+2.6,a[2]]],.02,4,{world:true});M.tube([b,[b[0],b[1]+2.6,b[2]]],.02,4,{world:true});M.tube([[a[0],a[1]+2.5,a[2]],[(a[0]+b[0])/2,a[1]+2.2,(a[2]+b[2])/2],[b[0],b[1]+2.5,b[2]]],.006,3,{world:true})}}
+  flanks(M,h,near,q);
+}
+// Where the neighbour is lower: a flue, a window somebody has bricked up, and
+// what was painted there before the first war.
+function flanks(M,h,near,q){
+  if(!h.beside)return;for(const s of [0,1]){const low=h.beside[s];if(low===null||h.H-low<3.2||h.deep<5)continue;const a=low+.5,b=h.H-.3,H=b-a,k=signs.word('ghost'+(h.seed+s)%3),o=M.o,t=M.t,p=M.at(s?h.w:0,0,0),n=M.dir(s?1:-1,0,0);
+    // Stand in front of that wall: u runs along it.
+    M.home(p[0]+(s?0:-1)*0+(s?0:M.w[0]*-h.deep),p[1],p[2]+(s?0:M.w[1]*-h.deep),...(s?[-M.w[0],-M.w[1]]:[M.w[0],M.w[1]]));const D=h.deep;void n;
+    if(k&&(h.seed+s)%3!==1&&H>2.8){const W=min(D-1.4,H*1.02,6.5),y=b-W/k.ratio-.2;M.use(MAT.sign,0x74706a,h.seed);M.sheet((D-W)/2,y,(D+W)/2,y+W/k.ratio,.012,k.uv)}
+    if(near){M.use(MAT.iron,0x6a6058,h.seed);const u=s?D-.5:.5;M.tube([[u,low+.4,.10],[u,h.H+1.0,.10]],.085,8);for(let y=low+1.4;y<h.H;y+=2.2)M.box(u-.12,y,0,u+.12,y+.04,.20,'b');M.use(h.brick===0?1:0,0x9a9088,h.seed+5);for(let i=0;i<2;i++){const c=D*(.30+.42*i),y=a+.4+(i?1.2:0);if(y+1.6<b&&((h.seed>>i)&1))M.box(c-.45,y,0,c+.45,y+1.6,.015,'b')}
+      // Tar, where the taller roof next door used to be.
+      if((h.seed>>2)&1){M.use(MAT.flat,0x0e0c0b);const y=min(b-.4,low+2.4);M.tube([[.3,y,.01],[D*.5,y+.9,.01],[D-.3,y,.01]],.05,4)}}
+    M.o=o;M.t=t;M.w=[-t[1],t[0]]}
 }
 function chimneys(M,h,r){
   const n=h.kind==='tower'?0:1+(r()<.5);
-  for(let i=0;i<n;i++){const u=i?h.w-.75:.12,w=-2-r()*3,t=.9+r()*1.1;M.use(h.brick,shade(h.tint,.8),h.seed);M.box(u,h.H,w-1.1,u+.62,h.H+t,w,'u');M.use(MAT.flat,0x5a3a2c);for(let k=0;k<3;k++){const [x,z]=[u+.31,w-.25-k*.3],p=M.at(x,h.H+t,z);M.turn(p[0],p[1],p[2],[[0,.07],[.32,.085],[.33,.05]],6)}}
+  for(let i=0;i<n;i++){const u=i?h.w-.75:.12,w=-2-r()*3,t=.9+r()*1.1;if((h.back?.[i]??9)<6.5)continue;M.use(h.brick,shade(h.tint,.8),h.seed);M.box(u,h.H,w-1.1,u+.62,h.H+t,w,'u');M.use(MAT.flat,0x5a3a2c);for(let k=0;k<3;k++){const [x,z]=[u+.31,w-.25-k*.3],p=M.at(x,h.H+t,z);M.turn(p[0],p[1],p[2],[[0,.07],[.32,.085],[.33,.05]],6)}}
 }
 // Black iron down the front, a floor at a time.
 function escape(M,h,near){
@@ -70,6 +91,8 @@ function escape(M,h,near){
       // The stair to the next one, always leaning the other way.
       const s=f%2?-1:1,a=s>0?u0+.35:u1-.35,b=s>0?u1-.75:u0+.75,y1=y+h.fh;
       for(const w of near?[.16,.56]:[.36])M.tube([[a,y,w],[b,y1,w]],near?.022:.045,4);
+      if(near&&(h.seed+f)%3===0){const u=s>0?u1-.55:u0+.30,p=M.at(u,y,d-.28);M.use(MAT.brown,0xc08a6a,3);M.turn(p[0],p[1],p[2],[[0,.07],[.14,.10],[.16,.105],[.165,.09]],9);M.use(MAT.leaf,0x24361c);for(let i=0;i<9;i++){const a=i*2.4,l=.10+.03*(i%3);M.tube([[u+.03*cos(a),y+.15,d-.28+.03*sin(a)],[u+l*cos(a)*.7,y+.30,d-.28+l*sin(a)*.7],[u+l*cos(a),y+.24,d-.28+l*sin(a)]],[.008,.02,.004],4)}}
+      if(near&&(h.seed+f)%4===1){M.use(MAT.cloth,[0x8a3a34,0x3a5a7a,0xb8a888][(h.seed+f)%3],5);const u=u0+W*.35;for(const [w,g] of [[d+.004,1],[d-.034,-1]])M.face(...(g>0?[[u,y+.22,w],[u+.8,y+.26,w],[u+.8,y+.91,w],[u,y+.91,w]]:[[u+.8,y+.40,w],[u,y+.36,w],[u,y+.91,w],[u+.8,y+.91,w]]),[0,0,g],[[0,0],[.8,0],[.8,.7],[0,.7]]);M.box(u,y+.895,d-.036,u+.8,y+.912,d+.006,'')}
       if(near)for(let i=1;i<11;i++){const t=i/11,u=a+(b-a)*t;M.box(u-.10,y+(y1-y)*t-.012,.16,u+.10,y+(y1-y)*t,.56,'tb')}
     }
   }
@@ -80,8 +103,9 @@ export function door(M,uc,y,w,H,{colour=0x3a1e18,frame=0xd8d0c0,seed=7,deep=.28,
   const u0=uc-w/2,u1=uc+w/2,y1=y+H;M.use(MAT.wood,frame,seed);
   M.face([u0,y,0],[u0,y,-deep],[u0,y1,-deep],[u0,y1,0],[1,0,0],[[0,y],[deep,y],[deep,y1],[0,y1]],[.8,.4,.4,.6]);M.face([u1,y,-deep],[u1,y,0],[u1,y1,0],[u1,y1,-deep],[-1,0,0],[[0,y],[deep,y],[deep,y1],[0,y1]],[.4,.8,.6,.4]);
   M.face([u0,y1,-deep],[u1,y1,-deep],[u1,y1,0],[u0,y1,0],[0,-1,0],[[u0,0],[u1,0],[u1,deep],[u0,deep]],[.2,.2,.4,.4]);
-  const top=y1-transom;M.use(MAT.paint,colour,seed);M.wall(u0,y,u1,top-.07,-deep,.6,.8);
+  const top=y1-transom;M.use(MAT.enamel,colour,seed);M.wall(u0,y,u1,top-.07,-deep,.6,.8);
   for(const [a,b] of [[.08,.40],[.48,.92]])for(const s of [0,1]){const p0=u0+w*(s?.54:.08),p1=u0+w*(s?.92:.46);M.box(p0,y+(top-y)*a,-deep,p1,y+(top-y)*b,-deep+.022,'b')}
+  M.use(MAT.chrome,0xb98a3e,seed);M.box(uc-.13,y+.92,-deep+.02,uc+.13,y+.99,-deep+.032,'b');M.box(u0+.05,y+.03,-deep,u1-.05,y+.17,-deep+.012,'b');
   M.use(MAT.wood,frame,seed);M.box(u0,top-.07,-deep,u1,top,-deep+.05,'blr');
   M.use(MAT.glass,frame);M.pane(u0,top,u1,y1,-deep,lit?(seed*7+3)&255:seed,false);
   M.use(MAT.chrome,0xb98a3e,seed);const k=M.at(u1-.14,y+1.02,-deep+.05);M.turn(k[0],k[1]-.03,k[2],[[0,.01],[.02,.03],[.045,.03],[.06,.008]],8);
@@ -106,7 +130,7 @@ function railing(M,u0,u1,w,H=.92){
 // A shop: bulkhead, plate glass, transom, name, and a door set back between.
 function shop(M,h,near,r){
   const W=h.w,G=h.ground,base=.52,glass=2.62,trans=3.02,paint=[0x1f3a30,0x5a1c1a,0x1d2a44,0x2a1c14,0x6a5a3a,0x23262a][h.seed%6],pil=.22,hall=h.kind==='tenement'&&W>6?1.35:0;
-  M.use(MAT.iron,paint,h.seed);
+  M.use(MAT.enamel,paint,h.seed);
   const a=pil,b=W-pil-hall,dw=1.05,mid=h.seed%3===0?a+dw/2+.1:(a+b)/2,parts=[[a,mid-dw/2],[mid+dw/2,b]].filter(([p,q])=>q-p>.5),cell=(h.shop%20+20)%20,open=(h.seed%7)<5?0:200;
   if(!near){M.use(MAT.shop,paint);for(const [p,q] of parts)M.pane(p,base,q,glass,-.05,min(255,cell+open));M.use(MAT.flat,shade(paint,.6));M.wall(0,0,W,base);M.wall(0,glass,W,G);M.wall(0,base,a,glass);M.wall(b,base,W,glass);M.wall(mid-dw/2,base,mid+dw/2,glass);return}
   for(const u of [0,W-pil,...(hall?[b]:[])])M.box(u,0,-.1,u+pil,trans+.12,.08,'b');
@@ -117,25 +141,30 @@ function shop(M,h,near,r){
     M.use(MAT.chrome,0x8a7450);const n=max(1,round((q-p)/2.1));for(let i=0;i<=n;i++){const u=p+(q-p)*i/n;M.box(max(p,u-.02),base,-.04,min(q,u+.02),glass,.02,'b')}M.box(p,glass-.02,-.04,q,glass+.04,.03,'b');
   }
   M.use(MAT.glass,paint);{const n=max(2,round((b-a)/.9));for(let i=0;i<n;i++)M.pane(a+(b-a)*i/n+.03,glass+.05,a+(b-a)*(i+1)/n-.03,trans-.02,-.05,open?9:(h.seed*3+i)&255)}
-  M.use(MAT.iron,paint,h.seed);M.box(a,trans-.03,-.06,b,trans+.05,.05,'b');
+  M.use(MAT.enamel,paint,h.seed);M.box(a,trans-.03,-.06,b,trans+.05,.05,'b');
   // The entrance: a tiled step back into the light.
   const D=.95,e0=mid-dw/2,e1=mid+dw/2;M.use(MAT.shop,paint);
   M.face([e0,.05,0],[e0+.12,.05,-D],[e0+.12,glass,-D],[e0,glass,0],[.99,0,.12],[[0,0],[.9,0],[.9,2],[0,2]]);for(let k=0;k<4;k++){const q=(M.n-4+k)*4;M.K[q+1]=min(255,cell+open);M.K[q+2]=38;M.K[q+3]=100}
   M.face([e1-.12,.05,-D],[e1,.05,0],[e1,glass,0],[e1-.12,glass,-D],[-.99,0,.12],[[0,0],[.9,0],[.9,2],[0,2]]);for(let k=0;k<4;k++){const q=(M.n-4+k)*4;M.K[q+1]=min(255,cell+open);M.K[q+2]=38;M.K[q+3]=100}
-  M.use(MAT.wood,paint,h.seed);M.box(e0+.12,0,-D-.03,e1-.12,.75,-D+.03,'blr');for(const u of [e0+.12,e1-.2])M.box(u,.75,-D-.03,u+.08,glass-.3,-D+.03,'b');M.box(e0+.12,glass-.42,-D-.03,e1-.12,glass-.3,-D+.03,'b');
+  M.use(MAT.enamel,paint,h.seed);M.box(e0+.12,0,-D-.03,e1-.12,.75,-D+.03,'blr');M.use(MAT.chrome,0xa08048);M.box(e0+.2,.06,-D+.03,e1-.2,.22,-D+.036,'b');M.tube([[e0+.28,.95,-D+.08],[e0+.28,1.25,-D+.08]],.013,7);M.use(MAT.enamel,paint,h.seed);for(const u of [e0+.12,e1-.2])M.box(u,.75,-D-.03,u+.08,glass-.3,-D+.03,'b');M.box(e0+.12,glass-.42,-D-.03,e1-.12,glass-.3,-D+.03,'b');
   M.use(MAT.shop,paint);M.pane(e0+.2,.75,e1-.2,glass-.42,-D,min(255,cell+open));M.use(MAT.glass,paint);M.pane(e0+.12,glass-.3,e1-.12,glass,-D,open?9:33);
   M.use(MAT.tile,0xd0ccc0,h.seed);M.face([e0,.02,0],[e1,.02,0],[e1-.12,.02,-D],[e0+.12,.02,-D],[0,1,0],[[0,0],[dw,0],[dw,D],[0,D]],[.9,.9,.5,.5]);
   M.use(MAT.flat,0x2a221c);M.face([e0,glass,-D],[e1,glass,-D],[e1,glass,0],[e0,glass,0],[0,-1,0],[[0,0],[1,0],[1,1],[0,1]],[.5,.5,.7,.7]);
   // Name board and a small cornice over it.
-  M.use(MAT.iron,shade(paint,.9),h.seed);M.box(0,trans+.05,-.02,W,G-.12,.09,'b');M.moulding(-.04,W+.04,[[G-.14,.09],[G-.10,.24],[G-.02,.28],[G+.05,.24],[G+.09,.0]]);
+  M.use(MAT.enamel,shade(paint,.9),h.seed);M.box(0,trans+.05,-.02,W,G-.12,.09,'b');M.moulding(-.04,W+.04,[[G-.14,.09],[G-.10,.24],[G-.02,.28],[G+.05,.24],[G+.09,.0]]);
   const s=signs.board(h.shop,h.seed);if(s){const H=G-.12-(trans+.05)-.10,w=min(b-a-.3,H*s.ratio);M.use(MAT.sign,0xb5b5b5,h.seed);M.sheet((a+b)/2-w/2,trans+.10,(a+b)/2+w/2,trans+.10+H,.095,s.uv)}
   if(hall)door(M,b+pil+(hall-pil)*.5+.0,.02,.92,2.55,{colour:[0x2a1c16,0x1f2f2a,0x3a1614][h.seed%3],frame:h.trim,seed:h.seed,surround:false});
   if(hall){M.use(h.brick,h.tint,h.seed);const c=b+pil+(hall-pil)*.5;M.wall(b+pil,0,c-.46,trans+.05);M.wall(c+.46,0,W-pil,trans+.05);M.wall(c-.46,2.57,c+.46,trans+.05)}
   // An awning somebody forgot to roll up, still dripping.
   if(h.seed%5===1||h.seed%5===3){
     const y=trans+.02,out=1.25,dy=.62,n=max(6,round((b-a)/.32)),c=[[0xc9c0a8,0x6a1f1c],[0xc4bca4,0x274a3a],[0xbfb8a4,0x24386a],[0x8a7f6a,0x8a7f6a]][h.seed%4];
-    for(let i=0;i<n;i++){const u=a+(b-a)*i/n,v=a+(b-a)*(i+1)/n,sag=.03;M.use(MAT.cloth,c[i%2],h.seed);M.face([u,y-dy,out],[v,y-dy,out],[v,y,.1],[u,y,.1],[0,.88,.47],[[u,0],[v,0],[v,1.4],[u,1.4]],[.95,.95,.8,.8]);M.face([v,y-dy-.004,out],[u,y-dy-.004,out],[u,y-.012,.1],[v,y-.012,.1],[0,-.88,-.47],[[u,0],[v,0],[v,1.4],[u,1.4]],[.5,.5,.25,.25]);
-      M.face([u,y-dy-.2,out],[v,y-dy-.2,out],[v,y-dy,out],[u,y-dy,out],[0,0,1],[[u,0],[v,0],[v,.2],[u,.2]]);M.face([v,y-dy-.2,out-.006],[u,y-dy-.2,out-.006],[u,y-dy,out-.006],[v,y-dy,out-.006],[0,0,-1],[[u,0],[v,0],[v,.2],[u,.2]],[.5,.5,.5,.5])}
+    // Canvas belly between the rafters, and a scalloped edge that drips.
+    const rows=[0,.25,.5,.75,1],P=(t,k)=>[y-dy*t-.045*sin(t*PI)*k,.1+(out-.1)*t];
+    for(let i=0;i<n;i++){const u=a+(b-a)*i/n,v=a+(b-a)*(i+1)/n,belly=q=>.55+.45*sin(((q-a)/(b-a))*PI*max(2,round((b-a)/1.4)))**2;M.use(MAT.cloth,c[i%2],h.seed);
+      for(let k=1;k<rows.length;k++){const p0=P(rows[k-1],belly(u)),p1=P(rows[k-1],belly(v)),q0=P(rows[k],belly(u)),q1=P(rows[k],belly(v)),l=hypot(q0[0]-p0[0],q0[1]-p0[1]),N=[0,(q0[1]-p0[1])/l,(p0[0]-q0[0])/l],t=rows[k-1]*1.4,e=rows[k]*1.4;M.face([u,...q0],[v,...q1],[v,...p1],[u,...p0],N,[[u,e],[v,e],[v,t],[u,t]],[.95,.95,.85,.85]);M.face([v,q1[0]-.004,q1[1]],[u,q0[0]-.004,q0[1]],[u,p0[0]-.004,p0[1]],[v,p1[0]-.004,p1[1]],N.map(q=>-q),[[v,e],[u,e],[u,t],[v,t]],[.5,.5,.35,.35])}
+      const w=v-u,f=M.n,S=6;for(const g of [1,-1]){const f=M.n;for(let k=0;k<=S;k++){const x=u+w*k/S,d=.11+.085*sin(k/S*PI);M.vert(M.at(x,y-dy,out+(g<0?-.005:0)),M.dir(0,0,g),x,.2,g>0?.95:.45);M.vert(M.at(x,y-dy-d,out+(g<0?-.005:0)),M.dir(0,0,g),x,.2-d,g>0?.95:.45)}for(let k=0;k<S;k++){const p=f+k*2;g>0?(M.tri(p,p+1,p+3),M.tri(p,p+3,p+2)):(M.tri(p,p+3,p+1),M.tri(p,p+2,p+3))}}void f;
+      if((i*7+h.seed)%4===0){M.use(MAT.gloss,0x8a9098);const p=M.at((u+v)/2,y-dy-.205,out);M.turn(p[0],p[1]-.012,p[2],[[0,.001],[.005,.0055],[.010,.004],[.020,.001]],5)}}
+    M.use(MAT.enamel,0xb8b0a0,3);M.box(a-.02,y-.03,.02,b+.02,y+.05,.16,'b');M.use(MAT.iron,0x3a3d40);M.tube([[a,y-dy,out-.01],[b,y-dy,out-.01]],.013,6);
     M.use(MAT.iron,0x3a3d40);for(const u of [a+.05,b-.05])M.tube([[u,y-1.0,.08],[u,y-dy-.02,out-.02]],.014,5);
   }
 }
@@ -170,7 +199,7 @@ export function raise(M,h){
   if(h.board)board(M,h,r);
 }
 function big(M,h,q,seed){
-  const n=3,g=q.w/n;for(let i=0;i<n;i++){M.use(MAT.glass,0x3a3f3c);M.pane(q.u-q.w/2+g*i+.03,q.y,q.u-q.w/2+g*(i+1)-.03,q.y+q.H,-.12,(seed+i*3)&255,true)}
+  const n=3,g=q.w/n;M.use(MAT.glass,0x3a3f3c);M.pane(q.u-q.w/2,q.y,q.u+q.w/2,q.y+q.H,-.12,seed,true);
   M.use(MAT.iron,0x4a4f4c,h.seed);for(let i=0;i<=n;i++){const u=q.u-q.w/2+g*i;M.box(max(q.u-q.w/2,u-.03),q.y,-.12,min(q.u+q.w/2,u+.03),q.y+q.H,-.03,'b')}
   M.use(MAT.lime,stone,h.seed);M.box(q.u-q.w/2-.08,q.y-.14,-.12,q.u+q.w/2+.08,q.y,.08,'b');M.box(q.u-q.w/2-.08,q.y+q.H,-.12,q.u+q.w/2+.08,q.y+q.H+.24,.05,'b');
 }
