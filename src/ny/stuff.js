@@ -6,7 +6,7 @@ import {assetURL} from '../assets.js';
 // is lit by the twelve that matter there and by nothing else.
 export const LAYER={brick:0,dark:1,white:2,brown:3,lime:4,iron:5,wood:6,roof:7,walk:8,asphalt:9,cobble:10,tile:11,cloth:12,plaster:13};
 // Things that are not a surface scan.
-export const MAT={...LAYER,glass:20,lamp:21,neon:22,sign:23,lit:24,shop:25,chrome:26,paint:27,flat:28,gloss:29,far:30,leaf:31,picture:32};
+export const MAT={...LAYER,glass:20,lamp:21,neon:22,sign:23,lit:24,shop:25,chrome:26,paint:27,flat:28,gloss:29,far:30,leaf:31,picture:32,lacquer:33};
 export const LAYERS=14;
 // Metres per tile, roughness, depth of the relief.
 const scale=[1.7,1.7,1.7,2.4,2.4,1.6,1.6,3,3,2.6,2,1.4,.55,2.4],rough=[.86,.8,.72,.88,.82,.5,.6,.9,.72,.62,.42,.2,.95,.9],deep=[1.5,1.35,1.2,1.5,1.0,.7,.9,.9,.8,.75,2.1,.9,.8,.5];
@@ -129,7 +129,7 @@ precision highp float;precision highp int;precision highp sampler2DArray;
 in vec3 vP,vN;in vec2 vUv;in vec4 vCol;flat in vec4 vDat;in float vRise;
 out vec4 pc_fragColor;
 uniform sampler2DArray uStone,uRelief;uniform sampler2D uSigns,uShow;uniform samplerCube uEnv;
-uniform vec3 uEye,uSky,uGlow,uHaze;uniform float uTime,uFog,uEnvOn,uOwn,uParty;
+uniform vec3 uEye,uSky,uGlow,uHaze;uniform float uTime,uFog,uEnvOn,uOwn,uParty,uDry;
 ${lightGLSL}
 #ifdef GROUND
 uniform sampler2D uMirror,uGutter;uniform vec4 uGut;uniform vec2 uScreen;uniform float uMirrorOn,uPuddle;
@@ -178,13 +178,13 @@ void main(){
   float m=vDat.x,seed=vDat.y;vec3 T=abs(N.y)<.75?normalize(vec3(N.z,0.,-N.x)):vec3(1.,0.,0.),B=abs(N.y)<.75?cross(N,T):vec3(0.,0.,-1.);
   vec3 alb=vec3(.5),emit=vec3(0.),n=N;float ro=.8,f0=.04,ao=vCol.a,metal=0.,wrap=0.,wet=0.;vec2 uv=vUv;
   if(m<13.5){
-    int L=int(m+.5);vec3 q=vec3(uv/SC[L],float(L));vec4 r=texture(uRelief,q);alb=texture(uStone,q).rgb;
+    int L=int(m+.5);vec3 q=vec3(uv/SC[L],float(L));vec4 r=texture(uRelief,q);alb=texture(uStone,q).rgb;if(L==0)alb=mix(vec3(dot(alb,vec3(.3,.59,.11))),alb,.72);
     vec2 g=r.xy*2.-1.;
     // The same wall is never the same twice.
     float big=vnoise(uv*.23+seed*7.)*.6+vnoise(uv*.9+seed*3.)*.4;alb*=.72+.56*big;
 #ifndef GROUND
     // Rain has run down it: darker and shinier below the ledges and near the ground.
-    wet=smoothstep(.42,.8,vnoise(vec2(uv.x*1.7+seed,uv.y*.16)))*.55+smoothstep(1.7,.05,vP.y)*.6;if(N.y>.7)wet=1.;
+    wet=smoothstep(.42,.8,vnoise(vec2(uv.x*1.7+seed,uv.y*.16)))*.55+smoothstep(1.7,.05,vP.y)*.6;if(N.y>.7)wet=1.;wet*=1.-uDry;
 #endif
     n=normalize(N+T*g.x*1.25+B*g.y*1.25);ro=r.z;ao*=.45+.55*smoothstep(.18,.72,r.a);alb*=vCol.rgb*2.;
     if(L==5){metal=.0;f0=.05;}
@@ -229,7 +229,7 @@ void main(){
   else if(m<27.5){
     // Coach paint, washed by the rain and full of drops.
     alb=vCol.rgb;ro=.13;f0=.045;wet=1.;vec2 g=vP.xz*46.+vP.y*31.;vec2 c=floor(g),f=fract(g)-.5;vec2 o=vec2(hash(c),hash(c+7.7))-.5;float r=.10+.22*hash(c+3.);vec2 e=f-o*.5;float dl=length(e);
-    if(far<14.&&hash(c+1.3)>.45&&dl<r&&N.y>-.2)n=normalize(N+(T*e.x+B*e.y)/r*1.3*(1.-far/14.));
+    if(uDry<.5&&far<14.&&hash(c+1.3)>.45&&dl<r&&N.y>-.2)n=normalize(N+(T*e.x+B*e.y)/r*1.3*(1.-far/14.));
   }else if(m<28.5){alb=vCol.rgb;ro=.82;wrap=.1;
 #ifdef GROUND
     if(vnoise(vP.xz*6.)*.55+vnoise(vP.xz*27.)*.45<.47)discard;alb*=.62;ro=.5;
@@ -243,7 +243,8 @@ void main(){
     if(w>.01){float mid=smoothstep(.03,.05,abs(f.y))*smoothstep(.0,.03,b.x-abs(f.x));vec3 in_=warm(hc)*lit*mix(.32,.20,shade)*(.45+.55*mid);float fr=.05+.95*pow(1.-max(dot(N,V),0.),5.);emit=(in_+env(reflect(-V,N),.2)*fr)*w;alb*=1.-w;}
     float sill=smoothstep(.05,.03,abs(f.y+b.y+.035))*smoothstep(.31,.29,abs(f.x));alb=mix(alb,vec3(.33,.31,.28),sill*.7);
   }else if(m<31.5){alb=vCol.rgb;ro=.6;wrap=.4;}
-  else{vec4 s=texture(uSigns,uv);alb=s.rgb;ro=.5;}
+  else if(m<32.5){vec4 s=texture(uSigns,uv);alb=s.rgb;ro=.5;}
+  else{float g=vnoise(vec2(vUv.x*5.,vUv.y*64.)+seed)*.6+vnoise(vec2(vUv.x*13.,vUv.y*210.))*.4;alb=vCol.rgb*mix(1.,.40+1.2*g,vDat.z/255.);ro=.11;f0=.05;}
 #ifdef GROUND
   // ——— The wet street ———
   // Water stands where the ground is low: along the kerb and in old ruts.
@@ -310,11 +311,11 @@ export function makeHalos(stuff,list){
   const o=new T.Points(g,m);o.frustumCulled=false;o.renderOrder=20;return o;
 }
 // Everything that all of the city shares, once.
-export function makeStuff(surfaces,lamps,{signs=null,show=null,lite=false}={}){
+export function makeStuff(surfaces,lamps,{signs=null,show=null,lite=false,dry=false}={}){
   const u={
     uStone:{value:surfaces.colour},uRelief:{value:surfaces.relief},uSigns:{value:signs},uShow:{value:show},uEnv:{value:null},uEnvOn:{value:0},
     uLights:{value:lamps.tex},uGrid:{value:lamps.grid},uBox:{value:new T.Vector4(lamps.x0,lamps.z0,1/lamps.cell,0)},uCells:{value:new T.Vector2(lamps.w,lamps.h)},uDim:{value:1},
-    uEye:{value:new T.Vector3()},uSky:{value:new T.Color(.020,.025,.038)},uGlow:{value:new T.Color(.060,.050,.042)},uHaze:{value:new T.Color(.034,.033,.037)},uTime:{value:0},uFog:{value:.0052},uOwn:{value:0},uParty:{value:0},
+    uEye:{value:new T.Vector3()},uSky:{value:new T.Color(.020,.025,.038)},uGlow:{value:new T.Color(.060,.050,.042)},uHaze:{value:new T.Color(.034,.033,.037)},uTime:{value:0},uFog:{value:.0052},uOwn:{value:0},uParty:{value:0},uDry:{value:dry?1:0},
     uRise:{value:1},uFrom:{value:new T.Vector2()},uFlip:{value:0},uWind:{value:new T.Vector3(.6,0,.4)},
     uMirror:{value:null},uGutter:{value:null},uGut:{value:new T.Vector4()},uMirrorOn:{value:0},uScreen:{value:new T.Vector2(1,1)},uPuddle:{value:0}
   };
@@ -407,7 +408,7 @@ void main(){
     vec3 a=abs(vO);vec2 w=a.x>a.y&&a.x>a.z?vR.zy:a.z>a.y?vR.xy:vR.xz;float k=smoothstep(4.5,1.2,far);if(k>0.){w*=15.;vec4 q=texture(uRelief,vec3(w,12.));float th=texture(uStone,vec3(w,12.)).g;mat2x3 G=along(N,w);vec2 g=(q.xy*2.-1.)*k*.42;n=normalize(n+G[0]*g.x+G[1]*g.y);alb*=mix(1.,.62+.95*th,k*.75);}
 #endif
     nap=.55;gloss=.16;
-  }else if(K<2.5){n=normalize(N+(F[0]*r.x+F[1]*r.y)*1.7);ro=.44;gloss=.34;wrap=.35;}
+  }else if(K<2.5){n=normalize(N+(F[0]*r.x+F[1]*r.y)*1.7);ro=mix(.62,.44,uWet);gloss=mix(.10,.34,uWet);wrap=.35;}
   else if(K<3.5){n=normalize(N+(F[0]*r.x+F[1]*r.y)*.8);ro=.40;gloss=.62;f0=.040;}
   else if(K<4.5){metal=1.;ro=.24;f0=.8;}
   else if(K<5.5){ro=.10;gloss=1.;f0=.035;wrap=.25;alb*=.86;}
@@ -420,7 +421,7 @@ void main(){
   if(skin){float l=dot(D,vec3(.33));D=mix(vec3(l),D,.66);}else if(K<1.5)alb=mix(vec3(dot(alb,vec3(.3,.55,.15))),alb,.76);
   float open_=mix(.30,1.,ao),up=n.y*.5+.5,nv=max(dot(n,V),0.),rim=pow(1.-nv,3.);D*=open_;S*=open_*open_;
   vec3 amb=mix(uGlow*.75,uSky*.9+uGlow*.5,up)*ao;float fr=f0+(1.-f0)*pow(1.-nv,5.)*(1.-ro*.8);
-  vec3 col=alb*(1.-metal)*(D*.318+amb)+(S*.6+env(reflect(-V,n),ro)*(1.-ro*.7)*ao)*mix(vec3(fr*gloss),alb*f0,metal);
+  vec3 col=alb*(1.-metal)*(D*.318+amb)+(S*.6+min(env(reflect(-V,n),ro),vec3(metal>.5?20.:1.2))*(1.-ro*.7)*ao)*mix(vec3(fr*gloss),alb*f0,metal);
   col+=nap*rim*(D*.085+amb*.8)*(.20+alb);
   if(K>1.5&&K<2.5)col+=alb*rim*D*.10;
   // A fine drizzle has settled on the shoulders and in the hair.

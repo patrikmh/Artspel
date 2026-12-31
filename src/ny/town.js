@@ -16,9 +16,12 @@ import {Herd,lamppost,signal,hydrant,mailbox,ashcan,tank,tree,car} from './props
 const {max,min,abs,hypot,floor,ceil,PI,atan2,cos,sin,round}=Math;
 export const MAIN=1,MIRROR=2;
 const sheet=async name=>{const t=await new T.TextureLoader().loadAsync(assetURL(name));t.colorSpace=T.SRGBColorSpace;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=6;return t};
-export async function makeTown({lite=false}={}){
-  signs.use(signmap);
-  const [surfaces,written,show]=await Promise.all([loadSurfaces(),sheet('ny-signs.webp'),sheet('ny-show.webp')]),lamps=new Lamps(bounds,5),stuff=makeStuff(surfaces,lamps,{signs:written,show,lite}),scene=new T.Scene(),{u}=stuff;
+// What the streets and the cellars are made of, fetched once for all of them.
+export async function makeKit({lite=false,phone=false}={}){
+  signs.use(signmap);const [surfaces,written,show,index]=await Promise.all([loadSurfaces(),sheet('ny-signs.webp'),sheet('ny-show.webp'),fetch(assetURL('folk/index.json')).then(r=>r.json())]);return {surfaces,signs:written,show,index,lite,phone};
+}
+export async function makeTown({lite=false,kit=null,pause=()=>{}}={}){
+  kit??=await makeKit({lite});const {surfaces,signs:written,show}=kit,lamps=new Lamps(bounds,5),stuff=makeStuff(surfaces,lamps,{signs:written,show,lite}),scene=new T.Scene(),{u}=stuff;
   const floor_=gutters();u.uGutter.value=floor_;u.uGut.value.set(bounds.x0,bounds.z0,1/(bounds.x1-bounds.x0),1/(bounds.z1-bounds.z0));u.uMirrorOn.value=lite?0:1;
   const put=(g,m,mask=3)=>{const o=new T.Mesh(g,m);o.layers.mask=mask;o.matrixAutoUpdate=false;scene.add(o);return o};
   const floorMesh=put(pave().build(),stuff.ground,MAIN);floorMesh.frustumCulled=false;
@@ -28,6 +31,7 @@ export async function makeTown({lite=false}={}){
   for(let j=0;j<h;j++)for(let i=0;i<w;i++)solid[j*w+i]=open(bounds.x0+(i+.5)*cell,bounds.z0+(j+.5)*cell)<0?1:0;
   for(const id of [PARK,SQUARE])for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(inside(blocks[id].pts,bounds.x0+(i+.5)*cell,bounds.z0+(j+.5)*cell))solid[j*w+i]=0;
   const clear=(x,z)=>{const i=floor((x-bounds.x0)/cell),j=floor((z-bounds.z0)/cell);return i>=0&&j>=0&&i<w&&j<h&&!solid[j*w+i]};
+  await pause(.2);
   // ——— Street furniture ———
   const herds={};const herd=(k,g,reach,m=stuff.city,r=4,rough=null,split=26)=>herds[k]=new Herd(g,rough,m,{reach,radius:r,split});
   herd('lamp',lamppost(),230,stuff.city,5,lamppost(false),30);herd('signal',signal(),110);herd('hydrant',hydrant(),46,stuff.city,1.5);herd('mail',mailbox(),50,stuff.city,1.5);herd('can',ashcan(),46,stuff.city,1.5);herd('tank',tank(),260,stuff.city,7);
@@ -50,8 +54,10 @@ export async function makeTown({lite=false}={}){
   }
   // Two-colour signals on the corners of the big crossings.
   for(const [id,p] of Object.entries(nodes)){const l=edges.filter(e=>e.from===id||e.to===id);if(l.length<3||!l.some(e=>e.w>25))continue;for(const b of blocks)for(const k of b.kerb)if(hypot(k[0]-p[0],k[1]-p[1])<21&&r()<.6){const c=b.pts[b.kerb.indexOf(k)],d=hypot(c[0]-k[0],c[1]-k[1])||1,q=[k[0]+(c[0]-k[0])/d*.8,k[1]+(c[1]-k[1])/d*.8];herds.signal.add(q[0],KERB,q[1],r()*6);obstacles.push([q[0],q[1],.2]);lamps.add(q[0],KERB+3.6,q[1],0xff3018,3.2,7,{kind:2})}}
+  await pause(.4);
   // ——— All that there is only one of ———
   const places=makePlaces(lamps,herds,obstacles);for(const g of places.near)put(g,stuff.city,3);put(places.far,stuff.city,3);
+  await pause(.55);
   // ——— Houses ———
   const lists=[];{let q=null;for(const e of houses){if(!q||q.block!==e.block||q.side!==e.side||q.w+e.w>46){q={block:e.block,side:e.side,w:0,list:[]};lists.push(q)}q.list.push(e);q.w+=e.w}}
   for(const q of lists){const m=q.list.map(e=>spot(e,e.w/2,0));q.x=m.reduce((a,p)=>a+p[0],0)/m.length;q.z=m.reduce((a,p)=>a+p[1],0)/m.length;q.r=q.w/2+3}

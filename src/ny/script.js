@@ -48,7 +48,7 @@ export const story={
 // Said in passing, once each, where they belong.
 export const asides={
   trees:'Trees. I shall look at the other side of the street.',
-  enormous:'My first night here, somebody took me to Broadway. I could only say one word. Enormous. Enormous!',
+  enormous:'My first night here, a friend put on a record with two pianos. I could only say one word. Enormous. Enormous!',
   fourth:'West Fourth Street crosses West Tenth. Who allows such a thing?',
   cafe:'I have danced in there. My partner said it was like dancing with a very polite elevator.',
   tower:'A clock. Round, naturally.',
@@ -72,8 +72,17 @@ export const quests={
   ferrante:{ask:'Three rolls, still hot. One for the pigeon man, one for Abe, one for the sailor. If they get cold, I’ll know. I always know.',done:'They ate? Good. Now the night can begin.',wait:'Go, go! Bread doesn’t wait.',goal:'Bring the hot rolls to Gus, Abe and Willem',gives:'Flour through a sieve',thanks:['gus','abe','willem']}
 };
 export const order=['ruth','gus','dot','sal','harriet','clarence','loretta','eddie','abe','willem','tomasz','ferrante'];
-// The telephone rings once more after Eddie has gone.
-export const phone=['Hello? Vincent here. Is it yellow where you are?'];
+// The telephone rings once more after Eddie has gone. A voice from another
+// picture: it is recorded there.
+export const phone='More yellow. Always more yellow.';
+// Said while the music plays.
+export const calls={
+  june:['Your two.','Mm-hm. Say it again, lower.','Steal that. I did.','Last one. Make it simple.'],
+  piet:['Straight on.','And corner!','No, no. That was nearly a curve.','Good. Now you are a grid.'],
+  ellis:['Twelve bars, gentlemen. Then home.'],ada:['Go on, mister. Give me something to walk on.']
+};
+// Midnight is counted by whoever is there.
+export const crowd=['sal','dot','ruth','abe','loretta','clarence','eddie','harriet','ferrante','gus'],count='Five! Four! Three! Two! One!',cheer='Happy New Year!';
 // Words that are only read.
 export const signs={
   stuck:'The horn ring has jammed. You press it, and pull.',duchess:'The Duchess looks you over, and decides that you will do.',wire:'It hums like a big cat.',stations:['… and in Italy, heavy rain …','… shhhhhh …','A piano, laughing.'],railings:['Too bright.','Too thin.','That’s the one.'],page:['One.','Two.','Three.','Four.','Five.'],strip:['A yellow piece.','A red one.','A blue one.'],
@@ -88,5 +97,5 @@ How you speak: a gentle, dry, exact man with a Dutch turn of phrase. One to thre
 export function spoken(){
   const out=[],put=(who,t)=>{if(t&&!out.some(q=>q[0]===who&&q[1]===t))out.push([who,t])},back=Object.fromEntries(Object.entries(names).map(([k,v])=>[v,k])),pages=l=>{for(const [n,t,,a] of l){if(n!=='You')put(back[n],t);if(a)for(const q of a)pages(q.pages)}};
   for(const v of Object.values(story))typeof v==='function'?pages(v()):v!==story.label&&put('piet',v);for(const t of Object.values(asides))put('piet',t);
-  for(const [id,q] of Object.entries(quests)){for(const k of ['ask','done','wait','ride','needle'])if(q[k])put(id,q[k]);if(q.meet)pages(q.meet())}for(const t of phone)put('vincent',t);return out;
+  for(const [id,q] of Object.entries(quests)){for(const k of ['ask','done','wait','ride','needle'])if(q[k])put(id,q[k]);if(q.meet)pages(q.meet())}for(const [id,l] of Object.entries(calls))for(const t of l)put(id,t);for(const id of crowd){if(crowd.indexOf(id)<7)put(id,count);put(id,cheer)}return out;
 }
