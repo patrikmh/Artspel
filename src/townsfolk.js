@@ -476,8 +476,8 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     const {rig}=p,{shoulder,elbow,wrist}=rig.arms[i];
     V.copy(rig.hips.position);Q.copy(rig.hips.quaternion).multiply(rig.spine.quaternion);
     V.add(V2.copy(shoulder.position).applyQuaternion(Q));Q.multiply(shoulder.quaternion);
-    V.add(V2.set(0,-.27,0).applyQuaternion(Q));Q.multiply(elbow.quaternion);
-    V.add(V2.set(0,-.24,0).applyQuaternion(Q));Q.multiply(wrist.quaternion);
+    V.add((rig.limb?V2.fromArray(rig.limb[0]):V2.set(0,-.27,0)).applyQuaternion(Q));Q.multiply(elbow.quaternion);
+    V.add((rig.limb?V2.fromArray(rig.limb[1]):V2.set(0,-.24,0)).applyQuaternion(Q));Q.multiply(wrist.quaternion);
     return V.add(V2.set(0,-.075,0).applyQuaternion(Q));
   }
   // Things have weight. What hangs, hangs; what leans on the ground, stays there.
@@ -542,7 +542,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     const F=p.felt.frame,J=p.felt.laugh;rig.spine.rotation.x+=F.lean+.012*J;rig.spine.rotation.y+=.4*F.turn;rig.spine.position.y=(rig.spine0??=rig.spine.position.y)+F.rise*.5+.004*J;
     rig.neck.rotation.set(0,look*.35,0);
     rig.head.rotation.set(mix(now[3],now[3]*.25-.04,at)-m*w.lean*.7+.05*p.mouth+.09*(p.stress||0)*(p.act==='talk'?0:1)+.11*(p.heed||0)*max(0,sin(p.clock*2.9))*smooth(sin(p.clock*.8+p.index)*3),mix(now[4],0,at*.8)+look*.65+m*.13*sin(a)+m*.22*drift(p.clock*.33,p.index*5+71)*(1-at),now[5]+now[19]*.9+m*.03*cos(load)+F.tilt+.03*at*sin(p.clock*1.3),'YXZ');
-    rig.head.rotation.x+=F.chin+p.felt.nod+.03*J;rig.head.rotation.y+=p.felt.shake+.6*F.turn;for(const a of rig.arms)a.shoulder.position.y=.44+F.shoulders*1.2+.05*max(0,now[25])+.005*J;
+    rig.head.rotation.x+=F.chin+p.felt.nod+.03*J;rig.head.rotation.y+=p.felt.shake+.6*F.turn;for(const a of rig.arms)a.shoulder.position.y=(rig.collar??.44)+F.shoulders*1.2+.05*max(0,now[25])+.005*J;
     if(rig.jug)rig.jug.visible=!!p.jug;
     if(rig.skirt){rig.skirt.rotation.set(m*.07*sin(2*a+.6)-now[0]*.3,m*.05*sin(a-.8),m*.09*cos(a-.9)-list);rig.skirt.scale.set(1+.03*m*sin(2*a),1,1+m*.13+.04*sin(2*a+1)*m)}
     for(let i=0;i<2;i++){
@@ -582,7 +582,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
       z=max(-.5,min(.5,z));
       const gx=p.x+(c*x+sn*z)*h,gz=p.z+(c*z-sn*x)*h,ground=max(-.3,min(.3,(land.height(gx,gz)-y)/h));
       const g=p.feet[i];g.X=x;g.Z=z;g.toe=toe;g.fy=ground+lift+.085+(toe<0?-toe*.09:toe*.05);
-      g.hx=side*.088*p.def.build.w+rig.hips.position.x*.8;
+      g.hx=side*(rig.hip??.088*p.def.build.w)+rig.hips.position.x*.8;
     }
     // The pelvis sinks into a long step instead of snapping the knee straight.
     let room=9;
@@ -602,6 +602,8 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     if(p.def.build.skirt&&!p.def.build.knee)for(const {knee} of rig.legs)for(const o of knee.children)if(o.isMesh)o.visible=m>.4;
     if(rig.skirt&&away<58)drape(p,pelvis,dt);
     carry(p,dt,m,a,y);
+    // Whoever is made of more than this knows what to do with it.
+    rig.after?.(p,dt,p.eyeFar??9);
     // From far off only the first thin layer can be seen.
     if(rig.painted.length){const far=p.eyeFar??9;for(const m of rig.painted)detail(m,far);if(rig.face.coat){rig.face.coat.visible=far<11;detail(rig.face.coat,far,3,11)}}
     // Face.

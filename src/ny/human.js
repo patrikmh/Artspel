@@ -1,0 +1,114 @@
+import * as T from 'three';
+import {gunzipSync} from 'three/examples/jsm/libs/fflate.module.js';
+import {assetURL} from '../assets.js';
+import {shapes} from '../hands.js';
+import {drift} from '../performance.js';
+// People made of real anatomy. Their bodies were built, dressed and lit
+// beforehand (tools/ny/human); here they get joints that the rest of the game
+// already knows how to move, fingers, facial muscles and coats that swing.
+const {max,min,abs,sin,cos,PI,hypot,atan2,floor}=Math,sat=x=>min(1,max(0,x)),mix=(a,b,t)=>a+(b-a)*t,smooth=x=>(x=sat(x),x*x*(3-2*x));
+export const joints=['hips','spine','neck','head','shR','elR','wrR','shL','elL','wrL','hiR','knR','anR','hiL','knL','anL','eyR','eyL',...['R','L'].flatMap(s=>[1,2,3,4,5].flatMap(f=>[1,2,3].map(k=>s+f+k))),...Array.from({length:8},(_,i)=>'c'+i)];
+const at=Object.fromEntries(joints.map((n,i)=>[n,i]));
+// How much closer the lens brings everybody.
+export const view={near:1};
+const bytes=async name=>{const r=await fetch(assetURL(name));if(!r.ok)throw Error(name+' '+r.status);return new Uint8Array(await r.arrayBuffer())};
+async function unzip(b){
+  if(b[0]!==0x1f)return b;
+  if(typeof DecompressionStream!=='undefined')try{return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}catch{}
+  return gunzipSync(b);
+}
+const kinds={Int16Array,Int8Array,Uint16Array,Uint8Array};
+function open(b){
+  const n=new DataView(b.buffer,b.byteOffset).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n))),out={};let o=4+n;
+  for(const [name,type,length,stride,size] of head.arrays){
+    const a=new kinds[type](length),wide=a.BYTES_PER_ELEMENT===2,rows=length/stride;let p=o;
+    for(let c=0;c<stride;c++){let v=0;if(wide){for(let i=0;i<rows;i++){let d=b[p+i]|b[p+rows+i]<<8;d=d>>1^-(d&1);v=v+d&65535;a[i*stride+c]=v}p+=2*rows}else{for(let i=0;i<rows;i++){v=v+b[p+i]&255;a[i*stride+c]=v}p+=rows}}
+    out[name]=a;o+=size;
+  }
+  return {head,...out};
+}
+let muscles=null;
+async function loadMuscles(){
+  const b=await unzip(await bytes('folk/muscles.bin')),n=new DataView(b.buffer,b.byteOffset).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n)));let o=4+n;const C=head.channels.length,sets=[[],[]];
+  head.sets.forEach((k,i)=>{const d=new DataView(b.buffer,b.byteOffset+o),idx=new Uint16Array(k),move=new Float32Array(k*3),tilt=new Float32Array(k*3);let v=0;for(let j=0;j<k;j++){v+=d.getUint16(j*2,true);idx[j]=v}for(let c=0;c<3;c++)for(let j=0;j<k;j++){move[j*3+c]=d.getInt16(k*2+(c*k+j)*2,true)*2e-6;tilt[j*3+c]=d.getInt8(k*8+c*k+j)/90}o+=k*11;sets[i/C|0].push({idx,move,tilt})});
+  return {names:head.channels,sets,far:new Float32Array(19158*3),lean:new Float32Array(19158*3)};
+}
+// ——— One person ———
+export function makeHumans(index,skins,{phone=false}={}){
+  const wake=muscles??=loadMuscles(),black=new T.DataTexture(new Uint8Array([90,84,78,255]),1,1),flat=new T.DataTexture(new Uint8Array([128,128,205,255]),1,1);black.colorSpace=T.SRGBColorSpace;black.needsUpdate=flat.needsUpdate=true;
+  let M=null;wake.then(m=>M=m,()=>{});const loader=new T.TextureLoader(),live=new Set(),V=new T.Vector3(),X=new T.Vector3();
+  const picture=async(name,srgb)=>{const t=await loader.loadAsync(assetURL(name));t.flipY=false;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=phone?2:8;return t};
+  function human(_,def){
+    const me=index[def.body||def.id],J=me.T,b=def.build,group=(p,n,base)=>{const g=new T.Object3D(),t=J[at[n]],o=base?J[at[base]]:[0,0,0];g.position.set(t[0]-o[0],t[1]-o[1],t[2]-o[2]);p.add(g);return g};
+    const root=new T.Group(),frame=new T.Group();root.add(frame);root.name=def.name;root.scale.setScalar(b.h);
+    const hips=group(frame,'hips'),spine=group(hips,'spine','hips'),neck=group(spine,'neck','spine'),head=group(neck,'head','neck'),bones=Array(joints.length);
+    const arms=['R','L'].map((k,i)=>{const shoulder=group(spine,'sh'+k,'spine'),elbow=group(shoulder,'el'+k,'sh'+k),wrist=group(elbow,'wr'+k,'el'+k);
+      const fingers=[1,2,3,4,5].map(f=>{let p=wrist,o='wr'+k;return [1,2,3].map(s=>{const n=k+f+s,g=group(p,n,o);bones[at[n]]=g;p=g;o=n;return g})}),palm=hand(me,k,fingers);palm.mesh.position.set(0,-.045,0);wrist.add(palm.mesh);bones[at['sh'+k]]=shoulder;bones[at['el'+k]]=elbow;bones[at['wr'+k]]=wrist;return {shoulder,elbow,wrist,palm}});
+    const legs=['R','L'].map(k=>{const hip=group(frame,'hi'+k),knee=group(hip,'kn'+k,'hi'+k),ankle=group(knee,'an'+k,'kn'+k);bones[at['hi'+k]]=hip;bones[at['kn'+k]]=knee;bones[at['an'+k]]=ankle;return {hip,knee,ankle}});
+    const eyes=['R','L'].map(k=>{const g=group(head,'ey'+k,'head');bones[at['ey'+k]]=g;return g}),coat=Array.from({length:8},(_,i)=>{const g=group(hips,'c'+i,'hips');bones[at['c'+i]]=g;g.userData={a:i/8*2*PI,x:0,z:0,vx:0,vz:0};return g});
+    Object.assign(bones,{0:hips,1:spine,2:neck,3:head});const skeleton=new T.Skeleton(bones,J.map(t=>new T.Matrix4().makeTranslation(-t[0],-t[1],-t[2])));
+    const own={uMap:{value:black},uForm:{value:flat},uOwn:{value:0},uWet:{value:def.dry?0:1}},parts=[];let body=null,state='away',level=-1,shown=true;
+    const rig={root,frame,hips,spine,neck,head,arms,legs,eyes,coat,bones,skirt:null,props:{},painted:[],burden:[1,1],collar:J[at.shR][1]-J[at.spine][1],hip:abs(J[at.hiR][0]),limb:[J[at.elR].map((v,i)=>v-J[at.shR][i]),J[at.wrR].map((v,i)=>v-J[at.elR][i])],me,own,get ready(){return state==='here'},get body(){return body}};
+    // ——— Coming closer: first the shape, then the picture of it ———
+    async function fetch_(){
+      if(state!=='away')return;state='coming';
+      try{const d=open(await unzip(await bytes(`folk/${me.file||def.body||def.id}.bin`)));if(state!=='coming')return;dress(d);state='here';live.add(rig);paint()}catch(e){state='lost';console.warn(e)}
+    }
+    let painting=false;
+    async function paint(){if(painting)return;painting=true;const f=me.file||def.body||def.id;try{const [a,n]=await Promise.all([picture(`folk/${f}.webp`,true),picture(`folk/${f}-n.webp`,false)]);own.uMap.value=a;own.uForm.value=n;for(const p of parts)p.visible_=true;refresh()}catch(e){console.warn(e)}}
+    function dress(d){
+      const h=d.head,n=h.verts,P=new Float32Array(n*3),N=new Float32Array(n*3),mark=new Uint8Array(n*4);for(let i=0;i<n;i++){for(let c=0;c<3;c++){P[i*3+c]=d.p[i*3+c]/32767*h.ext+h.mid[c];N[i*3+c]=d.n[i*3+c]/127}mark[i*4]=d.k[i]}
+      const A={position:new T.BufferAttribute(P,3).setUsage(T.DynamicDrawUsage),normal:new T.BufferAttribute(N,3).setUsage(T.DynamicDrawUsage),uv:new T.BufferAttribute(d.u,2,true),tint:new T.BufferAttribute(d.c,4,true),mark:new T.BufferAttribute(mark,4),skinIndex:new T.BufferAttribute(d.j,4),skinWeight:new T.BufferAttribute(d.w,4,true)},fine=phone?skins.plain:skins.fine;
+      let o=0;h.sets.forEach((k,i)=>{if(!k){return}const g=new T.BufferGeometry();for(const q in A)g.setAttribute(q,A[q]);g.setIndex(new T.BufferAttribute(d.i.subarray(o,o+k),1));o+=k;const lod=i>>1,hair=i&1,add=(m,l,order=0)=>{const s=new T.SkinnedMesh(g,m);s.bind(skeleton,new T.Matrix4());s.frustumCulled=false;s.layers.mask=l;s.renderOrder=order;s.visible=false;s.lod=lod;root.add(s);parts.push(s);return s};
+        const mask=lod===0?1:lod===1?3:3;add((lod?skins.plain:fine)(own,hair?1:0),mask);if(hair&&!lod&&!phone)add(fine(own,2),1,6)});
+      if(h.lens&&!phone){const g=lenses(h.lens),s=new T.Mesh(g,skins.glass());s.position.set(-J[at.head][0],-J[at.head][1],-J[at.head][2]);s.layers.mask=1;s.renderOrder=8;s.lod=0;head.add(s);parts.push(s)}
+      body={...d,P0:P.slice(),N0:N.slice(),A};level=-1;
+    }
+    function refresh(){for(const p of parts)p.visible=shown&&(p.lod===level||p.lod===1&&level===0&&p.reflect)}
+    // Which of the three bodies is out just now. The puddles see the second one.
+    rig.show=(far,reflects=true)=>{
+      shown=true;if(far<75)fetch_();const l=far<(level===0?8.4:7.6)?0:far<(level===1?30:27)?1:2;if(l===level||!body)return;level=l;
+      for(const p of parts){const main=p.lod===l,mirror=reflects&&l===0&&p.lod===1;p.visible=main||mirror;if(p.lod===1)p.layers.mask=l===0?2:3}
+    };
+    // ——— The face ———
+    const w=new Float32Array(15),last=new Float32Array(15).fill(9);let kind=me.kin?1:0;
+    const face={head:root,eyes:new T.Group(),paint(){},surface:null,lamp(){},
+      act({blink=0,open=0,brow=0,smile=0,lookX=0,lookY=0,frown=0,inner=0,knit=0,wide=0,squint=0,lids=0,sad=0,purse=0,stretch=0,press=0,sneer=0,cheek=0,asym=0,side=1}){
+        knit=max(knit,frown);const heavy=min(1,blink+(1-blink)*(max(0,lids*.42-wide*.3)+.10*squint+max(0,-lookY)*.20)),m=me.mood||{};
+        eyes.forEach((e,i)=>{e.rotation.set(-lookY*.30-(m.gaze||0),lookX*.46+(i?-.035:.035),0,'YXZ')});
+        if(!M||!body||level>0)return;const s=x=>x*x*(3-2*x),talk=open*.52;
+        const v=[s(heavy)*1.04,talk*(1-.35*purse),max(0,brow)*.95+(m.brow||0),max(0,smile)*.92+.30*cheek+(m.smile||0),wide*.9*(1-heavy)+(m.wide||0),min(1,squint*.85+.30*max(0,smile))*(1-heavy*.7),inner+(m.inner||0),max(0,knit*.95-max(0,brow)*.3)+max(0,-brow)*.4+(m.knit||0),max(0,sad)*.85+max(0,-smile)*.5,purse*.95,stretch*.55,press*.85*(1-talk),sneer*.8,max(0,brow)*.35*max(0,asym),talk*.18+(m.part||0)];
+        let moved=0;for(let i=0;i<15;i++)moved=max(moved,abs(v[i]-last[i]));if(moved<.012)return;last.set(v);
+        const S=M.sets[kind],F=M.far,L=M.lean;F.fill(0);L.fill(0);let top=0;
+        for(let c=0;c<15;c++){const k=v[c];if(abs(k)<.004)continue;const {idx,move,tilt}=S[c],n=idx.length,fx=c===2||c===3||c===13?asym*side:0;for(let j=0;j<n;j++){const o=idx[j]*3,q=fx?k*(1+(move[j*3]>0?fx:-fx)*.5):k;F[o]+=move[j*3]*q;F[o+1]+=move[j*3+1]*q;F[o+2]+=move[j*3+2]*q;L[o]+=tilt[j*3]*q;L[o+1]+=tilt[j*3+1]*q;L[o+2]+=tilt[j*3+2]*q}if(n)top=max(top,idx[n-1])}
+        const {fi,fw,P0,N0,A}=body,P=A.position.array,N=A.normal.array;
+        for(let i=0,k=fi.length/4;i<k;i++){const o=fi[i*4]*3;for(let c=0;c<3;c++){let d=0,t=0;for(let q=0;q<3;q++){const g=fw[i*3+q];if(!g)continue;const r=fi[i*4+1+q]*3+c;d+=F[r]*g;t+=L[r]*g}P[o+c]=P0[o+c]+d/255;N[o+c]=N0[o+c]+t/255}}
+        A.position.needsUpdate=A.normal.needsUpdate=true;
+      }};
+    rig.face=face;
+    // ——— What hangs round the legs ———
+    rig.after=(p,dt,far)=>{
+      rig.show(far*view.near);if(far>30)return;const n=max(1,min(6,Math.ceil(dt*60))),e=min(.05,dt/n),spin=p.spin||0,run=p.v||0;const f=legs.map(l=>-l.hip.rotation.x),sd=legs.map(l=>l.hip.rotation.z),tilt=hips.rotation.x;
+      for(const c of coat){const u=c.userData,s=sin(u.a),k=cos(u.a),wl=.5+.5*s,wr=1-wl,mean=(f[0]*wr+f[1]*wl),lead=k>0?max(f[0]*(wr*.55+.45),f[1]*(wl*.55+.45),mean):min(f[0]*(wr*.55+.45),f[1]*(wl*.55+.45),mean);
+        const sit=smooth((min(f[0],f[1])-.7)/.5),fx=mix(mix(mean*.7,lead*.92,abs(k)),k>-.2?mean*.96:mean*.30,sit)-tilt*.5-.05*run*(1-.4*k),out=.035*abs(spin)*.5+.02*run,wind=.012*drift((p.clock||0)*.9+u.a,3),tx=-(fx+k*(out+wind)),tz=(sd[0]*wr+sd[1]*wl)*.8+s*(out+wind);
+        for(let j=0;j<n;j++){u.vx+=e*(150*(tx-u.x)-15*u.vx);u.x+=e*u.vx;u.vz+=e*(150*(tz-u.z)-15*u.vz);u.z+=e*u.vz}c.rotation.set(u.x,0,u.z)}
+    };
+    rig.dispose=()=>{live.delete(rig);for(const p of parts){p.removeFromParent();p.geometry.dispose()}parts.length=0;own.uMap.value!==black&&own.uMap.value.dispose();own.uForm.value!==flat&&own.uForm.value.dispose();own.uMap.value=black;own.uForm.value=flat;body=null;painting=false;state='away';level=-1};
+    rig.fetch=fetch_;if(def.tools)def.tools({arms,spine,hips,head,legs,root,rig,props:rig.props});return rig;
+  }
+  return Object.assign(human,{live});
+}
+// Four fingers of three joints and a thumb that can cross the palm.
+function hand(me,k,fingers){
+  const curl=[1,2,3,4,5].map(f=>new T.Vector3(...me.curl[k+f])),n=new T.Vector3(...me.palm[k]),now=[...shapes.rest],vel=[0,0,0,0,0,0],lead=[17,15.5,14,12.5,13,15],q=new T.Quaternion();let seen='';
+  const lay=p=>{
+    for(let f=0;f<4;f++){const c=p[f],a=[1.25*c-.04,1.45*max(0,c)**.85+.02,.85*c],g=fingers[f+1],fan=(1.5-f)*.11*(p[4]-.35)*(1-.8*c)*(k==='R'?-1:1);g[0].quaternion.setFromAxisAngle(curl[f+1],a[0]).multiply(q.setFromAxisAngle(n,fan));g[1].quaternion.setFromAxisAngle(curl[f+1],a[1]);g[2].quaternion.setFromAxisAngle(curl[f+1],a[2])}
+    const t=1-p[5],g=fingers[0];g[0].quaternion.setFromAxisAngle(curl[0],.62*t-.12);g[1].quaternion.setFromAxisAngle(curl[0],.55*t);g[2].quaternion.setFromAxisAngle(curl[0],.70*t);
+  };
+  lay(now);return {mesh:new T.Object3D(),now,tick(t,dt,shape,{life=1,seed=0,quick=1,squeeze=0}={}){
+    const want=Array.isArray(shape)?shape:shapes[shape]||shapes.rest,m=max(1,Math.ceil(dt*90)),e=dt/m;
+    for(let i=0;i<6;i++){const goal=want[i]+life*(i<4?.07*drift(t*.55+i*.21,seed+i*.35)+.035*drift(t*1.7+i*.16,seed+40):.05*drift(t*.4,seed+9+i))+(i<4?squeeze*(.10+.03*i):0);if(!dt){now[i]=goal;continue}const r=lead[i]*quick;for(let j=0;j<m;j++){vel[i]+=e*(r*r*(goal-now[i])-1.45*r*vel[i]);now[i]+=e*vel[i]}now[i]=max(-.12,min(1.08,now[i]))}
+    const key=now.map(v=>(v*150)|0).join();if(key!==seen){seen=key;lay(now)}
+  }};
+}
+function lenses(l){const P=[],N=[],I=[];for(const [x,y,z,rx,ry] of l){const o=P.length/3,n=24;P.push(x,y,z+.0018);N.push(0,0,1);for(let i=0;i<n;i++){const a=i/n*2*PI;P.push(x+rx*cos(a),y+ry*sin(a),z);N.push(cos(a)*.28,sin(a)*.28,.95);I.push(o,o+1+i,o+1+(i+1)%n)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setIndex(I);return g}

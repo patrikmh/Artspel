@@ -370,3 +370,79 @@ export function makeBodies(stuff,{lite=false}={}){
     const m=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:bodyVertex,fragmentShader:bodyFragment,side:T.DoubleSide,defines:{LIT:lite?1:2},uniforms:{...shared,uSkin:{value:skin},uForm:{value:skin?.userData?.form||null},uWhat:{value:what},uWeave:{value:weave},uShade:{value:shade||new T.Color(1,1,1)},uOwn:keep,uDamp:{value:.5}}});m.userData.lit=true;cache.set(id,m);return m;
   };
 }
+
+// ——— Real people ———
+// Everything a person is made of in one go, told apart by a mark on every
+// corner: 0 skin, 1 cloth, 2 hair, 3 leather, 4 metal, 5 eye, 6 mouth.
+const fleshVertex=`
+in vec4 tint,mark;out vec3 vP,vN,vR,vO;out vec4 vC;out vec2 vUv;flat out float vK;
+#include <skinning_pars_vertex>
+void main(){vUv=uv;vC=tint;vK=mark.x;vR=position;vO=normal;mat4 m=skinWeight.x*getBoneMatrix(skinIndex.x)+skinWeight.y*getBoneMatrix(skinIndex.y)+skinWeight.z*getBoneMatrix(skinIndex.z)+skinWeight.w*getBoneMatrix(skinIndex.w);
+  vec4 w=m*vec4(position,1.);w/=max(w.w,1e-4);vP=w.xyz;vN=normalize(mat3(m)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
+const fleshFragment=`
+precision highp float;precision highp int;precision highp sampler2DArray;
+in vec3 vP,vN,vR,vO;in vec4 vC;in vec2 vUv;flat in float vK;out vec4 pc_fragColor;
+uniform sampler2DArray uStone,uRelief;uniform sampler2D uMap,uForm;uniform samplerCube uEnv;
+uniform vec3 uEye,uSky,uGlow,uHaze;uniform float uTime,uFog,uEnvOn,uOwn,uWet;
+${lightGLSL}
+vec3 env(vec3 r,float ro){return uEnvOn>.5?textureLod(uEnv,r,ro*5.5).rgb:mix(uGlow,uSky,smoothstep(-.05,.75,r.y));}
+float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+// A frame of reference on the cloth, from how the picture runs over it.
+mat2x3 along(vec3 N,vec2 uv){vec3 a=dFdx(vP),b=dFdy(vP);vec2 c=dFdx(uv),d=dFdy(uv);vec3 p=cross(b,N),q=cross(N,a),T=p*c.x+q*d.x,B=p*c.y+q*d.y;float iv=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-14));return mat2x3(T*iv,B*iv);}
+void main(){
+  vec4 tex=texture(uMap,vUv);float K=floor(vK+.5);
+#if HAIR==1
+  if(K>1.5&&K<2.5&&tex.a<.52)discard;
+#elif HAIR==2
+  if(tex.a>.56||tex.a<.04)discard;
+#endif
+  vec3 N=normalize(vN),V=uEye-vP;float far=length(V);V/=far;bool back=!gl_FrontFacing;if(back)N=-N;
+  vec3 alb=tex.rgb*vC.rgb*vC.rgb,n=N;float ao=vC.a,ro=.86,wrap=.20,f0=.04,gloss=.2,nap=0.,metal=0.;
+  mat2x3 F=along(N,vUv);vec3 r=texture(uForm,vUv).xyz*2.-1.;r.y=-r.y;
+  bool skin=K<.5;
+  if(skin){n=normalize(N+(F[0]*r.x+F[1]*r.y)*1.15);float l=dot(alb,vec3(.33));ro=mix(.56,.40,smoothstep(.02,.35,l));ro+=.10*(h2(floor(vUv*2048.))-.5);wrap=.10;gloss=.95;f0=.030;}
+  else if(K<1.5){
+    n=normalize(N+(F[0]*r.x+F[1]*r.y)*1.25);
+#ifdef FINE
+    vec3 a=abs(vO);vec2 w=a.x>a.y&&a.x>a.z?vR.zy:a.z>a.y?vR.xy:vR.xz;float k=smoothstep(4.5,1.2,far);if(k>0.){w*=15.;vec4 q=texture(uRelief,vec3(w,12.));float th=texture(uStone,vec3(w,12.)).g;mat2x3 G=along(N,w);vec2 g=(q.xy*2.-1.)*k*.42;n=normalize(n+G[0]*g.x+G[1]*g.y);alb*=mix(1.,.62+.95*th,k*.75);}
+#endif
+    nap=.55;gloss=.16;
+  }else if(K<2.5){n=normalize(N+(F[0]*r.x+F[1]*r.y)*1.7);ro=.44;gloss=.34;wrap=.35;}
+  else if(K<3.5){n=normalize(N+(F[0]*r.x+F[1]*r.y)*.8);ro=.40;gloss=.62;f0=.040;}
+  else if(K<4.5){metal=1.;ro=.24;f0=.8;}
+  else if(K<5.5){ro=.10;gloss=1.;f0=.035;wrap=.25;alb*=.86;}
+  else{ro=.28;gloss=.7;wrap=.4;}
+  vec3 D=vec3(0.),S=vec3(0.);cityLight(vP,n,V,ro,wrap,LIT,D,S);
+#ifdef FINE
+  // Under the skin red light travels further than blue: shadows get warm edges.
+  if(skin&&far<9.){vec3 E=vec3(0.),Z=vec3(0.);cityLight(vP,normalize(mix(n,N,.75)),V,ro,.40,LIT,E,Z);D=vec3(mix(D.r,E.r,.82),mix(D.g,E.g,.34),mix(D.b,E.b,.18));}
+#endif
+  if(skin){float l=dot(D,vec3(.33));D=mix(vec3(l),D,.66);}else if(K<1.5)alb=mix(vec3(dot(alb,vec3(.3,.55,.15))),alb,.76);
+  float open_=mix(.30,1.,ao),up=n.y*.5+.5,nv=max(dot(n,V),0.),rim=pow(1.-nv,3.);D*=open_;S*=open_*open_;
+  vec3 amb=mix(uGlow*.75,uSky*.9+uGlow*.5,up)*ao;float fr=f0+(1.-f0)*pow(1.-nv,5.)*(1.-ro*.8);
+  vec3 col=alb*(1.-metal)*(D*.318+amb)+(S*.6+env(reflect(-V,n),ro)*(1.-ro*.7)*ao)*mix(vec3(fr*gloss),alb*f0,metal);
+  col+=nap*rim*(D*.085+amb*.8)*(.20+alb);
+  if(K>1.5&&K<2.5)col+=alb*rim*D*.10;
+  // A fine drizzle has settled on the shoulders and in the hair.
+  col+=uWet*.45*smoothstep(.55,.95,n.y)*(S*.05+amb*.35)*(skin?0.:1.);
+  float a_=1.;
+#if HAIR==2
+  a_=smoothstep(.04,.56,tex.a);
+#endif
+  col=mix(col,uHaze,1.-exp(-far*uFog));
+#if HAIR==2
+  pc_fragColor=vec4(col*a_,a_);
+#else
+  pc_fragColor=vec4(col,uOwn);
+#endif
+}`;
+export function makeSkins(stuff,{lite=false}={}){
+  const u=stuff.u,make=(own,mode,fine)=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:fleshVertex,fragmentShader:fleshFragment,side:T.DoubleSide,defines:{LIT:lite?1:fine?3:1,HAIR:mode,...(fine?{FINE:1}:{})},uniforms:{...u,...own},
+    ...(mode===2?{transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}:{})});
+  let pane=null;
+  return {fine:(own,mode)=>make(own,mode,true),plain:(own,mode)=>make(own,mode,false),
+    // Two thin panes that catch the lamps and nothing else.
+    glass:()=>pane??=new T.ShaderMaterial({glslVersion:T.GLSL3,transparent:true,depthWrite:false,side:T.DoubleSide,defines:{LIT:lite?1:3},blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,uniforms:u,
+      vertexShader:'out vec3 vP,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}',
+      fragmentShader:`precision highp float;precision highp int;in vec3 vP,vN;out vec4 pc_fragColor;uniform samplerCube uEnv;uniform vec3 uEye,uSky,uGlow;uniform float uEnvOn;${lightGLSL}void main(){vec3 V=normalize(uEye-vP),n=normalize(vN);if(dot(n,V)<0.)n=-n;vec3 D=vec3(0.),S=vec3(0.);cityLight(vP,n,V,.10,0.,LIT,D,S);float fr=.04+.96*pow(1.-max(dot(n,V),0.),5.);vec3 e=uEnvOn>.5?textureLod(uEnv,reflect(-V,n),.6).rgb:uSky;pc_fragColor=vec4((min(S,vec3(30.))*.5+e)*fr*.8,0.);}`})};
+}
