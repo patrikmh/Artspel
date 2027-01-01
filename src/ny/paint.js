@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {lightGLSL} from './stuff.js';
+import {lightGLSL} from './light.js';
 // Things whose colour belongs to somebody: tape, canvas, paper, polished
 // floors. They stand under the same lamps as the houses, and they keep their
 // colour when the rest of the city is still silver.
@@ -37,10 +37,10 @@ pc_fragColor=vec4(c,uOwn);
 }`;
 export function makePaint(stuff,{lite=false}={}){
   const u=stuff.u,blank=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);blank.needsUpdate=true;
-  const make=({map=null,own=1,lift=0,rough=.7,double=true,colours=false,offset=0,soft=false}={})=>{const m=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:vertex,fragmentShader:fragment,side:double?T.DoubleSide:T.FrontSide,vertexColors:colours,defines:{LIT:lite?1:2,...(map?{PICTURE:1}:{}),...(soft?{SOFT:1}:{})},...(soft?{transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}:{}),uniforms:{...u,uPic:{value:map||blank},uOwn:{value:own},uLift:{value:lift},uRough:{value:rough}}});if(offset){m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=-offset}return m};
+  const make=({map=null,own=1,lift=0,rough=.7,double=true,colours=false,offset=0,soft=false}={})=>{const m=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:vertex,fragmentShader:fragment,side:double?T.DoubleSide:T.FrontSide,vertexColors:colours,defines:{LIT:lite?1:2,...(stuff.field?{FIELD:1}:{}),...(map?{PICTURE:1}:{}),...(soft?{SOFT:1}:{})},...(soft?{transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}:{}),uniforms:{...u,uPic:{value:map||blank},uOwn:{value:own},uLift:{value:lift},uRough:{value:rough}}});if(offset){m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=-offset}return m};
   // A floor of squares that has been waxed. Each square has a colour of its
   // own in a small picture, and the room hangs upside down in the polish.
-  const floor=({cells,size,at,tone=0x2a1d16,gap=.012,gloss=.34})=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:vertex,defines:{LIT:lite?1:3},uniforms:{...u,uPic:{value:cells},uOwn:{value:0},uLift:{value:0},uRough:{value:.16},uTone:{value:new T.Color(tone)},uSize:{value:new T.Vector4(at[0],at[1],size,cells.image.width)},uGap:{value:gap},uGloss:{value:gloss}},
+  const floor=({cells,size,at,tone=0x2a1d16,gap=.012,gloss=.34})=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:vertex,defines:{LIT:lite?1:3,...(stuff.field?{FIELD:1}:{})},uniforms:{...u,uPic:{value:cells},uOwn:{value:0},uLift:{value:0},uRough:{value:.16},uTone:{value:new T.Color(tone)},uSize:{value:new T.Vector4(at[0],at[1],size,cells.image.width)},uGap:{value:gap},uGloss:{value:gloss}},
     fragmentShader:head+`uniform sampler2D uMirror;uniform vec2 uScreen;uniform float uMirrorOn,uGap,uGloss;uniform vec3 uTone;uniform vec4 uSize;
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}

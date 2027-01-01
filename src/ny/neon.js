@@ -45,5 +45,5 @@ export function hang(lamps){
     else{// Standing on the cornice of the shop.
       const s=.52+.14*r(),script=r()<.3,t=script?text[0]+text.slice(1).toLowerCase():text,w=measure(t,s,script),u=(h.w-w)/2;if(w>h.w-.6)continue;M.home(h.x,KERB,h.z,h.t[0],h.t[1]);write(M,t,u,h.ground+.28,.24,s,colour,{script,seed:h.seed});M.use(MAT.iron,0x2a2c2e);for(const y of [.36,.36+s*.7])M.tube([[u-.1,h.ground+y,.16],[u+w+.1,h.ground+y,.16]],.014,4);const p=spot(h,h.w/2,1.6);glow(p[0],KERB+h.ground+.5,p[1],colour,7,10)}
   }
-  return [...parts.values()].filter(M=>M.n).map(M=>M.build());
+  return [...parts.values()].filter(M=>M.n).flatMap(M=>M.chunks(40));
 }

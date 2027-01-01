@@ -2,7 +2,7 @@ import * as T from 'three';
 import {edges,nodes} from './plan.js';
 import {shadeMaterial} from './shadows.js';
 // The few who are still driving tonight. They keep to the right, slow down for
-// the corners, and wait for a man with a handcart as long as they can stand it.
+// the corners, and wait for two people on foot as long as they can stand it.
 const {max,min,abs,hypot,sin,cos,PI,atan2,floor,exp,random}=Math,wrap=a=>atan2(sin(a),cos(a));
 const rounds=[['mulry','perry','sevC','sev10','chr7','four10','fourC','fourP','four11','wav11'],['chr7','sevG','sevB','four_B','fourJ','fourCo','six4','sixWP','washB','washG','chrG'],['six4','six3','mac3','mac4']];
 const lane={avenue:3.1,wide:2.2,street:1.15,narrow:.85,lane:0};

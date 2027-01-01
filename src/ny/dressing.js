@@ -36,5 +36,5 @@ export function dress({houses,herds,obstacles,paved}){
     // Pots with something evergreen beside the better doors.
     if(h.kind==='row'&&q()<.22&&h.door){for(const s of [-1,1]){const u=h.door+s*.98;if(!free(u,.5+h.ground*1.3,.3))continue;}}
   }
-  return [...parts.values()].filter(M=>M.n).map(M=>M.build());
+  return [...parts.values()].filter(M=>M.n).flatMap(M=>M.chunks(32));
 }

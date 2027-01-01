@@ -1,5 +1,9 @@
 import * as T from 'three';
 import {assetURL} from '../assets.js';
+import {lightGLSL} from './light.js';
+import {noiseSheet} from './noise.js';
+import * as pocket_ from './pocket.js';
+export {lightGLSL};
 // What the city is made of. One material draws all of it: brick, brownstone,
 // iron, tar, glass with a room behind it, painted signs and neon. Hundreds of
 // lamps are sorted into a grid over the streets, so every spot on every wall
@@ -102,31 +106,6 @@ void main(){
   // The night the streets rise out of the picture.
   float far=distance(w.xz,uFrom),up=clamp(uRise*1.6-far*.0022,0.,1.);up=1.-pow(1.-up,3.);vRise=up;w.y*=up;
   vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;
-}`;
-export const lightGLSL=`
-uniform sampler2D uLights;uniform highp usampler2D uGrid;uniform vec4 uBox;uniform ivec2 uCells;uniform float uDim,uTick;
-void cityLight(vec3 P,vec3 N,vec3 V,float ro,float wrap,int many,inout vec3 D,inout vec3 S){
-  // The town is lit in squares of five metres. Where two of them meet, the one
-  // runs into the other, in a grain as fine as the film's that never stands still.
-  vec2 g2=vec2(fract(52.9829189*fract(dot(gl_FragCoord.xy+uTick*5.588238,vec2(.06711056,.00583715)))),fract(52.9829189*fract(dot(gl_FragCoord.yx+uTick*3.317,vec2(.06711056,.00583715)))));
-  ivec2 c=ivec2(floor((P.xz+(g2-.5)*1.9-uBox.xy)*uBox.z));
-  if(c.x<0||c.y<0||c.x>=uCells.x||c.y>=uCells.y)return;
-  float a=max(ro*ro,.0016),a2=a*a,nv=max(dot(N,V),.04);
-  for(int k=0;k<many;k++){
-    uvec4 q=texelFetch(uGrid,ivec2(c.x*3+k,c.y),0);
-    for(int j=0;j<4;j++){
-      uint i=q[j];if(i==65535u)return;
-      ivec2 t=ivec2(int(i&255u)*2,int(i>>8));
-      vec4 A=texelFetch(uLights,t,0),B=texelFetch(uLights,t+ivec2(1,0),0);
-      vec3 L=A.xyz-P;float d2=dot(L,L),r2=d2/(A.w*A.w);if(r2>1.)continue;
-      float d=sqrt(d2);L/=d;float win=1.-r2*r2;
-      float e=win*win/(d2+.12);
-      if(B.w>.5&&B.w<1.5)e*=.10+.90*smoothstep(-.25,.62,L.y);
-      float nl=dot(N,L),lam=clamp((nl+wrap)/((1.+wrap)*(1.+wrap)),0.,1.);
-      vec3 E=B.rgb*e*uDim;D+=E*lam;
-      if(nl>0.&&B.w<1.5){vec3 H=normalize(L+V);float nh=max(dot(N,H),0.),q2=nh*nh*(a2-1.)+1.;S+=E*nl*min(a2/(3.1416*q2*q2),900.)*.25/(max(dot(L,H),.1)*max(dot(L,H),.1)*(ro+.5));}
-    }
-  }
 }`;
 const fragment=`
 precision highp float;precision highp int;precision highp sampler2DArray;
@@ -376,7 +355,7 @@ export function makeHalos(stuff,list){
   const o=new T.Points(g,m);o.frustumCulled=false;o.renderOrder=20;return o;
 }
 // Everything that all of the city shares, once.
-export function makeStuff(surfaces,lamps,{signs=null,show=null,lite=false,dry=false}={}){
+export function makeStuff(surfaces,lamps,{signs=null,show=null,lite=false,dry=false,bake=null}={}){
   const u={
     uStone:{value:surfaces.colour},uRelief:{value:surfaces.relief},uSigns:{value:signs},uShow:{value:show?.colour},uShowD:{value:show?.depth},uHome:{value:show?.home},uHomeD:{value:show?.homeDepth},uShut:{value:0},uEnv:{value:null},uEnvOn:{value:0},
     uLights:{value:lamps.tex},uGrid:{value:lamps.grid},uBox:{value:new T.Vector4(lamps.x0,lamps.z0,1/lamps.cell,0)},uCells:{value:new T.Vector2(lamps.w,lamps.h)},uDim:{value:1},uTick:{value:0},
@@ -384,6 +363,12 @@ export function makeStuff(surfaces,lamps,{signs=null,show=null,lite=false,dry=fa
     uKey:{value:new T.Vector4(0,0,0,0)},uKeyC:{value:new T.Color(1,.84,.66)},uRise:{value:1},uFrom:{value:new T.Vector2()},uFlip:{value:0},uWind:{value:new T.Vector3(.6,0,.4)},
     uWell:{value:[0,1,2].map(()=>new T.Vector4(1e5,1e5,0,0))},uWellN:{value:[0,1,2].map(()=>new T.Vector4(0,1,0,0))},uMirror:{value:null},uGutter:{value:null},uGut:{value:new T.Vector4()},uMirrorOn:{value:0},uScreen:{value:new T.Vector2(1,1)},uPuddle:{value:0}
   };
+  // A phone gets light that was worked out beforehand, and one program for each kind of surface.
+  if(bake){
+    Object.assign(u,bake.u,{uNoise:{value:noiseSheet()},uStreak:{value:null},uRings:{value:Array.from({length:pocket_.RINGS},()=>new T.Vector4())}});
+    const make=(defines={},own=null,opts={},frag=pocket_.walls)=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:vertex,fragmentShader:frag,uniforms:own?{...u,...own}:u,defines:{FIELD:1,...defines},...opts}),city=make(),thin=make({DOUBLE:1},null,{side:T.DoubleSide});
+    return {u,lamps,field:true,bake,city,thin,panes:make({},null,{},pocket_.panes),signs:make({SIGNS:1}),ground:make({},null,{},pocket_.ground),tree:make({SWAY:1}),own:({GROUND,...defines}={},own,opts)=>make(defines,own,opts,GROUND?pocket_.ground:pocket_.walls),mirrored:city,mirroredThin:thin};
+  }
   const make=(defines={},own=null,opts={})=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:vertex,fragmentShader:fragment,uniforms:own?{...u,...own}:u,defines:{LIT:lite?1:3,ROOM:lite?5:9,SHOP:lite?7:14,...defines},...opts});
   return {u,lamps,city:make(),ground:make({GROUND:1}),thin:make({DOUBLE:1},null,{side:T.DoubleSide}),tree:make({SWAY:1}),own:(defines,own,opts)=>make(defines,own,opts),
     // Cheaper light for the picture upside down.
@@ -433,7 +418,7 @@ export function makeBodies(stuff,{lite=false}={}){
   const cache=new Map(),shared=stuff.u,own={value:0};
   return (what,{skin=null,weave=9,shade=null,keep=own,key=''}={})=>{
     const id=what+'|'+weave+'|'+key+(skin?skin.uuid:'')+(shade?shade.getHexString():'');if(cache.has(id))return cache.get(id);
-    const m=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:bodyVertex,fragmentShader:bodyFragment,side:T.DoubleSide,defines:{LIT:lite?1:2},uniforms:{...shared,uSkin:{value:skin},uForm:{value:skin?.userData?.form||null},uWhat:{value:what},uWeave:{value:weave},uShade:{value:shade||new T.Color(1,1,1)},uOwn:keep,uDamp:{value:.5}}});m.userData.lit=true;cache.set(id,m);return m;
+    const m=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:bodyVertex,fragmentShader:bodyFragment,side:T.DoubleSide,defines:{LIT:lite?1:2,...(stuff.field?{FIELD:1}:{})},uniforms:{...shared,uSkin:{value:skin},uForm:{value:skin?.userData?.form||null},uWhat:{value:what},uWeave:{value:weave},uShade:{value:shade||new T.Color(1,1,1)},uOwn:keep,uDamp:{value:.5}}});m.userData.lit=true;cache.set(id,m);return m;
   };
 }
 
@@ -618,7 +603,16 @@ void main(){
   // The inside of a cheek, seen between the lips.
   if(skin&&back&&vR.y>uFace.x-.10){alb=vec3(.055,.012,.010);ro=.5;ao*=.25;}
   {vec3 a=dFdx(n),b=dFdy(n);float q=ro*ro;if(K<4.5)ro=sqrt(sqrt(q*q+min(.16,.30*(dot(a,a)+dot(b,b)))));}
-  vec3 D=vec3(0.),S=vec3(0.);cityLight(vP,n,V,ro,wrap,LIT,D,S);
+  vec3 D=vec3(0.),S=vec3(0.);
+#ifdef FIELD
+  float lone=smoothstep(uNearAt.z,uNearAt.z*.55,distance(vP.xz,uNearAt.xy));{vec3 Sf=vec3(0.);cityLight(vP,n,V,ro,wrap,1,D,Sf);D*=mix(1.,.34,lone);S=Sf*(1.-lone);if(lone>0.){vec3 Dn=vec3(0.),Sn=vec3(0.);nearLight(vP,n,V,ro,wrap,Dn,Sn);D+=Dn*.78*lone;S+=Sn*lone;
+#ifdef FACE
+  if(skin&&far<9.){vec3 E=vec3(0.),Z=vec3(0.);nearLight(vP,normalize(mix(n,N,.75)),V,ro,.40,E,Z);D+=(E-Dn)*.78*lone*vec3(.82,.34,.18);}
+#endif
+  }}
+#else
+  cityLight(vP,n,V,ro,wrap,LIT,D,S);
+#endif
 #ifdef FINE
   // Under the skin red light travels further than blue: shadows get warm edges.
   if(skin&&far<9.){vec3 E=vec3(0.),Z=vec3(0.);cityLight(vP,normalize(mix(n,N,.75)),V,ro,.40,LIT,E,Z);D=vec3(mix(D.r,E.r,.82),mix(D.g,E.g,.34),mix(D.b,E.b,.18));}
@@ -649,12 +643,12 @@ void main(){
 #endif
 }`;
 export function makeSkins(stuff,{lite=false}={}){
-  const u=stuff.u,make=(own,mode,fine,face=false,more={})=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:fleshVertex,fragmentShader:fleshFragment,side:T.DoubleSide,defines:{LIT:lite?1:fine?3:face?2:1,HAIR:mode,...(fine?{FINE:1,TAILOR:1}:face?{FACE:1}:{}),...more},uniforms:{...u,...own},
+  const u=stuff.u,make=(own,mode,fine,face=false,more={})=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:fleshVertex,fragmentShader:fleshFragment,side:T.DoubleSide,defines:{LIT:lite?1:fine?3:face?2:1,...(stuff.field?{FIELD:1}:{}),HAIR:mode,...(fine?{FINE:1,TAILOR:1}:face?{FACE:1}:{}),...more},uniforms:{...u,...(stuff.field?{uFoff:{value:.10}}:{}),...own},
     ...(mode===2?{transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}:{})});
   let pane=null;
   return {u,fine:(own,mode)=>make(own,mode,true,false,{SOFT:1}),near:(own,mode,dear)=>make(own,mode,false,true,dear?{SOFT:1,TAILOR:1}:{SOFT:1}),plain:(own,mode)=>make(own,mode,false),
     // Two thin panes that catch the lamps and nothing else.
-    glass:()=>pane??=new T.ShaderMaterial({glslVersion:T.GLSL3,transparent:true,depthWrite:false,side:T.DoubleSide,defines:{LIT:lite?1:3},blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,uniforms:u,
+    glass:()=>pane??=new T.ShaderMaterial({glslVersion:T.GLSL3,transparent:true,depthWrite:false,side:T.DoubleSide,defines:{LIT:lite?1:3,...(stuff.field?{FIELD:1}:{})},blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,uniforms:u,
       vertexShader:'out vec3 vP,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}',
       fragmentShader:`precision highp float;precision highp int;in vec3 vP,vN;out vec4 pc_fragColor;uniform samplerCube uEnv;uniform vec3 uEye,uSky,uGlow;uniform float uEnvOn;${lightGLSL}void main(){vec3 V=normalize(uEye-vP),n=normalize(vN);if(dot(n,V)<0.)n=-n;vec3 D=vec3(0.),S=vec3(0.);cityLight(vP,n,V,.10,0.,LIT,D,S);float fr=.04+.96*pow(clamp(1.-dot(n,V),0.,1.),5.);vec3 e=uEnvOn>.5?textureLod(uEnv,reflect(-V,n),.6).rgb:uSky;pc_fragColor=vec4((min(S,vec3(30.))*.5+e)*fr*.8,0.);}`})};
 }

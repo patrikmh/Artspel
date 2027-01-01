@@ -22,7 +22,7 @@ for(let i=1;i<stops.length;i++){
   const l=course(...stops[i-1],{id:clubs[i-1],at:stops[i]}),m=along(l);assert(m>15&&m<700,`a walk of ${m.toFixed(0)} m to ${clubs[i-1]}`);
   // Every step of the way is on a street, never through a house.
   let off=0;for(let s=1;s<m;s+=1){const p=carrot(l,s);if(gap(p[0],p[1])<.8)off++}assert.equal(off,0,'the way to '+clubs[i-1]+' stays in the street');
-  const e=l[l.length-1];assert(onRoad(e[0],e[1]),'the cart stops in the roadway outside '+clubs[i-1]);assert(Math.hypot(e[0]-stops[i][0],e[1]-stops[i][1])<9,'and close to the door');
+  const e=l[l.length-1];assert(onRoad(e[0],e[1]),'the way ends in the roadway outside '+clubs[i-1]);assert(Math.hypot(e[0]-stops[i][0],e[1]-stops[i][1])<9,'and close to the door');
 }
 {const l=route(...start,...start);assert.equal(along(l.slice(1,-1)),0,'no way at all to where one stands')}
 for(const e of edges)assert(nodes[e.from]&&nodes[e.to]&&e.len>1);assert(blocks.length>10);

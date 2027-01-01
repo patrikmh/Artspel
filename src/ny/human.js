@@ -45,10 +45,16 @@ const mild={ruth:.72,dot:.78,harriet:.85,loretta:.85,ada:.8,june:.8,mika:.6};
 // Thin cloth folds more than thick. And the scarves, told apart by their dye.
 const stiff={hero:.92,piet:.72,pietin:.75,ellis:.62,sal:.85,eddie:.85,ruth:.9,ferrante:1.1,tomasz:1.0,clarence:1.15,dot:1.15},scarves={hero:[168,58,48],abe:[110,36,32],willem:[74,80,88],harriet:[140,108,48],gus:[124,108,76]};
 // ——— One person ———
-export function makeHumans(index,skins,{phone=false}={}){
+export function makeHumans(index,skins,{phone=false,upload=null}={}){
   const wake=muscles??=loadMuscles(),black=new T.DataTexture(new Uint8Array([90,84,78,255]),1,1),flat=new T.DataTexture(new Uint8Array([128,128,205,255]),1,1);black.colorSpace=T.SRGBColorSpace;black.needsUpdate=flat.needsUpdate=true;
   let M=null;wake.then(m=>M=m,()=>{});const loader=new T.TextureLoader(),live=new Set(),V=new T.Vector3(),X=new T.Vector3();
-  const picture=async(name,srgb)=>{const t=await loader.loadAsync(assetURL(name));t.flipY=false;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=phone?2:8;return t};
+  // One at a time through the door, with a breath in between: a body, and then its two pictures.
+  const line=[];let busy=false;const queue=f=>new Promise((ok,no)=>{line.push([f,ok,no]);if(!busy)serve()});
+  async function serve(){busy=true;while(line.length){const [f,ok,no]=line.shift();try{ok(await f())}catch(e){no(e)}await new Promise(r=>setTimeout(r,phone?24:4))}busy=false}
+  const picture=async(name,srgb)=>{let t=null;
+    // Unpacked beside the game, not in the middle of it.
+    if(phone&&globalThis.createImageBitmap)try{const r=await fetch(assetURL(name));if(!r.ok)throw Error(name);const m=await createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});t=new T.Texture(m);t.needsUpdate=true}catch{t=null}
+    t??=await loader.loadAsync(assetURL(name));t.flipY=false;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=phone?2:8;if(upload)await queue(()=>upload(t));return t};
   function human(_,def){
     const me=index[def.body||def.id],J=me.T,b=def.build,group=(p,n,base)=>{const g=new T.Object3D(),t=J[at[n]],o=base?J[at[base]]:[0,0,0];g.position.set(t[0]-o[0],t[1]-o[1],t[2]-o[2]);p.add(g);return g};
     const root=new T.Group(),frame=new T.Group();root.add(frame);root.name=def.name;root.scale.setScalar(b.h);
@@ -63,7 +69,7 @@ export function makeHumans(index,skins,{phone=false}={}){
     // ——— Coming closer: first the shape, then the picture of it ———
     async function fetch_(){
       if(state!=='away')return;state='coming';
-      try{const d=open(await unzip(await bytes(`folk/${me.file||def.body||def.id}.json`)));if(state!=='coming')return;dress(d);state='here';live.add(rig);paint()}catch(e){state='lost';console.warn(e)}
+      try{const z=await unzip(await bytes(`folk/${me.file||def.body||def.id}.json`));if(state!=='coming')return;await queue(()=>{if(state==='coming')dress(open(z))});if(state!=='coming')return;state='here';live.add(rig);paint()}catch(e){state='lost';console.warn(e)}
     }
     let painting=false;
     async function paint(){if(painting)return;painting=true;const f=me.file||def.body||def.id;try{const [a,n]=await Promise.all([picture(`folk/${f}${phone?'-s':''}.webp`,true),picture(`folk/${f}-n.webp`,false)]);own.uMap.value=a;own.uForm.value=n;for(const p of parts)p.visible_=true;refresh()}catch(e){console.warn(e)}}
@@ -194,15 +200,23 @@ export function makeHumans(index,skins,{phone=false}={}){
         const a=min(abs(lo),abs(hi)),b_=max(abs(lo),abs(hi))-a,on_=l.map(i=>[(abs(P[i*3])-a)/b_,P[i*3+1]]),line=t=>{let w=0,v=0;for(const [q,h] of on_){const g=Math.exp(-((q-t)**2)/.0072);w+=g;v+=g*h}return v/w},mids=on_.map(([t])=>line(t)),soft=mild[def.body||def.id]||0,wish=t=>y-.0014+.0030*sin(PI*min(1,t*.92+.06))**1.1-.0020*t*t;
         l.forEach((i,j)=>{const c=mids[j],off=on_[j][1]-c,z=skin(P[i*3],P[i*3+1]=c+(wish(on_[j][0])-c)*soft+off*wide+.0006);if(z>-8)P[i*3+2]=z+.0011;else P[i*3+2]+=.0022-off*(wide-1)*.35;P[i*3]+=N[i*3]*.0006;mark[i*4+1]=255})}
     }
+    // Everything a tailor, a hatter and a barber still had to put right. It is
+    // done beforehand now (tools/ny/human/sew.mjs), and only bodies that come
+    // straight from the workshop go through it here.
     function dress(d){
-      const h=d.head,n=h.verts,P=new Float32Array(n*3),N=new Float32Array(n*3),mark=new Uint8Array(n*4);for(let i=0;i<n;i++){for(let c=0;c<3;c++){P[i*3+c]=d.p[i*3+c]/32767*h.ext+h.mid[c];N[i*3+c]=d.n[i*3+c]/127}mark[i*4]=d.k[i]}shawl(d,P,mark,n);glove(d,P,n);
+      const h=d.head,n=h.verts,P=new Float32Array(n*3),N=new Float32Array(n*3);for(let i=0;i<n*3;i++){P[i]=d.p[i]/32767*h.ext+h.mid[i%3];N[i]=d.n[i]/127}
+      if(h.sewn){rig.tail=h.tail?{x:0,z:0,vx:0,vz:0,px:null}:null;return wear(d,P,N,d.m)}
+      const mark=new Uint8Array(n*4);for(let i=0;i<n;i++)mark[i*4]=d.k[i];shawl(d,P,mark,n);glove(d,P,n);
       // The hands hung against the coat when their shade was worked out. Lifted into the light they are as clean as anybody's.
       for(let i=0;i<n;i++)if(d.k[i]===0&&abs(P[i*3])>.1&&P[i*3+1]<J[P[i*3]<0?at.wrR:at.wrL][1]+.055&&P[i*3+1]>.45)d.c[i*4+3]=min(255,196+d.c[i*4+3]*.24);
       for(let i=0;i<n;i++)mark[i*4]=d.k[i];brows(d,P,N,n,mark);trim(d,n);if(b.hem)lengthen(d,P,n);if(b.coat)tuck(d,P);if((def.body||def.id)==='ferrante')for(let i=0;i<n;i++)if(d.k[i]===1){const a=d.c[i*4],y=P[i*3+1];if(a<240&&y<1.26&&y>.40){P[i*3+2]+=.006*smooth((y-.55)/.2);if(N[i*3+2]<0)mark[i*4+2]=235}else if(a>250&&y>.78&&y<1.27&&P[i*3+2]>.03&&abs(P[i*3])<.19)mark[i*4+2]=235}
       if(b.cap)press_(d,P,n);if(['willem','gus'].includes(def.body||def.id))snug(d,P,n);if(b.cap||['willem','gus','dot'].includes(def.body||def.id))cork(d,P,N);bite(d,P);if((def.body||def.id)==='dot')pluck(d,P);if(b.hat_)shorn(d,P);if(['ruth','harriet','loretta','ada'].includes(def.body||def.id))pull(d,P,n);groom(d,P,N,n,mark);
       // The back of a waistcoat is cut in one line: what shows below it is dyed like it.
       if((def.body||def.id)==='clarence'){let c=null;for(let i=0;i<n&&!c;i++)if(d.k[i]===1&&d.u[i*2]>64000&&abs(P[i*3])<.06&&P[i*3+1]>1.2&&P[i*3+1]<1.38&&P[i*3+2]<-.05)c=[d.c[i*4],d.c[i*4+1],d.c[i*4+2]];if(c)for(let i=0;i<n;i++)if(d.k[i]===1&&d.u[i*2]<=64000&&abs(P[i*3])<.10&&P[i*3+2]<-.02&&P[i*3+1]>1.33&&P[i*3+1]<1.409+1.2*P[i*3]**2)for(let q=0;q<3;q++)d.c[i*4+q]=min(255,c[q]*1.62)}
-      const A={position:new T.BufferAttribute(P,3).setUsage(T.DynamicDrawUsage),normal:new T.BufferAttribute(N,3).setUsage(T.DynamicDrawUsage),uv:new T.BufferAttribute(d.u,2,true),tint:new T.BufferAttribute(d.c,4,true),mark:new T.BufferAttribute(mark,4),skinIndex:new T.BufferAttribute(d.j,4),skinWeight:new T.BufferAttribute(d.w,4,true)},dear=['hero','piet','pietin'].includes(def.body||def.id),fine=phone?(o,m)=>skins.near(o,m,dear):skins.fine;
+      wear(d,P,N,mark);
+    }
+    function wear(d,P,N,mark){
+      const h=d.head,A={position:new T.BufferAttribute(P,3).setUsage(T.DynamicDrawUsage),normal:new T.BufferAttribute(N,3).setUsage(T.DynamicDrawUsage),uv:new T.BufferAttribute(d.u,2,true),tint:new T.BufferAttribute(d.c,4,true),mark:new T.BufferAttribute(mark,4),skinIndex:new T.BufferAttribute(d.j,4),skinWeight:new T.BufferAttribute(d.w,4,true)},dear=['hero','piet','pietin'].includes(def.body||def.id),fine=phone?(o,m)=>skins.near(o,m,dear):skins.fine;
       let o=0;h.sets.forEach((k,i)=>{if(!k){return}const g=new T.BufferGeometry();for(const q in A)g.setAttribute(q,A[q]);g.setIndex(new T.BufferAttribute(d.i.subarray(o,o+k),1));o+=k;const lod=i>>1,hair=i&1,add=(m,l,order=0)=>{const s=new T.SkinnedMesh(g,m);s.bind(skeleton,new T.Matrix4());s.frustumCulled=false;s.layers.mask=l;s.renderOrder=order;s.visible=false;s.lod=lod;root.add(s);parts.push(s);return s};
         const mask=lod===0?1:lod===1?3:3;add((lod?skins.plain:fine)(own,hair?1:0),mask);if(hair&&!lod)add(fine(own,2),1,6)});
       if(h.lens&&!phone){const g=lenses(h.lens),s=new T.Mesh(g,skins.glass());s.position.set(-J[at.head][0],-J[at.head][1],-J[at.head][2]);s.layers.mask=1;s.renderOrder=8;s.lod=0;head.add(s);parts.push(s)}

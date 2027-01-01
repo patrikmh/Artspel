@@ -207,6 +207,6 @@ function typewriter(M,u,y,w){M.use(MAT.paint,0x101113,3);M.box(u-.15,y,w-.14,u+.
 function wheel(M,u,y,w,r){M.use(MAT.iron,0x2a2c2e,2);const c=[];for(let i=0;i<=20;i++){const a=i/20*2*PI;c.push([u+r*cos(a),y+r*sin(a),w])}M.tube(c,.018,5);M.use(MAT.wood,0x7a5a3c);for(let i=0;i<10;i++){const a=i/10*2*PI;M.tube([[u,y,w],[u+r*cos(a),y+r*sin(a),w]],.011,4)}M.tube([[u,y,w-.04],[u,y,w+.04]],.04,8)}
 export function makePlaces(lamps,herds,obstacles){
   gates();leaves.length=wells.length=0;const M=new Mason(1<<15),far=new Mason(1<<14),parts=[];clubs(M,lamps);greenery(M,lamps,herds,obstacles);corner(M,lamps,obstacles);const Q=new Mason(1<<14);sheridan(Q,lamps,obstacles);belongings(Q,lamps,obstacles);const E=new Mason(1<<14);closed(E,lamps,obstacles);courthouse(far,lamps);beyond(far);
-  return {near:[M,Q,E].map(m=>m.build()),far:far.build()};
+  return {near:[M,Q,E].flatMap(m=>m.chunks(32)),far:far.chunks(64)};
 }
 export {wheel,box,post,front_ as nearestFront};

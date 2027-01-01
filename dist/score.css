@@ -190,3 +190,5 @@ body[data-world="4"] #act{background:var(--black);border:0;border-radius:0;font:
  #scoreTitle{font-size:21px}
  #scoreButtons button{font-size:12px}
 }
+
+body[data-world="4"] #joystick{transition:border-color .2s,box-shadow .2s}body[data-world="4"] #joystick.run{border-color:#efb71c;box-shadow:0 0 0 9px #efb71c33}body[data-world="4"] #joystick.run div{background:#efb71ccc;border-color:#fff}

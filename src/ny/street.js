@@ -1,30 +1,33 @@
 import * as T from 'three';
-import {Mason,dice} from './mason.js';
+import {built,Mason,dice} from './mason.js';
 import {MAT} from './stuff.js';
 import {KERB} from './houses.js';
 import {write,measure,COLOURS} from './neon.js';
 import {compose,diamond,PAINT} from './tape.js';
 import {signs} from './signs.js';
-// The things on the street that move: his handcart, a pigeon, five front
+// The things on the street that are not houses: his picture, a pigeon, five front
 // pages, three bits of tape, a letter that will not light.
-const {sin,cos,PI,min,max,abs,hypot,atan2,exp,random,floor}=Math,TAU=2*PI,sat=x=>min(1,max(0,x));
-const lay=(M,stuff,mask=3)=>{const o=new T.Mesh(M.build(),stuff.city);o.layers.mask=mask;return o};
-// ——— A handcart with a painting that stands on its corner ———
-export function makeCart(stuff,paint){
-  const g=new T.Group(),M=new Mason(1<<12);M.use(MAT.wood,0x6a5038,3);
-  for(let i=0;i<5;i++)M.box(-.50,.50,-.55+i*.185,.50,.535,-.38+i*.185,'');M.use(MAT.wood,0x4a3626,5);for(const s of [-1,1]){M.box(s*.50-.03,.46,-.62,s*.50+.03,.53,.44,'');M.tube([[s*.42,.50,-.50],[s*.42,.62,-.86],[s*.36,.86,-1.16]],[.022,.020,.019],7);M.tube([[s*.40,.47,.36],[s*.40,.0,.40]],.020,6)}
-  M.tube([[-.38,.87,-1.17],[.38,.87,-1.17]],.017,8,{caps:true});M.use(MAT.iron,0x2a2c2e);M.tube([[-.60,.33,.0],[.60,.33,.0]],.014,6);for(const s of [-1,1])M.box(s*.50-.02,.33,-.03,s*.50+.02,.47,.03,'');
-  // A rack of laths: two that catch the corner, two that lean back.
-  const turn=new T.Group(),L=new Mason(1<<10);g.add(turn);L.use(MAT.wood,0x8a6c48,4);for(const s of [-1,1]){L.tube([[s*.16,.535,.06],[s*.62,1.00,.02]],.016,5);L.tube([[s*.30,.535,-.34],[s*.30,1.75,-.06]],.015,5)}L.tube([[-.34,1.40,-.14],[.34,1.40,-.14]],.014,5);
-  g.add(lay(M,stuff));turn.add(lay(L,stuff));const wheels=[-1,1].map(s=>{const W=new Mason(2048);W.use(MAT.iron,0x3a3c3e,2);const c=[];for(let i=0;i<=26;i++){const a=i/26*TAU;c.push([0,.33*cos(a),.33*sin(a)])}W.tube(c,.016,6,{world:true});W.use(MAT.wood,0x7a5a3c);for(let i=0;i<12;i++){const a=i/12*TAU;W.tube([[0,0,0],[0,.32*cos(a),.32*sin(a)]],.010,4,{world:true})}W.tube([[-.05,0,0],[.05,0,0]],.045,9,{world:true,caps:true});const w=lay(W,stuff);w.position.set(s*.60,.33,0);g.add(w);return w});
-  // The picture leans a little, so that one can look it in the face.
-  const {g:shape,d}=diamond(1.27),canvas=document.createElement('canvas');canvas.width=canvas.height=768;const pic=new T.CanvasTexture(canvas);pic.colorSpace=T.SRGBColorSpace;pic.anisotropy=8;const lean=new T.Group();lean.position.set(0,.56,.05);lean.rotation.x=-.13;turn.add(lean);
-  const face=new T.Mesh(shape,paint.make({map:pic,rough:.8,lift:.03}));face.position.set(0,d,.018);face.layers.mask=3;const back=new T.Mesh(shape,paint.make({rough:.9,own:0}));back.position.set(0,d,-.012);back.rotation.y=PI;back.layers.mask=3;const rim=new Mason(256);rim.use(MAT.wood,0xd8d0bc,2);for(let i=0;i<4;i++){const a=i*PI/2,b=a+PI/2,o=.004,p=(q)=>[(d+o)*sin(q),d-(d+o)*cos(q)];const A=p(a),B=p(b);rim.tube([[A[0],A[1],.003],[B[0],B[1],.003]],.0165,4,{world:true})}lean.add(face,back,lay(rim,stuff));
-  let seen='';const api={group:g,turn,face,lean,d,pic,canvas,handles:[[-.30,.89,-1.17],[.30,.89,-1.17]],at:{x:0,z:0,yaw:0},roll:0,
-    // Towards him while he walks, towards everybody when it is finished.
-    towards(him){turn.rotation.y=him?PI:0},
+const {sin,cos,PI,min,max,abs,hypot,atan2,exp,random,floor}=Math,TAU=2*PI,sat=x=>min(1,max(0,x)),smooth=x=>(x=sat(x),x*x*(3-2*x));
+const lay=(M,stuff,mask=3)=>built(M.build(),stuff,mask);
+// The picture itself stands on its corner on Sheridan Square, under a cloth,
+// and waits for midnight. Under his arm he carries a small study of it, and
+// whatever happens tonight is seen in both.
+export function makePicture(stuff,paint){
+  const g=new T.Group(),M=new Mason(1<<12);M.use(MAT.wood,0x6a4c34,3);
+  for(const s of [-1,1]){M.tube([[s*.56,0,.16],[s*.12,2.02,-.15]],.021,7,{caps:true});M.tube([[s*.15,.54,.155],[s*.55,.94,.135]],.014,6)}M.tube([[0,0,-.86],[0,1.84,-.14]],.019,7,{caps:true});M.use(MAT.wood,0x7a5a3e,5);M.box(-.46,.485,.0,.46,.525,.165,'');M.box(-.46,.525,.145,.46,.545,.165,'');M.box(-.30,1.18,-.07,.30,1.225,-.035,'');M.use(MAT.iron,0x2a2c2e);M.tube([[-.05,1.20,-.10],[.05,1.20,-.10]],.012,6,{caps:true});
+  g.add(lay(M,stuff));const canvas=document.createElement('canvas');canvas.width=canvas.height=768;const pic=new T.CanvasTexture(canvas);pic.colorSpace=T.SRGBColorSpace;pic.anisotropy=8;
+  // Linen on a stretcher, standing on one of its corners: as large as it is, and as large as a book.
+  const board=(side,thick,into)=>{const {g:shape,d}=diamond(side),face=new T.Mesh(shape,paint.make({map:pic,rough:.8,lift:.03}));face.position.set(0,d,thick*.55);face.layers.mask=3;const back=new T.Mesh(shape,paint.make({rough:.9,own:0}));back.position.set(0,d,-thick*.4);back.rotation.y=PI;back.layers.mask=3;const rim=new Mason(256);rim.use(MAT.wood,0xd8d0bc,2);for(let i=0;i<4;i++){const a=i*PI/2,b=a+PI/2,p=q=>[(d+.002)*sin(q),d-(d+.002)*cos(q)],A=p(a),B=p(b);rim.tube([[A[0],A[1],0],[B[0],B[1],0]],thick*.5,4,{world:true})}into.add(face,back,lay(rim,stuff));return {face,d}};
+  const lean=new T.Group();lean.position.set(0,.545,.06);lean.rotation.x=-.13;g.add(lean);const {face,d}=board(1.27,.033,lean);
+  // A sheet over it, from a bed on Fifty-ninth Street.
+  const C=new Mason(1<<11);C.use(MAT.cloth,0xa8a298,6);{const n=44,m=9,f=C.n;for(let j=0;j<=m;j++){const t=j/m,y=2.40-1.78*t,w=min(.93,.05+1.78*t*1.02)*(1-.06*t),deep=.055+.085*smooth(t*2);for(let i=0;i<=n;i++){const a=i/n*2*PI,c=cos(a),s=sin(a),k=1+.085*t*sin(a*9+1.3*sin(a*2)+t*1.5)+.04*t*sin(a*17+2),x=w*Math.sign(c)*abs(c)**.55*k,z=deep*Math.sign(s)*abs(s)**.7*(1+1.5*t*(k-1)*6)-.13*(y-.545)*.98+.06,h=.03*t*sin(a*5+.8);C.vert([x,y+h*(j===m?1:.3),z],[c*.45+.5*(k-1)*9,.18,s],a*.9,y,.55+.45*(k-.86)*3.2)}}for(let j=0;j<m;j++)for(let i=0;i<n;i++){const p=f+j*(n+1)+i,q=p+n+1;C.I.push(p,p+1,q+1,p,q+1,q)}}
+  const cloth=new T.Mesh(C.build(),stuff.thin);cloth.layers.mask=3;g.add(cloth);
+  // The small one lies with its edges level, the way one carries it: across, up, and out of the picture.
+  const study=new T.Group(),turn=new T.Group(),flat=new T.Group();study.add(turn);turn.add(flat);turn.rotation.z=PI/4;const small=board(.40,.020,flat);flat.position.set(0,-small.d,0);
+  let seen='';const at={x:0,z:0,yaw:0};return {group:g,lean,face,d,pic,canvas,at,study,side:.40,
+    cover(on){cloth.visible=on},
     draw(made,stage,last=false){const k=JSON.stringify([made.tape,made.trade?.length,made.dance?.length,stage,last]);if(k===seen)return;seen=k;compose(canvas.getContext('2d'),768,{...made,stage,last});pic.needsUpdate=true},
-    place(x,y,z,yaw){const m=(x-api.at.x)*sin(yaw)+(z-api.at.z)*cos(yaw);api.roll+=abs(m)<3?m/.33:0;api.at={x,z,yaw};g.position.set(x,y,z);g.rotation.y=yaw;for(const w of wheels)w.rotation.x=api.roll}};return api;
+    place(x,y,z,yaw){Object.assign(at,{x,z,yaw});g.position.set(x,y,z);g.rotation.y=yaw}};
 }
 // ——— The Duchess ———
 export function makePigeon(stuff,{tone=null}={}){

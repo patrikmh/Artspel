@@ -7,13 +7,13 @@ import {lane} from './strollers.js';
 import {walkTune} from './tunes.js';
 import {makePigeon} from './street.js';
 import {nearestFront} from './places.js';
-import {Mason} from './mason.js';
+import {Mason,built} from './mason.js';
 import {MAT} from './stuff.js';
 // The walk between the cellars. The streets are a map of his picture, he says,
 // and so they play: squares of colour go ahead of you along the way, straight
 // on, and corner. Whoever steps on them plays them. The band comes in a little
 // at a time, the windows begin to blink on the beat, and every square flies
-// into the picture on the cart. Beside that there are the things a street has:
+// into the picture under his arm. Beside that there are the things a street has:
 // a can to kick, pigeons, lampposts that ring, and somebody's chalk.
 const {min,max,abs,sin,cos,exp,PI,atan2,hypot,floor,random}=Math,sat=x=>min(1,max(0,x)),mix=(a,b,t)=>a+(b-a)*t,smooth=x=>(x=sat(x),x*x*(3-2*x)),wrap=a=>atan2(sin(a),cos(a));
 export const STEP=1.12;
@@ -43,7 +43,7 @@ export function makePavement(X){
     if(lv>st.level){hear().street('chime',0,{vel:.18+.05*lv});if(lv===4&&!c.n.inTune){c.n.inTune=1;ui.note('The whole street is in tune.',3600)}}st.level=st.tune.level=max(st.level,lv);c.walk=max(c.walk||0,st.combo);
     const b=hear(),k=b.clock;let when=b.time;if(k)for(let n=max(0,k.step-3);n<k.step+3;n++){const t=k.t0+(floor(n/2)+(n%2?k.swing:0))*k.beat;if(t>=when-.01&&t-when<.16){when=t;break}}st.tune.touch(b,when,q.kind);if(q.kind==='red')X.steer(0);if(st.count%16===0)X.draw()}
   // ——— Things that lie about ———
-  const toys={};const can=(()=>{const K=new Mason(512);K.use(MAT.chrome,0x9a9c98,3);K.turn(0,-.055,0,[[0,.034],[.004,.036],[.106,.036],[.11,.034]],16);K.use(MAT.paint,0xb8321e,5);K.turn(0,-.055,0,[[.018,.0368],[.092,.0368]],16);const m=new T.Mesh(K.build(),X.stuff.city);m.layers.mask=3;X.scene.add(m);return {m,x:0,z:900,y:.036,vx:0,vz:0,vy:0,r:0,a:0,far:c.can||0,rest:9}})();
+  const toys={};const can=(()=>{const K=new Mason(512);K.use(MAT.chrome,0x9a9c98,3);K.turn(0,-.055,0,[[0,.034],[.004,.036],[.106,.036],[.11,.034]],16);K.use(MAT.paint,0xb8321e,5);K.turn(0,-.055,0,[[.018,.0368],[.092,.0368]],16);const m=built(K.build(),X.stuff,3);X.scene.add(m);return {m,x:0,z:900,y:.036,vx:0,vz:0,vy:0,r:0,a:0,far:c.can||0,rest:9}})();
   function putCan(){const t=X.target();if(!t?.at)return;const l=course(H.x,H.z,{...t,open:true}),q=carrot(l,min(13,along(l.slice(1))*.5));for(const d of [1.2,-1.2,2.4,-2.4,.3]){const a=q[2]??0,x=q[0]+cos(a)*d,z=q[1]-sin(a)*d;if(free(x,z,.2)&&!X.seen(x,z)||free(x,z,.2)&&hypot(x-H.x,z-H.z)>11){Object.assign(can,{x,z,y:X.height(x,z)+.036,vx:0,vy:0,vz:0});return}}}
   function rollCan(dt){
     const d=hypot(can.x-H.x,can.z-H.z);if(d>30){if((can.rest-=dt)<0){can.rest=2;putCan()}}
@@ -92,7 +92,7 @@ export function makePavement(X){
       if(last&&(nearest>8&&ahead>0||hypot(last.x-H.x,last.z-H.z)>19)){drop();st.calm=0;st.wait=2.5}
       if(st.tune){const lv=min(4,floor(st.combo/9));if(lv<st.level)st.level=lv;st.tune.level=st.level;if(st.idle>4.6)end()}
       st.dance+=((st.tune?st.level/4:0)-st.dance)*(1-exp(-dt*(st.tune?1.2:.7)));const u=X.stuff.u.uDance.value;u.set(st.dance,floor(b)%97,pulse_);
-      const cart=X.cart.at,near=hypot(cart.x-H.x,cart.z-H.z)<34;let n=0;for(const q of list){let s=1,x=q.x,y=q.y,z=q.z,k=1.05+.55*pulse_*(.3+.7*st.dance);if(q.s==='lie'){const p=smooth(q.age/.28);s=p*(1+.35*sin(PI*sat(q.age/.36)))*(1+.10*pulse_);E.set(0,q.a,0)}else if(q.s==='gone'){s=1-smooth(q.t/.35);E.set(0,q.a,0)}else{const e=smooth(q.t/.85),h=sin(PI*sat(q.t/.85));x=mix(q.x,near?cart.x:q.x,e);z=mix(q.z,near?cart.z:q.z,e);{const o=sin(PI*sat(q.t/.85)**.62);x+=q.f[0]*o;z+=q.f[1]*o} // round in front of you, never through your coat
+      const to=X.to,cart={x:to.x+.22*cos(to.yaw),z:to.z-.22*sin(to.yaw)},near=hypot(to.x-H.x,to.z-H.z)<34;let n=0;for(const q of list){let s=1,x=q.x,y=q.y,z=q.z,k=1.05+.55*pulse_*(.3+.7*st.dance);if(q.s==='lie'){const p=smooth(q.age/.28);s=p*(1+.35*sin(PI*sat(q.age/.36)))*(1+.10*pulse_);E.set(0,q.a,0)}else if(q.s==='gone'){s=1-smooth(q.t/.35);E.set(0,q.a,0)}else{const e=smooth(q.t/.85),h=sin(PI*sat(q.t/.85));x=mix(q.x,near?cart.x:q.x,e);z=mix(q.z,near?cart.z:q.z,e);{const o=sin(PI*sat(q.t/.85)**.62);x+=q.f[0]*o;z+=q.f[1]*o} // round in front of you, never through your coat
         y=mix(q.y,near?1.45:2.6,e)+1.1*h;s=mix(1.1,near?.35:.1,e);k=1.7;E.set(q.t*7,q.a+q.t*5,0)}
         if(n>=most)break;o.setMatrixAt(n,M.compose(V.set(x,y,z),Q.setFromEuler(E),S.set(s,s,s)));o.setColorAt(n++,C.copy(tint[q.kind]).multiplyScalar(k))}o.count=n;o.instanceMatrix.needsUpdate=true;o.instanceColor.needsUpdate=true;
       can.m.position.set(can.x,can.y,can.z);can.m.rotation.set(PI/2,0,0);E.set(can.r,can.a,PI/2,'YXZ');can.m.quaternion.setFromEuler(E)}};
