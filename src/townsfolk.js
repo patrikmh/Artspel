@@ -246,9 +246,9 @@ function pose(p,t,out){
   if(act==='call'){const k=smooth(sin(n*.9)*4-.4);A(0,mix(-.6,-1.6,k),0,mix(-.05,.12,k),mix(-1.4,-2.15,k),.5,0);A(1,mix(-.6,-1.6,k),0,mix(.05,-.12,k),mix(-1.4,-2.15,k),-.5,0);out[0]+=.14+.16*k;out[3]+=.12*k;out[4]+=.3;out[21]=.012*k}
   if(act==='jug'){const t=smooth(sin(n*.5)*5-2.4);A(1,-.95-.15*t,0,-.16,-1.35-.25*t,-.42,.35);A(0,-.95-.15*t,0,.16,-1.35-.25*t,.42,.35);out[0]-=.04;out[3]+=.26+.1*t;out[5]+=.09*sin(n*.6);out[2]+=.05*sin(n*.6);out[23]=.4}
   // Work this village has never heard of.
-  p.acts?.[act]?.({n,p,out,A,e,w,sin,cos,mix,smooth});
+  p.by=null;const made=(p.acts?.[act]||p.acts?.none)?.({n,p,out,A,e,w,sin,cos,mix,smooth});
   // A habit of their own, laid over whatever they are doing.
-  p.doing=null;
+  p.doing=made||null;
   if(p.def.duet)p.doing=duet(p.def.duet,p.duetClock||0,out,{width:q.w,small:q.age===0,seed:p.index});
   else if(p.habit&&p.habitK>.01){const H=holding[p.def.prop]||[0,0];p.doing=perform(p.habit.name,p.clock-p.habit.at,out,{side:p.habit.side,width:q.w,seed:p.index,strength:p.habitK,able:[H[0]<.5,H[1]<.5],small:q.age===0,real:!!q.real})}
   if(p.def.prop==='basket'&&act!=='offer')A(1,-.42,0,.16,-1.25,0,.25);
@@ -335,6 +335,12 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
   // Somebody else decides where a puppet is. It still walks on its own feet.
   function lead(p,dt){
     const q=p.puppet;p.clock+=dt;p.beatClock=(p.beatClock??p.clock)+dt;p.breath+=dt*(1.7+1.6*p.motion);p.jug=0;p.talking=!!q.talking;
+    if(p.rig.stride){
+      // Down on a chair and up again: the shoes stay, the rest of the body travels.
+      const want=q.sit?1:0;if(p.sitWant===undefined){p.sitWant=want;p.sitK=want}
+      if(want!==p.sitWant){const dx=p.x-q.x,dz=p.z-q.z,near=hypot(dx,dz)<1.1,w=p.slip?1-smooth(p.slipT*1.15):0;p.sitWant=want;p.slip={dx:dx+(p.slip?.dx||0)*w,dz:dz+(p.slip?.dz||0)*w};p.slipT=0;if(!near){p.slip=null;p.sitK=want}}
+      const round_=want&&p.sitK<.05&&abs(wrap(q.yaw-p.yaw))>.55?0:1;p.sitK=want?min(1,max(.002,p.sitK+round_*dt/1.15)):max(0,p.sitK-dt/.95);if(p.slip){if((p.slipT+=round_*dt/(want?1.15:.95))>=1)p.slip=null;else{const a=p.yaw,h=p.def.build.h;p.slip.x=(p.slip.dx*cos(a)-p.slip.dz*sin(a))/h;p.slip.z=(p.slip.dx*sin(a)+p.slip.dz*cos(a))/h}}if(q.sit)p.chair={low:q.low,reach:q.reach,wide:q.wide,ground:q.ground};
+    }
     p.x=q.x;p.z=q.z;const turn=wrap(q.yaw-p.yaw);p.spin=(p.spin||0)+dt*(70*turn-16*(p.spin||0));p.yaw+=p.spin*dt;p.v+=(q.speed-p.v)*(1-exp(-dt*12));
     p.motion+=((p.v>.06?sat(p.v/(p.def.walk.speed*.6)):0)-p.motion)*(1-exp(-dt*9));p.act=q.act||(q.free&&q.talking&&p.motion<.2?'talk':p.motion>.4?'walk':'idle');p.habit=null;p.habitK=0;
     if(q.habit){p.habit={name:q.habit,at:q.habitAt??(q.habitAt=p.clock),side:-1};p.habitK=1;if(p.clock-q.habitAt>habits[q.habit].len){q.habitAt=p.clock}}else q.habitAt=undefined;
@@ -535,20 +541,22 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     }
   }
   function draw(p,dt,away,reduced){
-    const {rig}=p,w=p.def.walk,h=p.def.build.h,m=p.motion,y=land.height(p.x,p.z);
+    const {rig}=p,w=p.def.walk,h=p.def.build.h,m=p.motion;let y=land.height(p.x,p.z);
+    // A kerb is a step for the feet. The body takes it more gently.
+    if(rig.stride){const was=p.floor;p.floor=was===undefined||abs(y-was)>.6||p.puppet?.sit&&p.sitK>=1?y:was+(y-was)*(1-exp(-dt*9));y=p.floor}
     rig.root.position.set(p.x,y,p.z);rig.root.rotation.y=p.yaw;
     p.shade.position.set(p.x,y+.035,p.z);if(p.puppet?.air)p.shade.position.y=-999;
     // What goes on inside, before anything of it shows.
     const T_=p.stage||{},own=p.puppet?(p.puppet.talking&&T_.text?score(T_.text,T_.seconds||0,p.def.id):null):p.def.fixed?p.talking&&T_.text&&!T_.mine?score(T_.text,T_.seconds||0,p.def.id):null:p.speak||p.talking&&p.script?p.script:null;
     p.felt=p.soul.tick(p.clock,dt,{speech:p.talking&&T_.mine?null:own,age:p.def.fixed||p.puppet?T_.age:p.clock-(p.scriptAt||0),level:p.mouth,listening:p.talking&&(T_.mine||T_.waiting)?1:0,tone:T_.tone,heard:T_.heard,told:p.talking&&T_.mine&&T_.text?score(T_.text,T_.long||0,'you'):null,toldAge:T_.age||0,
-      doing:p.talking?'curious':(p.attend||0)>.6&&!hard.includes(p.act)?p.tone==='bold'?'mischief':'tender':p.def.id==='elise'&&p.act==='gaze'?'sad':p.doing&&(p.def.duet||p.habitK>.4)?p.doing.mood:feelings[p.act]||'calm',strength:p.talking?1:.85,reduced});
+      doing:p.talking?'curious':(p.attend||0)>.6&&!hard.includes(p.act)?p.tone==='bold'?'mischief':'tender':p.def.id==='elise'&&p.act==='gaze'?'sad':p.doing&&(p.def.duet||p.habitK>.4||p.doing.own)?p.doing.mood:feelings[p.act]||'calm',strength:p.talking?1:.85,reduced});
     p.duetClock=(p.duetClock||0)+dt*(reduced?0:1);pose(p,p.clock,p.goal);
-    const {goal,now,vel}=p,firm=p.def.duet?15:p.act==='dance'?15:p.act==='fiddle'?17:p.habit?11:9.5,k=p.firm=p.firm===undefined?firm:p.begun!==p.act&&p.begun?min(p.firm,7):p.firm+(firm-p.firm)*(1-exp(-dt*2.6)),n=max(1,Math.ceil(dt*60)),d=dt/n;
+    const {goal,now,vel}=p,firm=p.def.duet?15:p.act==='dance'||p.by?15:p.act==='fiddle'?17:p.habit?11:9.5,k=p.firm=p.firm===undefined?firm:p.begun!==p.act&&p.begun?min(p.firm,7):p.firm+(firm-p.firm)*(1-exp(-dt*2.6)),n=max(1,Math.ceil(dt*60)),d=dt/n;
     p.begun=p.act;const aims=p.aims??=goal.slice(),haste=k>16?1:1-exp(-dt*(k>12?13+(k-12)*8:11));for(let i=0;i<joints;i++)aims[i]+=(goal[i]-aims[i])*haste;
     for(let i=0;i<joints;i++){let x=now[i],v=vel[i];const q=k*pace[i],c=k>12?1.75:loose[i];for(let j=0;j<n;j++){v+=d*(q*q*(aims[i]-x)-c*q*v);x+=d*v}now[i]=x;vel[i]=v}
     // Stride. In support the sole travels exactly as fast as the ground.
     // Some only walk, one only runs, and a few change from one to the other.
-    const run=w.run?smooth((p.v-w.run[0])/(w.run[1]-w.run[0])):w.speed>2?1:0,A=mix(w.stride*mix(.75,1,sat(p.v/w.speed)),w.run?w.run[2]:w.stride,w.run?run:0),stance=w.run?mix(.62,.40,run):w.speed>2?.42:.62;
+    const run=w.run?smooth((p.v-w.run[0])/(w.run[1]-w.run[0])):w.speed>2?1:0,own_=rig.stride&&!p.puppet?.sit&&!(p.sitK>0),A=mix(w.stride*(own_?min(1.22,.55+.45*p.v/w.speed):mix(.75,1,sat(p.v/w.speed))),w.run?w.run[2]:w.stride,w.run?run:0),walk_=own_?mix(.62,.565,sat((p.v-1)/.7)):.62,stance=w.run?mix(walk_,.40,run):w.speed>2?.42:walk_;
     p.stand=Math.abs(now[24])>.45?Math.sign(now[24]):(p.stand??0)*(1-m);
     if(p.v>.02)p.phase=(p.phase+dt*p.v/h*stance/(2*A))%1;
     const a=TAU*p.phase,load=a-PI*stance;
@@ -557,19 +565,21 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     const sway=m*w.sway*-cos(load),list=m*(.05+w.sway*.6)*cos(load+.3);
     rig.frame.position.y=0;
     // On a chair: the seat takes the weight, and short legs swing in the air.
-    const sits=p.puppet?.sit||0,hipY=(p.def.build.real?.8965:.9)+bob-(p.def.build.real?.004:.012)*m-.5*abs(now[19])*.3-(p.puppet?.low??.17)*sits;
+    const chair=rig.stride&&p.chair||p.puppet,sits=rig.stride&&p.puppet?smooth(p.sitK||0):p.puppet?.sit||0,slip=p.slip?1-smooth(p.slipT*1.15):0,hipY=(p.def.build.real?own_?.916:.8965+.021*(1-sits):.9)+bob-(p.def.build.real?.006:.012)*m-.5*abs(now[19])*.3-(chair?.low??.17)*sits;
     // Bending down, the hips go back so that nobody falls on their nose.
-    const seat=-.30*max(0,now[0]-.17)*(1-m)-.30*sits;p.seat=(p.seat||0)+(seat-(p.seat||0))*(1-exp(-dt*12));
-    rig.hips.position.set(sway+now[19]+now[20]*.12,hipY,p.seat);
+    const seat=-.30*max(0,now[0]-.17)*(1-m)-.30*sits;p.seat0=(p.seat0||0)+(seat-(p.seat0||0))*(1-exp(-dt*12));p.seat=p.seat0+(p.slip?p.slip.z*slip:0);
+    const aside=p.slip?p.slip.x*slip:0,bow=rig.stride&&p.sitK>0&&p.sitK<1?sin(PI*p.sitK)*.42:0;
+    rig.hips.position.set(sway+now[19]+now[20]*.12+aside,hipY,p.seat);
     rig.hips.rotation.set(m*.03*cos(2*a+.5),m*.15*sin(a)*(1-run*.3)+now[20]*.25,list+now[19]*1.25);
     if(w.march)rig.hips.rotation.y*=.4;
     rig.spine.rotation.set(now[0]+m*(w.lean+.02*cos(2*a)),now[1]-m*(.27+.06*drift(p.clock*.3,p.index*5+70))*sin(a),now[2]-list*1.7-now[19]*2.1-m*(w.drunk?.12*sin(p.clock*1.4):0),'YXZ');
     const look=p.lookY*.72,at=p.attend||0;
-    const F=p.felt.frame,J=p.felt.laugh;rig.spine.rotation.x+=F.lean+.012*J;rig.spine.rotation.y+=.4*F.turn;rig.spine.position.y=(rig.spine0??=rig.spine.position.y)+F.rise*.5+.004*J;
+    const F=p.felt.frame,J=p.felt.laugh;rig.spine.rotation.x+=F.lean+.012*J;if(own_){const q=p.tilt??={x:0,v:0},to=.055*sat((p.v-.8)/1.2)*m+max(-.10,min(.10,rig.stride.drive*.045)),n=max(1,Math.ceil(dt*60));for(let j=0;j<n;j++){q.v+=dt/n*(60*(to-q.x)-12*q.v);q.x+=dt/n*q.v}rig.spine.rotation.x+=q.x;rig.hips.rotation.x+=.5*q.x}rig.spine.rotation.y+=.4*F.turn;rig.spine.position.y=(rig.spine0??=rig.spine.position.y)+F.rise*.5+.004*J;
     rig.neck.rotation.set(0,look*.35,0);
     rig.head.rotation.set(mix(now[3],now[3]*.25-.04,at)-m*w.lean*.7+.05*p.mouth+.09*(p.stress||0)*(p.act==='talk'?0:1)+.11*(p.heed||0)*max(0,sin(p.clock*2.9))*smooth(sin(p.clock*.8+p.index)*3),mix(now[4],0,at*.8)+look*.65+m*.13*sin(a)+m*.22*drift(p.clock*.33,p.index*5+71)*(1-at),now[5]+now[19]*.9+m*.03*cos(load)+F.tilt+.03*at*sin(p.clock*1.3),'YXZ');
     rig.head.rotation.x+=F.chin+p.felt.nod+.03*J-(p.headY||0);rig.head.rotation.y+=p.felt.shake+.6*F.turn+(p.headX||0);for(const a of rig.arms)a.shoulder.position.y=(rig.collar??.44)+F.shoulders*1.2+.05*max(0,now[25])+.005*J;
     // Ribs open, eyes go first, then the head, then the chest.
+    if(bow){rig.spine.rotation.x+=bow;rig.head.rotation.x-=bow*.55}
     if(rig.ribs){const b=sin(p.breath),big=1+.9*m+.5*(p.speak?1:0);rig.ribs.scale.set(1+.009*b*big,1+.004*b,1+.022*b*big);p.follow=(p.follow||0)+(p.lookY*at-(p.follow||0))*(1-exp(-dt*2.6));rig.spine.rotation.y+=.20*p.follow*(1-m*.6);rig.head.rotation.y+=.10*f0(p)-.12*p.follow;rig.head.rotation.x-=.05*p.felt.gazeY}
     swing(p,dt);
     if(rig.jug)rig.jug.visible=!!p.jug;
@@ -579,7 +589,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
       const back=m*w.swing*(1.12+.16*s*drift(p.clock*.4,p.index*5+72))*cos(a+i*PI-.25)*holds;
       const free_=p.def.build.real?m*(1-(rig.burden[i]===0?1:0))*holds:0;
       shoulder.rotation.set(now[o]+(.62+.24*free_)*back+.24*free_,now[o+1],now[o+2]+s*(.03+m*.05),'XYZ');
-      elbow.rotation.set(now[o+3]-m*mix(p.def.build.real?.10:.18,.95,run)*holds-.26*soft(-m*w.swing*cos(a+i*PI-.62)*holds),0,now[o+4]);
+      elbow.rotation.set(now[o+3]-m*mix(p.def.build.real?.10+.16*sat((p.v-1)/.8):.18,.95,run)*holds-.26*soft(-m*w.swing*cos(a+i*PI-.62)*holds),0,now[o+4]);
       const H=p.hands??=[{t:.15,v:0},{t:.15,v:0}],g=p.talking||p.speak?p.felt.gesture:null,mine=p.act==='talk'&&(i===p.arm||p.two&&g&&signs[g.kind][6]),full=(p.jug&&p.def.fixed&&p.act==='jug')?1:holding[p.def.prop]?.[i]||0;
       const do_=p.doing&&p.doing.e>.25&&p.doing.fingers[i]?p.doing:null,turnTo=do_?do_.turns[i]:full?0:mine&&g?mix(.35,turned[g.kind],g.k):p.act==='talk'&&i===p.arm?.35+.5*sin(p.beat*2.4):({wave:-1,call:-.4,offer:1,dance:-.6,salute:-.9,argue:.7,rub:0}[p.act]??.12)*(1-m*.6);
       H[i].v+=dt*(120*(turnTo-H[i].t)-15*H[i].v);H[i].t+=dt*H[i].v;
@@ -589,7 +599,9 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     // Legs reach for the ground through a two-bone solution.
     const c=cos(p.yaw),sn=sin(p.yaw);
     for(let i=0;i<2;i++){const l=(p.liftBy??=[0,0]);l[i]+=((p.doing?p.doing.feet[i]+p.doing.jump:0)-l[i])*(1-exp(-dt*24))}
-    for(let i=0;i<2;i++){
+    const dip=own_?rig.stride.place(p,{dt,h,A,stance,run,y,height:land.height,lift:p.liftBy,toe:p.tip,by:p.puppet?.by||p.by}):0;
+    if(!own_)rig.stride?.rest(p,land.height);
+    if(!own_)for(let i=0;i<2;i++){
       const side=i*2-1,ph=(p.phase+i*.5)%1,down=ph<stance,u=down?ph/stance:(ph-stance)/(1-stance),f=p.feet[i];
       const back=-2*(1-stance)/stance,push=.42+.14*run,strike=mix(.3,.12,run);
       const roll=quint((u-.5)/.5),leave=0;
@@ -600,7 +612,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
         const rx=p.x+(c*wide+sn*fore)*h,rz=p.z+(c*fore-sn*wide)*h,other=p.feet[1-i],out=p.yaw+side*(.1+.3*off);
         if(m>.86){f.x=p.x+(c*x+sn*z)*h;f.z=p.z+(c*z-sn*x)*h;f.a=p.yaw;f.go=-1}
         else{
-          if(f.go<0&&other.go<0&&hypot(f.x-rx,f.z-rz)+.2*abs(wrap(f.a-out))>.075){f.go=0;f.fx=f.x;f.fz=f.z;f.fa=f.a}
+          if(f.go<0&&other.go<0&&!(rig.stride&&sits>0)&&hypot(f.x-rx,f.z-rz)+.2*abs(wrap(f.a-out))>.075){f.go=0;f.fx=f.x;f.fz=f.z;f.fa=f.a}
           if(f.go>=0){f.go=min(1,f.go+dt/.3);const q=smooth(f.go);f.x=mix(f.fx,rx,q);f.z=mix(f.fz,rz,q);f.a=f.fa+wrap(out-f.fa)*q}
           const r=1-quint((m-.06)/.8),ax=((f.x-p.x)*c-(f.z-p.z)*sn)/h,az=((f.x-p.x)*sn+(f.z-p.z)*c)/h,up=f.go>=0?hump(f.go)*.05:0;
           x=mix(x*1,ax,r);z=mix(z*m,az,r);lift=mix(lift*m,up,r)+(p.liftBy??=[0,0])[i];toe=mix(toe*m,0,r);
@@ -608,18 +620,18 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
         }
         if(p.act==='dance')lift+=.06*max(0,sin(p.clock*7+i*PI));
       }
-      if(sits&&p.puppet.ground){z=mix(z,p.puppet.reach?.[i]??.15,sits);x=mix(x,side*(p.puppet.wide??.12),sits);lift=mix(lift,p.puppet.tap?.[i]||0,sits);toe=mix(toe,(p.puppet.tap?.[i]||0)*-3,sits)}else if(sits){z=mix(z,.12+.10*sin(p.clock*3.1+i*2.6),sits);x=mix(x,side*.085,sits);lift+=sits*(.13+.05*max(0,sin(p.clock*3.1+i*2.6)));toe=mix(toe,-.25,sits)}
+      if(sits&&chair.ground){const k=rig.stride&&!p.sitWant?0:sits;z=mix(z,chair.reach?.[i]??.15,k);x=mix(x,side*(chair.wide??.12),k);lift=mix(lift,p.puppet.tap?.[i]||0,k);toe=mix(toe,(p.puppet.tap?.[i]||0)*-3,k)}else if(sits){z=mix(z,.12+.10*sin(p.clock*3.1+i*2.6),sits);x=mix(x,side*.085,sits);lift+=sits*(.13+.05*max(0,sin(p.clock*3.1+i*2.6)));toe=mix(toe,-.25,sits)}
       z=max(-.5,min(.5,z));
       const gx=p.x+(c*x+sn*z)*h,gz=p.z+(c*z-sn*x)*h,ground=max(-.3,min(.3,(land.height(gx,gz)-y)/h));
-      const g=p.feet[i];g.X=x;g.Z=z;g.toe=toe;g.fy=ground+lift+(p.def.build.real?.062:.085)+(toe<0?-toe*(p.def.build.real?.105:.09):toe*.05);
+      const g=p.feet[i];g.X=x;g.Z=z;g.toe=toe;if(rig.stride&&p.sitK>=1&&p.sitWant){g.x=gx;g.z=gz;g.a=p.yaw;g.go=-1}g.fy=ground+lift+(p.def.build.real?.0835:.085)+(toe<0?-toe*(p.def.build.real?.105:.09):toe*.05);
       g.hx=side*(rig.hip??.088*p.def.build.w)+rig.hips.position.x*.8;
     }
     // The pelvis sinks into a long step instead of snapping the knee straight.
     let room=9;
-    const real=p.def.build.real,edge=real?.3:.4,ease=real?.014:.024;for(let i=0;i<2;i++){const g=p.feet[i],top=g.fy+Math.sqrt(max(.2,(real?.8165*.8165:.803*.803)-(g.Z-p.seat)**2-(g.X-g.hx)**2))+(real?.018:.02);const d=abs(room-top);room=min(room,top)-(d<edge?ease*Math.log(1+exp(-d/ease)):0)}
+    const real=p.def.build.real,edge=real?.3:.4,ease=real?.014:.024;for(let i=0;i<2;i++){const g=p.feet[i],top=g.fy+Math.sqrt(max(.2,(own_?.811*.811:real?.8165*.8165:.803*.803)-(g.Z-p.seat)**2-(g.X-g.hx)**2))+(real?.018:.02);const d=abs(room-top);room=min(room,top)-(d<edge?ease*Math.log(1+exp(-d/ease)):0)}
     const low=min(hipY,room);p.sunk=p.sunk===undefined?hipY-low:p.sunk+((hipY-low)-p.sunk)*(1-exp(-dt*30));
-    const d0=hipY-room,pelvis=hipY-max(p.sunk,.5*(d0+Math.sqrt(d0*d0+.0004)));rig.hips.position.y=pelvis;
-    for(let i=0;i<2;i++){
+    const d0=hipY-room,pelvis=hipY-max(p.sunk,.5*(d0+Math.sqrt(d0*d0+.0004)))+dip;rig.hips.position.y=pelvis;
+    if(own_)rig.stride.legs(p,pelvis);else for(let i=0;i<2;i++){
       const side=i*2-1,g=p.feet[i],{hip,knee,ankle}=rig.legs[i],hx=g.hx,hy=pelvis-.02;
       hip.position.set(hx,hy,p.seat);
       const dy=hy-g.fy,D=hypot(dy,g.X-hx),dist=min(.8185,hypot(D,g.Z-p.seat)),bend=acos(sat(dist/.82));
@@ -634,7 +646,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     carry(p,dt,m,a,y);
     // Whoever is made of more than this knows what to do with it.
     if(rig.speech&&!p.habit){const say_=p.act==='talk'||p.puppet?.free&&p.puppet.talking,g_=p.felt?.gesture;if(say_||p.wasTalking>0){p.wasTalking=say_?1.6:p.wasTalking-dt;rig.speech.tick(p,dt,{speaking:say_&&(p.mouth>.02||p.energy>.3),gesture:say_?g_:null,level:p.mouth,size:p.felt?.frame.size??.8,away:p.eyeFar??9,leave:!say_})}}
-    if(rig.hold&&p.habit&&p.doing?.aim)for(let i=0;i<2;i++)if(p.doing.aim[i])rig.hold(i,p.doing.aim[i],p.doing.e);
+    if(rig.hold&&(p.habit||p.doing?.own)&&p.doing?.aim)for(let i=0;i<2;i++)if(p.doing.aim[i])rig.hold(i,p.doing.aim[i],p.doing.e);
     rig.after?.(p,dt,p.eyeFar??9);
     // From far off only the first thin layer can be seen.
     if(rig.painted.length){const far=p.eyeFar??9;for(const m of rig.painted)detail(m,far);if(rig.face.coat){rig.face.coat.visible=far<11;detail(rig.face.coat,far,3,11)}}

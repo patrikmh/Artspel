@@ -62,7 +62,7 @@ export function makeBeats(X){
     const k=c.stage;if(k!==2&&k!==3||c.n['jam'+k]||P.mode!=='push')return;if(P.v>.7&&hypot(P.x-H.x,P.z-H.z)<9)rolled+=dt;if(rolled<(k===2?24:34)||!X.idle()||beat()==='card')return;rolled=0;
     jam={t:0,k,n:0,a:0,v:0,amp:.3,rest:.5,push:0,side:random()<.5?-1:1};P.until=1e9;P.v=0;hear().street('door',0,{vel:.7,rate:.6});hear().street('splash',0,{vel:.6});X.fresh();later(.5,()=>X.mutter(k===2?asides.stuck:asides.again));if(k===2)later(6,()=>jam&&ui.note('Push when it rocks forward.',4200))}
   // Both hands against the frame, and the weight behind them.
-  function lean(dt,clock,reach){const j=jam;if(!j||hypot(H.x-X.cart.at.x,H.z-X.cart.at.z)>1.9)return;const a=X.cart.at,V=new T.Vector3(),F=new T.Vector3(),dx=a.x-H.x,dz=a.z-H.z,l=hypot(dx,dz)||1,f=[dx/l,dz/l],w=.55+.45*j.push,rig=X.hero.rig;rig.spine.rotation.x+=.30*w;rig.root.updateMatrixWorld(true);for(let i=0;i<2;i++){const s=i?1:-1;V.set(H.x+f[0]*(.42+.14*j.push)+f[1]*s*.20,KERB+.92,H.z+f[1]*(.42+.14*j.push)-f[0]*s*.20);F.set(f[0]*.3,.9,f[1]*.3);reach(rig,i,V,{pole:new T.Vector3(f[1]*s,-.8,-f[0]*s),fingers:F,palm:new T.Vector3(f[0],0,f[1]),weight:w});rig.arms[i].palm.tick(clock,dt,'flat',{life:.2,seed:i})}}
+  function lean(dt,clock,reach){if(going)return approach(dt);const j=jam;if(!j||hypot(H.x-X.cart.at.x,H.z-X.cart.at.z)>1.9)return;const a=X.cart.at,V=new T.Vector3(),F=new T.Vector3(),dx=a.x-H.x,dz=a.z-H.z,l=hypot(dx,dz)||1,f=[dx/l,dz/l],w=.55+.45*j.push,rig=X.hero.rig;rig.spine.rotation.x+=.30*w;rig.root.updateMatrixWorld(true);for(let i=0;i<2;i++){const s=i?1:-1;V.set(H.x+f[0]*(.42+.14*j.push)+f[1]*s*.20,X.height(H.x,H.z)+.96,H.z+f[1]*(.42+.14*j.push)-f[0]*s*.20);F.set(f[0]*.3,.9,f[1]*.3);reach(rig,i,V,{pole:new T.Vector3(f[1]*s,-.8,-f[0]*s),fingers:F,palm:new T.Vector3(f[0],0,f[1]),weight:w});rig.arms[i].palm.tick(clock,dt,'flat',{life:.2,seed:i})}}
   // Those who have found each other stay together.
   function settle(){
     if(over('list')&&!X.near('abe',at.abeAtGus))X.move('abe',...at.abeAtGus);if(over('dance')&&!X.near('clarence',at.withLoretta))X.move('clarence',...at.withLoretta)}
@@ -95,10 +95,18 @@ export function makeBeats(X){
     later(.5,()=>{blow(12);const l=course(a.x,a.z,{at:[tree.x,tree.z]}),q=carrot(l,17);way=[q[0]-a.x,q[1]-a.z];ribbon.go([q[0],2.9,q[1]],{s:3.4,high:3.4,side:2.4})});later(.9,()=>X.mutter(story.lost));
     later(4.2,()=>{const near=hypot(P.x-rest[0],P.z-rest[1])<34;rest_={sit:near};P.rest=true;P.to=near?[rest[0]-long[0]*.42+out[0]*.30,rest[1]-long[1]*.42+out[1]*.30]:[P.x,P.z];P.mode='aside'});
   }
-  function sat_(){if(!rest_||rest_.done)return;if(!rest_.sit){if(P.mode!=='set')P.mode='set';rest_.done=true;return}if(hypot(P.x-P.to[0],P.z-P.to[1])<.10){rest_.done=true;P.mode='set';P.v=0;const x=rest[0]-long[0]*.42,z=rest[1]-long[1]*.42;P.x=x;P.z=z;P.yaw=rest[2];Object.assign(X.piet.puppet,{sit:1,ground:true,low:.44,reach:[.36,.40]});X.fresh()}}
+  function sat_(){if(!rest_||rest_.done)return;if(!rest_.sit){if(P.mode!=='set')P.mode='set';rest_.done=true;return}if(hypot(P.x-P.to[0],P.z-P.to[1])<.10||rest_.turn){
+      // First round, then down.
+      P.mode='set';P.v=0;rest_.turn??=X.clock();const off=atan2(sin(rest[2]-P.yaw),cos(rest[2]-P.yaw)),e=min(.1,X.clock()-(rest_.last??X.clock()));rest_.last=X.clock();P.yaw+=Math.sign(off)*min(abs(off),e*3.0);if(abs(off)>.04&&X.clock()-rest_.turn<2.4||X.clock()-rest_.turn<.35)return;rest_.done=true;P.mode='set';P.v=0;const x=rest[0]-long[0]*.42,z=rest[1]-long[1]*.42;P.x=x;P.z=z;P.yaw=rest[2];Object.assign(X.piet.puppet,{sit:1,ground:true,low:.44,reach:[.36,.40]});X.fresh()}}
   const stand=p=>{delete p.puppet.sit;delete p.puppet.ground;delete p.puppet.low;delete p.puppet.reach};
-  function sit(){
-    const near=rest_?.sit&&rest_.done;if(near){H.x=rest[0]+long[0]*.42;H.z=rest[1]+long[1]*.42;H.face=PI-rest[2];Object.assign(X.hero.puppet,{x:H.x,z:H.z,yaw:rest[2],speed:0,sit:1,ground:true,low:.44,reach:[.38,.34]})}
+  // You walk the last steps to the bench, turn round, and sit down next to him.
+  let going=null;
+  function approach(dt){
+    const g=going;if(!g)return;g.t+=dt;const dx=g.x-H.x,dz=g.z-H.z,d=hypot(dx,dz);if(d>.06&&g.t<4){const v=min(1.35,.35+d*1.8),m=min(d,v*dt);H.x+=dx/d*m;H.z+=dz/d*m;if(d>.2){const to=atan2(dx,-dz);H.face+=atan2(sin(to-H.face),cos(to-H.face))*(1-exp(-dt*7))}H.speed=v;Object.assign(X.hero.puppet,{x:H.x,z:H.z,yaw:PI-H.face,speed:v});return}
+    H.speed=0;going=null;down_(true)}
+  function sit(){if(going)return;if(rest_?.sit&&rest_.done){X.halt();going={x:rest[0]+long[0]*.42+out[0]*.34,z:rest[1]+long[1]*.42+out[1]*.34,t:0};return}down_(false)}
+  function down_(near){
+    if(near){H.x=rest[0]+long[0]*.42;H.z=rest[1]+long[1]*.42;H.face=PI-rest[2];Object.assign(X.hero.puppet,{x:H.x,z:H.z,yaw:rest[2],speed:0,sit:1,ground:true,low:.44,reach:[.38,.34]})}
     X.frame('piet',!near);ui.lines(story.bench(),()=>{X.free();if(near){stand(X.hero);H.x+=out[0]*.55;H.z+=out[1]*.55}c.n.bench=1;X.keep();X.fresh();if(!ribbon.mesh.visible){const l=course(H.x,H.z,{at:[tree.x,tree.z]}),q=carrot(l,17);ribbon.put(q[0],2.4,q[1])}plan();ui.note('After it!',2200);follow=4;blow(10)},'After it')}
   function chase(dt){
     const s=ribbon.state,d=hypot(s.x-H.x,s.z-H.z);if(!ribbon.mesh.visible){const l=course(H.x,H.z,{at:[tree.x,tree.z],open:true}),q=carrot(l,min(14,along(l.slice(1))*.5));ribbon.put(q[0],1.6,q[1])}if(!perches.length)plan();
@@ -142,19 +150,19 @@ export function makeBeats(X){
   // Clap on two and four, and they forget the time.
   let dance=null;
   function waltz(then){
-    X.halt();dance={t:0,n:0,hits:0,warm:0,then,last:-1,beat:0};const [x,z,a]=at.loretta;dance.x=x+sin(a)*.42;dance.z=z+cos(a)*.42;dance.a=a;for(const id of ['loretta','clarence']){const p=X.person(id);p.puppet??={x:p.x,z:p.z,yaw:p.yaw,speed:0};p.puppet.act=undefined}
+    X.halt();dance={t:0,n:0,hits:0,warm:0,then,last:-1,beat:0};const [x,z,a]=at.loretta;dance.x=x+sin(a)*.42;dance.z=z+cos(a)*.42;dance.a=a;dance.y=X.height(dance.x,dance.z);for(const id of ['loretta','clarence']){const p=X.person(id);p.puppet??={x:p.x,z:p.z,yaw:p.yaw,speed:0};p.puppet.act=undefined}
     ui.cinema(true);later(1.2,()=>{if(!dance)return;const e=hear();for(const n of ['upright','bass','kit'])X.load(n);dance.tune=slowTune();e.start(dance.tune,{bpm:76,swing:.6});dance.go=X.clock();ui.cinema(false);ui.still(true);ui.prompt('Clap');ui.note('Clap on two, and on four.',3600)})}
   function clap(){const d=dance;if(!d?.go)return;const b=hear().now()??(X.clock()-d.go)*76/60,k=Math.round(b),off=abs(b-k),good=k%2===1&&off<.27&&k!==d.last;hear().street('clap',0,{vel:good?.8:.35});if(good){d.last=k;d.hits++;d.warm=min(1,d.warm+.16);X.air.confetti(d.x,3.4,d.z,3+floor(d.warm*7),1.8)}else d.warm=max(0,d.warm-.06)}
   function dancing(dt){
     const d=dance;if(!d)return;d.t+=dt;d.turn=(d.turn||0)+dt*(d.go?.22+.55*d.warm:0);const b=d.go?hear().now()??(X.clock()-d.go)*76/60:0,sway=.10*sin(b*PI/2),r=mix(.60,.36,smooth(d.t/3)),a=d.a+d.turn+.10*sin(b*PI/2);if(d.tune)d.tune.hot=d.warm;
-    [['loretta',1],['clarence',-1]].forEach(([id,s])=>{const p=X.person(id),x=d.x-sin(a)*r*s+cos(a)*sway,z=d.z-cos(a)*r*s-sin(a)*sway,g=p.puppet,m=smooth(d.t/1.6);g.x=mix(g.x,x,d.go?1:min(1,dt*3*m));g.z=mix(g.z,z,d.go?1:min(1,dt*3*m));g.yaw=a+(s>0?0:PI);g.speed=d.go?.34+.25*d.warm:0;g.look=0});
-    if(d.go&&(d.hits>=14||X.clock()-d.go>42)&&!d.end){d.end=1;ui.prompt('');hear().stop(2.6);later(1.4,()=>{ui.still(false);const f=d.then;for(const id of ['loretta','clarence']){const p=X.person(id);X.move(id,p.puppet.x,p.puppet.z,p.puppet.yaw)}dance=null;webb.on=false;f()})}}
+    [['loretta',1],['clarence',-1]].forEach(([id,s])=>{const p=X.person(id),x=d.x-sin(a)*r*s+cos(a)*sway,z=d.z-cos(a)*r*s-sin(a)*sway,g=p.puppet,m=smooth(d.t/1.6);g.x=mix(g.x,x,d.go?1:min(1,dt*3*m));g.z=mix(g.z,z,d.go?1:min(1,dt*3*m));g.yaw=a+(s>0?0:PI);g.speed=0;g.by={still:true,quick:.34};g.look=0});
+    if(d.go&&(d.hits>=14||X.clock()-d.go>42)&&!d.end){d.end=1;ui.prompt('');hear().stop(2.6);later(1.4,()=>{ui.still(false);const f=d.then;for(const id of ['loretta','clarence']){const p=X.person(id);p.puppet.by=null;X.move(id,p.puppet.x,p.puppet.z,p.puppet.yaw)}dance=null;webb.on=false;f()})}}
   // Two hands meet, the other two rest where they may.
   function hold(dt,clock,reach){const d=dance;if(!d||!d.go)return;const L=X.person('loretta'),C=X.person('clarence'),V=new T.Vector3(),F=new T.Vector3(),N=new T.Vector3(0,-.4,0),K=new T.Vector3();
     for(const [p,o,s] of [[L,C,1],[C,L,-1]]){p.rig.root.updateMatrixWorld(true);const yaw=p.puppet.yaw,r=[cos(yaw),-sin(yaw)],f=[sin(yaw),cos(yaw)],mx=(L.puppet.x+C.puppet.x)/2,mz=(L.puppet.z+C.puppet.z)/2,side=s>0?-1:1;
-      V.set(mx+r[0]*side*.44,KERB+1.24+.02*sin(clock*2),mz+r[1]*side*.44);F.set(r[0]*side*.5+f[0]*.4,.5,r[1]*side*.5+f[1]*.4);K.set(r[0]*side,-.8,r[1]*side);reach(p.rig,side>0?1:0,V,{pole:K,fingers:F,palm:N.set(-f[0]*s,0,-f[1]*s)});p.rig.arms[side>0?1:0].palm.tick(clock,dt,'soft',{life:.3,seed:s});
-      const other=-side,k=s>0?1.42:1.16;V.set(o.puppet.x-f[0]*.02+r[0]*other*.17,KERB+k,o.puppet.z-f[1]*.02+r[1]*other*.17);F.set(f[0]-r[0]*other*.4,.1,f[1]-r[1]*other*.4);K.set(r[0]*other,-1,r[1]*other);reach(p.rig,other>0?1:0,V,{pole:K,fingers:F,palm:N.set(-r[0]*other,-.3,-r[1]*other)});p.rig.arms[other>0?1:0].palm.tick(clock+2,dt,'soft',{life:.2,seed:s+3})}}
-  function danceShot(E,A,tall){const d=dance;if(!d)return null;const a=d.a+.5+.10*sin(X.clock()*.23)+.012*d.t,r=tall?3.3:2.8;E.set(d.x+sin(a)*r,KERB+1.36,d.z+cos(a)*r);A.set(d.x,KERB+1.12,d.z);return ['waltz',tall?48:40,r]}
+      V.set(mx+r[0]*side*.44,d.y+1.24+.02*sin(clock*2),mz+r[1]*side*.44);F.set(r[0]*side*.5+f[0]*.4,.5,r[1]*side*.5+f[1]*.4);K.set(r[0]*side,-.8,r[1]*side);reach(p.rig,side>0?1:0,V,{pole:K,fingers:F,palm:N.set(-f[0]*s,0,-f[1]*s)});p.rig.arms[side>0?1:0].palm.tick(clock,dt,'soft',{life:.3,seed:s});
+      const other=-side,k=s>0?1.42:1.16;V.set(o.puppet.x-f[0]*.02+r[0]*other*.17,d.y+k,o.puppet.z-f[1]*.02+r[1]*other*.17);F.set(f[0]-r[0]*other*.4,.1,f[1]-r[1]*other*.4);K.set(r[0]*other,-1,r[1]*other);reach(p.rig,other>0?1:0,V,{pole:K,fingers:F,palm:N.set(-r[0]*other,-.3,-r[1]*other)});p.rig.arms[other>0?1:0].palm.tick(clock+2,dt,'soft',{life:.2,seed:s+3})}}
+  function danceShot(E,A,tall){const d=dance;if(!d)return null;const a=d.a+.5+.10*sin(X.clock()*.23)+.012*d.t,r=tall?3.3:2.8;E.set(d.x+sin(a)*r,d.y+1.42,d.z+cos(a)*r);A.set(d.x,d.y+1.10,d.z);return ['waltz',tall?48:40,r]}
   // ——— Dawn ———
   const day={k:0,to:0},base=['uSky','uGlow','uHaze'].map(k=>X.stuff.u[k].value.clone()),light=[new T.Color(.235,.262,.325),new T.Color(.34,.275,.235),new T.Color(.235,.225,.235)];
   function morning(k){day.k=k;['uSky','uGlow','uHaze'].forEach((n,i)=>X.stuff.u[n].value.copy(base[i]).lerp(light[i],k));X.stuff.u.uDim.value=mix(1,.40,k);X.stuff.u.uFog.value=mix(.0052,.0072,k);snow.u.uLight.value=mix(1,1.5,k)}
@@ -165,7 +173,7 @@ export function makeBeats(X){
     if(c.dawn&&abs(day.to-day.k)>.002)morning(day.k+(day.to-day.k)*(1-exp(-dt*.45)))}
   if(c.stage>4)c.dawn=1;if(c.stage===4&&c.n.lost)X.stuff.u.uSnow.value=c.n.found?.30:.12;if(c.dawn)dawn(true);dress();settle();
   if(c.stage===4&&c.n.caught&&!c.n.found){ribbon.put(...tree.fork,.4);ribbon.state.hold=true;ribbon.state.droop=.10}
-  const api={lean,get jam(){return jam},ribbon,snow,gust,card,tree,rest,beat,get up(){return eye_},get dancing(){return dance},view,look,lower,tell,clap,hold,shot,danceShot,dawn,morning,dress,places,webb,
+  const api={lean,get jam(){return jam},ribbon,snow,gust,card,tree,rest,beat,get up(){return eye_},get dancing(){return dance},get going(){return going},view,look,lower,tell,clap,hold,shot,danceShot,dawn,morning,dress,places,webb,
     target(){const b=beat();if(!b)return null;if(['card','toldTree','toldSea','lost','bench','found'].includes(b))return {id:'piet',at:[P.x,P.z]};if(b==='chase')return {id:'strip',at:[ribbon.state.x,ribbon.state.z],open:true};return {id:'w_'+b,at:windows[b].at,open:true}},
     // Where he is going with his cart meanwhile.
     goal(){const b=beat();if(!b)return undefined;if(b==='avenue')return {id:b,at:[-62.8,-158.4]};if(b==='tree')return {id:b,at:park.gate};if(b==='sea')return {id:b,at:[3.4,174.3]};if(b==='found')return {id:b,at:park.gate};return null},

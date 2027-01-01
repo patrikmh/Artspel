@@ -5,6 +5,7 @@ import {shapes} from '../hands.js';
 import {drift} from '../performance.js';
 import {reach} from './reach.js';
 import {makeGestures} from './gestures.js';
+import {makeStride} from './stride.js';
 // People made of real anatomy. Their bodies were built, dressed and lit
 // beforehand (tools/ny/human); here they get joints that the rest of the game
 // already knows how to move, fingers, facial muscles and coats that swing.
@@ -51,7 +52,7 @@ export function makeHumans(index,skins,{phone=false}={}){
     const legs=['R','L'].map(k=>{const hip=group(frame,'hi'+k),knee=group(hip,'kn'+k,'hi'+k),ankle=group(knee,'an'+k,'kn'+k);bones[at['hi'+k]]=hip;bones[at['kn'+k]]=knee;bones[at['an'+k]]=ankle;return {hip,knee,ankle}});
     const eyes=['R','L'].map(k=>{const g=group(head,'ey'+k,'head');bones[at['ey'+k]]=g;return g}),coat=Array.from({length:8},(_,i)=>{const g=group(hips,'c'+i,'hips');bones[at['c'+i]]=g;g.userData={a:i/8*2*PI,x:0,z:0,vx:0,vz:0};return g});
     Object.assign(bones,{0:hips,1:spine,2:neck,3:head});const skeleton=new T.Skeleton(bones,J.map(t=>new T.Matrix4().makeTranslation(-t[0],-t[1],-t[2])));
-    const own={uMap:{value:black},uForm:{value:flat},uOwn:{value:0},uWet:{value:def.dry?0:1},uTailor:{value:(def.body||def.id)==='hero'?1:0},uCape:{value:b.cape?1:0},uFold:{value:new T.Vector4()},uLash:{value:['ruth','dot','harriet','loretta','ada','june','mika'].includes(def.body||def.id)?.60:.30},uGaze:{value:new T.Vector3()},uLips:{value:new T.Vector3()},uFace:{value:new T.Vector4(J[at.eyR][1],J[at.eyR][2],abs(J[at.eyR][0]),me.age??b.age??.4)},uHair:{value:(def.body||def.id)==='june'?new T.Vector4(.016,.0125,.0105,.25):new T.Vector4(1,1,1,(def.body||def.id)==='clarence'?.25:1)}},parts=[];let body=null,state='away',level=-1,shown=true;
+    const own={uMap:{value:black},uForm:{value:flat},uOwn:{value:0},uWet:{value:def.dry||(def.body||def.id)==='clarence'?0:1},uTailor:{value:(def.body||def.id)==='hero'?1:0},uCape:{value:b.cape?1:0},uToe:{value:new T.Vector2()},uFold:{value:new T.Vector4()},uLash:{value:['ruth','dot','harriet','loretta','ada','june','mika'].includes(def.body||def.id)?.60:.30},uGaze:{value:new T.Vector3()},uLips:{value:new T.Vector3()},uFace:{value:new T.Vector4(J[at.eyR][1],J[at.eyR][2],abs(J[at.eyR][0]),me.age??b.age??.4)},uHair:{value:(def.body||def.id)==='june'?new T.Vector4(.016,.0125,.0105,.25):(def.body||def.id)==='hero'?new T.Vector4(.030,.021,.017,.8):new T.Vector4(1,1,1,(def.body||def.id)==='clarence'?.25:1)}},parts=[];let body=null,state='away',level=-1,shown=true;
     const rig={root,frame,hips,spine,neck,head,arms,legs,eyes,coat,bones,skirt:null,props:{},painted:[],burden:[1,1],collar:J[at.shR][1]-J[at.spine][1],hip:abs(J[at.hiR][0]),limb:[J[at.elR].map((v,i)=>v-J[at.shR][i]),J[at.wrR].map((v,i)=>v-J[at.elR][i])],me,own,get ready(){return state==='here'},get body(){return body}};
     // ——— Coming closer: first the shape, then the picture of it ———
     async function fetch_(){
@@ -121,6 +122,8 @@ export function makeHumans(index,skins,{phone=false}={}){
     }
     function dress(d){
       const h=d.head,n=h.verts,P=new Float32Array(n*3),N=new Float32Array(n*3),mark=new Uint8Array(n*4);for(let i=0;i<n;i++){for(let c=0;c<3;c++){P[i*3+c]=d.p[i*3+c]/32767*h.ext+h.mid[c];N[i*3+c]=d.n[i*3+c]/127}mark[i*4]=d.k[i]}trim(d,n);if(b.hem)lengthen(d,P,n);if(b.coat)tuck(d,P);if(b.cap)press_(d,P,n);if((def.body||def.id)==='dot')pluck(d,P);if(b.hat_)shorn(d,P);if(['ruth','harriet','loretta','ada'].includes(def.body||def.id))pull(d,P,n);groom(d,P,N,n);
+      // The back of a waistcoat is cut in one line: what shows below it is dyed like it.
+      if((def.body||def.id)==='clarence'){let c=null;for(let i=0;i<n&&!c;i++)if(d.k[i]===1&&d.u[i*2]>64000&&abs(P[i*3])<.06&&P[i*3+1]>1.2&&P[i*3+1]<1.38&&P[i*3+2]<-.05)c=[d.c[i*4],d.c[i*4+1],d.c[i*4+2]];if(c)for(let i=0;i<n;i++)if(d.k[i]===1&&d.u[i*2]<=64000&&abs(P[i*3])<.10&&P[i*3+2]<-.02&&P[i*3+1]>1.33&&P[i*3+1]<1.409+1.2*P[i*3]**2)for(let q=0;q<3;q++)d.c[i*4+q]=min(255,c[q]*1.62)}
       const A={position:new T.BufferAttribute(P,3).setUsage(T.DynamicDrawUsage),normal:new T.BufferAttribute(N,3).setUsage(T.DynamicDrawUsage),uv:new T.BufferAttribute(d.u,2,true),tint:new T.BufferAttribute(d.c,4,true),mark:new T.BufferAttribute(mark,4),skinIndex:new T.BufferAttribute(d.j,4),skinWeight:new T.BufferAttribute(d.w,4,true)},fine=phone?skins.near:skins.fine;
       let o=0;h.sets.forEach((k,i)=>{if(!k){return}const g=new T.BufferGeometry();for(const q in A)g.setAttribute(q,A[q]);g.setIndex(new T.BufferAttribute(d.i.subarray(o,o+k),1));o+=k;const lod=i>>1,hair=i&1,add=(m,l,order=0)=>{const s=new T.SkinnedMesh(g,m);s.bind(skeleton,new T.Matrix4());s.frustumCulled=false;s.layers.mask=l;s.renderOrder=order;s.visible=false;s.lod=lod;root.add(s);parts.push(s);return s};
         const mask=lod===0?1:lod===1?3:3;add((lod?skins.plain:fine)(own,hair?1:0),mask);if(hair&&!lod&&!phone)add(fine(own,2),1,6)});
@@ -161,16 +164,19 @@ export function makeHumans(index,skins,{phone=false}={}){
     // The places were laid out for bodies with a taller head. Here they are
     // moved to the same spot on this one, and what touches the face follows it.
     const sp=J[at.spine],eye=J[at.eyR][1]-sp[1],marks=[[-.3,-.3],[0,0],[.44,J[at.shR][1]-sp[1]],[.56,eye-.075],[.74,eye+.025],[.88,eye+.10],[1.1,eye+.30]],skull=J[at.head].map((v,i)=>v-sp[i]),deep=(J[at.eyR][2]+.012)/.137;
-    const upto=y=>{let i=1;while(i<marks.length-1&&marks[i][0]<y)i++;const [a,b]=marks[i-1],[c,d]=marks[i];return b+(d-b)*(y-a)/(c-a)},goal=new T.Vector3(),stuck=new T.Vector3(),face_=new T.Vector3(),pole=new T.Vector3();
+    const upto=y=>{let i=1;while(i<marks.length-1&&marks[i][0]<y)i++;const [a,b]=marks[i-1],[c,d]=marks[i];return b+(d-b)*(y-a)/(c-a)},goal=new T.Vector3(),stuck=new T.Vector3(),face_=new T.Vector3(),pole=new T.Vector3(),low=new T.Vector3();
     rig.hold=(i,[x,y,z,splay,palm=0,fingers=null,facing=null],k)=>{
       if(k<.004)return;const s=i?1:-1,Y=upto(y),q=smooth((y-.49)/.07)*(1-smooth((y-.92)/.05)),up=smooth((y-.78)/.12);
       spine.updateWorldMatrix(true,false);goal.set(x*.92,Y,q?z*mix(1,deep,q):z);
       if(q){head.updateWorldMatrix(true,false);stuck.set(goal.x-skull[0],Y-skull[1],goal.z-skull[2]);head.localToWorld(stuck)}
-      spine.localToWorld(goal);if(q)goal.lerp(stuck,q);
-      z<-.05?pole.set(s*.75,-.25,-1):pole.set(s*(.30+splay*.9),mix(-1,-.15,up),mix(-.38,-.1,up));pole.transformDirection(spine.matrixWorld);
+      z<-.05?pole.set(s*.75,-.25,-1):pole.set(s*(.30+splay*.9),mix(-1,-.15,up),mix(-.38,-.1,up));
+      // A hand that hangs straight down has its elbow behind it, not under it.
+      {const dx=goal.x-J[at.shR][0]*(i?-1:1),dy=sp[1]+goal.y-J[at.shR][1],dz=goal.z-(J[at.shR][2]-sp[2]),k=smooth((-dy/hypot(dx,dy,dz)-.62)/.33);low.set(s*.42,-.15,-.9);pole.normalize().lerp(low,k)}
+      spine.localToWorld(goal);if(q)goal.lerp(stuck,q);pole.transformDirection(spine.matrixWorld);
       if(fingers)reach(rig,i,goal,{pole,weight:min(1,k),fingers:stuck.set(...fingers).transformDirection(spine.matrixWorld),palm:face_.set(...facing).transformDirection(spine.matrixWorld)});
       else palm?reach(rig,i,goal,{pole,weight:min(1,k),fingers:stuck.set(-palm*.10,1,.45).transformDirection(spine.matrixWorld),palm:face_.set(-palm,0,0).transformDirection(spine.matrixWorld)}):reach(rig,i,goal,{pole,weight:min(1,k)});
     };
+    rig.stride=makeStride(rig);
     rig.speech=makeGestures(rig,Object.keys(index).indexOf(def.body||def.id)+3);
     // ——— What hangs round the legs ———
     rig.after=(p,dt,far)=>{
@@ -180,7 +186,9 @@ export function makeHumans(index,skins,{phone=false}={}){
       const n=max(1,min(6,Math.ceil(dt*60))),e=min(.05,dt/n),spin=p.spin||0,run=p.v||0;const f=legs.map(l=>-l.hip.rotation.x),sd=legs.map(l=>l.hip.rotation.z),tilt=hips.rotation.x;
       for(const c of coat){const u=c.userData,s=sin(u.a),k=cos(u.a),wl=.5+.5*s,wr=1-wl,mean=(f[0]*wr+f[1]*wl),lead=k>0?max(f[0]*(wr*.55+.45),f[1]*(wl*.55+.45),mean):min(f[0]*(wr*.55+.45),f[1]*(wl*.55+.45),mean);
         const sit=smooth((min(f[0],f[1])-.7)/.5),fx=mix(mix(mean*.84,lead*(k>0?1:.66),abs(k)),k>-.2?mean*.96:mean*.30,sit)-tilt*.5-.05*run*(1-.4*k),out=.035*abs(spin)*.5+.010*run,wind=.012*drift((p.clock||0)*.9+u.a,3),tx=-(fx+k*(out+wind)),tz=(sd[0]*wr+sd[1]*wl)*.8+s*(out+wind);
-        for(let j=0;j<n;j++){u.vx+=e*(150*(tx-u.x)-15*u.vx);u.x+=e*u.vx;u.vz+=e*(150*(tz-u.z)-15*u.vz);u.z+=e*u.vz}c.rotation.set(u.x,0,u.z)}
+        for(let j=0;j<n;j++){u.vx+=e*(150*(tx-u.x)-15*u.vx);u.x+=e*u.vx;u.vz+=e*(150*(tz-u.z)-15*u.vz);u.z+=e*u.vz}
+        // Cloth may hang back behind a leg, but a leg never goes through it.
+        if(k>.3&&sit<.5){const push=-(max(f[0]*min(1,wr*1.5),f[1]*min(1,wl*1.5))*1.04+.03)*smooth((k-.3)/.4)-tilt*.0;if(u.x>push&&push<-.05){u.x=push;u.vx=min(0,u.vx)}}c.rotation.set(u.x,0,u.z)}
     };
     rig.dispose=()=>{live.delete(rig);for(const p of parts){p.removeFromParent();p.geometry.dispose()}parts.length=0;own.uMap.value!==black&&own.uMap.value.dispose();own.uForm.value!==flat&&own.uForm.value.dispose();own.uMap.value=black;own.uForm.value=flat;body=null;painting=false;state='away';level=-1};
     rig.fetch=fetch_;if(def.tools)def.tools({arms,spine,hips,head,legs,root,rig,props:rig.props});return rig;

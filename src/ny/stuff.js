@@ -427,10 +427,13 @@ export function makeBodies(stuff,{lite=false}={}){
 // Everything a person is made of in one go, told apart by a mark on every
 // corner: 0 skin, 1 cloth, 2 hair, 3 leather, 4 metal, 5 eye, 6 mouth.
 const fleshVertex=`
-in vec4 tint,mark;out vec3 vP,vN,vR,vO;out vec4 vC;out vec2 vUv;flat out float vK;
+in vec4 tint,mark;out vec3 vP,vN,vR,vO;out vec4 vC;out vec2 vUv;flat out float vK;uniform vec2 uToe;
 #include <skinning_pars_vertex>
-void main(){vUv=uv;vC=tint;vK=mark.x;vR=position;vO=normal;mat4 m=skinWeight.x*getBoneMatrix(skinIndex.x)+skinWeight.y*getBoneMatrix(skinIndex.y)+skinWeight.z*getBoneMatrix(skinIndex.z)+skinWeight.w*getBoneMatrix(skinIndex.w);
-  vec4 w=m*vec4(position,1.);w/=max(w.w,1e-4);vP=w.xyz;vN=normalize(mat3(m)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
+void main(){vUv=uv;vC=tint;vK=mark.x;vR=position;vO=normal;vec3 at=position,up=normal;
+  // Leather bends where the toes do.
+  if(mark.x>2.5&&mark.x<3.5&&position.y<.14){float b=(position.x<0.?uToe.x:uToe.y)*smoothstep(.092,.142,position.z),s=sin(-b),c=cos(-b);vec2 q=vec2(at.z-.118,at.y+.0235);at.z=.118+q.x*c+q.y*s;at.y=-.0235+q.y*c-q.x*s;up=vec3(normal.x,normal.y*c-normal.z*s,normal.z*c+normal.y*s);}
+  mat4 m=skinWeight.x*getBoneMatrix(skinIndex.x)+skinWeight.y*getBoneMatrix(skinIndex.y)+skinWeight.z*getBoneMatrix(skinIndex.z)+skinWeight.w*getBoneMatrix(skinIndex.w);
+  vec4 w=m*vec4(at,1.);w/=max(w.w,1e-4);vP=w.xyz;vN=normalize(mat3(m)*up);gl_Position=projectionMatrix*viewMatrix*w;}`;
 const fleshFragment=`
 precision highp float;precision highp int;precision highp sampler2DArray;
 in vec3 vP,vN,vR,vO;in vec4 vC;in vec2 vUv;flat in float vK;out vec4 pc_fragColor;

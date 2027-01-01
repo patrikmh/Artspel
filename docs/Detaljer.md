@@ -256,3 +256,20 @@ det som syntes och vad som gjordes åt det.
 203. Mr. Webbs hår glittrar inte längre av brus.
 204. Gästerna vid midnatt fryser, tittar på klockan och rör sig medan de väntar.
 205. På telefon ligger repliken ovanför knappen, aldrig över den.
+206. Skorna står stilla på gatan medan kroppen går över dem.
+207. Hälen först, sedan hela foten, sedan tårna. Lädret böjs där tårna böjs.
+208. Ingen står längre två centimeter ned i trottoaren.
+209. Stegen är längre och lugnare, ungefär två och ett halvt i sekunden i stället för tre.
+210. Överkroppen lutar framåt när man sätter fart och rätar upp sig när man bromsar.
+211. Trottoarkanten är ett steg för foten, inte ett hopp för hela kroppen.
+212. Helt om är en inbromsning, en fot i marken och en vridning.
+213. Låret knuffar fram rockskörtet i stället för att gå igenom det.
+214. Armen vänder sig aldrig ut och in mellan två gester.
+215. Alla har sitt eget sätt att dansa vid midnatt, på takten.
+216. Mondrian dansar bara räta vinklar.
+217. På Blue Note landar varje steg på sin ruta.
+218. Loretta och Mr. Webb håller i varandra på rätt höjd, även på gatan.
+219. Man går fram till bänken, vänder sig om och sätter sig. Mondrian också.
+220. Clarence, Loretta och Sal vaggar i takt medan de väntar.
+221. Bakhuvudet har en jämn hårfärg, utan rostfläck.
+222. Händerna ligger mot kärran och inte i luften ovanför när man skjuter på.
