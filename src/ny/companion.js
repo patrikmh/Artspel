@@ -20,6 +20,8 @@ export function carrot(l,s){
   for(let i=2;i<l.length;i++){const dx=l[i][0]-l[i-1][0],dz=l[i][1]-l[i-1][1],q=hypot(dx,dz);if(q<.01)continue;if(s<=q||i===l.length-1){const u=min(1,s/q);return [l[i-1][0]+dx*u,l[i-1][1]+dz*u,atan2(dx,dz)]}s-=q}
   const e=l[l.length-1];return [e[0],e[1],null];
 }
+// How fast you walk when you walk next to him: a little slower in front, a little faster behind.
+export const sideBySide=(want,yaw,P)=>want>1.9&&P.beside>.3&&abs(wrap(yaw-P.yaw))<.7?mix(want,max(1.7,min(2.9,2.38+(1.25-P.fore)*.55)),smooth((P.beside-.3)/.5)):want;
 export function makeCompanion({P,H,cart,piet,push,free,gap,height,goal,playing,trail,eye,cam}){
   const lead={t:0,path:null,rest:0,ahead:0,lane:0,g:null},V=new T.Vector3(),F=new T.Vector3(),N=new T.Vector3(),K=new T.Vector3();P.grip=0;P.mode='push';P.until=0;let time=0;
   const local=(x,z)=>{const a=cart.at;return [a.x+x*cos(a.yaw)+z*sin(a.yaw),a.z-x*sin(a.yaw)+z*cos(a.yaw)]};

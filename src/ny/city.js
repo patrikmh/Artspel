@@ -17,7 +17,7 @@ import {makeClub,voiceOf,person,quiet,sounds,company} from './club.js';
 import {makeCart,makePigeon,makePages,flutter,makeBits,makeLetter,makeAir} from './street.js';
 import {makeBoard} from './board.js';
 import {reach} from './reach.js';
-import {makeCompanion,course,carrot,along} from './companion.js';
+import {makeCompanion,course,carrot,along,sideBySide} from './companion.js';
 import {makeDances,pulse as makePulse,spans} from './dances.js';
 import {makeBreath} from './breath.js';
 import {makeTogether} from './together.js';
@@ -278,7 +278,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
     if(l>.08&&!gone&&!tour){const q=paved?.next();if(q){const e=wrap(atan2(q.x-H.x,H.z-q.z)-dir);if(abs(e)<.85)dir+=max(-.42,min(.42,e))*.62}}
     if(l<.08&&!gone)eye.swing=max(0,eye.swing-dt*3);
     // Side by side: nobody has to count, the pace finds itself. Whoever wants to run, runs.
-    if(want>1.9&&!input.run&&P.beside>.3&&abs(wrap(PI-dir-P.yaw))<.7)want=mix(want,max(1.7,min(2.9,2.38+(1.25-P.fore)*.55)),smooth((P.beside-.3)/.5));
+    if(!input.run)want=sideBySide(want,PI-dir,P);
     // To turn right round one brakes, puts a foot down and goes round it.
     const off_=want?abs(wrap(dir-H.face)):0,sharp=smooth((off_-.8)/1.2)*sat(H.speed/1.3);if(want){H.face+=wrap(dir-H.face)*(1-exp(-dt*mix(9,5.2,sharp)))}{const to=want*max(.10,cos(wrap(dir-H.face)));H.speed+=(to-H.speed)*(1-exp(-dt*(to>H.speed?5:mix(8,12,sharp))))}if(H.speed<.03)H.speed=0;
     const px=H.x,pz=H.z,n=max(1,Math.ceil(H.speed*dt/.12));for(let i=0;i<n;i++){const q=push(H.x+sin(H.face)*H.speed*dt/n,H.z-cos(H.face)*H.speed*dt/n,.31);H.x=q[0];H.z=q[1]}

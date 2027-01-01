@@ -16,7 +16,9 @@ export function reach(rig,i,target,{pole,fingers,palm,weight=1}={}){
   if(part){elbow.updateWorldMatrix(false,false);wrist.updateWorldMatrix(false,false);E0.setFromMatrixPosition(elbow.matrixWorld);W0.setFromMatrixPosition(wrist.matrixWorld);shoulder.getWorldQuaternion(q0);elbow.getWorldQuaternion(q1);qh.copy(wrist.quaternion);
     // Round the shoulder, not straight through the ribs.
     D.subVectors(T0,S);S0.subVectors(W0,S);const a=D.length(),b=S0.length(),l=b+(a-b)*w;D.divideScalar(a||1);S0.divideScalar(b||1);q2.setFromUnitVectors(S0,D);Q.identity().slerp(q2,w);T0.copy(S0).applyQuaternion(Q).multiplyScalar(l).add(S);
-    N.subVectors(E0,S);N.addScaledVector(S0,-N.dot(S0));if(N.lengthSq()<1e-7)N.copy(N0);N.normalize();N.applyQuaternion(Q);N0.lerp(N,1-w);if(N0.lengthSq()<1e-6)N0.copy(N);
+    N.subVectors(E0,S);N.addScaledVector(S0,-N.dot(S0));if(N.lengthSq()<1e-7)N.copy(N0);N.normalize();N.applyQuaternion(Q);
+    // The elbow goes round the arm to its new side. Straight across it would snap over halfway.
+    D.subVectors(T0,S).normalize();N.addScaledVector(D,-N.dot(D)).normalize();N0.addScaledVector(D,-N0.dot(D));if(N0.lengthSq()<1e-6)N0.copy(N);else{N0.normalize();const turn=Math.atan2(F.crossVectors(N,N0).dot(D),N.dot(N0));N0.copy(N).applyQuaternion(q2.setFromAxisAngle(D,turn*w))}
     E0.sub(S).normalize();W0.sub(S).addScaledVector(E0,-l1).normalize()}
   D.subVectors(T0,S);const far=Math.min(D.length(),(l1+l2)*.998),d=D.normalize();const c=Math.max(-1,Math.min(1,(l1*l1+far*far-l2*l2)/(2*l1*far))),s=Math.sqrt(1-c*c);
   F.copy(N0).addScaledVector(d,-N0.dot(d)).normalize();

@@ -61,7 +61,7 @@ De tre rummen ger staden dess färger. Vägen mellan dem handlar om mannen med k
 ## Kod, src/ny/
 - **Staden:** `plan.js` gatunätet ur verkliga koordinater, `lots.js` tomter och hus, `houses.js` husen nära och långt bort, `ground.js` gata och trottoar, `props.js` lyktor, bilar, träd, `neon.js` neon ur enstreckade bokstäver, `signs.js`/`signmap.js` skyltar, `places.js` allt det bara finns ett av, `town.js` sätter ihop det.
 - **Ytan:** `stuff.js` ett enda material för hela staden, lampor i ett rutnät, hud, hår och tyg. `film.js` spegel, glöd, skärpedjup, silver till färg. En färg vaknar som en våg i världens koordinater (`wakeY`, `wakeR`, `wakeB`, `wakeG`). Alfa 1 betyder alltid i färg, alfa 0,5 hud.
-- **Människorna:** `human.js` skelett, fingrar, ansiktsmuskler och rockar, `reach.js` händer som måste vara någonstans på centimetern, `stride.js` stegen: varje sko låses i gatan, rullar från häl till tå och böjs vid tårna, `dances.js` danserna på takten, `players.js` musikerna. Agerandet är samma motor som i Stjärnenatt, `src/townsfolk.js`.
+- **Människorna:** `human.js` skelett, fingrar, ansiktsmuskler och rockar, `reach.js` händer som måste vara någonstans på centimetern, `stride.js` stegen: varje sko låses i gatan, rullar från häl till tå och böjs vid tårna, `dances.js` danserna på takten och det händerna gör när inget händer, `together.js` du och Mondrian sida vid sida, `breath.js` andedräkten, `players.js` musikerna. Agerandet är samma motor som i Stjärnenatt, `src/townsfolk.js`.
 - **Klubbarna:** `rooms.js` tre rum, `gear.js` instrument och möbler, `club.js` tejp, växelspel och dans, `tape.js` duken och tavlan på kärran.
 - **Musiken:** `band.js` instrumenten, `samples.js` var varje ton ligger, `tunes.js` fyra stycken som inte är klara förrän någon spelar dem.
 - **Berättelsen:** `script.js` allt som sägs, `voicebank.js` var varje inspelad replik ligger, `city.js` natten, sysslorna, kameran och midnatt, `beats.js` det som händer mellan klubbarna, `pavement.js` gatan som går att spela, `companion.js` Mondrian och kärran, `street.js` kärran, duvan, katten, tidningarna, `route.js` vägen dit, `ui.js` texter och karta, `notes.js` skissbokens uppslag.
@@ -69,12 +69,21 @@ De tre rummen ger staden dess färger. Vägen mellan dem handlar om mannen med k
 - Bilder: `ny-stone.webp`, `ny-relief.webp`, `ny-signs.webp`, `ny-show.webp`. Verktygen som gjorde dem ligger i `tools/ny/`.
 
 ### Hur de rör sig
-`test/movement.mjs` mäter fjorton New York-bor bild för bild: glidande skor, ryck i leder, händer genom bröstkorgen, skor under gatan och folk som står som stolpar. Kör med `-v` för en tabell per person. Innan skorna låstes gled 18 % av bilderna där en fot stod still, nu drygt 2 %. Det som återstår är skon som just lyfter eller landar.
+`test/movement.mjs` mäter fjorton New York-bor bild för bild: glidande skor, ryck i leder, händer genom bröstkorgen, skor under gatan och folk som står som stolpar. Kör med `-v` för en tabell per person. Innan skorna låstes gled 18 % av bilderna där en fot stod still, nu 1,8 %. Det som återstår är skon som just lyfter eller landar.
 
 - **Steg:** foten landar där kroppen kommer att vara, inte där den är. Går man åt sidan eller bakåt följer fötterna med.
 - **Helt om:** man bromsar, sätter ned foten och går runt den.
 - **Sätta sig och resa sig:** skorna står kvar, överkroppen fälls fram och vikten flyttas.
 - **Danserna** (`boogie`, `charleston`, `sway`, `clap`, `cheer`, och Mondrians egen `ruler` med bara räta vinklar) följer takten i det som spelas. Vem som dansar vad står i `joys` i `city.js`.
+- **Sida vid sida:** Mondrian går först, men den som kommer ikapp har honom bredvid sig. Takten jämkas från båda håll, de går i steg, ser på varandra när någon säger något, och handen närmast lägger sig på tavlans kant. Det han anmärker på pekar han på med en arm, den andra håller kärran.
+- **Stå still:** efter några sekunder åker händerna i fickorna, halsduken rättas till eller händerna värms (`waits` i `dances.js`). Mondrian släpper skaklarna, rättar till glasögonen, mäter gatan med tummen eller lägger händerna på ryggen. Nära en klubb börjar en fot följa musiken.
+- **Kroppen är i vägen:** `girth` i `human.js` mäter hur tjock var och en är, skiva för skiva. Underarmar och händer skjuts ut till tyget i stället för in genom västen.
+
+### Hur de ser ut
+- **Tyg:** vecken räknas i vertexprogrammet (`drapeGLSL` i `stuff.js`) ur hur armar och ben är böjda. Tyg som ligger under ett annat plagg hålls stilla (`mark.z`).
+- **Ansikten:** ögonbryn ritas hår för hår i fragmentprogrammet, mustascher med sex strån per remsa. Kvinnornas ögonbryn låg så brant att de såg arga ut på alla, `mild` lägger dem flatare.
+- **Händer:** fyra fingrar, spridning, tumme och hur tummen ligger mot handen. Vänsterhandens halva fingrar var sparade som mun och saknades på håll, `glove` ger tillbaka dem.
+- **Ljuset:** lamporna delas ut i rutor om fem meter. En ruta får en lampa om ett av hörnen ser den, och gränserna löses upp i ett korn som byts varje bild (`uTick`).
 
 ## Röster
 Sexton röster från ElevenLabs, 174 repliker, engelska. Dialekten är vald, inte beskriven: varje roll läses av en röst som själv talar så. New York-borna har röster från New York (Brooklyn, Long Island, Harlem), Mondrian och Willem läses av holländare, Tomasz av en polack, Mr. Ferrante av en italiensk New York-bo. Ada är från Södern, som många av pianisterna. Rösternas namn, id och inställningar står i `tools/ny/sound/voices/cast.json`.
