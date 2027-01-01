@@ -577,7 +577,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     const F=p.felt.frame,J=p.felt.laugh;rig.spine.rotation.x+=F.lean+.012*J;if(own_){const q=p.tilt??={x:0,v:0},to=.055*sat((p.v-.8)/1.2)*m+max(-.10,min(.10,rig.stride.drive*.045)),n=max(1,Math.ceil(dt*60));for(let j=0;j<n;j++){q.v+=dt/n*(60*(to-q.x)-12*q.v);q.x+=dt/n*q.v}rig.spine.rotation.x+=q.x;rig.hips.rotation.x+=.5*q.x}rig.spine.rotation.y+=.4*F.turn;rig.spine.position.y=(rig.spine0??=rig.spine.position.y)+F.rise*.5+.004*J;
     rig.neck.rotation.set(0,look*.35,0);
     rig.head.rotation.set(mix(now[3],now[3]*.25-.04,at)-m*w.lean*.7+.05*p.mouth+.09*(p.stress||0)*(p.act==='talk'?0:1)+.11*(p.heed||0)*max(0,sin(p.clock*2.9))*smooth(sin(p.clock*.8+p.index)*3),mix(now[4],0,at*.8)+look*.65+m*.13*sin(a)+m*.22*drift(p.clock*.33,p.index*5+71)*(1-at),now[5]+now[19]*.9+m*.03*cos(load)+F.tilt+.03*at*sin(p.clock*1.3),'YXZ');
-    rig.head.rotation.x+=F.chin+p.felt.nod+.03*J-(p.headY||0);rig.head.rotation.y+=p.felt.shake+.6*F.turn+(p.headX||0);for(const a of rig.arms)a.shoulder.position.y=(rig.collar??.44)+F.shoulders*1.2+.05*max(0,now[25])+.005*J;
+    rig.head.rotation.x+=F.chin+p.felt.nod+.03*J-(p.headY||0);rig.head.rotation.y+=p.felt.shake+.6*F.turn+(p.headX||0);for(const a of rig.arms){let up=0;if(rig.stride){const q=a.shoulder.quaternion,y=1-2*(q.x*q.x+q.z*q.z);up=a.up_=(a.up_||0)+(smooth((.35-y)/1.25)-(a.up_||0))*(1-exp(-dt*14))}a.shoulder.position.y=(rig.collar??.44)+F.shoulders*1.2+.05*max(0,now[25])+.005*J+.052*up;if(rig.stride){a.x0??=a.shoulder.position.x;a.shoulder.position.x=a.x0*(1-.13*up)}}
     // Ribs open, eyes go first, then the head, then the chest.
     if(bow){rig.spine.rotation.x+=bow;rig.head.rotation.x-=bow*.55}
     if(rig.ribs){const b=sin(p.breath),big=1+.9*m+.5*(p.speak?1:0);rig.ribs.scale.set(1+.009*b*big,1+.004*b,1+.022*b*big);p.follow=(p.follow||0)+(p.lookY*at-(p.follow||0))*(1-exp(-dt*2.6));rig.spine.rotation.y+=.20*p.follow*(1-m*.6);rig.head.rotation.y+=.10*f0(p)-.12*p.follow;rig.head.rotation.x-=.05*p.felt.gazeY}
@@ -588,7 +588,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
       const s=i*2-1,o=7+i*6,{shoulder,elbow,wrist}=rig.arms[i],holds=mix(1,.22,quint((-.3-now[o])/.5))*(rig.burden[i]??1);
       const back=m*w.swing*(1.12+.16*s*drift(p.clock*.4,p.index*5+72))*cos(a+i*PI-.25)*holds;
       const free_=p.def.build.real?m*(1-(rig.burden[i]===0?1:0))*holds:0;
-      shoulder.rotation.set(now[o]+(.62+.24*free_)*back+.24*free_,now[o+1],now[o+2]+s*(.03+m*.05),'XYZ');
+      shoulder.rotation.set(now[o]+(.62+.24*free_)*back+.24*free_,now[o+1],now[o+2]+s*((p.def.build.real?-.022:.03)+m*.05),'XYZ');
       elbow.rotation.set(now[o+3]-m*mix(p.def.build.real?.10+.16*sat((p.v-1)/.8):.18,.95,run)*holds-.26*soft(-m*w.swing*cos(a+i*PI-.62)*holds),0,now[o+4]);
       const H=p.hands??=[{t:.15,v:0},{t:.15,v:0}],g=p.talking||p.speak?p.felt.gesture:null,mine=p.act==='talk'&&(i===p.arm||p.two&&g&&signs[g.kind][6]),full=(p.jug&&p.def.fixed&&p.act==='jug')?1:holding[p.def.prop]?.[i]||0;
       const do_=p.doing&&p.doing.e>.25&&p.doing.fingers[i]?p.doing:null,turnTo=do_?do_.turns[i]:full?0:mine&&g?mix(.35,turned[g.kind],g.k):p.act==='talk'&&i===p.arm?.35+.5*sin(p.beat*2.4):({wave:-1,call:-.4,offer:1,dance:-.6,salute:-.9,argue:.7,rub:0}[p.act]??.12)*(1-m*.6);

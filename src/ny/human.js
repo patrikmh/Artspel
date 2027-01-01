@@ -38,6 +38,10 @@ async function loadMuscles(){
   head.sets.forEach((k,i)=>{const d=new DataView(b.buffer,b.byteOffset+o),idx=new Uint16Array(k),move=new Float32Array(k*3),tilt=new Float32Array(k*3);let v=0;for(let j=0;j<k;j++){v+=d.getUint16(j*2,true);idx[j]=v}for(let c=0;c<3;c++)for(let j=0;j<k;j++){move[j*3+c]=d.getInt16(k*2+(c*k+j)*2,true)*2e-6;tilt[j*3+c]=d.getInt8(k*8+c*k+j)/90}o+=k*11;sets[i/C|0].push({idx,move,tilt})});
   return {names:head.channels,sets,far:new Float32Array(19158*3),lean:new Float32Array(19158*3)};
 }
+// How far down the coat, the skirt or the apron goes. Below it there are trousers.
+const hems={hero:.553,piet:.478,tomasz:.625,ruth:.455,harriet:.455,loretta:.40,ferrante:.46,ada:.25,willem:.74};
+// Thin cloth folds more than thick. And the scarves, told apart by their dye.
+const stiff={hero:.92,piet:.72,pietin:.75,ellis:.62,sal:.85,eddie:.85,ruth:.9,ferrante:1.1,tomasz:1.0,clarence:1.15,dot:1.15},scarves={hero:[168,58,48],abe:[110,36,32],willem:[74,80,88],harriet:[140,108,48],gus:[124,108,76]};
 // ——— One person ———
 export function makeHumans(index,skins,{phone=false}={}){
   const wake=muscles??=loadMuscles(),black=new T.DataTexture(new Uint8Array([90,84,78,255]),1,1),flat=new T.DataTexture(new Uint8Array([128,128,205,255]),1,1);black.colorSpace=T.SRGBColorSpace;black.needsUpdate=flat.needsUpdate=true;
@@ -52,7 +56,7 @@ export function makeHumans(index,skins,{phone=false}={}){
     const legs=['R','L'].map(k=>{const hip=group(frame,'hi'+k),knee=group(hip,'kn'+k,'hi'+k),ankle=group(knee,'an'+k,'kn'+k);bones[at['hi'+k]]=hip;bones[at['kn'+k]]=knee;bones[at['an'+k]]=ankle;return {hip,knee,ankle}});
     const eyes=['R','L'].map(k=>{const g=group(head,'ey'+k,'head');bones[at['ey'+k]]=g;return g}),coat=Array.from({length:8},(_,i)=>{const g=group(hips,'c'+i,'hips');bones[at['c'+i]]=g;g.userData={a:i/8*2*PI,x:0,z:0,vx:0,vz:0};return g});
     Object.assign(bones,{0:hips,1:spine,2:neck,3:head});const skeleton=new T.Skeleton(bones,J.map(t=>new T.Matrix4().makeTranslation(-t[0],-t[1],-t[2])));
-    const own={uMap:{value:black},uForm:{value:flat},uOwn:{value:0},uWet:{value:def.dry||(def.body||def.id)==='clarence'?0:1},uTailor:{value:(def.body||def.id)==='hero'?1:0},uCape:{value:b.cape?1:0},uToe:{value:new T.Vector2()},uFold:{value:new T.Vector4()},uLash:{value:['ruth','dot','harriet','loretta','ada','june','mika'].includes(def.body||def.id)?.60:.30},uGaze:{value:new T.Vector3()},uLips:{value:new T.Vector3()},uFace:{value:new T.Vector4(J[at.eyR][1],J[at.eyR][2],abs(J[at.eyR][0]),me.age??b.age??.4)},uHair:{value:(def.body||def.id)==='june'?new T.Vector4(.016,.0125,.0105,.25):(def.body||def.id)==='hero'?new T.Vector4(.030,.021,.017,.8):new T.Vector4(1,1,1,(def.body||def.id)==='clarence'?.25:1)}},parts=[];let body=null,state='away',level=-1,shown=true;
+    const own={uMap:{value:black},uForm:{value:flat},uOwn:{value:0},uWet:{value:def.dry||(def.body||def.id)==='clarence'?0:1},uTailor:{value:(def.body||def.id)==='hero'?1:0},uCape:{value:b.cape?1:0},uToe:{value:new T.Vector2()},uArmA:{value:new T.Vector3(-J[at.shR][0],J[at.shR][1],J[at.shR][2])},uArmB:{value:new T.Vector3(-J[at.elR][0],J[at.elR][1],J[at.elR][2])},uArmC:{value:new T.Vector3(-J[at.wrR][0],J[at.wrR][1],J[at.wrR][2])},uFlex:{value:new T.Vector4()},uLegs:{value:new T.Vector4()},uTwist:{value:0},uStiff:{value:stiff[def.body||def.id]??1},uTail:{value:new T.Vector4()},uNear:{value:0},uHem:{value:hems[def.body||def.id]??.86},uFold:{value:new T.Vector4()},uLash:{value:['ruth','dot','harriet','loretta','ada','june','mika'].includes(def.body||def.id)?.60:.30},uGaze:{value:new T.Vector3()},uLips:{value:new T.Vector3()},uFace:{value:new T.Vector4(J[at.eyR][1],J[at.eyR][2],abs(J[at.eyR][0]),me.age??b.age??.4)},uHair:{value:(def.body||def.id)==='june'?new T.Vector4(.016,.0125,.0105,.25):(def.body||def.id)==='hero'?new T.Vector4(.062,.040,.030,.9):new T.Vector4(1,1,1,(def.body||def.id)==='clarence'?.25:1)}},parts=[];let body=null,state='away',level=-1,shown=true;
     const rig={root,frame,hips,spine,neck,head,arms,legs,eyes,coat,bones,skirt:null,props:{},painted:[],burden:[1,1],collar:J[at.shR][1]-J[at.spine][1],hip:abs(J[at.hiR][0]),limb:[J[at.elR].map((v,i)=>v-J[at.shR][i]),J[at.wrR].map((v,i)=>v-J[at.elR][i])],me,own,get ready(){return state==='here'},get body(){return body}};
     // ——— Coming closer: first the shape, then the picture of it ———
     async function fetch_(){
@@ -120,8 +124,40 @@ export function makeHumans(index,skins,{phone=false}={}){
           for(let c=0;c<3;c++)d.c[i*4+c]=min(215,mix(d.c[i*4+c],tone[c],.6)*(tone[0]<100?1.16:tone[0]<160?.84:1));const mine=known.get(i);if(mine!==undefined&&from!==undefined){for(let c=0;c<3;c++){d.fi[mine*4+1+c]=d.fi[from*4+1+c];d.fw[mine*3+c]=d.fw[from*3+c]}}}
       }
     }
+    // Which corners belong to the scarf, and how far down a loose end they hang.
+    function shawl(d,P,mark,n){
+      const c=scarves[def.body||def.id];if(!c)return;let hit=0,low=9;const mine=i=>d.k[i]===1&&d.u[i*2]>64000&&abs(d.c[i*4]-c[0])<26&&abs(d.c[i*4+1]-c[1])<26&&abs(d.c[i*4+2]-c[2])<26&&P[i*3+1]>.80&&P[i*3+1]<1.47;
+      for(let i=0;i<n;i++)if(mine(i)){mark[i*4+1]=255;hit++;const y=P[i*3+1],l=1.325-y;if(l>0&&P[i*3+2]>.02&&abs(P[i*3])<.16){mark[i*4+2]=Math.round(255*sat(l/.34));mark[i*4+3]=Math.round(255*sat(l/.45));low=min(low,y)}}
+      rig.tail=hit&&low<1.25?{x:0,z:0,vx:0,vz:0,px:null}:null;
+    }
+    // Most of every left hand was once filed under teeth and hair, and lost its
+    // colour there. The right hand is its mirror image and still knows.
+    function glove(d,P,n){
+      const low=J[at.wrL][1]+.055,lost=i=>P[i*3]>.1&&P[i*3+1]<low&&(d.k[i]===6||d.k[i]===0&&d.u[i*2]<23872&&d.u[i*2+1]<45824),right=i=>d.k[i]===0&&P[i*3]<-.1&&P[i*3+1]<low;
+      const up=new Int32Array(n).map((_,i)=>i),find=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i},spot=new Map(),all=[],cell=(x,y,z)=>Math.round(x*900)+','+Math.round(y*900)+','+Math.round(z*900);
+      for(let j=0,e=d.head.sets[0];j<e;j+=3){const a=d.i[j];if(!right(a))continue;up[find(d.i[j+1])]=find(a);up[find(d.i[j+2])]=find(a);for(let q=0;q<3;q++)all.push(d.i[j+q])}
+      const seen=new Uint8Array(n),list=[];for(const i of all)if(!seen[i]){seen[i]=1;list.push(i);const k=cell(-P[i*3],P[i*3+1],P[i*3+2]);if(!spot.has(k))spot.set(k,[]);spot.get(k).push(i)}if(!list.length)return;
+      const near=i=>{const x=P[i*3],y=P[i*3+1],z=P[i*3+2],out=[];for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(let c=-1;c<2;c++)for(const r of spot.get(cell(x+a/900,y+b/900,z+c/900))||[])if(hypot(-P[r*3]-x,P[r*3+1]-y,P[r*3+2]-z)<.0011)out.push(r);if(!out.length){let best=9,w=-1;for(const r of list){const e=hypot(-P[r*3]-x,P[r*3+1]-y,P[r*3+2]-z);if(e<best){best=e;w=r}}out.push(w)}return out},memo=new Map(),of=i=>{let l=memo.get(i);if(!l)memo.set(i,l=near(i));return l},done=new Map();
+      for(let j=0;j<d.i.length;j+=3){const t=[d.i[j],d.i[j+1],d.i[j+2]];if(!t.some(i=>lost(i)&&!done.has(i)))continue;let pick=null,size=1e9;
+        for(const a of of(t[0]))for(const b of of(t[1]))for(const c of of(t[2])){const s=hypot(d.u[a*2]-d.u[b*2],d.u[a*2+1]-d.u[b*2+1])+hypot(d.u[b*2]-d.u[c*2],d.u[b*2+1]-d.u[c*2+1])+hypot(d.u[a*2]-d.u[c*2],d.u[a*2+1]-d.u[c*2+1])+(find(a)===find(b)&&find(b)===find(c)?0:2e5);if(s<size){size=s;pick=[a,b,c]}}
+        t.forEach((i,q)=>{if(lost(i)&&!done.has(i))done.set(i,pick[q])})}
+      for(const [i,r] of done){d.u[i*2]=d.u[r*2];d.u[i*2+1]=d.u[r*2+1];d.k[i]=0;for(let c=0;c<4;c++)d.c[i*4+c]=d.c[r*4+c]}
+    }
+    // Eyebrows were taken for lashes wherever they came close to the eye. Here
+    // they are told apart, lifted onto the skin and given their proper breadth.
+    function brows(d,P,N,n,mark){
+      const E=J[at.eyR],on=i=>d.k[i]===2&&P[i*3+1]>E[1]-.012&&P[i*3+1]<E[1]+.042&&P[i*3+2]>E[2]-.030&&abs(P[i*3])<.070,up=new Map(),find=i=>{while(up.get(i)!==i)i=up.get(i);return i},o=d.head.sets[0],e=o+d.head.sets[1],rows=new Map();
+      for(let j=o;j<e;j+=3){const t=[d.i[j],d.i[j+1],d.i[j+2]];if(!t.every(on))continue;for(const i of t)if(!up.has(i))up.set(i,i);up.set(find(t[1]),find(t[0]));up.set(find(t[2]),find(t[0]))}
+      for(const i of up.keys()){const r=find(i);if(!rows.has(r))rows.set(r,[]);rows.get(r).push(i)}
+      const wide={ruth:1.12,dot:1.1,harriet:1.12,loretta:1.1,ada:1.12,june:1.15,mika:1.15,hero:1.32,gus:1.2,abe:1.25,piet:1.35,pietin:1.35}[def.body||def.id]??1.45;
+      for(const l of rows.values()){let y=0,lo=9,hi=-9;for(const i of l){y+=P[i*3+1];lo=min(lo,P[i*3]);hi=max(hi,P[i*3])}y/=l.length;if(y<E[1]+.0052||hi-lo<.028||y>E[1]+.034)continue;
+        // The line it follows, bent once, and every corner's distance from it.
+        const m=(lo+hi)/2,h=(hi-lo)/2;let S=[0,0,0,0,0,0,0];for(const i of l){const x=(P[i*3]-m)/h,v=P[i*3+1]-y;S[0]++;S[1]+=x;S[2]+=x*x;S[3]+=x*x*x;S[4]+=x**4;S[5]+=v;S[6]+=x*v}let q=0;for(const i of l){const x=(P[i*3]-m)/h;q+=x*x*(P[i*3+1]-y)}
+        const D=S[0]*(S[2]*S[4]-S[3]**2)-S[1]*(S[1]*S[4]-S[3]*S[2])+S[2]*(S[1]*S[3]-S[2]**2)||1,A=(S[5]*(S[2]*S[4]-S[3]**2)-S[1]*(S[6]*S[4]-S[3]*q)+S[2]*(S[6]*S[3]-S[2]*q))/D,B=(S[0]*(S[6]*S[4]-q*S[3])-S[5]*(S[1]*S[4]-S[3]*S[2])+S[2]*(S[1]*q-S[2]*S[6]))/D,C=(S[0]*(S[2]*q-S[3]*S[6])-S[1]*(S[1]*q-S[2]*S[6])+S[5]*(S[1]*S[3]-S[2]**2))/D;
+        for(const i of l){const x=(P[i*3]-m)/h,mid=y+A+B*x+C*x*x,off=P[i*3+1]-mid;P[i*3+1]=mid+off*wide+.0008;P[i*3+2]+=.0022-off*(wide-1)*.35;P[i*3]+=N[i*3]*.0008;mark[i*4+1]=255}}
+    }
     function dress(d){
-      const h=d.head,n=h.verts,P=new Float32Array(n*3),N=new Float32Array(n*3),mark=new Uint8Array(n*4);for(let i=0;i<n;i++){for(let c=0;c<3;c++){P[i*3+c]=d.p[i*3+c]/32767*h.ext+h.mid[c];N[i*3+c]=d.n[i*3+c]/127}mark[i*4]=d.k[i]}trim(d,n);if(b.hem)lengthen(d,P,n);if(b.coat)tuck(d,P);if(b.cap)press_(d,P,n);if((def.body||def.id)==='dot')pluck(d,P);if(b.hat_)shorn(d,P);if(['ruth','harriet','loretta','ada'].includes(def.body||def.id))pull(d,P,n);groom(d,P,N,n);
+      const h=d.head,n=h.verts,P=new Float32Array(n*3),N=new Float32Array(n*3),mark=new Uint8Array(n*4);for(let i=0;i<n;i++){for(let c=0;c<3;c++){P[i*3+c]=d.p[i*3+c]/32767*h.ext+h.mid[c];N[i*3+c]=d.n[i*3+c]/127}mark[i*4]=d.k[i]}shawl(d,P,mark,n);glove(d,P,n);for(let i=0;i<n;i++)mark[i*4]=d.k[i];brows(d,P,N,n,mark);trim(d,n);if(b.hem)lengthen(d,P,n);if(b.coat)tuck(d,P);if(b.cap)press_(d,P,n);if((def.body||def.id)==='dot')pluck(d,P);if(b.hat_)shorn(d,P);if(['ruth','harriet','loretta','ada'].includes(def.body||def.id))pull(d,P,n);groom(d,P,N,n);
       // The back of a waistcoat is cut in one line: what shows below it is dyed like it.
       if((def.body||def.id)==='clarence'){let c=null;for(let i=0;i<n&&!c;i++)if(d.k[i]===1&&d.u[i*2]>64000&&abs(P[i*3])<.06&&P[i*3+1]>1.2&&P[i*3+1]<1.38&&P[i*3+2]<-.05)c=[d.c[i*4],d.c[i*4+1],d.c[i*4+2]];if(c)for(let i=0;i<n;i++)if(d.k[i]===1&&d.u[i*2]<=64000&&abs(P[i*3])<.10&&P[i*3+2]<-.02&&P[i*3+1]>1.33&&P[i*3+1]<1.409+1.2*P[i*3]**2)for(let q=0;q<3;q++)d.c[i*4+q]=min(255,c[q]*1.62)}
       const A={position:new T.BufferAttribute(P,3).setUsage(T.DynamicDrawUsage),normal:new T.BufferAttribute(N,3).setUsage(T.DynamicDrawUsage),uv:new T.BufferAttribute(d.u,2,true),tint:new T.BufferAttribute(d.c,4,true),mark:new T.BufferAttribute(mark,4),skinIndex:new T.BufferAttribute(d.j,4),skinWeight:new T.BufferAttribute(d.w,4,true)},fine=phone?skins.near:skins.fine;
@@ -178,11 +214,22 @@ export function makeHumans(index,skins,{phone=false}={}){
     };
     rig.stride=makeStride(rig);
     rig.speech=makeGestures(rig,Object.keys(index).indexOf(def.body||def.id)+3);
+    // The loose end of a scarf: it hangs from the chest, lags behind it, is taken
+    // by the wind, and never goes in through the coat.
+    function swish(p,dt){
+      const t=rig.tail,a=p.yaw,c=cos(a),s=sin(a),vx=((p.x-(t.px??p.x))*c-(p.z-(t.pz??p.z))*s)/max(dt,1e-3),vz=((p.x-(t.px??p.x))*s+(p.z-(t.pz??p.z))*c)/max(dt,1e-3);t.px=p.x;t.pz=p.z;if(hypot(vx,vz)>6)return;
+      t.fx=(t.fx??vx)+(vx-(t.fx??vx))*(1-Math.exp(-dt*14));t.fz=(t.fz??vz)+(vz-(t.fz??vz))*(1-Math.exp(-dt*14));const w=skins.u?.uWind?.value,clock=p.clock||0,gust=.5+.5*drift(clock*.35,7),wx=w?(w.x*c-w.z*s)*gust:0,wz=w?(w.x*s+w.z*c)*gust:0;
+      const lean=spine.rotation.x+hips.rotation.x,roll=spine.rotation.z,toX=.045*wx-.020*t.fx-.25*roll-.045*(p.spin||0)*.25,toZ=max(0,.35*lean)+.03*max(0,wz)-.016*t.fz,n=max(1,Math.ceil(dt*90)),e=dt/n,kick=(p.bounce_=(p.stepAt!==p.phase?sin(p.phase*4*PI):0))*(p.motion||0);
+      for(let j=0;j<n;j++){t.vx+=e*(52*(toX+.018*sin(p.phase*2*PI)*(p.motion||0)-t.x)-5.2*t.vx);t.x+=e*t.vx;t.vz+=e*(52*(toZ+.020*kick-t.z)-5.2*t.vz);t.z+=e*t.vz;if(t.z<-.006){t.z=-.006;t.vz=max(0,-.3*t.vz)}}
+      own.uTail.value.set(t.x,t.z,.35+.65*gust*(w?min(1,hypot(w.x,w.z)):0)+.5*min(1,(p.v||0)/2),0)}
     // ——— What hangs round the legs ———
     rig.after=(p,dt,far)=>{
       rig.show(far*view.near);if(far>30)return;
       // An arm that is lifted comes out of the cape, shoulder and all.
       if(b.cape){const low=arms.map((a,i)=>{V.fromArray(rig.limb[0]);if(i)V.x*=-1;return V.applyQuaternion(a.shoulder.quaternion).normalize().y<-.15});own.uCape.value=low[0]&&low[1]?1:low[0]?2:low[1]?3:0}
+      if(far<11){const bend=a=>sat(Math.acos(min(1,abs(a.elbow.quaternion.w)))*2/1.7),lift=(a,i)=>{V.fromArray(rig.limb[0]);if(i)V.x*=-1;return sat((V.applyQuaternion(a.shoulder.quaternion).normalize().y+.96)/1.1)},k=1-Math.exp(-dt*12),F=own.uFlex.value,G=own.uLegs.value;
+        F.x+=(bend(arms[0])-F.x)*k;F.y+=(bend(arms[1])-F.y)*k;F.z+=(lift(arms[0],0)-F.z)*k;F.w+=(lift(arms[1],1)-F.w)*k;G.set(sat(legs[0].knee.rotation.x/1.3),sat(legs[1].knee.rotation.x/1.3),sat(-legs[0].hip.rotation.x/1.3),sat(-legs[1].hip.rotation.x/1.3));own.uTwist.value=spine.rotation.y-hips.rotation.y}
+      own.uNear.value=smooth((9-far)/4);if(rig.tail&&far<16)swish(p,dt);
       const n=max(1,min(6,Math.ceil(dt*60))),e=min(.05,dt/n),spin=p.spin||0,run=p.v||0;const f=legs.map(l=>-l.hip.rotation.x),sd=legs.map(l=>l.hip.rotation.z),tilt=hips.rotation.x;
       for(const c of coat){const u=c.userData,s=sin(u.a),k=cos(u.a),wl=.5+.5*s,wr=1-wl,mean=(f[0]*wr+f[1]*wl),lead=k>0?max(f[0]*(wr*.55+.45),f[1]*(wl*.55+.45),mean):min(f[0]*(wr*.55+.45),f[1]*(wl*.55+.45),mean);
         const sit=smooth((min(f[0],f[1])-.7)/.5),fx=mix(mix(mean*.84,lead*(k>0?1:.66),abs(k)),k>-.2?mean*.96:mean*.30,sit)-tilt*.5-.05*run*(1-.4*k),out=.035*abs(spin)*.5+.010*run,wind=.012*drift((p.clock||0)*.9+u.a,3),tx=-(fx+k*(out+wind)),tz=(sd[0]*wr+sd[1]*wl)*.8+s*(out+wind);
@@ -195,15 +242,18 @@ export function makeHumans(index,skins,{phone=false}={}){
   }
   return Object.assign(human,{live});
 }
+// A hand that does nothing curls a little more for every finger, and the thumb
+// lies beside them instead of across.
+const ours={rest:[.22,.33,.41,.47,.16,.78],soft:[.09,.17,.26,.35,.40,.92],open:[.0,.03,.07,.12,.72,1],cup:[.29,.31,.34,.39,.2,.74],hook:[.40,.48,.56,.62,.1,.68]};
 // Four fingers of three joints and a thumb that can cross the palm.
 function hand(me,k,fingers){
-  const curl=[1,2,3,4,5].map(f=>new T.Vector3(...me.curl[k+f])),n=new T.Vector3(...me.palm[k]),now=[...shapes.rest],vel=[0,0,0,0,0,0],lead=[17,15.5,14,12.5,13,15],q=new T.Quaternion();let seen='';
+  const curl=[1,2,3,4,5].map(f=>new T.Vector3(...me.curl[k+f])),n=new T.Vector3(...me.palm[k]),now=[...ours.rest],vel=[0,0,0,0,0,0],lead=[17,15.5,14,12.5,13,15],q=new T.Quaternion();let seen='';
   const lay=p=>{
     for(let f=0;f<4;f++){const c=p[f],a=[1.25*c-.04,1.45*max(0,c)**.85+.02,.85*c],g=fingers[f+1],fan=(1.5-f)*.11*(p[4]-.35)*(1-.8*c)*(k==='R'?-1:1);g[0].quaternion.setFromAxisAngle(curl[f+1],a[0]).multiply(q.setFromAxisAngle(n,fan));g[1].quaternion.setFromAxisAngle(curl[f+1],a[1]);g[2].quaternion.setFromAxisAngle(curl[f+1],a[2])}
     const t=1-p[5],g=fingers[0];g[0].quaternion.setFromAxisAngle(curl[0],.62*t-.12);g[1].quaternion.setFromAxisAngle(curl[0],.55*t);g[2].quaternion.setFromAxisAngle(curl[0],.70*t);
   };
   lay(now);return {mesh:new T.Object3D(),now,tick(t,dt,shape,{life=1,seed=0,quick=1,squeeze=0}={}){
-    const want=Array.isArray(shape)?shape:shapes[shape]||shapes.rest,m=max(1,Math.ceil(dt*90)),e=dt/m;
+    const want=Array.isArray(shape)?shape:ours[shape]||shapes[shape]||ours.rest,m=max(1,Math.ceil(dt*90)),e=dt/m;
     for(let i=0;i<6;i++){const goal=want[i]+life*(i<4?.07*drift(t*.55+i*.21,seed+i*.35)+.035*drift(t*1.7+i*.16,seed+40):.05*drift(t*.4,seed+9+i))+(i<4?squeeze*(.10+.03*i):0);if(!dt){now[i]=goal;continue}const r=lead[i]*quick;for(let j=0;j<m;j++){vel[i]+=e*(r*r*(goal-now[i])-1.45*r*vel[i]);now[i]+=e*vel[i]}now[i]=max(-.12,min(1.08,now[i]))}
     const key=now.map(v=>(v*150)|0).join();if(key!==seen){seen=key;lay(now)}
   }};

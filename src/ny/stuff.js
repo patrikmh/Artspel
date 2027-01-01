@@ -423,27 +423,72 @@ export function makeBodies(stuff,{lite=false}={}){
   };
 }
 
+// Cloth is put on a body that moves. It gathers inside the elbow, pulls from
+// the armpit, falls in flutes below the waist and stacks at the knee. The same
+// sum moves the corners of the cloth and turns the light on it. x: height in
+// metres, y: how much of it is missing, which is how deep it lies.
+const drapeGLSL=`
+uniform vec3 uArmA,uArmB,uArmC;uniform vec4 uFlex,uLegs;uniform float uHem,uTwist,uStiff;
+float h3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+#if defined(FINE)||defined(FACE)
+// Rounded tops with a crease between them, and here and there a pinched ridge.
+float rid(vec3 p){float a=1.-abs(2.*n3(p)-1.),b=1.-abs(2.*n3(p*1.9+3.1)-1.);return .62*(1.-a*a*a)+.38*b*b;}
+void lay(inout vec2 o,float amp,float k){o.x+=amp*k;o.y+=amp*(1.-k);}
+vec2 drape(vec3 p){
+  float sd=p.x<0.?0.:1.,s2=sd*17.;vec2 o=vec2(0.);vec3 q=vec3(abs(p.x),p.y,p.z),ab=uArmB-uArmA,bc=uArmC-uArmB;float lab=length(ab),lbc=length(bc),t1=clamp(dot(q-uArmA,ab)/(lab*lab),0.,1.),t2=clamp(dot(q-uArmB,bc)/(lbc*lbc),0.,1.25);
+  vec3 r1=q-uArmA-ab*t1,r2=q-uArmB-bc*t2;bool low=dot(r2,r2)<dot(r1,r1);vec3 r=low?r2:r1;float d=length(r),s=low?t2*lbc:-(1.-t1)*lab,arm=smoothstep(.100,.072,d)*smoothstep(-.005,.040,q.x-uArmA.x+.055);
+  float an=atan(r.z,r.x),bend=sd<.5?uFlex.x:uFlex.y,lift=sd<.5?uFlex.z:uFlex.w,top=smoothstep(uArmA.y+.05,uArmA.y-.045,q.y);
+  // The sleeve: crosswise round the elbow, lengthwise and lazy elsewhere.
+  float elbow=exp(-s*s/.0072),in_=.5+.5*cos(an-1.3),cuff=smoothstep(lbc*.45,lbc*.85,s);
+  if(arm>.01){lay(o,arm*top*(.0028+.0105*bend*in_)*elbow,rid(vec3(s*23.+.8*sin(an+1.),an*.7+s2,2.)));
+    lay(o,arm*top*.0060*(1.-elbow*.75),rid(vec3(s*5.0+an*.25,an*.95+s2+s*3.,7.)));
+    lay(o,arm*.0048*cuff,rid(vec3(s*24.+.6*sin(an*2.),an*.6+s2,11.)));}
+  // The chest and the back: from the armpit, and across when the body turns.
+  float body=1.-arm,up=smoothstep(.94,1.10,q.y)*top;
+  if(body*up>.01){vec2 c=vec2(uArmA.x-.012-q.x,q.y-uArmA.y+.095);float cr=length(c);
+    lay(o,body*up*(.0036+.0085*lift)*exp(-cr*cr/.022)*smoothstep(.012,.055,cr),rid(vec3((c.y*.86-c.x*.5)*23.+2.*n3(vec3(q.xy*12.,2.)),(c.x*.86+c.y*.5)*4.5,4.+s2+sign(p.z))));
+    lay(o,body*up*.0046*(1.+1.5*abs(uTwist)),rid(vec3(p.x*5.5+p.y*(6.+9.*uTwist),p.y*3.8-p.x*2.,p.z*4.+9.)));}
+  float ta=atan(p.x,p.z),waist=exp(-pow((q.y-.985)/.055,2.));if(waist>.02)lay(o,body*waist*.0050,rid(vec3(ta*1.6,q.y*21.+sin(ta*3.)*.6,5.)));
+  // Below the waist: a coat or a skirt hangs, trousers break.
+  float coat=step(uHem+.001,q.y)*smoothstep(.97,.82,q.y);if(coat>.01)lay(o,body*coat*smoothstep(.99,uHem,q.y)*.0165,(.72*pow(.5+.5*sin(ta*9.+2.4*n3(vec3(ta*1.5,q.y*2.4,1.))+sin(ta*2.)*1.4),1.5)+.28)*(.45+.55*n3(vec3(ta*2.2,q.y*1.6,8.))));
+  if(q.y<uHem){float k=sd<.5?uLegs.x:uLegs.y,hp=sd<.5?uLegs.z:uLegs.w,ky=q.y-.475,la=atan(p.z,q.x-.10),kn=exp(-ky*ky/.007);
+    lay(o,(.0030+.0090*k*(.5-.5*sin(la)))*kn,rid(vec3(q.y*22.,la*.7+s2,3.)));lay(o,.0052,rid(vec3(q.y*4.0,la*1.0+s2,6.)));lay(o,.0090*smoothstep(.27,.09,q.y),rid(vec3(q.y*19.+sin(la+s2)*.8,la*.6+s2,12.)));lay(o,(.0022+.0090*hp)*smoothstep(.68,.86,q.y),rid(vec3(q.y*17.-q.x*15.,la*.7+s2,15.)));}
+  return o*uStiff;
+}
+#endif
+`;
 // ——— Real people ———
 // Everything a person is made of in one go, told apart by a mark on every
 // corner: 0 skin, 1 cloth, 2 hair, 3 leather, 4 metal, 5 eye, 6 mouth.
 const fleshVertex=`
-in vec4 tint,mark;out vec3 vP,vN,vR,vO;out vec4 vC;out vec2 vUv;flat out float vK;uniform vec2 uToe;
+in vec4 tint,mark;out vec3 vP,vN,vR,vO;out vec4 vC;out vec2 vUv;flat out float vK;out float vDeep;uniform vec2 uToe;uniform vec4 uTail;uniform float uNear,uTime;
+${drapeGLSL}
 #include <skinning_pars_vertex>
-void main(){vUv=uv;vC=tint;vK=mark.x;vR=position;vO=normal;vec3 at=position,up=normal;
+void main(){vUv=uv;vC=tint;vK=mark.x;vR=position;vO=normal;vDeep=0.;vec3 at=position,up=normal;
   // Leather bends where the toes do.
   if(mark.x>2.5&&mark.x<3.5&&position.y<.14){float b=(position.x<0.?uToe.x:uToe.y)*smoothstep(.092,.142,position.z),s=sin(-b),c=cos(-b);vec2 q=vec2(at.z-.118,at.y+.0235);at.z=.118+q.x*c+q.y*s;at.y=-.0235+q.y*c-q.x*s;up=vec3(normal.x,normal.y*c-normal.z*s,normal.z*c+normal.y*s);}
+  if(mark.x>1.5&&mark.x<2.5&&mark.y>0.)vK=2.25;
+  if(mark.x>.5&&mark.x<1.5){
+    // The ends of a scarf have a life of their own.
+    if(mark.y>0.){vK=1.25;if(mark.z>0.){float w=mark.z/255.,l=mark.w/255.*.45;vec2 o=uTail.xy*w*w+vec2(.012,.016)*w*uTail.z*vec2(sin(uTime*5.3-l*16.),sin(uTime*6.7-l*19.+1.));at.xz+=o;at.y+=min(.06,dot(o,o)/max(.05,2.*l));up=normalize(up+vec3(-o.x*1.2,0.,-o.y*1.2)*step(0.,w));}}
+#if defined(FINE)||defined(FACE)
+    else if(uNear>.01&&position.y<uArmA.y+.05){
+      vec2 o=drape(position);vec3 t1=normalize(abs(normal.y)<.9?cross(normal,vec3(0.,1.,0.)):cross(normal,vec3(1.,0.,0.))),t2=cross(normal,t1);const float e=.0055;
+      float g1=(drape(position+t1*e).x-o.x)/e,g2=(drape(position+t2*e).x-o.x)/e;up=normalize(normal-(t1*g1+t2*g2)*uNear);at+=normal*(o.x-o.y)*.5*uNear;vDeep=clamp(o.y/.0125,0.,1.)*uNear;}
+#endif
+  }
   mat4 m=skinWeight.x*getBoneMatrix(skinIndex.x)+skinWeight.y*getBoneMatrix(skinIndex.y)+skinWeight.z*getBoneMatrix(skinIndex.z)+skinWeight.w*getBoneMatrix(skinIndex.w);
   vec4 w=m*vec4(at,1.);w/=max(w.w,1e-4);vP=w.xyz;vN=normalize(mat3(m)*up);gl_Position=projectionMatrix*viewMatrix*w;}`;
 const fleshFragment=`
 precision highp float;precision highp int;precision highp sampler2DArray;
-in vec3 vP,vN,vR,vO;in vec4 vC;in vec2 vUv;flat in float vK;out vec4 pc_fragColor;
+in vec3 vP,vN,vR,vO;in vec4 vC;in vec2 vUv;flat in float vK;in float vDeep;out vec4 pc_fragColor;
 uniform sampler2DArray uStone,uRelief;uniform sampler2D uMap,uForm;uniform samplerCube uEnv;
 uniform vec3 uEye,uSky,uGlow,uHaze,uKeyC;uniform vec4 uKey,uHair;uniform float uTime,uFog,uEnvOn,uOwn,uWet,uTailor,uCape;uniform vec4 uFold,uFace;uniform vec3 uGaze,uLips;uniform float uLash;
 ${lightGLSL}
 vec3 env(vec3 r,float ro){return uEnvOn>.5?textureLod(uEnv,r,ro*5.5).rgb:mix(uGlow,uSky,smoothstep(-.05,.75,r.y));}
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
-float h3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
-float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+${drapeGLSL}
 float furrow(float d,float w){return exp(-d*d/(w*w));}
 // Forehead, between the brows, round the eyes, from nose to mouth, under the
 // eye. x: how deep, y: how much light it loses.
@@ -461,10 +506,10 @@ mat2x3 along(vec3 N,vec2 uv){vec3 a=dFdx(vP),b=dFdy(vP);vec2 c=dFdx(uv),d=dFdy(u
 void main(){
   vec4 tex=texture(uMap,vUv);float K=floor(vK+.5);
 #if HAIR==1
-  if(K>1.5&&K<2.5&&tex.a<.52)discard;
-  if(K>1.5&&K<2.5&&abs(vR.y-uFace.x)<.0105&&vR.z>uFace.y-.004&&abs(abs(vR.x)-uFace.z)<.022&&tex.a<mix(.84,.66,uLash))discard;
+  bool brow=vK>2.1&&vK<2.4;if(K>1.5&&K<2.5&&tex.a<(brow?.34:.52))discard;
+  if(!brow&&K>1.5&&K<2.5&&abs(vR.y-uFace.x)<.0105&&vR.z>uFace.y-.004&&abs(abs(vR.x)-uFace.z)<.022&&tex.a<mix(.84,.66,uLash))discard;
 #elif HAIR==2
-  if(tex.a>.56||tex.a<.04)discard;
+  if(tex.a>(vK>2.1&&vK<2.4?.38:.56)||tex.a<.04)discard;
 #endif
   // Shoulders and upper arms are under the cape, whatever the arms are doing.
   if(uCape>.5&&K>.5&&K<1.5&&(uCape>2.5?vR.x:uCape>1.5?-vR.x:abs(vR.x))>.105&&vR.y>1.088&&tex.g*vC.g*vC.g>tex.b*vC.b*vC.b*.7)discard;
@@ -496,6 +541,7 @@ void main(){
     vec3 a=abs(vO);vec2 w=a.x>a.y&&a.x>a.z?vR.zy:a.z>a.y?vR.xy:vR.xz;float k=smoothstep(4.5,1.2,far);if(k>0.){w*=15.;vec4 q=texture(uRelief,vec3(w,12.));float th=texture(uStone,vec3(w,12.)).g;mat2x3 G=along(N,w);vec2 g=(q.xy*2.-1.)*k*.42;n=normalize(n+G[0]*g.x+G[1]*g.y);alb*=mix(1.,.62+.95*th,k*.75);}
 #endif
     nap=.55;gloss=.16;
+    alb*=1.-.22*vDeep*vDeep;ao*=1.-.30*vDeep;
 #ifdef FINE
     // The coat you came in: seams, a half belt with two horn buttons, a vent,
     // flaps over the pockets, and a scarf that somebody knitted.
@@ -536,8 +582,12 @@ void main(){
   if(skin&&far<9.){vec3 E=vec3(0.),Z=vec3(0.);cityLight(vP,normalize(mix(n,N,.75)),V,ro,.40,LIT,E,Z);D=vec3(mix(D.r,E.r,.82),mix(D.g,E.g,.34),mix(D.b,E.b,.18));}
 #endif
   // Whoever is spoken to stands in a little light of their own.
-  if(uKey.w>0.){vec3 L=uKey.xyz-vP;float d2=dot(L,L);if(d2<9.){L*=inversesqrt(d2);float e=uKey.w/(d2+.3)*smoothstep(9.,2.5,d2),nl=dot(n,L);D+=uKeyC*e*clamp((nl+wrap+.12)/1.25,0.,1.);if(nl>0.)S+=uKeyC*e*nl*1.5*pow(max(dot(n,normalize(L+V)),0.),30.);}}
+  if(uKey.w>0.){vec3 L=uKey.xyz-vP;float d2=dot(L,L);if(d2<9.){L*=inversesqrt(d2);float e=uKey.w/(d2+.3)*smoothstep(9.,2.5,d2),nl=dot(n,L);D+=uKeyC*e*clamp((nl+wrap+.12)/1.25,0.,1.);if(nl>0.)S+=uKeyC*e*nl*1.5*pow(max(dot(n,normalize(L+V)),0.),30.);
+    // A spark in the eye, and a thin cold edge that lifts them off the night.
+    if(K>4.5&&K<5.5)S+=uKeyC*(1.2+2.2*min(1.,uKey.w))*smoothstep(.9935,.9975,dot(N,normalize(L+V)));
+    D+=vec3(.30,.42,.66)*min(1.,uKey.w*.7+.25)*pow(1.-max(dot(n,V),0.),2.6)*smoothstep(-.35,.6,n.y+.35*dot(n,normalize(cross(vec3(0.,1.,0.),V))))*(K<1.5?1.9:.8);}}
   if(skin){float l=dot(D,vec3(.33));D=mix(vec3(l),D,.66);if(l>1.5)D*=(1.5+1.5*(1.-exp((1.5-l)*.30)))/l;float sl=dot(S,vec3(.33));if(sl>.5)S*=(.5+(sl-.5)*.30)/sl;}else{float l=dot(D,vec3(.33));if(l>2.2)D*=(2.2+2.0*(1.-exp((2.2-l)*.20)))/l;if(K<1.5)alb=mix(vec3(dot(alb,vec3(.3,.55,.15))),alb,.76);}
+  if(K>4.5&&K<5.5&&far<9.){vec3 side=normalize(cross(vec3(0.,1.,0.),V));float dotS=dot(N,normalize(V+side*.34+vec3(0.,.50,0.)));S+=(uGlow*9.+vec3(.25,.22,.18)+D*.35)*smoothstep(.9890,.9960,dotS)*smoothstep(9.,4.,far);}
   float open_=mix(.30,1.,ao),up=n.y*.5+.5,nv=max(dot(n,V),0.),rim=pow(max(1.-nv,0.),3.);D*=open_;S*=open_*open_;
   vec3 amb=mix(uGlow*.75,uSky*.9+uGlow*.5,up)*ao*(1.+1.2*uTailor);float fr=f0+(1.-f0)*pow(max(1.-nv,0.),5.)*(1.-ro*.8);if(K>1.5&&K<2.5)fr=min(fr,.07);
   vec3 col=alb*(1.-metal)*(D*.318+amb)+(S*.6+min(env(reflect(-V,n),ro),vec3(metal>.5?20.:1.2))*(1.-ro*.7)*ao)*mix(vec3(fr*gloss),alb*f0,metal);
@@ -560,7 +610,7 @@ export function makeSkins(stuff,{lite=false}={}){
   const u=stuff.u,make=(own,mode,fine,face=false)=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:fleshVertex,fragmentShader:fleshFragment,side:T.DoubleSide,defines:{LIT:lite?1:fine?3:face?2:1,HAIR:mode,...(fine?{FINE:1}:face?{FACE:1}:{})},uniforms:{...u,...own},
     ...(mode===2?{transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}:{})});
   let pane=null;
-  return {fine:(own,mode)=>make(own,mode,true),near:(own,mode)=>make(own,mode,false,true),plain:(own,mode)=>make(own,mode,false),
+  return {u,fine:(own,mode)=>make(own,mode,true),near:(own,mode)=>make(own,mode,false,true),plain:(own,mode)=>make(own,mode,false),
     // Two thin panes that catch the lamps and nothing else.
     glass:()=>pane??=new T.ShaderMaterial({glslVersion:T.GLSL3,transparent:true,depthWrite:false,side:T.DoubleSide,defines:{LIT:lite?1:3},blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,uniforms:u,
       vertexShader:'out vec3 vP,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}',

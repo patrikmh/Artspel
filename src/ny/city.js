@@ -321,10 +321,10 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
   // it sits, stands or bends down. The longer somebody speaks, the closer one listens.
   const face=new T.Vector3();
   function portrait(p,a,tall,dt){
-    p.rig.head.updateWorldMatrix(true,false);p.rig.head.getWorldPosition(V);V.y+=.06;if(shot!==p){shot=p;face.copy(V);portrait.near=0}else face.lerp(V,1-exp(-dt*3));portrait.near+=(sat((line?.age||0)/8)-portrait.near)*(1-exp(-dt*.9));a+=.055*sin(clock*.13);const low=innerHeight<520,h=p.def.build.h;let r=(tall?1.50:1.34)*(.55+.45*h)-.13*portrait.near;for(;r>.95;r-=.12)if(gap(face.x+sin(a)*r,face.z+cos(a)*r)>.18)break;portrait.r=portrait.r===undefined||dolly.name!=='face:'+p.def.id?r:portrait.r+(r-portrait.r)*(1-exp(-dt*3));r=portrait.r;
+    p.rig.head.updateWorldMatrix(true,false);p.rig.head.getWorldPosition(V);V.y+=.06;if(shot!==p){shot=p;face.copy(V);portrait.near=0}else face.lerp(V,1-exp(-dt*3));portrait.near+=(sat((line?.age||0)/8)-portrait.near)*(1-exp(-dt*.9));a+=.055*sin(clock*.13);const low=innerHeight<520,h=p.def.build.h;let r=(tall?1.40:1.20)*(.55+.45*h)-.20*portrait.near;for(;r>.88;r-=.12)if(gap(face.x+sin(a)*r,face.z+cos(a)*r)>.18)break;portrait.r=portrait.r===undefined||dolly.name!=='face:'+p.def.id?r:portrait.r+(r-portrait.r)*(1-exp(-dt*3));r=portrait.r;
     E.set(face.x+sin(a)*r,face.y+.03,face.z+cos(a)*r);A.set(face.x,face.y-(tall?.30:low?.27:.19),face.z);eyeAt.copy(E);aimAt.copy(A);const s=Math.sign((E.x-dolly.now.e.x)*cos(H.face)+(E.z-dolly.now.e.z)*sin(H.face))||1;focus=dolly.take('face:'+p.def.id,E,A,tall?44:38,r,dt,{secs:dolly.name?.startsWith('face')||dolly.name==='piet'?.85:1.2,swing:.42*s,still:1});
   }
-  let shot=null,side_=1;
+  let shot=null,side_=1,speaking_=false;
   // The words lie on a sheet over the lower part of the picture. The lens is
   // shifted, as on a view camera, until the face is in the middle of the rest.
   let tilt_=0,slide_=0,risen=null;
@@ -341,10 +341,10 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
   let key_=0;
   function light(dt){
     const who=ui.mode()==='dialogue'&&!night&&!club&&mode==='street'?talkTo==='piet'?piet:folk.talking?folk.place(line?.site&&at[line.site]?line.site:talking):null:null,k=town.stuff.u.uKey.value;let want=0;
-    if(who){const a=who.yaw,x=who.x,z=who.z,y=height(x,z)+1.55*who.def.build.h,b=a+.12,e=fall(x,y,z,sin(b),cos(b));light.e=e;want=max(0,light.t-e);const s=a-.62*(talkTo==='piet'?1:side_);k.x=x+sin(s)*1.3;k.y=y+.42;k.z=z+cos(s)*1.3;light.gain=e>light.t*1.8?Math.pow(light.t*1.8/e,.55):1}else light.gain=1;
+    if(who){const a=who.yaw,x=who.x,z=who.z,y=height(x,z)+1.55*who.def.build.h,b=a+.12,e=fall(x,y,z,sin(b),cos(b));light.e=e;want=max(0,light.t-e);const s=a-.62*(talkTo==='piet'?1:side_);k.x=x+sin(s)*1.3;k.y=y+(who.def.build.hat_||who.def.body==='willem'||who.def.id==='willem'?.10:.34);k.z=z+cos(s)*1.3;light.gain=e>light.t*1.8?Math.pow(light.t*1.8/e,.55):1}else light.gain=1;
     key_+=(want-key_)*(1-exp(-dt*5));k.w=key_*1.9;light.g=(light.g??1)+((light.gain??1)-(light.g??1))*(1-exp(-dt*3));
   }
-  light.t=1.1;
+  light.t=1.55;
   const lens=(fov,dt)=>{eye.fov+=(fov-eye.fov)*(cut?1:1-exp(-dt*5));if(abs(cam.fov-eye.fov)>.01){cam.fov=eye.fov;cam.updateProjectionMatrix()}};
   // ——— Out of the picture, and into it again ———
   const top=[-70,-60];let flight=null;
@@ -472,6 +472,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
       club.camera(cam,dt);above(ui.mode()==='dialogue'&&club.view==='talk'?club.who[club.speaker]||club.who.piet:null,dt);film.aim(club.focus,club.view==='talk'?9:4.5,11);look.silver.value=1;club.expo_=mix(club.expo_??2.4,2.4*(club.view==='talk'?club.room.light?.[club.speaker]??1:1),1-exp(-dt*3));look.expo.value=club.expo_;look.own_.value=.2;look.bloom.value=.085;const w=[c.stage>1,c.stage>2,c.stage>3,c.stage>4];['wakeY','wakeR','wakeB','wakeG'].forEach((k,i)=>{club.kept??={};club.kept[k]??=look[k].value.clone();look[k].value.set(0,0,club.lit||w[i]||i===clubs.indexOf(club.id)&&club.phase==='play'?900:-20,0)});film.shoot(club.scene,cam,club.stuff,{mirrored:!!club.room.mirror});for(const k in club.kept)look[k].value.copy(club.kept[k]);club.kept=null;pace(raw);return}
     if(!town){film.shoot(front,cam,bare,{mirrored:false});return}
     if(night)vigil(dt);
+    if((ui.mode()==='dialogue')!==speaking_){speaking_=!speaking_;document.body.classList.toggle('speaking',speaking_)}
     const playing=ui.mode()==='play'&&mode==='street';if(playing&&beats.up)beats.look(dt,input.x,input.y);else if(playing&&!hushed_&&!beats.dancing&&!beats.going)walk(dt);else H.speed*=exp(-dt*8);threshold_(dt);if(mode==='street'||mode==='stairs'){if(!playing){hero.puppet.speed=0;if(ui.mode()==='dialogue'){hero.puppet.yaw=PI-H.face;room_(dt)}}else if(P.mode==='aside'&&c.stage>0&&!P.rest&&!hushed_)mate.take();mate.tick(dt)}
     perform(dt);if(trip)trip.tick(dt);if(rung)climb(dt);if(hold){hold.t+=dt;if(hold.t>hold.quiet&&(sparkle-=dt)<0){sparkle=.09+random()*.12;air.spark(hold.at[0],KERB+things.sign.y+.3*random(),hold.at[1],5);hear().street('spark',0,{vel:.35+.3*random()})}if(hold.t>hold.quiet)letter.set(random()<(hold.t-hold.quiet)/(hold.need-hold.quiet)?1:0);if(hold.t>hold.need){const q=hold;hold=null;q.done()}}
     if(dial&&dial.at>1.1){dial=null;ui.dial(null);c.q.sal=2;later(.6,()=>talk('sal',say(['sal',quests.sal.done]),()=>helped('sal')))}
