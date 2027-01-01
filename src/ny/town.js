@@ -117,7 +117,7 @@ export async function makeTown({lite=false,phone=false,kit=null,pause=()=>{}}={}
   }
   // near: how far away a house still has sills.
   function tick(t,cam,{near=64,budget=5}={}){
-    u.uTime.value=t;cam.updateMatrixWorld();cam.getWorldPosition(eye);PV.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);frustum.setFromProjectionMatrix(PV);
+    u.uTime.value=t;u.uTick.value=(u.uTick.value+1)%61;cam.updateMatrixWorld();cam.getWorldPosition(eye);PV.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);frustum.setFromProjectionMatrix(PV);
     for(const k in herds)herds[k].sift(frustum,eye);
     if(work){build(work.q,budget);return}
     let best=null,d0=near;for(const q of lists){const d=hypot(q.x-eye.x,q.z-eye.z)-q.r;if(!q.near&&d<d0){d0=d;best=q}else if(q.near&&d>near+34){q.near.geometry.dispose();q.near.removeFromParent();q.near=null;refit(q.far)}}

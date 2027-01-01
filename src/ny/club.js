@@ -150,7 +150,7 @@ export function makeClub(id,kit,{band,made={},guests=[],voice,level,seconds,say,
     club.focus=lens.take(name,eye,aim,fov,focus,dt,opt);
   };
   club.tick=(dt,cam,talk)=>{
-    time+=dt;u.uTime.value=time;ear.plan();const chat=club.view==='talk';stoop+=((chat?0:1)-stoop)*(1-exp(-dt*4));if(chat||club.stood!==false)for(const k in R.talk||{})if(who[k]&&!(id==='bluenote'&&club.phase==='play'))who[k].puppet.yaw=chat?R.talk[k]:stand[k][3];club.stood=chat;for(let i=0;i<due.length;i++)if(due[i][0]<=time){const [f]=due.splice(i--,1);f[1]()}
+    time+=dt;u.uTime.value=time;u.uTick.value=(u.uTick.value+1)%61;ear.plan();const chat=club.view==='talk';stoop+=((chat?0:1)-stoop)*(1-exp(-dt*4));if(chat||club.stood!==false)for(const k in R.talk||{})if(who[k]&&!(id==='bluenote'&&club.phase==='play'))who[k].puppet.yaw=chat?R.talk[k]:stand[k][3];club.stood=chat;for(let i=0;i<due.length;i++)if(due[i][0]<=time){const [f]=due.splice(i--,1);f[1]()}
     for(const p of folk.people){const q=p.puppet,on=talk&&talk.who===p.def.id;q.look=chat&&p.def.id===club.speaker?max(-1.1,min(1.1,(R.sides?.[p.def.id]??.42)*.72)):0;q.free=p.def.id==='piet';q.talking=!!on;q.level=level?.(voiceOf(p.def.id))||0;p.stage=on?{text:talk.text,seconds:talk.seconds,age:talk.age}:{};if(on)p.beat=(p.beat||0)}
     const beat=ear.now();folk.tick(time,{x:who.hero.x,z:who.hero.z,speed:0,facing:0,talk},cam,reduced());for(const p of folk.people)p.rig.root.updateMatrixWorld(true);
     for(const k in plays)plays[k].tick(ear.time,dt,beat,k==='horn'&&chat);for(const c of crowd)c.tick(ear.time,dt,beat);game.tick(dt,beat);

@@ -52,13 +52,14 @@ export class Lamps{
   // Which lamps reach which cell. clear(x,z) tells whether a spot is in the
   // open, so that no lamp shines through a house into the next street.
   sort(clear=()=>true,only=null){
-    const {cell,w,h,cells}=this,best=[];
+    const {cell,w,h,cells}=this,best=[],all=[[0,0],[-.4,-.4],[.4,-.4],[-.4,.4],[.4,.4]].map(([a,b])=>[a*cell,b*cell]);
     const from=only||[0,0,w-1,h-1];
     for(let j=Math.max(0,from[1]);j<=Math.min(h-1,from[3]);j++)for(let i=Math.max(0,from[0]);i<=Math.min(w-1,from[2]);i++){
-      const X=this.x0+(i+.5)*cell,Z=this.z0+(j+.5)*cell;best.length=0;
+      const X=this.x0+(i+.5)*cell,Z=this.z0+(j+.5)*cell,spots=all.filter(([a,b],k)=>!k||clear(X+a,Z+b));best.length=0;
       for(let n=0;n<this.list.length;n++){
         const l=this.list[n],dx=l.x-X,dz=l.z-Z,d=Math.hypot(dx,dz);if(d>l.radius+cell*.71)continue;
-        if(l.see&&d>cell){let blocked=0;const s=Math.ceil(d/2);for(let q=1;q<s;q++)if(!clear(X+dx*q/s,Z+dz*q/s)){if(++blocked>2)break}if(blocked>2)continue}
+        // One corner of the cell that sees the lamp is enough: a shadow has to end at a house, not in the middle of a pavement.
+        if(l.see&&d>cell&&!spots.some(([a,b])=>{const ex=dx-a,ez=dz-b;let blocked=0;const s=Math.ceil(d/2);for(let q=1;q<s;q++)if(!clear(X+a+ex*q/s,Z+b+ez*q/s)&&++blocked>2)return false;return true}))continue;
         const q=Math.max(0,1-(Math.max(0,d-cell*.5)/l.radius)**4);best.push([n,(l.r+l.g+l.b)*q*q/(Math.max(0,d-cell*.5)**2+l.y*l.y*.25+1)]);
       }
       best.sort((a,b)=>b[1]-a[1]);const o=(j*w+i)*12;for(let k=0;k<12;k++)cells[o+k]=k<best.length?best[k][0]:65535;
@@ -103,9 +104,12 @@ void main(){
   vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;
 }`;
 export const lightGLSL=`
-uniform sampler2D uLights;uniform highp usampler2D uGrid;uniform vec4 uBox;uniform ivec2 uCells;uniform float uDim;
+uniform sampler2D uLights;uniform highp usampler2D uGrid;uniform vec4 uBox;uniform ivec2 uCells;uniform float uDim,uTick;
 void cityLight(vec3 P,vec3 N,vec3 V,float ro,float wrap,int many,inout vec3 D,inout vec3 S){
-  ivec2 c=ivec2(floor((P.xz-uBox.xy)*uBox.z));
+  // The town is lit in squares of five metres. Where two of them meet, the one
+  // runs into the other, in a grain as fine as the film's that never stands still.
+  vec2 g2=vec2(fract(52.9829189*fract(dot(gl_FragCoord.xy+uTick*5.588238,vec2(.06711056,.00583715)))),fract(52.9829189*fract(dot(gl_FragCoord.yx+uTick*3.317,vec2(.06711056,.00583715)))));
+  ivec2 c=ivec2(floor((P.xz+(g2-.5)*1.9-uBox.xy)*uBox.z));
   if(c.x<0||c.y<0||c.x>=uCells.x||c.y>=uCells.y)return;
   float a=max(ro*ro,.0016),a2=a*a,nv=max(dot(N,V),.04);
   for(int k=0;k<many;k++){
@@ -152,7 +156,8 @@ vec3 warm(float s){return mix(vec3(1.,.60,.26),vec3(1.,.80,.52),s);}
 vec3 unfilm(vec3 t){return t/max(vec3(1.02)-t,vec3(.035));}
 vec2 lensed(vec2 P,float z,vec2 eye,float dist,vec4 box){return ((eye+(P-eye)*(dist/(dist+z)))-box.xy)/(box.zw-box.xy);}
 vec3 indoors(sampler2D C,sampler2D D,vec2 cell,vec2 grid,vec2 P,vec3 d,vec4 box,vec4 walls,vec2 eye,float dist,float deep,int steps,float flat_,float blend,vec2 gx,vec2 gy){
-  vec2 k=d.xy/max(d.z,.06);
+  // Nobody gets to look behind a hat: a photograph has nothing there but streaks.
+  vec2 k=d.xy/max(d.z,.06);k=vec2(1.25*tanh(k.x/1.25),.42*tanh(k.y/.42));
   // Where the ray leaves the empty room.
   float zx=k.x>0.?(walls.z-P.x)/max(k.x,1e-4):(walls.x-P.x)/min(k.x,-1e-4),zy=k.y>0.?(walls.w-P.y)/max(k.y,1e-4):(walls.y-P.y)/min(k.y,-1e-4),end=clamp(min(zx,zy),.02,deep);
   // From across the street the picture is enough; close by one looks round things.
@@ -195,6 +200,9 @@ void main(){
 #endif
     float soft=1.-.65*smoothstep(14.,60.,far);n=normalize(N+(T*g.x+B*g.y)*1.12*soft);ro=r.z;ao*=.45+.55*smoothstep(.18,.72,r.a);alb*=vCol.rgb*2.;
     if(L==5){metal=.0;f0=.05;}
+    // Old paint comes off in flakes, and under them it is rust, not night.
+    if(L==17){float ch=smoothstep(.645,.56,r.a);alb=mix(alb,vec3(.115,.052,.026)*(.6+.8*vnoise(uv*90.)),ch*.85);n=normalize(mix(n,N,ch*.6));ao=mix(ao,1.,ch);ro=mix(ro,.8,ch);}
+    if(L==14)alb=mix(alb,vec3(.120,.112,.095)*(.6+.8*dot(alb,vec3(.33))*3.),.45);
     alb*=mix(1.,.62,wet);ro=mix(ro,ro*.45+.06,wet*.85);
   }else if(m<20.5){
     // Glass. uv is metres from the lower left corner, the size comes along.
@@ -371,7 +379,7 @@ export function makeHalos(stuff,list){
 export function makeStuff(surfaces,lamps,{signs=null,show=null,lite=false,dry=false}={}){
   const u={
     uStone:{value:surfaces.colour},uRelief:{value:surfaces.relief},uSigns:{value:signs},uShow:{value:show?.colour},uShowD:{value:show?.depth},uHome:{value:show?.home},uHomeD:{value:show?.homeDepth},uShut:{value:0},uEnv:{value:null},uEnvOn:{value:0},
-    uLights:{value:lamps.tex},uGrid:{value:lamps.grid},uBox:{value:new T.Vector4(lamps.x0,lamps.z0,1/lamps.cell,0)},uCells:{value:new T.Vector2(lamps.w,lamps.h)},uDim:{value:1},
+    uLights:{value:lamps.tex},uGrid:{value:lamps.grid},uBox:{value:new T.Vector4(lamps.x0,lamps.z0,1/lamps.cell,0)},uCells:{value:new T.Vector2(lamps.w,lamps.h)},uDim:{value:1},uTick:{value:0},
     uEye:{value:new T.Vector3()},uSky:{value:new T.Color(.020,.025,.038)},uGlow:{value:new T.Color(.060,.050,.042)},uHaze:{value:new T.Color(.034,.033,.037)},uTime:{value:0},uFog:{value:.0052},uOwn:{value:0},uParty:{value:0},uSnow:{value:0},uDance:{value:new T.Vector3()},uDry:{value:dry?1:0},
     uKey:{value:new T.Vector4(0,0,0,0)},uKeyC:{value:new T.Color(1,.84,.66)},uRise:{value:1},uFrom:{value:new T.Vector2()},uFlip:{value:0},uWind:{value:new T.Vector3(.6,0,.4)},
     uWell:{value:[0,1,2].map(()=>new T.Vector4(1e5,1e5,0,0))},uWellN:{value:[0,1,2].map(()=>new T.Vector4(0,1,0,0))},uMirror:{value:null},uGutter:{value:null},uGut:{value:new T.Vector4()},uMirrorOn:{value:0},uScreen:{value:new T.Vector2(1,1)},uPuddle:{value:0}
