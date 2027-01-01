@@ -45,6 +45,8 @@ export function makeCompanion({P,H,cart,piet,push,free,gap,height,goal,playing,t
         const f=hx*sin(P.yaw)+hz*cos(P.yaw),s=abs(hx*cos(P.yaw)-hz*sin(P.yaw));if(f>.2&&f<3.1&&s<.95)want=0;
       }
     }
+    // A longer wait, and he lets go of the shafts. He takes hold again before he walks.
+    P.idle=want||P.v>0?0:(P.idle||0)+dt;if(P.idle>2.4&&P.until<1e8)P.loose=true;else if(want||P.until>1e8)P.loose=false;if(want&&P.grip<.93){want=0;turn=0}
     P.v+=(want-P.v)*(1-exp(-dt*(want>P.v?2.4:5)));if(P.v<.03&&!want)P.v=0;P.yaw+=turn*dt;
     if(P.v>0){
       let x=P.x+sin(P.yaw)*P.v*dt,z=P.z+cos(P.yaw)*P.v*dt;
@@ -63,7 +65,7 @@ export function makeCompanion({P,H,cart,piet,push,free,gap,height,goal,playing,t
     if(P.mode==='take'&&grips&&d<.07&&abs(wrap(a.yaw-P.yaw))<.07){P.mode='push';P.v=0;lead.t=0}
   }
   const roll=()=>{const x=P.x+sin(P.yaw)*BY,z=P.z+cos(P.yaw)*BY;return [x,z]};
-  function put(x,z,yaw,mode='push'){P.x=x;P.z=z;P.yaw=yaw;P.v=0;P.mode=mode;P.wait=false;P.still=P.ghost=0;P.grip=mode==='push'?1:0;lead.t=0;lead.lane=0;if(mode==='push'){const c=roll();cart.place(c[0],height(c[0],c[1]),c[1],yaw)}piet.x=x;piet.z=z;piet.yaw=yaw;Object.assign(piet.puppet,{x,z,yaw,speed:0});piet.feet.forEach((f,i)=>{const s=(i*2-1)*.1*piet.def.build.h;f.x=x+cos(yaw)*s;f.z=z-sin(yaw)*s;f.a=yaw;f.go=-1})}
+  function put(x,z,yaw,mode='push'){P.x=x;P.z=z;P.yaw=yaw;P.v=0;P.mode=mode;P.wait=P.loose=false;P.still=P.ghost=P.idle=0;P.grip=mode==='push'?1:0;lead.t=0;lead.lane=0;if(mode==='push'){const c=roll();cart.place(c[0],height(c[0],c[1]),c[1],yaw)}piet.x=x;piet.z=z;piet.yaw=yaw;Object.assign(piet.puppet,{x,z,yaw,speed:0});piet.feet.forEach((f,i)=>{const s=(i*2-1)*.1*piet.def.build.h;f.x=x+cos(yaw)*s;f.z=z-sin(yaw)*s;f.a=yaw;f.go=-1})}
   return {lead,put,local,seen,
     // For a talk he lets go, and stands next to it.
     aside(){if(P.mode==='set'||P.mode==='aside')return;const [x,z]=inCart(H.x,H.z);let s=x<0?-1:1;const k=z>.4?.6:-.65,at=s=>local(s*1.5,k);if(!free(...at(s),.3)&&free(...at(-s),.3))s=-s;P.to=at(s);P.mode='aside'},
@@ -72,7 +74,7 @@ export function makeCompanion({P,H,cart,piet,push,free,gap,height,goal,playing,t
     stay(s){P.until=time+s},get staying(){return time<P.until},
     tick(dt){
       time+=dt;if(P.mode==='set'){P.v*=exp(-dt*8);if(P.v<.03)P.v=0}else if(P.mode==='push'){ahead(dt);const [x,z]=roll(),y=cart.group.position.y;cart.place(x,y+(height(x,z)-y)*(1-exp(-dt*11)),z,P.yaw)}else onFoot(dt);
-      P.grip+=((P.mode==='push'?1:0)-P.grip)*(1-exp(-dt*6));
+      P.grip+=((P.mode==='push'&&!P.loose?1:0)-P.grip)*(1-exp(-dt*(P.loose?3.4:6)));
       // Now and then he looks round to see if you are coming.
       const d=hypot(H.x-P.x,H.z-P.z),q=wrap(atan2(H.x-P.x,H.z-P.z)-P.yaw),k=d<14&&(P.v<.2||sin(time*.62)>.88)?1:0;Object.assign(piet.puppet,{x:P.x,z:P.z,yaw:P.yaw,speed:P.v,free:P.grip<.15,look:P.mode==='push'?k*max(-1.15,min(1.15,q)):0});
     },

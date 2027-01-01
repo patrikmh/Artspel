@@ -18,7 +18,8 @@ import {makeCart,makePigeon,makePages,flutter,makeBits,makeLetter,makeAir} from 
 import {makeBoard} from './board.js';
 import {reach} from './reach.js';
 import {makeCompanion,course,carrot,along} from './companion.js';
-import {makeDances,pulse as makePulse} from './dances.js';
+import {makeDances,pulse as makePulse,spans} from './dances.js';
+import {makeBreath} from './breath.js';
 import {PAINT} from './tape.js';
 import {story,asides,quests,order,signs as read,phone,names,crowd,count,cheer} from './script.js';
 import {makeBeats,taleAt} from './beats.js';
@@ -66,7 +67,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
   const free=(x,z,r=.3)=>{if(gap(x,z)<r)return false;for(const o of buckets.get(key(x,z))||[]){const dx=x-o[0],dz=z-o[1];if(o.length===3?hypot(dx,dz)<o[2]+r:abs(dx*o[3]+dz*o[4])<o[5]+r&&abs(-dx*o[4]+dz*o[3])<o[2]+r)return false}return true};
   const height=(x,z)=>{if(well){const q=well,w=(x-q.x)*q.n[0]+(z-q.z)*q.n[1];if(w<.2)return KERB+stair(q,w)}if(things.stageAt&&hypot(x-square.stage[0],z-square.stage[1])<1.5)return KERB+.40;return onRoad(x,z)?0:KERB};
   let well=null,stage_=null;
-  let paint,letter,duchess,pages,bits,air,shade,ready=false,strip=null,beats=null,since_=0,walkers=null,paved=null;const passers=(pocket||lite?['leroy','mika']:['leroy','mika','pinky','ellis','marcus']);
+  let heard=0,paint,letter,duchess,pages,bits,air,breath=null,shade,ready=false,strip=null,beats=null,since_=0,walkers=null,paved=null;const passers=(pocket||lite?['leroy','mika']:['leroy','mika','pinky','ellis','marcus']);
   async function load(){
     kit=await makeKit({lite,phone:pocket});if(ended)return;progress(.25);await pause();town=await makeTown({lite,phone:pocket,kit,pause:async u=>{progress(.25+.4*u);await pause()}});if(ended)return;await pause();for(const o of town.obstacles)block(o);
     const t=things.taxi;at.sal=[t[0]+cos(t[2])*1.75-0*sin(t[2]),t[1]-sin(t[2])*1.75,t[2]+PI/2];if(gap(at.sal[0],at.sal[1])>gap(t[0]-cos(t[2])*1.75,t[1]+sin(t[2])*1.75)){at.sal=[t[0]-cos(t[2])*1.75,t[1]+sin(t[2])*1.75,t[2]-PI/2]}
@@ -74,14 +75,14 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
     const defs=order.map(id=>person(kit.index,id,{name:names[id],plan:acts[id].map((a,i)=>[at[id][0],at[id][1],a,7+3*i,at[id][0]+3*sin(at[id][2]),at[id][1]+3*cos(at[id][2])]),yaw:at[id][2]}));
     defs.push(person(kit.index,'hero',{name:'You',walk:'hero',plan:[[0,0,'idle',1e6]],yaw:0}),person(kit.index,'piet',{name:names.piet,walk:'piet',plan:[[0,0,'idle',1e6]],yaw:0}));
     passers.forEach((k,i)=>defs.push(person(kit.index,'w'+i,{body:k,name:'',plan:[[0,900+i*4,'idle',1e6]],yaw:0})));
-    folk=makeTownsfolk(town.scene,{height,colliders:[]},new T.MeshBasicMaterial({vertexColors:true}),{only:defs,person:human,lazy:true,phrases:{},acts:makeDances({beat:()=>foot.beat}),shade,free:(x,z,r)=>true,route:()=>[],level,seconds,voice:(v,text,vol)=>{sound.speak(v,text,vol);return null}});
+    folk=makeTownsfolk(town.scene,{height,colliders:[]},new T.MeshBasicMaterial({vertexColors:true}),{only:defs,person:human,lazy:true,phrases:{},acts:makeDances({beat:()=>foot.beat,near:()=>heard}),shade,free:(x,z,r)=>true,route:()=>[],level,seconds,voice:(v,text,vol)=>{sound.speak(v,text,vol);return null}});
     hero=folk.place('hero');piet=folk.place('piet');for(const p of folk.people)p.shade.layers.mask=1;hero.puppet={x:0,z:0,yaw:0,speed:0};piet.puppet={x:0,z:0,yaw:0,speed:0};hero.rig.own.uOwn.value=1;const w=folk.place('willem');w.puppet={x:at.willem[0],z:at.willem[1],yaw:at.willem[2],speed:0,sit:1,ground:true,low:.40,reach:[.34,.42]};
     cart=makeCart(town.stuff,paint);town.scene.add(cart.group);cart.towards(true);draw();mate=makeCompanion({P,H,cart,piet,push,free,gap,height,trail,eye,cam,playing:()=>ui.mode()==='play'&&mode==='street',goal(){if(c.stage<1||c.stage>4)return null;const g=beats?.goal();if(g!==undefined)return g;if(c.q.willem===1)return {id:'willem',at:at.willem};const t=target();return t.id==='square'?{...t,open:true}:t}});
     // ——— What has been lost ———
     const h=(x,z)=>height(x,z);letter=makeLetter(town.stuff,things.sign);town.scene.add(letter.off,letter.on);letter.set(done('dot')?1:0);
     duchess=makePigeon(town.stuff);town.scene.add(duchess.group);done('gus')||solved('gus')?duchess.put(things.crate[0],KERB+1.16,things.crate[1],things.crate[2]):duchess.put(park.general[0],KERB+3.30,park.general[1],.6);
     const spread=(l,k)=>l.map(([x,z])=>{const q=push(x,z,.35);return [q[0],q[1],h(q[0],q[1])+(k||0)]});pages=makePages(paint,spread([[-103.4,-4.2],[-95.2,-2.0],[-82.6,4.4],[-74.0,3.6],[-88.4,15.6]]));bits=makeBits(paint,spread([[-37.6,131.0],[-25.6,134.4],[-19.4,152.8]]));for(const o of [...pages,...bits])town.scene.add(o);
-    pages.forEach((o,i)=>{if(c.n['page'+i]||done('abe'))o.visible=false});bits.forEach((o,i)=>{if(c.n['bit'+i]||done('tomasz'))o.visible=false});air=makeAir(paint);town.scene.add(air.mesh);
+    pages.forEach((o,i)=>{if(c.n['page'+i]||done('abe'))o.visible=false});bits.forEach((o,i)=>{if(c.n['bit'+i]||done('tomasz'))o.visible=false});air=makeAir(paint);town.scene.add(air.mesh);breath=makeBreath(town.stuff,town.lamps,{most:pocket?40:72});town.scene.add(breath.mesh);
     {const g=new T.BoxGeometry(1.80,.046,.0025);strip=new T.Mesh(g,paint.make({rough:.4,lift:.10}));strip.material.vertexColors=true;const n=g.attributes.position.count,q=new Float32Array(n*3),k=new T.Color(PAINT.yellow);for(let i=0;i<n;i++)k.toArray(q,i*3);g.setAttribute('color',new T.BufferAttribute(q,3));strip.visible=false;strip.layers.mask=3;town.scene.add(strip)}
     // The horn that is stuck sits in the car nearest to Ruth's corner.
     {let d=99;for(const o of town.obstacles)if(o.length===6){const q=hypot(o[0]+31.5,o[1]+247);if(q<d){d=q;things.horn=[o[0],o[1],o[3],o[4]]}}}
@@ -233,7 +234,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
     if(d<46&&!warmed.has(id)){warmed.add(id);for(const n of sounds[id])band.load(n).catch(()=>{});for(const k of company(id)){const f=kit.index[k]?.file||k;for(const e of ['.json',pocket?'-s.webp':'.webp','-n.webp'])fetch(assetURL('folk/'+f+e)).catch(()=>{})}}
     if(beats?.dancing||dial){porch=null;return}
     if(!porch&&d<17&&mode==='street'&&!(paved?.playing&&d>13)&&ear===band&&band.ready(...sounds[id])){paved?.end(true);porch={id};band.door(0,300,.01);band.start(doorTune(id),{bpm:tempo[id]})}
-    if(!porch)return;if(porch.id!==id||d>20){band.stop(1.2);porch=null;later(1.3,()=>{if(!porch)band.door()});return}
+    heard+=((porch&&mode==='street'?sat(1.15-d/15):0)-heard)*.06;if(!porch)return;if(porch.id!==id||d>20){band.stop(1.2);porch=null;later(1.3,()=>{if(!porch)band.door()});return}
     const k=mode==='stairs'&&stage_?sat(stage_.t/2.7):0,near=sat(1-d/17)**1.4;band.door(mix(.05+.30*near,.85,k),mix(260+520*near,7000,k*k),.12)}
   // The way in which one sees furthest from here.
   const wide=d=>{let best=0,q=-1;for(let i=0;i<24;i++){const a=i/24*2*PI;let r=2;for(;r<120;r+=3)if(gap(d.x+sin(d.yaw)*3+sin(a)*r,d.z+cos(d.yaw)*3+cos(a)*r)<1.5)break;if(r>q){q=r;best=a}}return best};
@@ -477,7 +478,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
     perform(dt);if(trip)trip.tick(dt);if(rung)climb(dt);if(hold){hold.t+=dt;if(hold.t>hold.quiet&&(sparkle-=dt)<0){sparkle=.09+random()*.12;air.spark(hold.at[0],KERB+things.sign.y+.3*random(),hold.at[1],5);hear().street('spark',0,{vel:.35+.3*random()})}if(hold.t>hold.quiet)letter.set(random()<(hold.t-hold.quiet)/(hold.need-hold.quiet)?1:0);if(hold.t>hold.need){const q=hold;hold=null;q.done()}}
     if(dial&&dial.at>1.1){dial=null;ui.dial(null);c.q.sal=2;later(.6,()=>talk('sal',say(['sal',quests.sal.done]),()=>helped('sal')))}
     if(folk.talking&&line&&!line.mine)line.waiting=false;const q=piet.puppet,on=line&&line.who==='piet'||passing;q.talking=!!on;q.level=level(voiceOf('piet'))||0;piet.stage=on?(passing&&!(line&&line.who==='piet')?{text:passing.text,seconds:passing.seconds,age:passing.age}:line):{};for(const id of order){const p=folk.place(id);if(p?.puppet){p.puppet.talking=line?.who===id||!!level(voiceOf(id));p.puppet.level=level(voiceOf(id))||0;p.stage=line?.who===id?line:{}}}
-    foot.tick(dt,(ear||band).now(),night?pulse/60:2.1);folk.tick(clock,{x:H.x,z:H.z,speed:H.speed,facing:H.face,talk:line||undefined},cam,reduced());if(rung?.y)folk.place('dot').rig.root.position.y+=rung.y;if(mode==='street'||mode==='stairs'||flight?.down)mate.hands(dt,clock);beats.hold(dt,clock,reach);beats.lean(dt,clock,reach);if(mode==='street')paved.hands(reach,hero.rig,dt);if(night)vigil(0);
+    waiting(dt);foot.tick(dt,(ear||band).now(),night?pulse/60:2.1);folk.tick(clock,{x:H.x,z:H.z,speed:H.speed,facing:H.face,talk:line||undefined},cam,reduced());breath?.tick(dt,folk.people);if(rung?.y)folk.place('dot').rig.root.position.y+=rung.y;if(mode==='street'||mode==='stairs'||flight?.down)mate.hands(dt,clock);beats.hold(dt,clock,reach);beats.lean(dt,clock,reach);if(mode==='street')paved.hands(reach,hero.rig,dt);if(night)vigil(0);
     if(flight)flight.in_?come(dt):flight.out?go_(dt):fly(dt);else if(trip){const [n,f]=trip.shot(E,A,cam.aspect<.9);focus=dolly.take('ride'+n,E,A,f,5,dt,{secs:1})}else if(lift_)lift(dt);else if(!night)camera(dt);above(ui.mode()==='dialogue'&&!night&&!flight?talkTo==='piet'?piet:folk.talking?folk.place(line?.site&&at[line.site]?line.site:talking):null:null,dt);if(beats?.up&&!dolly.moving){const q=beats.view().shift;renderer.getSize(W2);cam.setViewOffset(W2.x,W2.y,-q[0]*W2.x,-q[1]*W2.y,W2.x,W2.y)}light(dt);
     for(const o of pages)if(o.visible)flutter(o,clock,dt);duchess.tick(dt);air.tick(dt);beats.tick(dt);paved.tick(dt,ui.mode()==='play'&&mode==='street'&&!beats.up&&!beats.dancing&&!porch&&!hold&&!rung&&!dial&&!c.dawn);walkers.tick(dt,mode==='street'&&!c.dawn&&!trip);if(c.q.tomasz===1)bits.forEach((o,i)=>{o.material.uniforms.uLift.value=.7+.5*sin(clock*3+i)});ripple(dt);if(mode==='street'){sources();city(dt);notice(dt);murmurs(dt);beats.notice(dt,ui.mode()==='play'&&!passing&&!queue.length&&!beats.up&&!beats.dancing&&!hushed_)}
     if(playing&&beats.up){hot=null;ui.prompt(beats.up.phase==='look'?'Lower the card':'')}else if(playing&&!beats.dancing){const h=beats.up||beats.dancing||hushed_||hold||rung||dial||flight?null:nearest();if(h!==hot||h&&h.label!==hot?.shown){hot=h;if(h)h.shown=h.label;ui.prompt(h?h.label:'')}}
@@ -493,6 +494,18 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
   const bare={u:{uEye:{value:new T.Vector3()},uMirrorOn:{value:0},uScreen:{value:new T.Vector2(1,1)},uMirror:{value:null}}};
   // Smooth first: a slower machine gets a slightly coarser grain.
   function pace(raw){if(raw>.4)return;frames++;sum+=raw;if(frames>=45){const f=sum/frames;if(f>.026&&rate>.5){rate=max(.5,rate*.88);ui.density(rate)}else if(f<.0125&&rate<1){rate=min(1,rate*1.06);ui.density(rate)}frames=sum=0}}
+  // Nobody stands like a post on a night like this. First you, then him.
+  const idle={you:{t:0,next:2.6,act:null,was:''},him:{t:0,next:5,act:null,was:''}};
+  function wait(w,p,still,pool,dt){
+    if(!still){if(w.act&&p.puppet.act===w.act)p.puppet.act=undefined;w.act=null;w.t=0;w.next=2.2+2*random();return}
+    w.t+=dt;if(w.t<w.next)return;if(w.act){if(p.puppet.act===w.act)p.puppet.act=undefined;w.act=null;w.t=0;w.next=1.6+3.2*random();return}
+    if(p.puppet.act)return;const l=pool.filter(a=>a!==w.was),a=l[floor(random()*l.length)];w.act=w.was=a;p.puppet.act=a;w.t=0;w.next=spans[a][0]+random()*(spans[a][1]-spans[a][0]);
+  }
+  function waiting(dt){
+    const calm=ui.mode()==='play'&&mode==='street'&&!beats.up&&!beats.dancing&&!beats.going&&!beats.jam&&!hold&&!rung&&!dial&&!night&&!trip;
+    wait(idle.you,hero,calm&&H.speed<.06&&!hero.puppet.sit&&!paved.feel(),['pockets','pockets','scarf','blow'],dt);
+    wait(idle.him,piet,calm&&P.grip<.12&&P.v<.05&&!piet.puppet.sit&&!passing,['glasses','measure','behind','pockets'],dt);
+  }
   // Things he cannot pass without a remark.
   let strolled=0,parted=0;
   function notice(dt){

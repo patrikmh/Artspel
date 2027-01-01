@@ -591,7 +591,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
       shoulder.rotation.set(now[o]+(.62+.24*free_)*back+.24*free_,now[o+1],now[o+2]+s*((p.def.build.real?-.022:.03)+m*.05),'XYZ');
       elbow.rotation.set(now[o+3]-m*mix(p.def.build.real?.10+.16*sat((p.v-1)/.8):.18,.95,run)*holds-.26*soft(-m*w.swing*cos(a+i*PI-.62)*holds),0,now[o+4]);
       const H=p.hands??=[{t:.15,v:0},{t:.15,v:0}],g=p.talking||p.speak?p.felt.gesture:null,mine=p.act==='talk'&&(i===p.arm||p.two&&g&&signs[g.kind][6]),full=(p.jug&&p.def.fixed&&p.act==='jug')?1:holding[p.def.prop]?.[i]||0;
-      const do_=p.doing&&p.doing.e>.25&&p.doing.fingers[i]?p.doing:null,turnTo=do_?do_.turns[i]:full?0:mine&&g?mix(.35,turned[g.kind],g.k):p.act==='talk'&&i===p.arm?.35+.5*sin(p.beat*2.4):({wave:-1,call:-.4,offer:1,dance:-.6,salute:-.9,argue:.7,rub:0}[p.act]??.12)*(1-m*.6);
+      const do_=p.doing&&p.doing.e>.25&&p.doing.fingers[i]?p.doing:null,turnTo=do_?do_.turns[i]:full?0:mine&&g?mix(.35,turned[g.kind],g.k):p.act==='talk'&&i===p.arm?.35+.5*sin(p.beat*2.4):({wave:-1,call:-.4,offer:1,dance:-.6,salute:-.9,argue:.7,rub:0}[p.act]??(p.def.build.real?-.24:.12))*(1-m*.6);
       H[i].v+=dt*(120*(turnTo-H[i].t)-15*H[i].v);H[i].t+=dt*H[i].v;
       wrist.rotation.set(now[o+5]-max(-.6,min(.6,vel[o]*.045+vel[o+3]*.03))*(1-.7*full)+.1*back,full?0:s*1.25*H[i].t,full?0:max(-.35,min(.35,-vel[o+2]*.05)),'YXZ');
       if(away<13)rig.arms[i].palm.tick(p.clock+i*7,dt,full>.9?'fist':do_?do_.fingers[i]:full?'hook':mine&&g&&g.k>.2?(g.kind==='count'?(g.u<.45?'one':g.u<.9?'two':'three'):speaks[g.kind]):p.act==='talk'&&p.energy>.3?['soft','open','pinch','soft','cup'][(p.beat+i*2)%5]:(busyHands[p.act]||['rest','rest'])[i],{seed:p.index*3+i,squeeze:p.stress*.7,life:full?.25:1});

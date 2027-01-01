@@ -28,16 +28,16 @@ export function watch(p){
   };
   return s;
 }
-const rows=[],all=[];const report=(name,s)=>{all.push([name,s]);rows.push({name,slide:(s.slide/max(1,s.planted)*60*100).toFixed(1),slides:(100*s.slides/max(1,s.planted)).toFixed(1)+'%',worst:s.worst.toFixed(2)+' '+(s.worstAt||''),snaps:s.snap.length,top:s.snap.sort((a,b)=>b[0]-a[0]).slice(0,3).map(q=>q.join(' ')).join(' | '),deep:s.deep.toFixed(2)+' '+s.deepAt,frozen:s.frozen.toFixed(1),sink:s.sink.toFixed(3),bad:[...new Set(s.bad)].slice(0,2).join()});return s};
+const rows=[],all=[];const report=(name,s)=>{all.push([name,s]);rows.push({name,slide:(s.slide/max(1,s.planted)*60*130).toFixed(1),slides:(100*s.slides/max(1,s.planted)).toFixed(1)+'%',worst:s.worst.toFixed(2)+' '+(s.worstAt||''),snaps:s.snap.length,top:s.snap.sort((a,b)=>b[0]-a[0]).slice(0,3).map(q=>q.join(' ')).join(' | '),deep:s.deep.toFixed(2)+' '+s.deepAt,frozen:s.frozen.toFixed(1),sink:s.sink.toFixed(3),bad:[...new Set(s.bad)].slice(0,2).join()});return s};
 // ——— New York ———
 const ids=['hero','piet','sal','ruth','abe','willem','dot','ferrante','loretta','clarence','harriet','tomasz','eddie','gus'];
 const human=makeHumans(index,{});
-const acts=['idle','gaze','rub','heart','offer','talk','inspect','salute','call','boogie','charleston','ruler','sway','clap','cheer','wave'];
+const acts=['idle','gaze','rub','heart','offer','talk','inspect','salute','call','boogie','charleston','ruler','sway','clap','cheer','wave','pockets','scarf','blow','glasses','measure','behind'];
 {const F=makeTownsfolk(new T.Scene(),{height:()=>0,colliders:[]},new T.MeshBasicMaterial(),{only:ids.map((id,i)=>person(index,id,{plan:[[0,0,'idle',99]],yaw:0,walk:['hero','piet'].includes(id)?id:'plain'})),person:(a,d,k)=>{const r=human(a,d,k);r.show=()=>{};return r},lazy:true,phrases:{},acts:makeDances({beat:()=>now*2.2}),free:()=>true,route:()=>[],level:()=>null,seconds:()=>3}),cam=new T.PerspectiveCamera(),W=F.people.map(watch);
  // A walk as anybody takes it: off, round a corner, a stop, an about turn, a slow bit, a quick bit, then standing about.
  const path=t=>t<2?[0,0]:t<7?[1.25,0]:t<9.5?[1.25,1.1]:t<12?[1.3,-1.0]:t<14?[0,0]:t<15.2?[0,2.6]:t<19?[.6,.25]:t<23?[2.0,.5]:t<24?[0,0]:t<27?[1.3,0]:[0,0];
  F.people.forEach((p,i)=>p.puppet={x:0,z:0,yaw:0,speed:0,free:false});
- for(let i=0;i<60*100;i++){const t=i/60;now=t;const q=path(t);F.people.forEach((p,k)=>{const u=p.puppet;u.speed+=(q[0]-u.speed)*(1-Math.exp(-4/60));if(u.speed<.02&&!q[0])u.speed=0;u.yaw+=q[1]/60;u.x+=sin(u.yaw)*u.speed/60;u.z+=cos(u.yaw)*u.speed/60;const n=Math.floor((t-28)/5);u.act=t<28?undefined:acts[(n+k)%acts.length];u.talking=u.act==='talk';u.level=u.talking?max(0,sin(t*9)*sin(t*2.1)):0;u.free=u.talking});
+ for(let i=0;i<60*130;i++){const t=i/60;now=t;const q=path(t);F.people.forEach((p,k)=>{const u=p.puppet;u.speed+=(q[0]-u.speed)*(1-Math.exp(-4/60));if(u.speed<.02&&!q[0])u.speed=0;u.yaw+=q[1]/60;u.x+=sin(u.yaw)*u.speed/60;u.z+=cos(u.yaw)*u.speed/60;const n=Math.floor((t-28)/5);u.act=t<28?undefined:acts[(n+k)%acts.length];u.talking=u.act==='talk';u.level=u.talking?max(0,sin(t*9)*sin(t*2.1)):0;u.free=u.talking});
    cam.position.set(F.people[0].x,1.6,F.people[0].z+4);F.tick(t,{x:0,z:5,speed:0,facing:0,talk:{text:'I walked all the way down from the hospital and nobody said a word to me, not one.',age:(t%5),seconds:5}},cam);F.people.forEach((p,k)=>{if(i>60)W[k].see(1/60,t<28?'walk '+t.toFixed(1):p.act)})}
  F.people.forEach((p,k)=>report(p.def.id,W[k]))}
 // ——— A bench: down, a while, and up again ———
