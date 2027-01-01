@@ -526,7 +526,7 @@ void main(){
   bool brow=vK>2.1&&vK<2.4,tash=vK>1.6&&vK<1.9;
 #endif
 #if HAIR==1
-#ifdef FINE
+#ifdef SOFT
   if(brow||tash)discard;
 #endif
   if(K>1.5&&K<2.5&&tex.a<(brow?.34:.52))discard;
@@ -571,12 +571,12 @@ void main(){
   else if(K<1.5){
     n=normalize(N+(F[0]*r.x+F[1]*r.y)*.95);wrap=.42; // wool lets the light round the corner
     alb*=mix(1.,.70,smoothstep(.42,.86,dot(alb,vec3(.3,.55,.15)))); // and the whitest shirt is not a lamp
-#ifdef FINE
+#ifdef TAILOR
     vec3 a=abs(vO);vec2 w=a.x>a.y&&a.x>a.z?vR.zy:a.z>a.y?vR.xy:vR.xz;float k=smoothstep(4.5,1.2,far);if(k>0.){w*=15.;vec4 q=texture(uRelief,vec3(w,12.));float th=texture(uStone,vec3(w,12.)).g;mat2x3 G=along(N,w);vec2 g=(q.xy*2.-1.)*k*.42;n=normalize(n+G[0]*g.x+G[1]*g.y);alb*=mix(1.,.62+.95*th,k*.75);}
 #endif
     nap=.55;gloss=.16;
     alb*=1.-.22*vDeep*vDeep;ao*=1.-.30*vDeep;
-#ifdef FINE
+#ifdef TAILOR
     // The coat you came in: seams, a half belt with two horn buttons, a vent,
     // flaps over the pockets, and a scarf that somebody knitted.
     if(uTailor>.5&&far<9.){
@@ -649,10 +649,10 @@ void main(){
 #endif
 }`;
 export function makeSkins(stuff,{lite=false}={}){
-  const u=stuff.u,make=(own,mode,fine,face=false)=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:fleshVertex,fragmentShader:fleshFragment,side:T.DoubleSide,defines:{LIT:lite?1:fine?3:face?2:1,HAIR:mode,...(fine?{FINE:1}:face?{FACE:1}:{})},uniforms:{...u,...own},
+  const u=stuff.u,make=(own,mode,fine,face=false,more={})=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:fleshVertex,fragmentShader:fleshFragment,side:T.DoubleSide,defines:{LIT:lite?1:fine?3:face?2:1,HAIR:mode,...(fine?{FINE:1,TAILOR:1}:face?{FACE:1}:{}),...more},uniforms:{...u,...own},
     ...(mode===2?{transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}:{})});
   let pane=null;
-  return {u,fine:(own,mode)=>make(own,mode,true),near:(own,mode)=>make(own,mode,false,true),plain:(own,mode)=>make(own,mode,false),
+  return {u,fine:(own,mode)=>make(own,mode,true,false,{SOFT:1}),near:(own,mode,dear)=>make(own,mode,false,true,dear?{SOFT:1,TAILOR:1}:{SOFT:1}),plain:(own,mode)=>make(own,mode,false),
     // Two thin panes that catch the lamps and nothing else.
     glass:()=>pane??=new T.ShaderMaterial({glslVersion:T.GLSL3,transparent:true,depthWrite:false,side:T.DoubleSide,defines:{LIT:lite?1:3},blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,uniforms:u,
       vertexShader:'out vec3 vP,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}',
