@@ -374,7 +374,7 @@ function renderLine(){
     else if(town?.talking)town.line(english);else if(voices[name])vincentSpeech={who:name,t:0,line:sound.speak(voices[name],english)};
     else if(room){const who=cast.find(c=>c.short===name);if(who)sound.speak(who.voice,english)}
   }
-  if(city&&english){city.line(name,english);if(mine)advance=setTimeout(()=>mode==='dialogue'&&next(),700+english.length*24)}
+  if(city&&english){city.line(name,english);if(mine)advance=setTimeout(()=>mode==='dialogue'&&next(),1000+english.length*30)}
   coast.page(dpos===dialog.length-1);
   box.replaceChildren();box.hidden=!answers;$('next').hidden=!!answers||mine;
   if(!english&&dialog[dpos][4]){$('next').hidden=true;advance=setTimeout(()=>mode==='dialogue'&&next(),dialog[dpos][4])}
