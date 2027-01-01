@@ -47,6 +47,11 @@ De tre rummen ger staden dess färger. Vägen mellan dem handlar om mannen med k
 
 **Andra halvan** (`tales` i `script.js`): sju berättelser som binder ihop de tolv. De öppnas när båda är hjälpta. Dansen Mr. Webb är skyldig, Willems brev hem, Dots skarv på Eddies fartyg, Ruths vakne patient och Sals radio, Ferrantes katt, namnen på sidan två, och Hanias bild.
 
+**Att göra på vägen** (`pavement.js`):
+- **Färgerna på gatan.** Gula, röda, blå och grå rutor lägger sig framför fötterna, längs vägen till nästa klubb. Varje steg på en ruta spelar en ton i takt. Många i rad: bas, trummor och vänsterhand kommer in, fönstren blinkar i takt. Rutorna flyger till tavlan på kärran. Den som missar förlorar ingenting, musiken tunnas bara ut.
+- **Hjulet fastnar**, en gång på väg till Smalls och en gång på väg till Blue Note. Man ställer sig vid kärran och skjuter på när den gungar framåt. Fyra knuffar räcker, den som trycker fel i takten behöver några till.
+- **Det som bara finns där:** en konservburk att sparka, duvor som lyfter med ett ackord, fyra krithagar med varsin skala, lyktstolpar, brandposter och brevlådor som klingar när handen stryker förbi, och fester på tredje våningen som släpper konfetti.
+
 **Längd:** ungefär 75–100 minuter med allt, 40–50 minuter för huvudberättelsen. Uppskattat från gångvägar, repliker och spel, inte uppmätt med spelare.
 
 **Sömmar:** musiken hörs genom klubbdörren och klarnar för varje trappsteg, kropparna och ljuden hämtas medan man går dit, midnatt börjar utan svart, och målningen blir morgon utan meny.
@@ -59,12 +64,12 @@ De tre rummen ger staden dess färger. Vägen mellan dem handlar om mannen med k
 - **Människorna:** `human.js` skelett, fingrar, ansiktsmuskler och rockar, `reach.js` händer som måste vara någonstans på centimetern, `players.js` musikerna. Agerandet är samma motor som i Stjärnenatt, `src/townsfolk.js`.
 - **Klubbarna:** `rooms.js` tre rum, `gear.js` instrument och möbler, `club.js` tejp, växelspel och dans, `tape.js` duken och tavlan på kärran.
 - **Musiken:** `band.js` instrumenten, `samples.js` var varje ton ligger, `tunes.js` fyra stycken som inte är klara förrän någon spelar dem.
-- **Berättelsen:** `script.js` allt som sägs, `voicebank.js` var varje inspelad replik ligger, `city.js` natten, sysslorna, kameran och midnatt, `companion.js` Mondrian och kärran, `street.js` kärran, duvan, katten, tidningarna, `route.js` vägen dit, `ui.js` texter och karta, `notes.js` skissbokens uppslag.
+- **Berättelsen:** `script.js` allt som sägs, `voicebank.js` var varje inspelad replik ligger, `city.js` natten, sysslorna, kameran och midnatt, `beats.js` det som händer mellan klubbarna, `pavement.js` gatan som går att spela, `companion.js` Mondrian och kärran, `street.js` kärran, duvan, katten, tidningarna, `route.js` vägen dit, `ui.js` texter och karta, `notes.js` skissbokens uppslag.
 - `plug.js` låter resten av spelet fråga staden om ledtrådar och kartor. Utan grafikkort visas det gamla, platta kapitlet (`src/boogie.js`).
 - Bilder: `ny-stone.webp`, `ny-relief.webp`, `ny-signs.webp`, `ny-show.webp`. Verktygen som gjorde dem ligger i `tools/ny/`.
 
 ## Röster
-Sexton röster från ElevenLabs, 171 repliker, engelska. Dialekten är vald, inte beskriven: varje roll läses av en röst som själv talar så. New York-borna har röster från New York (Brooklyn, Long Island, Harlem), Mondrian och Willem läses av holländare, Tomasz av en polack, Mr. Ferrante av en italiensk New York-bo. Ada är från Södern, som många av pianisterna. Rösternas namn, id och inställningar står i `tools/ny/sound/voices/cast.json`.
+Sexton röster från ElevenLabs, 174 repliker, engelska. Dialekten är vald, inte beskriven: varje roll läses av en röst som själv talar så. New York-borna har röster från New York (Brooklyn, Long Island, Harlem), Mondrian och Willem läses av holländare, Tomasz av en polack, Mr. Ferrante av en italiensk New York-bo. Ada är från Södern, som många av pianisterna. Rösternas namn, id och inställningar står i `tools/ny/sound/voices/cast.json`.
 
 `tools/ny/sound/voices/accent.py` mäter hur mycket New York det är i en tagning: ett r efter vokal drar ner tredje formanten, i gammal New York-dialekt gör det inte det. Höj `similarity` till .85–.9 om dialekten blir för svag.
 

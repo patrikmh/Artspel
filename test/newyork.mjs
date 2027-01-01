@@ -63,3 +63,10 @@ assert(waves().length>60);
 assert(letter.length===3&&letter.every(l=>l.length===3));for(const id in shouts)assert(order.includes(id));assert(gap(tree.x,tree.z)>1);
 {const out=perform(slowTune(),128,60/76).out;assert(out.filter(q=>q[0]==='upright').length>60)}
 console.log(`Between them: ${windowIds.length} windows, ten beats, ${taleOrder.length} stories that need somebody to walk, ${Object.values(tales).reduce((a,t)=>a+t.steps.length,0)} steps.`);
+// ——— The street under one's feet ———
+import {follow,STEP,chalkAt} from '../src/ny/pavement.js';
+import {walkTune} from '../src/ny/tunes.js';
+{let seed=5;const r=()=>(seed=seed*16807%2147483647)/2147483647,free=(x,z)=>gap(x,z)>.7;let total=0,red=0;for(const [from,to] of [[stops[1],stops[2]],[stops[2],stops[3]]]){const e=course(...to,{at:from}),g=course(...from,{at:to}).at(-1);let q={x:course(...to,{at:from}).at(-1)[0],z:e.at(-1)[1],run:6,off:0},n=0,last=q;const seen=[];while(n++<1500){const p=follow(q,g,free,r);if(!p)break;const d=Math.hypot(p.x-q.x,p.z-q.z);assert(d<STEP*2.7,'no square is out of reach: '+d.toFixed(2));if(!p.skip){assert(free(p.x,p.z));seen.push(p);if(p.kind==='red')red++}q=p}assert(n<1500&&Math.hypot(q.x-g[0],q.z-g[1])<6,`the squares lead there: ${n} ${q.x.toFixed(0)},${q.z.toFixed(0)}`);total+=seen.length;void last}
+assert(total>450&&red>60);const ch=chalkAt((x,z,k)=>gap(x,z)>k,[[-44,-196],[-104,-30],[-46,108],[24,232]]);assert.equal(ch.length,4);
+{const t=walkTune(),{out}=perform(t,256,60/126,(n,b)=>{t.level=Math.min(4,n>>5);if(n%2===0)t.touch(b,n*.24,['yellow','red','blue','white'][n%8>>1])});assert(out.length>500)}
+console.log(`Underfoot: ${total} squares between the cellars, ${red} corners, four hopscotches.`)}

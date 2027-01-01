@@ -111,3 +111,19 @@ export function doorTune(id){
   if(id==='vanguard')return tapeTune({h:[1,3,5],v:[2,6,11],hue:{'3,6':'white'}});if(id==='bluenote'){const t=danceTune({steps:40}),play=t.play;let k=6;t.play=(n,when,beat,b)=>{play(n,when,beat,b);if(n%2===0&&floor(n/8)%4!==3){k=max(0,min(12,k+pick([-1,-1,1,1,2,-2])));t.step(b,when,{idx:k,corner:0,beat,n})}};return t}
   const q={events:[]};let line=licks[0];q.play=(n,when,beat,b)=>{const bar=floor(n/8),e=n%16,root=36+blues[bar%12],next=36+blues[(bar+1)%12];if(n%2===0)b.bass(walk(root,next,floor(n/2)%4),when,{vel:.74,dur:beat*.86});ride(b,n,when,beat,{vel:.5});if(e===0)line=pick(licks);if(floor(bar/2)%3!==2)for(const [at,len,k] of line)if(at===e)b.tenor(root%12+48+k,when,{vel:.68,dur:beat*len*.47});if(e===3||e===10)for(const k of [4,10,14])b.upright(root+12+k,when,{vel:.42,dur:beat*.35,pan:-.2});seen(q,{at:when})};return q;
 }
+// ——— The street, played with the feet ———
+// Every step lands on the next note of a line that knows its chords. level: how
+// many of the others have heard it and come along.
+export function walkTune(){
+  const q={events:[],level:0,i:0,root:36,dir:1};
+  q.play=(n,when,beat,b)=>{const bar=floor(n/8),e=n%8,root=q.root=36+blues[bar%12],next=36+blues[(bar+1)%12],s=q.level;
+    if(n%2===0)b.bass(walk(root,next,floor(n/2)%4),when,{vel:s?.72:.60,dur:beat*.85});
+    if(s>=1)shuffle(b,n,when,beat,{vel:.30+.05*s});else if(e===2||e===6)b.drum('pedal',when,.4);
+    if(s>=2)b.upright(leftHand(s>3?2:1,n,root),when,{vel:.46+.04*s,dur:beat*.42,pan:-.3});
+    if(s>=3&&(e===3||e===6))for(const k of [4,10,14])b.upright(root+12+k,when,{vel:.40,dur:beat*.35,pan:.25});
+    if(s>=4&&e===0&&bar%4===0)b.drum('crash',when,.5);seen(q,{at:when,step:n})};
+  const line=[0,3,4,7,9,10,12,15,16,19];
+  q.touch=(b,when,kind)=>{const m=q.root+24;if(kind==='blue'){for(const k of [0,12])b.upright(m-12+k,when,{vel:.70,dur:.5});return}if(kind==='white'){b.upright(m+line[q.i]+12,when,{vel:.55,dur:.18});return}
+    if(q.i>=line.length-1)q.dir=-1;else if(q.i<=0)q.dir=1;q.i=max(0,min(line.length-1,q.i+q.dir*(random()<.22?2:1)));b.upright(m+line[q.i],when,{vel:.80,dur:.26,pan:.08});if(kind==='red')for(const k of [4,10])b.upright(m+k,when+.004,{vel:.62,dur:.22,pan:.08});if(q.level>2)b.upright(m+line[q.i]+12,when+.003,{vel:.42,dur:.2,pan:.12})};
+  return q;
+}

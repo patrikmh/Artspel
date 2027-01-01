@@ -52,6 +52,17 @@ export function makeBeats(X){
   const prints=(()=>{const n=X.phone?90:190,o=new T.InstancedMesh(new T.PlaneGeometry(.13,.33),X.shade,n),M=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),V=new T.Vector3(),S=new T.Vector3(1,1,1);o.count=0;o.frustumCulled=false;o.layers.mask=1;X.scene.add(o);let i=0,left=1,x=H.x,z=H.z;return ()=>{if(X.stuff.u.uSnow.value<.55||hypot(H.x-x,H.z-z)<.68)return;const a=atan2(H.x-x,z-H.z);x=H.x;z=H.z;left=-left;const px=x+cos(a)*left*.10,pz=z+sin(a)*left*.10;Q.setFromEuler(E.set(-PI/2,0,-a,'YXZ'));E.set(-PI/2,-a,0,'YXZ');Q.setFromEuler(E);for(const s of [0,1]){o.setMatrixAt(i%n,M.compose(V.set(px,X.height(px,pz)+.012,pz),Q,S.set(1-.25*s,1-.25*s,1)));i++}o.count=min(n,i);o.instanceMatrix.needsUpdate=true}})();
   const step=id=>taleStep(c,id),over=id=>step(id)>=tales[id].steps.length;
   function dress(){radio.visible=c.stage<5&&step('awake')>2;bowl.visible=step('cat')>1;milk.visible=step('cat')>1&&!over('cat')&&c.stage<5;pane.m.visible=c.stage<5&&step('awake')>2;for(const [id,g] of Object.entries(marks))g.visible=!!c.n.card&&!c.n['w_'+id]&&(!windows[id].story||c.stage>=windows[id].story)&&c.stage<5}
+  // ——— A wheel, and a hole in the road ———
+  // Once on each of the two long walks the cart stops. He pulls, you push, and
+  // it wants to be pushed when it is already on its way.
+  let jam=null,rolled=0;const heave=()=>{const j=jam;if(!j||j.rest>0)return;const swing=sin(j.a),good=cos(j.a)>.1&&swing>-.55;j.rest=.42;j.push=1;j.v+=good?1:.35;j.amp=min(1.3,j.amp+(good?.34:.12));if(good)j.n++;hear().street(good?'crank':'door',0,{vel:good?.5:.3,rate:good?.8+.12*j.n:1});if(j.n>=4){jam=null;const g=X.cart.group;g.userData.hop={t:0,z:j.side};c.n['jam'+j.k]=1;X.keep();X.fresh();hear().street('chime',0,{vel:.4});hear().street('splash',0,{vel:.5});X.free();P.until=0;X.air.confetti(X.cart.at.x,.7,X.cart.at.z,5,.8);later(.5,()=>X.mutter(j.k===2?asides.machine:'Straight on.'))}};
+  function stuck(dt){
+    const g=X.cart.group,h=g.userData.hop;if(jam){const j=jam;j.t+=dt;j.rest=max(0,j.rest-dt);j.push*=exp(-dt*5);j.a+=dt*5.2;j.amp=max(.25,j.amp-dt*.12);const s=min(1,j.t*3);g.rotation.z=j.side*.085*s;g.rotation.x=.05*j.amp*sin(j.a)-.05*j.push;g.position.y=X.height(X.cart.at.x,X.cart.at.z)-.035*s+.02*j.amp*max(0,sin(j.a));if(hypot(H.x-X.cart.at.x,H.z-X.cart.at.z)>26&&j.t>8){jam=null;P.until=0;g.rotation.z=g.rotation.x=0}return}
+    if(h){h.t+=dt;const u=sat(h.t/.7);g.rotation.z=h.z*.085*(1-smooth(u*1.6))*cos(u*9);g.rotation.x=-.06*sin(u*PI);g.position.y+=.09*sin(PI*min(1,u*1.5));if(u>=1){g.userData.hop=null;g.rotation.z=g.rotation.x=0}}
+    const k=c.stage;if(k!==2&&k!==3||c.n['jam'+k]||P.mode!=='push')return;if(P.v>.7&&hypot(P.x-H.x,P.z-H.z)<9)rolled+=dt;if(rolled<(k===2?24:34)||!X.idle()||beat()==='card')return;rolled=0;
+    jam={t:0,k,n:0,a:0,v:0,amp:.3,rest:.5,push:0,side:random()<.5?-1:1};P.until=1e9;P.v=0;hear().street('door',0,{vel:.7,rate:.6});hear().street('splash',0,{vel:.6});X.fresh();later(.5,()=>X.mutter(k===2?asides.stuck:asides.again));if(k===2)later(6,()=>jam&&ui.note('Push when it rocks forward.',4200))}
+  // Both hands against the frame, and the weight behind them.
+  function lean(dt,clock,reach){const j=jam;if(!j||hypot(H.x-X.cart.at.x,H.z-X.cart.at.z)>1.9)return;const a=X.cart.at,V=new T.Vector3(),F=new T.Vector3(),dx=a.x-H.x,dz=a.z-H.z,l=hypot(dx,dz)||1,f=[dx/l,dz/l],w=.55+.45*j.push,rig=X.hero.rig;rig.spine.rotation.x+=.30*w;rig.root.updateMatrixWorld(true);for(let i=0;i<2;i++){const s=i?1:-1;V.set(H.x+f[0]*(.42+.14*j.push)+f[1]*s*.20,KERB+.92,H.z+f[1]*(.42+.14*j.push)-f[0]*s*.20);F.set(f[0]*.3,.9,f[1]*.3);reach(rig,i,V,{pole:new T.Vector3(f[1]*s,-.8,-f[0]*s),fingers:F,palm:new T.Vector3(f[0],0,f[1]),weight:w});rig.arms[i].palm.tick(clock,dt,'flat',{life:.2,seed:i})}}
   // Those who have found each other stay together.
   function settle(){
     if(over('list')&&!X.near('abe',at.abeAtGus))X.move('abe',...at.abeAtGus);if(over('dance')&&!X.near('clarence',at.withLoretta))X.move('clarence',...at.withLoretta)}
@@ -103,7 +114,7 @@ export function makeBeats(X){
     X.frame('piet');gaze=1;ribbon.state.hold=true;ui.lines(story.found(),()=>{gaze=2;ui.cinema(true);X.busy(true);way=[P.x-tree.x,P.z-tree.z];blow(5);hear().street('wings',0,{vel:.3,rate:.7});ribbon.state.hold=false;ribbon.go([(P.x+H.x)/2,1.22,(P.z+H.z)/2],{s:3.6,high:.5,side:.7,then(){ribbon.state.hold=true;ribbon.state.droop=0}});
       later(4.1,()=>{hear().street('press',0,{vel:.6});ribbon.hide();ui.cinema(false);X.busy(false);gaze=0;X.frame('piet');ui.lines(story.let(),()=>{X.free();c.n.found=1;P.rest=false;X.keep();X.fresh();X.mutter(story.way3);snow.much=.5;later(9,()=>X.aside('snow'))},'Come')})},'Look up')}
   // Where the eye is while something hangs in a tree.
-  function shot(E,A,line){if(!gaze)return null;if(gaze===2){const q=ribbon.state,a=atan2(H.x-P.x,H.z-P.z)+PI/2;E.set((P.x+H.x)/2+sin(a)*3.0,KERB+1.45,(P.z+H.z)/2+cos(a)*3.0);A.set(mix((P.x+H.x)/2,q.x,.35),mix(1.5,q.y,.5),mix((P.z+H.z)/2,q.z,.35));return ['fall',42,3]}
+  function shot(E,A,line){if(jam&&X.idle()&&hypot(H.x-X.cart.at.x,H.z-X.cart.at.z)<2.3){const a=X.cart.at,s=((H.x-a.x)*cos(a.yaw)-(H.z-a.z)*sin(a.yaw))>0?1:-1,b=a.yaw+s*1.15,x=(H.x+P.x+a.x)/3,z=(H.z+P.z+a.z)/3;let r=3.7;for(;r>2.2;r-=.3)if(X.gap(x+sin(b)*r,z+cos(b)*r)>.4)break;E.set(x+sin(b)*r,KERB+1.35,z+cos(b)*r);A.set(x,KERB+1.0,z);return ['jam',46,r]}if(!gaze)return null;if(gaze===2){const q=ribbon.state,a=atan2(H.x-P.x,H.z-P.z)+PI/2;E.set((P.x+H.x)/2+sin(a)*3.0,KERB+1.45,(P.z+H.z)/2+cos(a)*3.0);A.set(mix((P.x+H.x)/2,q.x,.35),mix(1.5,q.y,.5),mix((P.z+H.z)/2,q.z,.35));return ['fall',42,3]}
     if(line&&line.text===story.found()[1][1]||line&&line.text===story.found()[2][1]){const f=tree.fork,dx=P.x-f[0],dz=P.z-f[2],l=hypot(dx,dz)||1,near=line.text===story.found()[2][1]?1.9:3.1;E.set(f[0]+dx/l*near,near<2?3.35:2.0,f[2]+dz/l*near);A.set(f[0],f[1]+.02,f[2]);return ['strip'+near,near<2?34:44,near+.4]}return null}
   // ——— The second halves ———
   const say=(id,l)=>l.map(t=>[names[id],t,'']);
@@ -154,13 +165,14 @@ export function makeBeats(X){
     if(c.dawn&&abs(day.to-day.k)>.002)morning(day.k+(day.to-day.k)*(1-exp(-dt*.45)))}
   if(c.stage>4)c.dawn=1;if(c.stage===4&&c.n.lost)X.stuff.u.uSnow.value=c.n.found?.30:.12;if(c.dawn)dawn(true);dress();settle();
   if(c.stage===4&&c.n.caught&&!c.n.found){ribbon.put(...tree.fork,.4);ribbon.state.hold=true;ribbon.state.droop=.10}
-  const api={ribbon,snow,gust,card,tree,rest,beat,get up(){return eye_},get dancing(){return dance},view,look,lower,tell,clap,hold,shot,danceShot,dawn,morning,dress,places,webb,
+  const api={lean,get jam(){return jam},ribbon,snow,gust,card,tree,rest,beat,get up(){return eye_},get dancing(){return dance},view,look,lower,tell,clap,hold,shot,danceShot,dawn,morning,dress,places,webb,
     target(){const b=beat();if(!b)return null;if(['card','toldTree','toldSea','lost','bench','found'].includes(b))return {id:'piet',at:[P.x,P.z]};if(b==='chase')return {id:'strip',at:[ribbon.state.x,ribbon.state.z],open:true};return {id:'w_'+b,at:windows[b].at,open:true}},
     // Where he is going with his cart meanwhile.
     goal(){const b=beat();if(!b)return undefined;if(b==='avenue')return {id:b,at:[-62.8,-158.4]};if(b==='tree')return {id:b,at:park.gate};if(b==='sea')return {id:b,at:[3.4,174.3]};if(b==='found')return {id:b,at:park.gate};return null},
     hint:()=>hints[beat()],
     things(){return [
       ...Object.entries(windows).map(([id,w])=>({at:w.at,r:1.9,first:true,label:'Hold up the card',when:()=>marks[id].visible,act:()=>raise(id)})),
+      {at:()=>[X.cart.at.x,X.cart.at.z],r:2.1,first:true,label:'Push',when:()=>!!jam,act(){const a=X.cart.at;H.face=atan2(a.x-H.x,H.z-a.z);heave()}},
       {at:()=>[P.x,P.z],r:2.7,first:true,label:'Sit with him',when:()=>beat()==='bench'&&!!rest_?.done||beat()==='bench'&&!rest_,act:sit},
       ...taleOrder.flatMap(id=>tales[id].steps.map((S,k)=>S.place?{at:places[S.place],r:2.2,first:true,label:S.label,when:()=>taleOpen(c,id)&&step(id)===k,act:()=>put(id)}:null).filter(Boolean)),
       {at:square.easel,r:2.4,first:true,label:'Read the note',when:()=>!!c.dawn,act(){hear().street('paper',0,{vel:.5});c.n.note=1;ui.lines([['You',story.label,'']],()=>{X.keep();later(.5,()=>ui.ending())},'Fold it up')}}]},
@@ -175,6 +187,6 @@ export function makeBeats(X){
       if(b==='card'&&X.since()>8){X.frame('piet');ui.lines(story.card(),()=>{X.free();c.n.card=1;dress();X.fresh();X.keep();ui.note('A card with a hole in it. Look for the crosses of tape on the ground.',5200)},'Take the card')}
       else if(b==='toldTree'||b==='toldSea'){X.frame('piet');ui.lines(b==='toldTree'?story.tree():story.sea(),()=>{X.free();c.n[b]=1;X.fresh();X.keep();ui.note(X.hint(),4600)},'Walk on')}
       else if(b==='found'&&hypot(H.x-tree.x,H.z-tree.z)<17&&(sought+=dt)>.8)found()},
-    tick(dt){ribbon.lit(hypot(ribbon.state.x-X.cam.position.x,ribbon.state.z-X.cam.position.z));ribbon.tick(dt);watch(dt);gust.tick(dt);snow.tick(dt,X.cam);pane.tick(X.clock());lead(dt);dancing(dt);weather(dt);if(c.dawn)prints()}};
+    tick(dt){ribbon.lit(hypot(ribbon.state.x-X.cam.position.x,ribbon.state.z-X.cam.position.z));ribbon.tick(dt);watch(dt);gust.tick(dt);snow.tick(dt,X.cam);pane.tick(X.clock());lead(dt);stuck(dt);dancing(dt);weather(dt);if(c.dawn)prints()}};
   return api;
 }

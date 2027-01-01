@@ -129,7 +129,7 @@ precision highp float;precision highp int;precision highp sampler2DArray;
 in vec3 vP,vN;in vec2 vUv;in vec4 vCol;flat in vec4 vDat;in float vRise;
 out vec4 pc_fragColor;
 uniform sampler2DArray uStone,uRelief;uniform sampler2D uSigns,uShow,uShowD,uHome,uHomeD;uniform samplerCube uEnv;
-uniform vec3 uEye,uSky,uGlow,uHaze;uniform float uTime,uFog,uEnvOn,uOwn,uParty,uDry,uShut,uSnow;
+uniform vec3 uEye,uSky,uGlow,uHaze;uniform float uTime,uFog,uEnvOn,uOwn,uParty,uDry,uShut,uSnow;uniform vec3 uDance;
 ${lightGLSL}
 #ifdef GROUND
 uniform sampler2D uMirror,uGutter;uniform vec4 uGut,uWell[3],uWellN[3];uniform vec2 uScreen;uniform float uMirrorOn,uPuddle;
@@ -195,7 +195,7 @@ void main(){
   }else if(m<20.5){
     // Glass. uv is metres from the lower left corner, the size comes along.
     vec2 size=vec2(vDat.z,mod(vDat.w,128.))/40.;vec3 d=normalize(vec3(-dot(V,T),-V.y,dot(V,N)));float id=seed,wet_=0.;
-    float h=hash1(id),hb=hash1(id+3.3),hc=hash1(id+7.7),he=hash1(id+12.1);float lit=(step(.54,h)*(.30+1.1*hc*hc)+uParty*step(h,.54)*(.25+.6*hc))*(1.-uShut);
+    float h=hash1(id),hb=hash1(id+3.3),hc=hash1(id+7.7),he=hash1(id+12.1);float lit=(step(.54,h)*(.30+1.1*hc*hc)+uParty*step(h,.54)*(.25+.6*hc))*(1.-uShut);if(uDance.x>.01){float on=step(.60,hash1(id*1.7+uDance.y*3.31));lit=lit*(1.-.40*uDance.x)+uDance.x*on*(.45+1.15*uDance.z)*(1.-uShut);}
     vec2 drops=beads(uv+seed*.37,smoothstep(7.,2.5,far)*(1.-uDry),wet_);vec3 dd=normalize(d+vec3(drops*.55,0.));
     // One of sixteen homes, half of them the other way round.
     float side=he<.5?-1.:1.;vec2 P=vec2((uv.x-size.x*.5+(hash1(id+4.7)-.5)*max(0.,3.0-size.x)*.6)*side,uv.y+mix(.78,.42,step(2.2,size.y))),px=vec2(dFdx(uv.x)*side,dFdx(uv.y))/vec2(3.4,2.9),py=vec2(dFdy(uv.x)*side,dFdy(uv.y))/vec2(3.4,2.9);P=clamp(P,vec2(-1.66,.02),vec2(1.66,2.86));float k16=floor(hash1(id+21.3)*15.999);
@@ -257,7 +257,7 @@ void main(){
   else if(m<30.5){
     // The same house from far away: brick, and the same windows lit in it.
     int L=int(vDat.w);vec2 mt=vUv*vec2(2.2,3.2);alb=texture(uStone,vec3(mt/SC[L],float(L))).rgb*vCol.rgb*2.;alb*=.72+.56*(vnoise(mt*.23+seed*7.)*.6+vnoise(mt*.9+seed*3.)*.4);vec2 c=floor(vUv),f=fract(vUv)-vec2(.5,.53);vec2 b=vec2(.24,.29);float fw=max(fwidth(vUv.x),fwidth(vUv.y))*.7+.004,w=smoothstep(fw,-fw,max(abs(f.x)-b.x,abs(f.y)-b.y));
-    float id=mod(seed+c.y*37.+c.x*11.,256.),h=hash1(id),hb=hash1(id+3.3),hc=hash1(id+7.7),lit=step(.54,h)*(.30+1.1*hc*hc)+uParty*step(h,.54)*(.25+.6*hc);
+    float id=mod(seed+c.y*37.+c.x*11.,256.),h=hash1(id),hb=hash1(id+3.3),hc=hash1(id+7.7),lit=step(.54,h)*(.30+1.1*hc*hc)+uParty*step(h,.54)*(.25+.6*hc);if(uDance.x>.01){float on=step(.60,hash1(id*1.7+uDance.y*3.31));lit=lit*(1.-.40*uDance.x)+uDance.x*on*(.45+1.15*uDance.z);}
     if(w>.002){vec2 q=f/b*.5+.5;float drawn=hb<.34?0.:hb<.86?.14/1.8+.46*hc:1.,bl=smoothstep(-.02,.02,q.y-1.+drawn)*step(.01,drawn);vec2 t=(q-vec2(.35+.3*hc,.62))*1.5;float bright=exp(-dot(t,t));
       vec3 cl=hash1(id+2.2)>.80?vec3(.34,.50,.30):hash1(id+2.2)<.2?vec3(.86,.70,.46):vec3(.96,.88,.70),room=warm(hc)*(hc>.86?vec3(.80,1.05,.86):hc<.10?vec3(1.15,.80,.66):vec3(1.))*(.055+.30*exp(-dot(t,t)*2.2)*(.4+hash1(id+21.3)))*lit*1.15,in_=mix(room,warm(hc)*lit*cl*(.10+.42*bright),bl*.97);
       float bar=smoothstep(.05,.02,abs(q.y-.52));in_*=1.-.8*bar;float fr=.05+.95*pow(clamp(1.-dot(N,V),0.,1.),5.);emit=(in_+env(reflect(-V,N),.2)*fr)*w;alb*=1.-w;}
@@ -366,7 +366,7 @@ export function makeStuff(surfaces,lamps,{signs=null,show=null,lite=false,dry=fa
   const u={
     uStone:{value:surfaces.colour},uRelief:{value:surfaces.relief},uSigns:{value:signs},uShow:{value:show?.colour},uShowD:{value:show?.depth},uHome:{value:show?.home},uHomeD:{value:show?.homeDepth},uShut:{value:0},uEnv:{value:null},uEnvOn:{value:0},
     uLights:{value:lamps.tex},uGrid:{value:lamps.grid},uBox:{value:new T.Vector4(lamps.x0,lamps.z0,1/lamps.cell,0)},uCells:{value:new T.Vector2(lamps.w,lamps.h)},uDim:{value:1},
-    uEye:{value:new T.Vector3()},uSky:{value:new T.Color(.020,.025,.038)},uGlow:{value:new T.Color(.060,.050,.042)},uHaze:{value:new T.Color(.034,.033,.037)},uTime:{value:0},uFog:{value:.0052},uOwn:{value:0},uParty:{value:0},uSnow:{value:0},uDry:{value:dry?1:0},
+    uEye:{value:new T.Vector3()},uSky:{value:new T.Color(.020,.025,.038)},uGlow:{value:new T.Color(.060,.050,.042)},uHaze:{value:new T.Color(.034,.033,.037)},uTime:{value:0},uFog:{value:.0052},uOwn:{value:0},uParty:{value:0},uSnow:{value:0},uDance:{value:new T.Vector3()},uDry:{value:dry?1:0},
     uKey:{value:new T.Vector4(0,0,0,0)},uKeyC:{value:new T.Color(1,.84,.66)},uRise:{value:1},uFrom:{value:new T.Vector2()},uFlip:{value:0},uWind:{value:new T.Vector3(.6,0,.4)},
     uWell:{value:[0,1,2].map(()=>new T.Vector4(1e5,1e5,0,0))},uWellN:{value:[0,1,2].map(()=>new T.Vector4(0,1,0,0))},uMirror:{value:null},uGutter:{value:null},uGut:{value:new T.Vector4()},uMirrorOn:{value:0},uScreen:{value:new T.Vector2(1,1)},uPuddle:{value:0}
   };
@@ -534,7 +534,7 @@ void main(){
 #endif
   // Whoever is spoken to stands in a little light of their own.
   if(uKey.w>0.){vec3 L=uKey.xyz-vP;float d2=dot(L,L);if(d2<9.){L*=inversesqrt(d2);float e=uKey.w/(d2+.3)*smoothstep(9.,2.5,d2),nl=dot(n,L);D+=uKeyC*e*clamp((nl+wrap+.12)/1.25,0.,1.);if(nl>0.)S+=uKeyC*e*nl*1.5*pow(max(dot(n,normalize(L+V)),0.),30.);}}
-  if(skin){float l=dot(D,vec3(.33));D=mix(vec3(l),D,.66);if(l>1.7)D*=(1.7+(l-1.7)*.42)/l;float sl=dot(S,vec3(.33));if(sl>.5)S*=(.5+(sl-.5)*.30)/sl;}else if(K<1.5)alb=mix(vec3(dot(alb,vec3(.3,.55,.15))),alb,.76);
+  if(skin){float l=dot(D,vec3(.33));D=mix(vec3(l),D,.66);if(l>1.5)D*=(1.5+1.5*(1.-exp((1.5-l)*.30)))/l;float sl=dot(S,vec3(.33));if(sl>.5)S*=(.5+(sl-.5)*.30)/sl;}else{float l=dot(D,vec3(.33));if(l>2.2)D*=(2.2+2.0*(1.-exp((2.2-l)*.20)))/l;if(K<1.5)alb=mix(vec3(dot(alb,vec3(.3,.55,.15))),alb,.76);}
   float open_=mix(.30,1.,ao),up=n.y*.5+.5,nv=max(dot(n,V),0.),rim=pow(max(1.-nv,0.),3.);D*=open_;S*=open_*open_;
   vec3 amb=mix(uGlow*.75,uSky*.9+uGlow*.5,up)*ao*(1.+1.2*uTailor);float fr=f0+(1.-f0)*pow(max(1.-nv,0.),5.)*(1.-ro*.8);if(K>1.5&&K<2.5)fr=min(fr,.07);
   vec3 col=alb*(1.-metal)*(D*.318+amb)+(S*.6+min(env(reflect(-V,n),ro),vec3(metal>.5?20.:1.2))*(1.-ro*.7)*ao)*mix(vec3(fr*gloss),alb*f0,metal);

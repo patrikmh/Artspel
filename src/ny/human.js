@@ -51,7 +51,7 @@ export function makeHumans(index,skins,{phone=false}={}){
     const legs=['R','L'].map(k=>{const hip=group(frame,'hi'+k),knee=group(hip,'kn'+k,'hi'+k),ankle=group(knee,'an'+k,'kn'+k);bones[at['hi'+k]]=hip;bones[at['kn'+k]]=knee;bones[at['an'+k]]=ankle;return {hip,knee,ankle}});
     const eyes=['R','L'].map(k=>{const g=group(head,'ey'+k,'head');bones[at['ey'+k]]=g;return g}),coat=Array.from({length:8},(_,i)=>{const g=group(hips,'c'+i,'hips');bones[at['c'+i]]=g;g.userData={a:i/8*2*PI,x:0,z:0,vx:0,vz:0};return g});
     Object.assign(bones,{0:hips,1:spine,2:neck,3:head});const skeleton=new T.Skeleton(bones,J.map(t=>new T.Matrix4().makeTranslation(-t[0],-t[1],-t[2])));
-    const own={uMap:{value:black},uForm:{value:flat},uOwn:{value:0},uWet:{value:def.dry?0:1},uTailor:{value:(def.body||def.id)==='hero'?1:0},uCape:{value:b.cape?1:0},uFold:{value:new T.Vector4()},uLash:{value:['ruth','dot','harriet','loretta','ada','june','mika'].includes(def.body||def.id)?.60:.30},uGaze:{value:new T.Vector3()},uLips:{value:new T.Vector3()},uFace:{value:new T.Vector4(J[at.eyR][1],J[at.eyR][2],abs(J[at.eyR][0]),me.age??b.age??.4)},uHair:{value:(def.body||def.id)==='june'?new T.Vector4(.016,.0125,.0105,.25):new T.Vector4(1,1,1,1)}},parts=[];let body=null,state='away',level=-1,shown=true;
+    const own={uMap:{value:black},uForm:{value:flat},uOwn:{value:0},uWet:{value:def.dry?0:1},uTailor:{value:(def.body||def.id)==='hero'?1:0},uCape:{value:b.cape?1:0},uFold:{value:new T.Vector4()},uLash:{value:['ruth','dot','harriet','loretta','ada','june','mika'].includes(def.body||def.id)?.60:.30},uGaze:{value:new T.Vector3()},uLips:{value:new T.Vector3()},uFace:{value:new T.Vector4(J[at.eyR][1],J[at.eyR][2],abs(J[at.eyR][0]),me.age??b.age??.4)},uHair:{value:(def.body||def.id)==='june'?new T.Vector4(.016,.0125,.0105,.25):new T.Vector4(1,1,1,(def.body||def.id)==='clarence'?.25:1)}},parts=[];let body=null,state='away',level=-1,shown=true;
     const rig={root,frame,hips,spine,neck,head,arms,legs,eyes,coat,bones,skirt:null,props:{},painted:[],burden:[1,1],collar:J[at.shR][1]-J[at.spine][1],hip:abs(J[at.hiR][0]),limb:[J[at.elR].map((v,i)=>v-J[at.shR][i]),J[at.wrR].map((v,i)=>v-J[at.elR][i])],me,own,get ready(){return state==='here'},get body(){return body}};
     // ——— Coming closer: first the shape, then the picture of it ———
     async function fetch_(){
@@ -76,18 +76,51 @@ export function makeHumans(index,skins,{phone=false}={}){
       if(low<b.hem||low>.62)return;const edge=new Map(),rim=new Set();
       for(let j=0,e=d.head.sets[0];j<e;j+=3)for(let q=0;q<3;q++){const u=id[d.i[j+q]],v=id[d.i[j+(q+1)%3]];if(u<0||v<0||u===v)continue;const k=min(u,v)*65536+max(u,v);edge.set(k,(edge.get(k)||0)+1)}
       for(const [k,c] of edge)if(c===1){rim.add(floor(k/65536));rim.add(k%65536)}
-      for(let i=0;i<n;i++)if(id[i]>=0){const y=P[i*3+1];P[i*3+1]=rim.has(id[i])&&y<low+.055?b.hem:mix(b.hem+.012,.64,(y-low)/(.64-low))}
+      for(let i=0;i<n;i++)if(id[i]>=0){const y=P[i*3+1];P[i*3+1]=rim.has(id[i])&&y<low+.055?b.hem:mix(b.hem+.012,.64,(y-low)/(.64-low));const f=smooth((.66-P[i*3+1])/.21);P[i*3]*=1+.07*f;P[i*3+2]+=P[i*3+2]>0?.030*f:-.014*f;
+        // Down there the cloth goes with the knees.
+        if(f>.02){const g=.62*f*255,r=smooth((.07-P[i*3])/.14),o=[0,1,2,3].sort((p,q)=>d.w[i*4+q]-d.w[i*4+p]),a=d.w[i*4+o[0]],c=d.w[i*4+o[1]],ja=d.j[i*4+o[0]],jc=d.j[i*4+o[1]],s=(255-g)/max(1,a+c),wa=Math.round(a*s),wc=Math.round(c*s),wr=Math.round(g*r);d.j.set([ja,jc,at.hiR,at.hiL],i*4);d.w.set([wa,wc,wr,max(0,255-wa-wc-wr)],i*4)}}
     }
     // The hatter was generous with these caps. They are steamed down again.
-    function press_(d,P,n){const lo=J[at.eyR][1]+.03;let base=9;for(let i=0;i<n;i++)if(d.k[i]===1&&P[i*3+1]>lo)base=min(base,P[i*3+1]);base+=.010;for(let i=0;i<n;i++)if(d.k[i]===1&&P[i*3+1]>lo){const y=P[i*3+1],k=smooth((y-base)/.02);if(y>base)P[i*3+1]=base+(y-base)*mix(1,b.cap,k);P[i*3]*=mix(1,.95,k);P[i*3+2]=.045+(P[i*3+2]-.045)*mix(1,.95,k)}}
+    function press_(d,P,n){const lo=J[at.eyR][1]+.03;let base=9;for(let i=0;i<n;i++)if(d.k[i]===1&&P[i*3+1]>lo)base=min(base,P[i*3+1]);base+=.010;for(let i=0;i<n;i++)if(d.k[i]===1&&P[i*3+1]>lo){const y=P[i*3+1],k=smooth((y-base)/.02);if(y>base)P[i*3+1]=base+(y-base)*mix(1,b.cap,k);P[i*3]*=mix(1,.95,k);P[i*3+2]=.045+(P[i*3+2]-.045)*mix(1,.95,k)}
+      // The crown is sewn to the band and falls forward over the peak.
+      let light=0,low=9,high=0,zm=0,m=0;const on=i=>d.k[i]===1&&P[i*3+1]>lo-.02;for(let i=0;i<n;i++)if(on(i))light=max(light,d.c[i*4]);const crown=i=>on(i)&&d.c[i*4]>light*.955;
+      for(let i=0;i<n;i++)if(crown(i)){low=min(low,P[i*3+1]);high=max(high,P[i*3+1]);zm+=P[i*3+2];m++}zm/=m||1;
+      for(let i=0;i<n;i++)if(crown(i)){const t=(P[i*3+1]-low)/(high-low),x=P[i*3],z=P[i*3+2]-zm,c=z/(hypot(x,z)+1e-6),f=max(0,c),g=max(0,-c),s=1-(.13+.09*g)*(1-smooth(t/.34));P[i*3]=x*s;P[i*3+2]=zm+z*s+.017*f*f*(1-smooth(t/.8));P[i*3+1]-=(.013*f*f+.012*g+.004)*(1-smooth(t/.75))}}
     // Hair does not grow through a hat.
     const shorn=(d,P)=>{const top=J[at.eyR][1]+b.hat_;for(let j=0;j<d.i.length;j+=3){const v=d.i[j];if(d.k[v]===2&&min(P[v*3+1],P[d.i[j+1]*3+1],P[d.i[j+2]*3+1])>top)d.i[j+1]=d.i[j+2]=v}};
     // Dots that were sewn on as beads came loose from the cloth. They go.
     const pluck=(d,P)=>{for(let j=0;j<d.i.length;j+=3){const v=d.i[j];if(d.k[v]===1&&P[v*3+1]>1.5&&d.c[v*4]>215&&d.c[v*4+1]>205&&d.c[v*4+2]>185&&d.c[v*4+2]<212)d.i[j+1]=d.i[j+2]=v}};
     // Under a long coat the thighs are never seen, except when they come through it.
     function tuck(d,P){for(let j=0;j<d.i.length;j+=3){let under=true;for(let q=0;q<3&&under;q++){const v=d.i[j+q];let o=0;for(let c=1;c<4;c++)if(d.w[v*4+c]>d.w[v*4+o])o=c;const n=d.j[v*4+o];under=d.k[v]===1&&P[v*3+1]>b.coat&&(n===at.hiR||n===at.hiL)}if(under)d.i[j+1]=d.i[j+2]=d.i[j]}}
+    // Stockings that go all the way down into the shoe, and that stay inside the
+    // skirt at the top however she stands.
+    function pull(d,P,n){
+      const mine=new Uint8Array(n);let low=9;for(let i=0;i<n;i++)if(d.k[i]===1&&P[i*3+1]<.535&&abs(P[i*3])<.20&&d.c[i*4+1]<250){mine[i]=1;low=min(low,P[i*3+1])}
+      if(low<.12||low>.15)return;const hem=b.hem||.40;
+      for(let i=0;i<n;i++)if(mine[i]){const s=P[i*3]<0?'R':'L',y=P[i*3+1],an=J[at['an'+s]],kn=J[at['kn'+s]],t=smooth((y-hem+.03)/.06)*.36;
+        if(y<.20){const k=sat((.20-y)/(.166-low)),q=mix(1,.90,k);P[i*3+1]=mix(.20,.062,k);P[i*3]=an[0]+(P[i*3]-an[0])*q;P[i*3+2]=an[2]+(P[i*3+2]-an[2])*q+.004*k}
+        else if(t>0){P[i*3]=kn[0]+(P[i*3]-kn[0])*(1-t);P[i*3+2]=kn[2]+(P[i*3+2]-kn[2])*(1-t)}}
+    }
+    // A moustache is combed again, hair by hair, on the lip and not on the nose.
+    function groom(d,P,N,n){
+      const e=J[at.eyR],top=e[1]-.030,up=new Map(),hairs=new Map(),find=i=>{while(up.get(i)!==i)i=up.get(i);return i};
+      for(let i=0;i<n;i++)if(d.k[i]===2&&d.u[i*2]>64000&&P[i*3+1]<top&&P[i*3+2]>.1)up.set(i,i);if(up.size<800)return;
+      for(let j=0;j<d.i.length;j+=3)if(up.has(d.i[j]))for(let q=1;q<3;q++)if(up.has(d.i[j+q]))up.set(find(d.i[j+q]),find(d.i[j]));
+      for(const i of up.keys()){const r=find(i);if(!hairs.has(r))hairs.set(r,[]);hairs.get(r).push(i)}
+      const tri=[],skin=[];for(let j=0;j<d.head.sets[0];j+=3){const a=d.i[j];if(d.k[a]===0&&abs(P[a*3])<.055&&P[a*3+1]>e[1]-.085&&P[a*3+1]<e[1]-.015&&P[a*3+2]>.09)tri.push([a,d.i[j+1],d.i[j+2]])}
+      const known=new Map();for(let i=0;i<d.fi.length/4;i++)known.set(d.fi[i*4],i);for(const t of tri)for(const v of t)if(known.has(v))skin.push(v);
+      const front=(x,y)=>{let z=-9;for(const [a,b,c] of tri){const ax=P[a*3],ay=P[a*3+1],bx=P[b*3]-ax,by=P[b*3+1]-ay,cx=P[c*3]-ax,cy=P[c*3+1]-ay,D=bx*cy-by*cx;if(abs(D)<1e-12)continue;const u=((x-ax)*cy-(y-ay)*cx)/D,v=(bx*(y-ay)-by*(x-ax))/D;if(u<-.001||v<-.001||u+v>1.002)continue;z=max(z,P[a*3+2]+(P[b*3+2]-P[a*3+2])*u+(P[c*3+2]-P[a*3+2])*v)}return z};
+      // Where the lip ends and the nose begins, across; and where the mouth is.
+      const wide=.031,cols=17,roof=[],lip=e[1]-.0545;for(let c=0;c<cols;c++){const x=(c/(cols-1)*2-1)*wide,z0=front(x,lip+.004);let y=lip+.004;while(y<lip+.0225&&front(x,y+.001)<z0+.0045)y+=.001;roof.push(y)}
+      const under=x=>{const c=sat((x/wide+1)/2)*(cols-1),i=min(cols-2,floor(c));return mix(roof[i],roof[i+1],c-i)};const tone=[0,0,0];for(const i of up.keys())for(let c=0;c<3;c++)tone[c]+=d.c[i*4+c]/up.size;let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
+      for(const H of hairs.values()){
+        H.sort((p,q)=>P[p*3+1]-P[q*3+1]);const s=r()<.5?-1:1,q=r()**.75,x=s*(.0004+(wide-.007)*q),u=under(x)-.0006,tall=max(.001,u-lip-.0055)*mix(1,.50,q),y=u-.0045*q*q-r()*tall-.0020*q,L=mix(.0062,.0105,q)*(.75+.5*r()),dx=s*mix(.12,1.15,q)+(r()-.5)*.24,l=hypot(dx,1),ax=dx/l,ay=-1/l,m=H.length/2,near=skin.reduce((a,v)=>{const g=hypot(P[v*3]-x,P[v*3+1]-y);return g<a[0]?[g,v]:a},[9,0])[1],from=known.get(near);
+        for(let k=0;k<H.length;k++){const i=H[H.length-1-k],t=floor(k/2)/max(1,m-1),w=(k&1?1:-1)*.00074*(1-.78*t),bx=x+ax*L*t,by=y+ay*L*t-.0022*q*t*t;P[i*3]=bx-ay*w;P[i*3+1]=by+ax*w;P[i*3+2]=max(front(bx,by),front(x,y)-.004)+.0005+.0019*sin(PI*sat(t*.85+.08));N[i*3]=ax*.25+(k&1?.2:-.2);N[i*3+1]=.30;N[i*3+2]=.9;
+          for(let c=0;c<3;c++)d.c[i*4+c]=min(215,mix(d.c[i*4+c],tone[c],.6)*(tone[0]<100?1.16:tone[0]<160?.84:1));const mine=known.get(i);if(mine!==undefined&&from!==undefined){for(let c=0;c<3;c++){d.fi[mine*4+1+c]=d.fi[from*4+1+c];d.fw[mine*3+c]=d.fw[from*3+c]}}}
+      }
+    }
     function dress(d){
-      const h=d.head,n=h.verts,P=new Float32Array(n*3),N=new Float32Array(n*3),mark=new Uint8Array(n*4);for(let i=0;i<n;i++){for(let c=0;c<3;c++){P[i*3+c]=d.p[i*3+c]/32767*h.ext+h.mid[c];N[i*3+c]=d.n[i*3+c]/127}mark[i*4]=d.k[i]}trim(d,n);if(b.hem)lengthen(d,P,n);if(b.coat)tuck(d,P);if(b.cap)press_(d,P,n);if((def.body||def.id)==='dot')pluck(d,P);if(b.hat_)shorn(d,P);
+      const h=d.head,n=h.verts,P=new Float32Array(n*3),N=new Float32Array(n*3),mark=new Uint8Array(n*4);for(let i=0;i<n;i++){for(let c=0;c<3;c++){P[i*3+c]=d.p[i*3+c]/32767*h.ext+h.mid[c];N[i*3+c]=d.n[i*3+c]/127}mark[i*4]=d.k[i]}trim(d,n);if(b.hem)lengthen(d,P,n);if(b.coat)tuck(d,P);if(b.cap)press_(d,P,n);if((def.body||def.id)==='dot')pluck(d,P);if(b.hat_)shorn(d,P);if(['ruth','harriet','loretta','ada'].includes(def.body||def.id))pull(d,P,n);groom(d,P,N,n);
       const A={position:new T.BufferAttribute(P,3).setUsage(T.DynamicDrawUsage),normal:new T.BufferAttribute(N,3).setUsage(T.DynamicDrawUsage),uv:new T.BufferAttribute(d.u,2,true),tint:new T.BufferAttribute(d.c,4,true),mark:new T.BufferAttribute(mark,4),skinIndex:new T.BufferAttribute(d.j,4),skinWeight:new T.BufferAttribute(d.w,4,true)},fine=phone?skins.near:skins.fine;
       let o=0;h.sets.forEach((k,i)=>{if(!k){return}const g=new T.BufferGeometry();for(const q in A)g.setAttribute(q,A[q]);g.setIndex(new T.BufferAttribute(d.i.subarray(o,o+k),1));o+=k;const lod=i>>1,hair=i&1,add=(m,l,order=0)=>{const s=new T.SkinnedMesh(g,m);s.bind(skeleton,new T.Matrix4());s.frustumCulled=false;s.layers.mask=l;s.renderOrder=order;s.visible=false;s.lod=lod;root.add(s);parts.push(s);return s};
         const mask=lod===0?1:lod===1?3:3;add((lod?skins.plain:fine)(own,hair?1:0),mask);if(hair&&!lod&&!phone)add(fine(own,2),1,6)});

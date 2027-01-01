@@ -73,7 +73,10 @@ export const asides={
   snow:'Snow. The city is putting on a white ground. At last.',
   lessons:'I took lessons in Paris, and practised at home with a chair. The chair was very good.',
   three:'Because all the others are only these three, being polite to each other.',
-  fear:'Of midnight? No. Only of five past twelve.'
+  fear:'Of midnight? No. Only of five past twelve.',
+  stuck:'The wheel is stuck. In a hole. A round one, naturally.',
+  machine:'Together we are almost a machine.',
+  again:'Again! This street has no respect for right angles.'
 };
 // Twelve people who are out tonight.
 export const quests={

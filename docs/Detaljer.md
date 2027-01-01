@@ -239,3 +239,20 @@ det som syntes och vad som gjordes åt det.
 186. Midnatt börjar med att man ser upp i himlen, inte med svart.
 187. Målningens vita duk blir snön på morgonen, i samma tagning.
 188. Folk går förbi på trottoarerna, viker runt hörnen, tittar på dig och går åt sidan.
+189. Gatan går att spela: varje steg på en färgad ruta är en ton i takt, och bandet kommer in efter hand.
+190. Fönstren längs gatan blinkar i takt när man går bra, och slocknar mjukt när man stannar.
+191. Rutorna flyger upp och in i tavlan på kärran.
+192. Kärran fastnar två gånger. Man lägger händerna mot ramen och skjuter på tillsammans med Mondrian.
+193. Kameran går runt till sidan när ni skjuter, så att båda syns.
+194. En konservburk som rullar, skramlar och studsar mot trottoarkanten.
+195. Duvor som lyfter som ett ackord, ton för ton.
+196. Fyra krithagar. Varje ruta färgas under foten, åtta i rad ger konfetti.
+197. Handen stryker längs lyktstolpar, brandposter, soptunnor och brevlådor. Alla klingar olika.
+198. Fester på tredje våningen öppnar fönstret och släpper konfetti.
+199. Vita kläder behåller veck och väv även rakt under en lampa.
+200. Mustascherna är kammade på nytt, hår för hår, på läppen i stället för på nästippen.
+201. Strumporna går ned i skorna och kjolarna följer knäna.
+202. Kepsarna är fastsydda i bandet och faller fram över skärmen.
+203. Mr. Webbs hår glittrar inte längre av brus.
+204. Gästerna vid midnatt fryser, tittar på klockan och rör sig medan de väntar.
+205. På telefon ligger repliken ovanför knappen, aldrig över den.
