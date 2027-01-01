@@ -59,6 +59,7 @@ import {edge} from './soundscape.js';
 import {makeTownsfolk,syllables} from './townsfolk.js';
 import {makeWetPaint} from './wetpaint.js';
 import {makeStrokeCat} from './strokecat.js';
+import {makeTrek} from './trek.js';
 import {voices,cast,wellkeeper,pickers} from './cast.js';
 import {replies,farewells,tones} from './conversations.js';
 import {talks,partings,askable} from './talks.js';
@@ -108,6 +109,7 @@ function compare(e){
 const canvasRest=attachContemplation($('hud'),view,compare);
 let reachStarted=-Infinity;
 const mod=(a,b)=>a+atan2(sin(b-a),cos(b-a)),mix=(a,b,t)=>a+(b-a)*t,distance=(x,z)=>hypot(s.x-x,s.z-z);
+let trek,musing=null;
 let trying=false,town,wet,cat,unfinished,neighbour=null,heroSays=null,vincentSpeech=null,strolled=false,yaw=s.yaw||0,pitch=0,facing=yaw,speed=0,moveX=0,moveZ=0,eye=false,held=0,closed=0,travel=null,hot=null,walkTo=null,aim=null,prompt='',atStart=0,resolution=1,dialogueDone=null,dialog=[],dpos=0,elapsed=0,sceneTime=0,indicator=null,bookPage=0;
 let pauseReturn='cover',press=null,noteTimer,locTimer,confirmReset=false,startedTime,coverFirst=true;
 const sight=makeSight({s,save,show,back,sound,point,wake:delay=>canvasRest.wake(delay)});
@@ -309,6 +311,7 @@ function clearInput(){
 }
 let mode_='';
 function show(m){
+ if(m!=='play'){musing=null;$('caption').classList.remove('on');$('caption').textContent=''}
  if(mode==='journal'&&m!==mode)showBook?.stopDuet?.();
  if(outlook&&m!=='play'){penUp();gardenFocus(null)}
  if(m!=='play')glide=null;
@@ -1113,6 +1116,7 @@ function doAction(){
  if(atLost){findLost(atLost);return}
  if(neighbour&&!outlook){const id=neighbour;neighbour=null;chat(id);return}
  const id=near(s);
+ if(id==='gust'){const [x,z]=here(s).gust;facing=atan2(x-s.x,s.z-z);if(trek.wake(s)){reachStarted=sceneTime;hero.sweep?.();save();note(s.gust>2?'The wind is on its way to the mill.':s.gust+' of 3. Follow the crows.',3200)}return}
  if(!outlook&&s.world===2&&stage.walks.table.ready(activeGarden(),s.x,s.z))return gardenFocus('table');
  if(outlook)return atDesk()?signHere():gardenFocus(null);
  if(s.world===2&&id==='heron')return inPool(s.x,s.z)?gardenFocus('heron'):point('heron');
@@ -1452,7 +1456,7 @@ function move(dt){
    if(close==='boy')label=canPaint?'Paint with the boy':'Talk to the boy';
    else if(close==='woman'&&!canPaint)label='Talk to the woman';
    else if(canPaint)label=({wind:'Paint the wind',light:'Paint in the lamp',well:'Paint by the well',
-     bridge:'Paint the bridge',pond:'Paint in the water',grove:'Paint in the gap',mill:'Paint the sails',letter:'Paint on the letter',
+     gust:'Wake the wind',bridge:'Paint the bridge',pond:'Paint in the water',grove:'Paint in the gap',mill:'Paint the sails',letter:'Paint on the letter',
      crows:'Paint a way out',orbit:'Paint starlight',chart:'Paint constellations',almond:'Paint branches',quay:'Paint light'})[tag];
    else label=complete(s,tag)?'Remember the place':'Examine the place';
    $('paint').classList.toggle('ready',canPaint)
@@ -1464,7 +1468,8 @@ function move(dt){
  else if(s.world===2&&studies.includes(close)&&close!=='pont')label=({moment:'Follow the dragonfly',table:'Look at the easel',roses:'Follow the butterfly'})[close];
  if(walkTo?.id)label='';
  const who=s.world===1&&town&&!wet.state.stuck?town.near(s.x,s.z):null;
- neighbour=who&&(!close||hypot(town.place(who).x-s.x,town.place(who).z-s.z)<(close===goal(s)?1.5:2.05))&&!walkTo?.id?who:null;
+ const owed=s.world===1&&close&&close===goal(s)&&!complete(s,studyAt(close))&&!missing(s,studyAt(close));
+ neighbour=who&&!owed&&(!close||hypot(town.place(who).x-s.x,town.place(who).z-s.z)<(close===goal(s)?1.5:2.05))&&!walkTo?.id?who:null;
  atEdge=s.world===1&&!!golden?.near(s)&&mode==='play';if(atEdge){label='Touch the gold';$('paint').classList.remove('ready')}
  atLost=s.world===1&&mode==='play'&&!atEdge?lost?.near(s):null;if(atLost){label=relics[atLost].act;$('paint').classList.remove('ready')}
  if(neighbour&&!atEdge&&!atLost){label='Talk to '+town.name(neighbour);$('paint').classList.remove('ready')}
@@ -1855,11 +1860,12 @@ function frame(now){
     for(const p of town.people)if(p.speak){const at=hearing(p.x,p.z);sound.scape.place(p.def.voice,(p.loud||.7)*at[0],at[1],at[2])}
   }
   if(!frozen){
-   wet.tick(elapsed,{x:s.x,z:s.z,speed,trying},hero);cat.tick(elapsed,s,cam,speed);unfinished.tick(elapsed,{x:s.x,z:s.z,speed},reduced.matches);golden.tick(elapsed,s,!!s.folk?.gaspard?.gold);lost.tick(elapsed,s,cam);
+   wet.tick(elapsed,{x:s.x,z:s.z,speed,trying},hero);cat.lead=trek.guideTo(s);cat.tick(elapsed,s,cam,speed);trek.tick(elapsed,s,{reduced:reduced.matches,play:mode==='play'&&!travel&&!heroSays&&!vincentSpeech&&!(town?.people.some(p=>p.say&&hypot(p.x-s.x,p.z-s.z)<8))});unfinished.tick(elapsed,{x:s.x,z:s.z,speed},reduced.matches);golden.tick(elapsed,s,!!s.folk?.gaspard?.gold);lost.tick(elapsed,s,cam);
    // The picture only comes to rest where nobody is left to move in it.
    const c=cat.cat,company=town.people.some(p=>!p.hidden&&hypot(p.x-s.x,p.z-s.z)<9)||hypot(s.x+3,s.z-15)<9||hypot(s.x+20,s.z+23.9)<8||hypot(s.x+4.2,s.z+11)<8||c.paint>.3&&hypot(c.x-s.x,c.z-s.z)<7;
    if(mode==='play'&&!eye&&!s.keepMoving&&company||c.mode==='come'||c.mode==='purr'||wet.state.stuck)canvasRest.wake(.4);
    if(heroSays){heroSays.age+=dt;Object.assign(heroSays,{x:s.x,y:hero.root.position.y+2.08,z:s.z});if(heroSays.age>heroSays.life)heroSays=null}
+   if(musing&&(musing.age+=dt)>musing.life)musing=null;
    saying();
    // The director keeps everybody quiet while a page, a menu or a study is open.
    town.director.hold(mode!=='play'||eye);
@@ -1977,12 +1983,13 @@ function awaken(){
 // Her own thoughts first, then whoever is talking nearby.
 function saying(){
  let text=heroSays?.text||'',own=!!text;
+ if(!text&&musing)text='Vincent: '+musing.text;
  if(!text&&prefs.captions){
   let near=8.5;
   for(const p of town.people)if(p.say&&!p.hidden){const d=hypot(p.x-s.x,p.z-s.z);if(d<near){near=d;text=(p.def.short||'')+': '+p.say}}
  }
  const on=!!text&&mode==='play',c=$('caption');
- c.classList.toggle('on',on);if(on&&c.textContent!==text)c.textContent=text;c.style.setProperty('--mark',own?'#b3262c':'var(--p1)');
+ c.classList.toggle('on',on);if(on&&c.textContent!==text)c.textContent=text;else if(mode!=='play'&&c.textContent)c.textContent='';c.style.setProperty('--mark',own?'#b3262c':'var(--p1)');
  document.body.classList.toggle('saying',on)
 }
 // Walk for a few seconds and the picture is all there is. Stop, or touch
@@ -2010,6 +2017,8 @@ function advise(dt){
  const next=list.find(([id,now])=>now&&!known[id]);if(!next){adviceWait=4;return}
  known[next[0]]=true;adviceWait=26;note(next[2],5200);save()
 }
+// His voice has no body out here. It is a thought that reaches her on the road.
+function muse(text){const long=sound.scape.seconds(voices.Vincent,text)||3;musing={text,age:0,life:long+.9};town?.director.claim(long,4);sound.speak(voices.Vincent,text,.96);return long}
 function heroSay(line){const [text,under]=bilingual(line);heroSays={key:'hero',text,under,age:0,life:2.4+text.length*.045};if(town){sound.scape.quiet();town.director.claim(sound.scape.seconds(voices.hero,text)||2,7)}sound.speak(voices.hero,text,.9)}
 async function init(){
  const loader=new T.TextureLoader();
@@ -2051,7 +2060,7 @@ async function init(){
  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,10)));
  masonry.wrapS=masonry.wrapT=T.RepeatWrapping;
  valley=makeValley(villageScene,masonry,!!renderer.software,mountains);sky=starrySky(villageScene,art,night);valley.brushed=!renderer.software;objTick=details(villageScene,valley,portrait);
- wet=makeWetPaint(villageScene,valley,{sound,say:heroSay});unfinished=makeUnfinished(villageScene,valley,{say:heroSay});golden=makeGoldenEdge(villageScene,valley);lost=makeRelics(villageScene,valley,{shine});cat=makeStrokeCat(villageScene,valley,{sound,say:heroSay});
+ trek=makeTrek(villageScene,valley,{sound,say:muse});wet=makeWetPaint(villageScene,valley,{sound,say:heroSay});unfinished=makeUnfinished(villageScene,valley,{say:heroSay});golden=makeGoldenEdge(villageScene,valley);lost=makeRelics(villageScene,valley,{shine});cat=makeStrokeCat(villageScene,valley,{sound,say:heroSay});
  town=makeTownsfolk(villageScene,valley,objTick.oil,{night:valley.night,extras:[wellkeeper,...pickers],stained:()=>wet.state.recent>0,voice:(v,text,volume)=>{
    const p=town?.people.find(p=>p.def.voice===v),d=0;if(p)p.loud=volume;if(town?.talking)return sound.speak(v,text,volume);const at=p?hearing(p.x,p.z):[1,0];return sound.speak(v,text,volume*at[0],at[1])},
    level:v=>sound.scape.level(v),seconds:(v,text)=>sound.scape.seconds(v,text)});

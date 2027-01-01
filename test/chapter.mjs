@@ -57,6 +57,8 @@ for(const westFirst of [true,false]){
  for(const key of westFirst?west:east)paint(key);
  visit('mill');assert.ok(!cmd);
  for(const key of westFirst?east:west)paint(key);
+ // The wind has to be woken in three places before the mill will listen.
+ assert.equal(goal(s),'gust');visit('mill');assert.ok(!cmd);s.gust=2;assert.equal(goal(s),'gust');s.gust=3;
  assert.equal(goal(s),'mill');paint('mill');paint('woman','well');
  assert.equal(goal(s),'vincent');visit('almond');assert.ok(!cmd);visit('vincent');assert.deepEqual(walked,['coal','chairs']);
  for(const key of westFirst?['grove','almond']:['almond','grove'])paint(key);

@@ -29,7 +29,13 @@ const sails=mill.example();
 pass(mill,sails.map(l=>[l[0],l.at(-1)]));
 pass(mill,sails.toReversed().map(l=>l.toReversed()));
 pass(mill,sails.flatMap(halves));
+// Each arm wants its own two pigments, and a third one makes mud.
 fail(mill,[sails[1],sails[2],sails[1]]);
+for(const i of sails.keys())fail(mill,sails.filter((_,k)=>k!==i));
+assert.match(mill.check([sails[0],dye(sails[0],3)]).error,/green/);
+assert.match(mill.check([...sails,dye(sails[0],3)]).error,/mud/);
+const wet=sails.map(l=>l.map(([x,y,i])=>[x,y,10,['#ffcb41','','','#356fcd','','','#cf3f2e'][i]]));
+assert.notEqual(mill.project(wet,sails)[2][0][3],wet[2][0][3],'two pigments on an arm turn into one');
 const [rope,pour]=well.example();
 pass(well,[...halves(rope),...halves(pour)]);
 const rig=well.project([rope,pour],[rope,pour]);

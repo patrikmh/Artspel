@@ -1,6 +1,6 @@
 // Both sky studies use a 1000 × 600 canvas. Store only the static paint,
 // so dragging a brush never requires repainting thousands of bristles.
-const {sin,cos,hypot,min,max,PI}=Math,tau=2*PI;
+const {sin,cos,hypot,min,max,abs,PI}=Math,tau=2*PI;
 export function painting(paint,width=1000,height=600){
  let layer;
  function render(g){
@@ -81,6 +81,7 @@ export function route(points){
  return {length,at}
 }
 
+const near=([x,y],[u,v],r)=>hypot(x-u,y-v)<=r;
 // Allow several shorter, overlapping strokes. Never interpolate a long gap.
 export function trails(paths,colors,origin){
  const runs=[];
@@ -94,56 +95,82 @@ export function trails(paths,colors,origin){
  return runs
 }
 
-const start=[124,298],finish=[868,217];
-const flock=[[807,240,.42,.04],[866,179,.67,-.17],[911,264,.63,.1],[935,130,.39,-.08],[882,305,.27,.11],[778,162,.3,.11],[954,217,.3,-.03],[744,273,.29,.12]];
-const storms=[[379,291,107],[612,218,87]];
-const blue=[2,3];
-const how='Paint blue wind from the lone crow to the flock. Go round the storms.';
-const near=([x,y],[u,v],r)=>hypot(x-u,y-v)<=r;
-// First intersection, including a fast flick all the way through a cell.
-function entry([x,y],[u,v],[sx,sy],r){
- const dx=u-x,dy=v-y,a=dx*dx+dy*dy;
- const b=(sx-x)*dx+(sy-y)*dy,c=(sx-x)**2+(sy-y)**2-r*r;
- if(c<0)return 0;
- const disc=b*b-a*c;
- if(!a||disc<=0||b<=0)return Infinity;
- return (b-Math.sqrt(disc))/a
+
+// After Wheatfield with Crows, Auvers, July 1890. Every stroke in the sky
+// is also the wind: the same function steers his brush, the loose dashes and
+// the birds. Three crows hang in three currents and only the topmost one goes
+// to the mill. A stroke of blue turns the wind where it lies. The brush holds
+// too little to draw a whole road for anybody, so his strokes must do the rest.
+export const lone=[[262,238],[640,168],[330,352]];
+export const load=660;
+const eye_=[640,240],reach=44,blue=[2,3];
+const sat=v=>max(0,min(1,v)),soft=v=>sat(v)**2*(3-2*sat(v));
+const how='Only the pale wind at the top reaches the mill. Lift each crow up into it with a short blue stroke. Leave the whirl the way it spins.';
+// Unit wind at a place on the paper.
+export function flow(x,y){
+ const a=exp(-(((y-88)/56)**2)),b=exp(-(((y-236)/56)**2)),c=exp(-(((y-372)/62)**2)),n=a+b+c+1e-6;
+ let u=(a-b+.9*c)/n,v=(a*(88-y)/150+b*.04+c*.46)/n;
+ const dx=x-eye_[0],dy=y-eye_[1],d=hypot(dx,dy)||1,w=soft((138-d)/56);
+ const pull_=(72-d)/46;
+ u=u*(1-w)+w*(-dy/d+dx/d*pull_);v=v*(1-w)+w*(dx/d+dy/d*pull_);
+ const k=1/(hypot(u,v)||1);return [u*k,v*k]
 }
-const flight=study(paths=>{
- let best={error:how,step:0};
- for(const run of trails(paths,blue,start)){
-  if(!near(run[0],start,88)){
-   if(!best.step)best.error='Start at the lone crow on the left.';
-   continue
+const exp=Math.exp;
+// Blue paint in the order it was laid, until the brush is empty.
+function gusts(paths){
+ let left=load;const out=[];
+ for(const path of paths){
+  if(path.length<2||!blue.includes(path[0][2])||left<14)continue;
+  const r=route(path.map(([x,y])=>[x*1000,y*600])),L=min(left,r.length),n=max(2,Math.ceil(L/11)),pts=[];
+  if(L<14)continue;
+  for(let i=0;i<=n;i++)pts.push(r.at(L*i/n));
+  out.push(pts);left-=L
+ }
+ return {out,left}
+}
+// The last stroke laid wins, as wet paint does.
+function wind(strokes,x,y){
+ for(let s=strokes.length-1;s>=0;s--){
+  const P=strokes[s];let best=reach*reach,at=-1,ox=0,oy=0;
+  for(let i=1;i<P.length;i++){
+   const [a,b]=P[i-1],[c,d]=P[i],ex=c-a,ey=d-b,t=sat(((x-a)*ex+(y-b)*ey)/(ex*ex+ey*ey||1)),qx=a+ex*t-x,qy=b+ey*t-y,q=qx*qx+qy*qy;
+   // Past its end a stroke has let go.
+   if(i===P.length-1&&t===1&&(x-c)*ex+(y-d)*ey>0)continue;
+   if(q<best){best=q;at=i;ox=qx;oy=qy}
   }
-  let blocked;
-  const path=[start,run[0]];
-  for(let i=1;i<run.length;i++){
-   const p=run[i-1],q=run[i];
-   let hit=Infinity;
-   for(const storm of storms){
-    const t=entry(p,q,storm,storm[2]-12);
-    if(t<hit&&t<=1){hit=t;blocked=storm}
-   }
-   // Honor the first contact, including a flick that overshoots the flock.
-   let land=entry(p,q,finish,107);
-   for(const bird of flock)land=min(land,entry(p,q,bird,46));
-   const t=min(1,hit,land);
-   path.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])]);
-   if(land<=1&&land<hit){
-    path.push(finish);
-    return {kind:'ink',step:3,track:route(path)}
-   }
-   if(blocked)break
-  }
-  const track=route(path);
-  if(!blocked)best={step:2,track,error:'Go on from where you stopped, all the way to the flock.'};
-  else{
-   const side=blocked===storms[0]?'left':'right';
-   best={step:1,blocked,track,error:'The '+side+' whirl caught the crow. Start again at the feather and go round it.'}
+  if(at>0){
+   const [a,b]=P[at-1],[c,d]=P[at],l=hypot(c-a,d-b)||1,u=(c-a)/l+ox/reach*.5,v=(d-b)/l+oy/reach*.5,k=1/(hypot(u,v)||1);
+   return [u*k,v*k]
   }
  }
- return best
+ return flow(x,y)
+}
+const shelter=(x,y)=>x>928&&y<206;
+function drift(strokes,from){
+ let [x,y]=from;const pts=[[x,y]];let end='whirl';
+ for(let i=0;i<430;i++){
+  const [u,v]=wind(strokes,x,y);x+=u*6;y+=v*6;pts.push([x,y]);
+  if(shelter(x,y)){end='home';break}
+  if(y>446){end='wheat';break}
+  if(x<14||y<8||x>992){end='out';break}
+ }
+ return {track:route(pts),end}
+}
+const said={
+ wheat:'A crow sinks into the wheat. Look how the strokes lean down there.',
+ out:'A crow is blown out of the picture. Which current takes it to the mill?',
+ whirl:'A crow is still going round. Paint a way out in the direction it spins.'
+};
+const seeds=Array.from({length:58},(_,i)=>[30+(i*.618%1)*930,34+(i*.377%1)*372]);
+const flight=study(paths=>{
+ const {out:strokes,left}=gusts(paths),birds=lone.map(at=>drift(strokes,at));
+ const home=birds.filter(b=>b.end==='home').length,lost=birds.find(b=>b.end!=='home');
+ // Loose paint on the same wind, for the eye.
+ const dashes=seeds.map(([x,y])=>{const p=[[x,y]];for(let i=0;i<20;i++){const [u,v]=wind(strokes,x,y);x+=u*8;y+=v*8;p.push([x,y])}return p});
+ const state={birds,strokes,left,home,dashes};
+ if(!lost)return {...state,kind:'ink'};
+ const dry=left<14?'The brush is dry. Lift a stroke, and let his own strokes do more of the work.':'';
+ return {...state,error:!strokes.length?how:dry||(home?home+' of 3 crows reach the mill. ':'')+said[lost.end]}
 });
 function crow(g,x,y,size,tilt,beat=0){
  g.save();g.translate(x,y);g.rotate(tilt);g.scale(size,size);
@@ -165,141 +192,82 @@ function crow(g,x,y,size,tilt,beat=0){
  pull(g,15,-9,16,-2,3,'#657294',-3);
  pull(g,18,-7,7,-1,2.4,'#ffec92');g.restore()
 }
+
+// The sky is laid in along the wind, so that reading the one is reading the other.
 const field=painting((g,r,pick)=>{
  const sky=g.createLinearGradient(0,0,0,455);
- sky.addColorStop(0,'#0d1945');sky.addColorStop(.52,'#32668c');sky.addColorStop(1,'#73a4ac');
+ sky.addColorStop(0,'#3f7fb0');sky.addColorStop(.3,'#1d3f83');sky.addColorStop(.62,'#122456');sky.addColorStop(1,'#2a5d86');
  g.fillStyle=sky;g.fillRect(0,0,1000,600);
- const skyInk=['#112450','#193e80','#235797','#34769d','#324d85','#37869c','#2e569d'];
- const light=['#87cfc7','#f9de84','#d0dcab','#72acc6','#3c8aad'];
- for(let i=0;i<1650;i++){
-  const x=r()*1120-120,y=466*r(),a=.22*sin(x/122+y/80)+.28*cos(y/64-x/214);
-  const c=y>315||hypot(x-797,y-234)<149||hypot(x-71,y-295)<109?pick(light):pick(skyInk);
-  pull(g,x,y,26+96*r(),a*73,1+12*r(),c,19*(r()-.47))
+ const high=['#8fc9da','#cfe9e0','#6fb0d2','#f3e9b4','#4f95c4','#a9d8dd'],mid=['#0e1c4d','#16306e','#1f4488','#101a42','#27549a','#0a1438'],low=['#2f6f9a','#4689a8','#1f4f84','#67a5b3','#315f97','#173b72'];
+ for(const pass of [0,1])for(let i=0;i<(pass?1150:1500);i++){
+  const x=r()*1080-50,y=r()*462-18,[u,v]=flow(x,y),l=(pass?34:52)+r()*(pass?46:60);
+  const band=y+22*(r()-.5),c=pick(band<160?high:band<300?mid:low);
+  // Bent like the current it lies in.
+  const [u2,v2]=flow(x+u*l*.5,y+v*l*.5),bend=(u*v2-v*u2)*l*.45;
+  pull(g,x-u*l*.5,y-v*l*.5,u*l,v*l,(pass?5:11)+r()*(pass?8:12),c,-bend)
  }
- const wheat=['#f1ae26','#f99e17','#f5d040','#cf7826','#f5c634','#d79219','#e9ca4c','#ffe879'];
- const greens=['#393c34','#2f4234','#697434','#92923a','#7f6d29'];
- const crest=x=>415+sin(x/94)*15+sin(x/116+1)*20;
- // Undulating farmland and a receding ochre road.
- for(let x=-55;x<1040;x+=3){
-  const y=crest(x);
-  pull(g,x,y+20,50,-23,10+30*r(),pick(greens),-23*r());
-  g.fillStyle='#c38618';g.fillRect(x,y,5,220);
+ // The two clouds of the original, one on each side.
+ for(const [cx,cy] of [[120,72],[885,92]])for(let i=0;i<150;i++){const a=tau*r(),d=62*Math.sqrt(r());pull(g,cx+d*1.5*cos(a),cy+d*.5*sin(a),28*cos(a+1.4)+20,13*sin(a+1.4),8+8*r(),pick(['#fff6d2','#e7efe0','#cfe3e6','#f6dfa0']),8)}
+ const wheat=['#f1ae26','#f99e17','#f5d040','#cf7826','#f5c634','#d79219','#e9ca4c','#ffe879'],greens=['#2f5a34','#3f7a3c','#5d8a3a','#7f9a3a'],earth=['#713528','#b95222','#8f3f22','#d07927'];
+ const crest=x=>432+10*sin(x/94)+8*sin(x/51+1);
+ for(let x=-55;x<1040;x+=3){g.fillStyle='#b9781a';g.fillRect(x,crest(x),5,240)}
+ // Three roads, as he painted them: two leave the picture, one just stops.
+ const roads=[(t)=>[330-420*t,30+70*t],(t)=>[500+54*sin(t*2.6)*t,20+84*t],(t)=>[690+430*t,30+80*t]];
+ for(let i=0;i<3300;i++){
+  const x=r()*1100-50,t=r(),y=crest(x)+6+t*178,road=roads.find(f=>{const [m,w]=f(t);return abs(x-m)<w}),[m,w]=road?road(t):[0,0];
+  if(road&&!(road===roads[1]&&t<.18)){pull(g,x,y,14+30*r(),9+22*r(),6+10*r(),pick(abs(x-m)>w*.72?greens:earth),6*r());continue}
+  const lean=(16+22*r())*(x<500?-1:1)*(.3+r()),len=18+r()*40;
+  pull(g,x,y+10,lean,-len,4+r()*10,pick(wheat),12*(r()-.5))
  }
- for(let i=0;i<2680;i++){
-  const x=r()*1110-54,y=crest(x)+r()*243;
-  const t=(y-412)/200,w=t*127+11,m=623-t*145+103*sin(t*4);
-  const d=Math.abs(x-m);
-  if(d<w){
-   pull(g,x,y,7+34*r(),6+36*r(),4+11*r(),pick(['#713528','#b95222','#d07927','#ec992d']),r()*9);
-  }else{
-   const lean=12+29*r()+10*sin(x/90+y/24),length=9+r()*31;
-   pull(g,x,y,lean,-length,3+r()*11,d<w+26?pick(greens):pick(wheat),r()*19)
-  }
- }
- for(let i=0;i<145;i++){
-  const x=r()*1100-68,y=535+120*r();
-  if(Math.abs(x-418)<170)continue;
-  const k=35+r()*76,dx=k*.52;
-  pull(g,x,y,dx,-k,3+r()*3,pick(greens),-k*.18);
-  pull(g,x+dx,y-k,34,-18,8+r()*4,pick(wheat),-9);
-  for(let j=0;j<5;j++)pull(g,x+dx+5*j,y-k-3*j,12,-15,3,pick(wheat))
- }
- glow(g,...start,110,'#ffdf86');glow(g,...finish,145,'#ffdf86')
+ // The mill they are making for.
+ g.fillStyle='#0c1434';g.beginPath();g.moveTo(950,428);g.lineTo(958,372);g.lineTo(978,372);g.lineTo(986,430);g.fill();
+ for(let i=0;i<4;i++){const a=.5+i*PI/2;pull(g,968,372,38*cos(a),38*sin(a),5,'#0c1434')}
+ glow(g,968,392,26,'#ffcf5a');
+ // And the crows he had already let go.
+ for(const [x,y,s] of [[470,404,.2],[512,416,.16],[558,402,.18],[820,408,.16],[95,402,.22],[140,414,.16]])crow(g,x,y,s,.1,.4*r())
 });
-// Turn the actual impasto, including its fine bronze rim, on a small
-// transparent sheet per storm rather than repainting each bristle.
-const cells=storms.map(([, ,radius])=>painting((g,r,pick)=>{
-  const x=184,y=184;
-  glow(g,x,y,radius*1.52,'#09162d');
-  for(let i=0;i<118;i++){
-   const off=i%3*tau/3, t=i/118, a=off+2*t, d=(1.34-t*.42+.11*r())*radius;
-   const k=r()*57+44;
-   pull(g,x+d*cos(a),y+d*sin(a),-k*sin(a)-22*cos(a),k*cos(a)-22*sin(a),2+7*r(),pick(['#36274a','#172950','#a36949','#8b4639']),-14)
-  }
-  for(let i=0;i<570;i++){
-   const a=tau*r(),s=1-i/570,d=radius*(s+.09*r()+.05*sin(3*a+2*s));
-   const ink=s>.86?pick(['#cc742d','#e3ad52','#e88b26','#ffc973','#425184']):pick(['#080f2b','#15153f','#38224a','#102152','#32264d']);
-   const len=min(43,14+d*.37);
-   pull(g,x+d*cos(a),y+d*sin(a),-len*sin(a)-6*cos(a),len*cos(a)-6*sin(a),5+9*r(),ink,-9)
-  }
-  for(let j=0;j<3;j++){
-   const a=j*tau/3-.5;
-   pull(g,x+cos(a)*radius*.76,y+sin(a)*radius*.76,-sin(a)*67-49*cos(a),cos(a)*67-49*sin(a),7,'#c45b37',-26)
-  }
- },368,368));
-
-const journeys=new WeakMap();
-function distance(g,frame,track){
- if(!frame||frame.reduced)return track.length;
- const previous=journeys.get(g);
- // Drawing adds track in front of the crow. It never jumps back to the
- // starting point when the player lifts the brush or extends a route.
- const resume=previous&&frame.time>=previous.time&&previous.d<=track.length&&
-  near(track.at(previous.d),previous.point,28);
- const speed=max(995,track.length/.84);
- const elapsed=frame.painting?0:frame.strokeAge??0;
- const d=min(track.length,max(elapsed*speed,(resume?previous.d:0)+(frame.dt??0)*speed));
- journeys.set(g,{time:frame.time,d,point:track.at(d)});
- return d
-}
+const whirl=painting((g,r,pick)=>{
+ for(let i=0;i<330;i++){
+  const a=tau*r(),s=1-i/330,d=118*s+5,l=min(74,16+d*.62),ink=s>.62?pick(['#8fc9da','#f3c463','#4f95c4','#e99a34','#cfe9e0']):s>.3?pick(['#27549a','#e99a34','#16306e','#6fb0d2']):pick(['#0a1438','#101a42','#3a2560']);
+  pull(g,150+d*cos(a),150+d*sin(a),-l*sin(a)-5*cos(a),l*cos(a)-5*sin(a),5+8*r(),ink,-l*.26)
+ }
+},300,300);
 function draw(g,paths,night,frame){
- const live=frame&&!frame.reduced,time=live?frame.time:0;
- const {track,blocked,kind}=flight(paths);
- const age=live&&kind&&frame.solved?frame.age:0;
+ const live=frame&&!frame.reduced,time=live?frame.time:0,state=flight(paths),age=live&&state.kind&&frame.solved?frame.age:0;
  g.save();field(g);
- storms.forEach(([x,y],i)=>{
-  g.save();g.translate(x,y);g.rotate(time*(i?-.34:.26));g.translate(-184,-184);cells[i](g);g.restore()
+ g.save();g.translate(...eye_);g.rotate(time*.9);g.globalAlpha=.94;g.translate(-150,-150);whirl(g);g.restore();
+ glow(g,962,120,92,state.kind?'#fff6c2ee':'#fff0b0aa');
+ if(live)state.dashes.forEach((p,i)=>{
+  const u=(time*.42+i*.618)%1,k=min(p.length-4,Math.floor(u*(p.length-3))),[x,y]=p[k],[a,b]=p[k+3];
+  g.globalAlpha=.75*sin(PI*u);pull(g,x,y,a-x,b-y,4.5,'#f4fbf3',0)
  });
- // On reunion the birds wheel upwards, the farthest birds leaving first.
- function fly(x,y,s,a,i){
-  const t=max(0,age-.82-i*.064),d=t*t/(t+.53);
-  const rise=live?sin(2.4*time+i*5)*3:0;
-  crow(g,x+d*263,y+rise-d*132,s/(1+d*.3),a-min(.38,t*.6),live?.45-.55*cos(10*time+i*1.62):0)
- }
- flock.forEach(([x,y,s,a],i)=>fly(x,y,s,a,i));
- if(!track){
-  journeys.delete(g);fly(...start,1.03,-.08,0);g.restore();return
- }
- const d=distance(g,frame,track),[x,y]=track.at(d);
- if(d>90){
-  pull(g,105,308,46,-19,12,'#122440',-17);
-  pull(g,98,311,54,-22,2,'#d7e7e9',-17)
- }
- // Wind follows the player's bends, ending exactly at the point of impact.
- for(let i=0;i<6;i++){
-  const offset=d-i*18;
-  if(offset<12)break;
-  const [a,b]=track.at(offset-29),[u,v]=track.at(offset),h=sin(i*1.4-time*6)*12;
-  pull(g,a,b+h,u-a,v-b,6-i*.65,'#d6f9eeab',h)
- }
- if(blocked&&d>=track.length){
-  const [cx,cy,r]=blocked;
-  glow(g,cx,cy,r,'#d94a23aa');
-  glow(g,x,y,83+6*sin(4*time),'#ffb354');
-  for(let j=-5;j<=5;j++){
-   const a=Math.atan2(y-cy,x-cx)+j*.16;
-   pull(g,cx+r*cos(a),cy+r*sin(a),-27*sin(a),27*cos(a),8,'#ffcb71',-3)
-  }
- }else glow(g,x,y,kind?113:68,kind?'#fff696db':'#bde8edcf');
- const [u,v]=track.at(d-24);
- const tilt=max(-.44,min(.44,(y-v)*.023));
- if(kind&&d>=track.length)fly(x,y-20,.76,-.16,7);
- else{
-  // Bank into the turn without turning the silhouette upside down.
-  g.save();g.translate(x,y+(y<45?23:-20));if(x<u)g.scale(-1,1);
-  crow(g,0,0,.91,tilt,live?.46-.58*cos(13*time):0);g.restore()
+ g.globalAlpha=1;
+ const beat=i=>live?.45-.55*cos(10*time+i*1.62):0;
+ // Those who are already on their way, circling until the others come.
+ for(let i=0;i<4;i++){const a=time*.8+i*1.57,t=max(0,age-.5-i*.1);crow(g,952+26*cos(a)+t*150,118+13*sin(a)-t*88,.3+.05*(i%2),.1*cos(a),beat(i))}
+ const since=live?frame.strokeAge??time:0;
+ state.birds.forEach(({track,end},i)=>{
+  if(!live){const [x,y]=frame&&paths.length?track.at(track.length):lone[i];crow(g,x,y-8,.8,-.08);return}
+  const far=since*215,loop=track.length+230,d=end==='home'?min(track.length,far):far%loop,at=min(d,track.length),[x,y]=track.at(at),[u,v]=track.at(at-22);
+  // A bird that is lost fades where it was lost, and is back where it began.
+  const gone=end==='home'?0:sat((d-track.length)/110),back=end==='home'||far<loop?1:sat(d/90);
+  const t=max(0,age-.35-i*.12),wait=end==='home'&&d>=track.length;
+  g.globalAlpha=(1-gone)*back;glow(g,x+t*190,y-t*96,46,end==='home'?'#fff1a8cc':'#dff2f2aa');
+  g.save();g.translate(x+t*190+(wait?8*sin(time*1.7+i):0),y-t*96+(wait?6*cos(time*1.3+i):0)-6);if(x<u-.5)g.scale(-1,1);crow(g,0,0,.8/(1+t*.3),max(-.5,min(.5,(y-v)*.03)),beat(i));g.restore();
+  if(end==='wheat'&&gone>.1&&gone<1)for(let j=-3;j<=3;j++)pull(g,x+j*9,y+6,j*5,-22+abs(j)*3,4,'#ffd65a');
+  g.globalAlpha=1
+ });
+ // What is left on the brush.
+ if(frame){
+  const k=state.left/load,w=150*k;pull(g,26,571,150,0,15,'#0a143099',3);
+  if(w>6){pull(g,26,571,w,0,12,'#6bbdd8',3);pull(g,28,568,w*.9,0,4,'#d8f4f6',3)}
  }
  g.restore()
 }
+const leg=(a,c,b,n=18)=>Array.from({length:n+1},(_,i)=>{const t=i/n,h=1-t;return [(h*h*a[0]+2*h*t*c[0]+t*t*b[0])/1000,(h*h*a[1]+2*h*t*c[1]+t*t*b[1])/600,2]});
 export const puzzle={
- place:'The wheat field',prompt:'Bring the crow back to the flock',how,
- ok:'The flock is together',give:'set the crows free',ink:2,colors:blue,
- example:()=>[Array.from({length:65},(_,i)=>{
-  const t=i/64;
-  return [.124+t*.744,.497-.134*t+.365*sin(t*PI),2]
- })],
- check(paths){
-  const {kind,error,step}=flight(paths);
-  return kind?{kind}:{error,partial:step===2}
- },draw
+ place:'The wheat field',prompt:'Find the wind that goes to the mill',how,
+ ok:'The flock has the wind',give:'set the crows free',ink:2,colors:[2],
+ example:()=>[leg([262,262],[262,160],[312,92]),leg([322,372],[352,210],[408,92]),leg([596,172],[660,140],[736,84])],
+ check(paths){const {kind,error,home}=flight(paths);return kind?{kind}:{error,partial:home>0}},draw
 };

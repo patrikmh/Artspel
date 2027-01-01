@@ -137,7 +137,7 @@ body.remember #eyes{opacity:.3;pointer-events:auto!important}
 body #note,body #caption,body #location{display:block!important;position:absolute;left:50%;right:auto;top:calc(var(--t) + 76px)!important;bottom:auto!important;transform:translateX(-50%);width:max-content;max-width:min(560px,74vw);padding:8px 22px 9px;isolation:isolate;border:0;border-radius:0;box-shadow:none;background:none!important;color:var(--deep);text-align:center;text-shadow:none;letter-spacing:0;text-transform:none;white-space:normal;
  font:500 calc(clamp(16px,2.1vw,20px)*var(--read))/1.3 var(--body);filter:drop-shadow(0 2px 7px #02071580)}
 body #note::before,body #caption::before,body #location::before{content:'';position:absolute;inset:0 -6px;z-index:-1;background:linear-gradient(90deg,var(--mark,var(--p2)) 0 9px,#0000 9px),var(--linen);-webkit-mask:var(--strokeA) 0 0/100% 100% no-repeat;mask:var(--strokeA) 0 0/100% 100% no-repeat}
-body #caption{--mark:#b3262c;font-style:italic;z-index:4}body #location{--mark:var(--p1);font-weight:700}
+body #caption{--mark:#b3262c;font-style:italic;z-index:4;text-wrap:balance}body #location{--mark:var(--p1);font-weight:700}
 body #note:empty,body #caption:empty,body #location:empty{visibility:hidden}
 body.saying #note,body.saying #location,body.noting #location{opacity:0!important}
 body.strolling :is(#note,#caption,#location){top:calc(var(--t) + 6px)!important}
