@@ -39,7 +39,7 @@ export function makePavement(X){
   const drop=()=>{for(const q of list)if(q.s==='lie'){q.s='gone';q.t=0}last=null};
   function end(quiet){if(st.tune){if(!quiet)hear().stop(1.7);st.tune=null}st.level=0;st.combo=0}
   function hit(q){
-    q.s='fly';q.t=0;q.f=[q.x,q.y,q.z];st.idle=0;st.combo++;c.steps=++st.count;const lv=min(4,floor(st.combo/9));if(!st.tune){const b=hear();for(const n of ['upright','bass','kit'])X.load(n);st.tune=walkTune();b.start(st.tune,{bpm:126,from:.02})}
+    q.s='fly';q.t=0;{const r=.9+.28*H.speed;q.f=[sin(H.face)*r,-cos(H.face)*r]}st.idle=0;st.combo++;c.steps=++st.count;const lv=min(4,floor(st.combo/9));if(!st.tune){const b=hear();for(const n of ['upright','bass','kit'])X.load(n);st.tune=walkTune();b.start(st.tune,{bpm:126,from:.02})}
     if(lv>st.level){hear().street('chime',0,{vel:.18+.05*lv});if(lv===4&&!c.n.inTune){c.n.inTune=1;ui.note('The whole street is in tune.',3600)}}st.level=st.tune.level=max(st.level,lv);c.walk=max(c.walk||0,st.combo);
     const b=hear(),k=b.clock;let when=b.time;if(k)for(let n=max(0,k.step-3);n<k.step+3;n++){const t=k.t0+(floor(n/2)+(n%2?k.swing:0))*k.beat;if(t>=when-.01&&t-when<.16){when=t;break}}st.tune.touch(b,when,q.kind);if(q.kind==='red')X.steer(0);if(st.count%16===0)X.draw()}
   // ——— Things that lie about ———
@@ -92,7 +92,8 @@ export function makePavement(X){
       if(last&&(nearest>8&&ahead>0||hypot(last.x-H.x,last.z-H.z)>19)){drop();st.calm=0;st.wait=2.5}
       if(st.tune){const lv=min(4,floor(st.combo/9));if(lv<st.level)st.level=lv;st.tune.level=st.level;if(st.idle>4.6)end()}
       st.dance+=((st.tune?st.level/4:0)-st.dance)*(1-exp(-dt*(st.tune?1.2:.7)));const u=X.stuff.u.uDance.value;u.set(st.dance,floor(b)%97,pulse_);
-      const cart=X.cart.at,near=hypot(cart.x-H.x,cart.z-H.z)<34;let n=0;for(const q of list){let s=1,x=q.x,y=q.y,z=q.z,k=1.05+.55*pulse_*(.3+.7*st.dance);if(q.s==='lie'){const p=smooth(q.age/.28);s=p*(1+.35*sin(PI*sat(q.age/.36)))*(1+.10*pulse_);E.set(0,q.a,0)}else if(q.s==='gone'){s=1-smooth(q.t/.35);E.set(0,q.a,0)}else{const e=smooth(q.t/.85),h=sin(PI*sat(q.t/.85));x=mix(q.x,near?cart.x:q.x,e);z=mix(q.z,near?cart.z:q.z,e);y=mix(q.y,near?1.45:2.6,e)+1.1*h;s=mix(1.1,near?.35:.1,e);k=1.7;E.set(q.t*7,q.a+q.t*5,0)}
+      const cart=X.cart.at,near=hypot(cart.x-H.x,cart.z-H.z)<34;let n=0;for(const q of list){let s=1,x=q.x,y=q.y,z=q.z,k=1.05+.55*pulse_*(.3+.7*st.dance);if(q.s==='lie'){const p=smooth(q.age/.28);s=p*(1+.35*sin(PI*sat(q.age/.36)))*(1+.10*pulse_);E.set(0,q.a,0)}else if(q.s==='gone'){s=1-smooth(q.t/.35);E.set(0,q.a,0)}else{const e=smooth(q.t/.85),h=sin(PI*sat(q.t/.85));x=mix(q.x,near?cart.x:q.x,e);z=mix(q.z,near?cart.z:q.z,e);{const o=sin(PI*sat(q.t/.85)**.62);x+=q.f[0]*o;z+=q.f[1]*o} // round in front of you, never through your coat
+        y=mix(q.y,near?1.45:2.6,e)+1.1*h;s=mix(1.1,near?.35:.1,e);k=1.7;E.set(q.t*7,q.a+q.t*5,0)}
         if(n>=most)break;o.setMatrixAt(n,M.compose(V.set(x,y,z),Q.setFromEuler(E),S.set(s,s,s)));o.setColorAt(n++,C.copy(tint[q.kind]).multiplyScalar(k))}o.count=n;o.instanceMatrix.needsUpdate=true;o.instanceColor.needsUpdate=true;
       can.m.position.set(can.x,can.y,can.z);can.m.rotation.set(PI/2,0,0);E.set(can.r,can.a,PI/2,'YXZ');can.m.quaternion.setFromEuler(E)}};
   can.rest=.5;return api;

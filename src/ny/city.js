@@ -20,6 +20,7 @@ import {reach} from './reach.js';
 import {makeCompanion,course,carrot,along} from './companion.js';
 import {makeDances,pulse as makePulse,spans} from './dances.js';
 import {makeBreath} from './breath.js';
+import {makeTogether} from './together.js';
 import {PAINT} from './tape.js';
 import {story,asides,quests,order,signs as read,phone,names,crowd,count,cheer} from './script.js';
 import {makeBeats,taleAt} from './beats.js';
@@ -67,7 +68,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
   const free=(x,z,r=.3)=>{if(gap(x,z)<r)return false;for(const o of buckets.get(key(x,z))||[]){const dx=x-o[0],dz=z-o[1];if(o.length===3?hypot(dx,dz)<o[2]+r:abs(dx*o[3]+dz*o[4])<o[5]+r&&abs(-dx*o[4]+dz*o[3])<o[2]+r)return false}return true};
   const height=(x,z)=>{if(well){const q=well,w=(x-q.x)*q.n[0]+(z-q.z)*q.n[1];if(w<.2)return KERB+stair(q,w)}if(things.stageAt&&hypot(x-square.stage[0],z-square.stage[1])<1.5)return KERB+.40;return onRoad(x,z)?0:KERB};
   let well=null,stage_=null;
-  let heard=0,paint,letter,duchess,pages,bits,air,breath=null,shade,ready=false,strip=null,beats=null,since_=0,walkers=null,paved=null;const passers=(pocket||lite?['leroy','mika']:['leroy','mika','pinky','ellis','marcus']);
+  let heard=0,pair=null,paint,letter,duchess,pages,bits,air,breath=null,shade,ready=false,strip=null,beats=null,since_=0,walkers=null,paved=null;const passers=(pocket||lite?['leroy','mika']:['leroy','mika','pinky','ellis','marcus']);
   async function load(){
     kit=await makeKit({lite,phone:pocket});if(ended)return;progress(.25);await pause();town=await makeTown({lite,phone:pocket,kit,pause:async u=>{progress(.25+.4*u);await pause()}});if(ended)return;await pause();for(const o of town.obstacles)block(o);
     const t=things.taxi;at.sal=[t[0]+cos(t[2])*1.75-0*sin(t[2]),t[1]-sin(t[2])*1.75,t[2]+PI/2];if(gap(at.sal[0],at.sal[1])>gap(t[0]-cos(t[2])*1.75,t[1]+sin(t[2])*1.75)){at.sal=[t[0]-cos(t[2])*1.75,t[1]+sin(t[2])*1.75,t[2]-PI/2]}
@@ -77,7 +78,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
     passers.forEach((k,i)=>defs.push(person(kit.index,'w'+i,{body:k,name:'',plan:[[0,900+i*4,'idle',1e6]],yaw:0})));
     folk=makeTownsfolk(town.scene,{height,colliders:[]},new T.MeshBasicMaterial({vertexColors:true}),{only:defs,person:human,lazy:true,phrases:{},acts:makeDances({beat:()=>foot.beat,near:()=>heard}),shade,free:(x,z,r)=>true,route:()=>[],level,seconds,voice:(v,text,vol)=>{sound.speak(v,text,vol);return null}});
     hero=folk.place('hero');piet=folk.place('piet');for(const p of folk.people)p.shade.layers.mask=1;hero.puppet={x:0,z:0,yaw:0,speed:0};piet.puppet={x:0,z:0,yaw:0,speed:0};hero.rig.own.uOwn.value=1;const w=folk.place('willem');w.puppet={x:at.willem[0],z:at.willem[1],yaw:at.willem[2],speed:0,sit:1,ground:true,low:.40,reach:[.34,.42]};
-    cart=makeCart(town.stuff,paint);town.scene.add(cart.group);cart.towards(true);draw();mate=makeCompanion({P,H,cart,piet,push,free,gap,height,trail,eye,cam,playing:()=>ui.mode()==='play'&&mode==='street',goal(){if(c.stage<1||c.stage>4)return null;const g=beats?.goal();if(g!==undefined)return g;if(c.q.willem===1)return {id:'willem',at:at.willem};const t=target();return t.id==='square'?{...t,open:true}:t}});
+    cart=makeCart(town.stuff,paint);town.scene.add(cart.group);cart.towards(true);draw();pair=makeTogether({H,P,hero,piet,cart});mate=makeCompanion({P,H,cart,piet,push,free,gap,height,trail,eye,cam,playing:()=>ui.mode()==='play'&&mode==='street',goal(){if(c.stage<1||c.stage>4)return null;const g=beats?.goal();if(g!==undefined)return g;if(c.q.willem===1)return {id:'willem',at:at.willem};const t=target();return t.id==='square'?{...t,open:true}:t}});
     // ——— What has been lost ———
     const h=(x,z)=>height(x,z);letter=makeLetter(town.stuff,things.sign);town.scene.add(letter.off,letter.on);letter.set(done('dot')?1:0);
     duchess=makePigeon(town.stuff);town.scene.add(duchess.group);done('gus')||solved('gus')?duchess.put(things.crate[0],KERB+1.16,things.crate[1],things.crate[2]):duchess.put(park.general[0],KERB+3.30,park.general[1],.6);
@@ -184,10 +185,10 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
     line={who:id,text,seconds:seconds(voiceOf(id),text)||1.4,age:0,mine:name==='You',site:id};if(name==='You')return;if(id==='piet'){speak('piet',text);if(folk.talking)talkTo='piet'}else{talkTo=null;folk.line(text)}
   }
   // Said in passing, over the shoulder.
-  let passing=null;const queue=[];const aside=(k,text=asides[k])=>{if(c.seen[k])return;c.seen[k]=1;queue.push(text)};
+  let passing=null;const queue=[];const where=new Map(),aside=(k,text=asides[k],at=null)=>{if(c.seen[k])return;c.seen[k]=1;if(at)where.set(text,at);queue.push(text)};
   function murmurs(dt){
     if(passing&&(passing.t-=dt)<0){passing=null;ui.say('')}
-    if(!passing&&queue.length&&ui.mode()==='play'&&hypot(P.x-H.x,P.z-H.z)<11){const text=queue.shift(),l=speak('piet',text,1);passing={text,t:l+.5,seconds:l,age:0};if(ui.captions())ui.say(names.piet,text)}if(passing)passing.age+=dt;
+    if(!passing&&queue.length&&ui.mode()==='play'&&hypot(P.x-H.x,P.z-H.z)<11){const text=queue.shift(),l=speak('piet',text,1);passing={text,t:l+.5,seconds:l,age:0};if(where.has(text))pair?.point(...where.get(text),max(2.6,min(4.6,l)));if(ui.captions())ui.say(names.piet,text)}if(passing)passing.age+=dt;
   }
   // ——— Down the stairs ———
   let dark=0,darker=0,step=null,pace_=5.5;const blind=(to,then,speed=5.5)=>{darker=to;step=then;pace_=speed};
@@ -276,11 +277,13 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
     // The feet know where the next square lies. They lean that way, no more.
     if(l>.08&&!gone&&!tour){const q=paved?.next();if(q){const e=wrap(atan2(q.x-H.x,H.z-q.z)-dir);if(abs(e)<.85)dir+=max(-.42,min(.42,e))*.62}}
     if(l<.08&&!gone)eye.swing=max(0,eye.swing-dt*3);
+    // Side by side: nobody has to count, the pace finds itself. Whoever wants to run, runs.
+    if(want>1.9&&!input.run&&P.beside>.3&&abs(wrap(PI-dir-P.yaw))<.7)want=mix(want,max(1.7,min(2.9,2.38+(1.25-P.fore)*.55)),smooth((P.beside-.3)/.5));
     // To turn right round one brakes, puts a foot down and goes round it.
     const off_=want?abs(wrap(dir-H.face)):0,sharp=smooth((off_-.8)/1.2)*sat(H.speed/1.3);if(want){H.face+=wrap(dir-H.face)*(1-exp(-dt*mix(9,5.2,sharp)))}{const to=want*max(.10,cos(wrap(dir-H.face)));H.speed+=(to-H.speed)*(1-exp(-dt*(to>H.speed?5:mix(8,12,sharp))))}if(H.speed<.03)H.speed=0;
     const px=H.x,pz=H.z,n=max(1,Math.ceil(H.speed*dt/.12));for(let i=0;i<n;i++){const q=push(H.x+sin(H.face)*H.speed*dt/n,H.z-cos(H.face)*H.speed*dt/n,.31);H.x=q[0];H.z=q[1]}
     // Nobody walks through anybody.
-    for(const p of folk.people)if(p!==hero&&!p.hidden){const dx=H.x-p.x,dz=H.z-p.z,d=hypot(dx,dz);if(d<.52&&d>.001){H.x+=dx/d*(.52-d);H.z+=dz/d*(.52-d)}}{const q=town.traffic.push(H.x,H.z,.32);H.x=q[0];H.z=q[1]}{const dx=H.x-cart.at.x,dz=H.z-cart.at.z,d=hypot(dx,dz);if(d<.95&&d>.001){H.x+=dx/d*(.95-d);H.z+=dz/d*(.95-d)}}
+    for(const p of folk.people)if(p!==hero&&!p.hidden){const dx=H.x-p.x,dz=H.z-p.z,d=hypot(dx,dz);if(d<.52&&d>.001){H.x+=dx/d*(.52-d);H.z+=dz/d*(.52-d)}}{const q=town.traffic.push(H.x,H.z,.32);H.x=q[0];H.z=q[1]}{const a=cart.at,dx=H.x-a.x,dz=H.z-a.z,C=cos(a.yaw),S_=sin(a.yaw);let x=dx*C-dz*S_,z=dx*S_+dz*C;const q=max(-.60,min(.60,x)),e=hypot(x-q,z),d=hypot(x,z);if(e<.56&&e>.001){x=q+(x-q)/e*.56;z=z/e*.56}if(d<.80&&d>.001&&hypot(x,z)<.80){const k=.80/hypot(x,z);x*=k;z*=k}if(d<1.25){H.x=a.x+x*C+z*S_;H.z=a.z-x*S_+z*C}}
     const m=hypot(H.x-px,H.z-pz),real=dt?m/dt:0;if(gone&&want>.5)gone.still=(gone.still||0)+(real<want*.2?dt:-dt);if(tour&&want>.5)tour.stuck=max(0,(tour.stuck||0)+(real<want*.25?dt:-dt*.6));if(want&&real<H.speed*.6)H.speed=mix(H.speed,real,1-exp(-dt*6));
     Object.assign(hero.puppet,{x:H.x,z:H.z,yaw:PI-H.face,speed:real>.05?H.speed:0});const last=trail[0];if(!last||hypot(last.x-H.x,last.z-H.z)>.45){trail.unshift({x:H.x,z:H.z});if(trail.length>160)trail.pop()}
     // Shoes on wet stone.
@@ -478,7 +481,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
     perform(dt);if(trip)trip.tick(dt);if(rung)climb(dt);if(hold){hold.t+=dt;if(hold.t>hold.quiet&&(sparkle-=dt)<0){sparkle=.09+random()*.12;air.spark(hold.at[0],KERB+things.sign.y+.3*random(),hold.at[1],5);hear().street('spark',0,{vel:.35+.3*random()})}if(hold.t>hold.quiet)letter.set(random()<(hold.t-hold.quiet)/(hold.need-hold.quiet)?1:0);if(hold.t>hold.need){const q=hold;hold=null;q.done()}}
     if(dial&&dial.at>1.1){dial=null;ui.dial(null);c.q.sal=2;later(.6,()=>talk('sal',say(['sal',quests.sal.done]),()=>helped('sal')))}
     if(folk.talking&&line&&!line.mine)line.waiting=false;const q=piet.puppet,on=line&&line.who==='piet'||passing;q.talking=!!on;q.level=level(voiceOf('piet'))||0;piet.stage=on?(passing&&!(line&&line.who==='piet')?{text:passing.text,seconds:passing.seconds,age:passing.age}:line):{};for(const id of order){const p=folk.place(id);if(p?.puppet){p.puppet.talking=line?.who===id||!!level(voiceOf(id));p.puppet.level=level(voiceOf(id))||0;p.stage=line?.who===id?line:{}}}
-    waiting(dt);foot.tick(dt,(ear||band).now(),night?pulse/60:2.1);folk.tick(clock,{x:H.x,z:H.z,speed:H.speed,facing:H.face,talk:line||undefined},cam,reduced());breath?.tick(dt,folk.people);if(rung?.y)folk.place('dot').rig.root.position.y+=rung.y;if(mode==='street'||mode==='stairs'||flight?.down)mate.hands(dt,clock);beats.hold(dt,clock,reach);beats.lean(dt,clock,reach);if(mode==='street')paved.hands(reach,hero.rig,dt);if(night)vigil(0);
+    waiting(dt);const pair_={calm:ui.mode()==='play'&&mode==='street'&&!flight&&!night&&!trip&&!beats.up&&!beats.dancing&&!beats.going&&!hold&&!rung&&!dial&&!hero.puppet.sit&&!c.dawn&&c.stage>0&&c.stage<5,talks:!!on,free:!beats.jam&&!paved.feel()&&cart.group.visible};pair?.before(dt,pair_);foot.tick(dt,(ear||band).now(),night?pulse/60:2.1);folk.tick(clock,{x:H.x,z:H.z,speed:H.speed,facing:H.face,talk:line||undefined},cam,reduced());breath?.tick(dt,folk.people);if(rung?.y)folk.place('dot').rig.root.position.y+=rung.y;if(mode==='street'||mode==='stairs'||flight?.down){mate.hands(dt,clock);pair?.after(dt,clock,pair_)}beats.hold(dt,clock,reach);beats.lean(dt,clock,reach);if(mode==='street')paved.hands(reach,hero.rig,dt);if(night)vigil(0);
     if(flight)flight.in_?come(dt):flight.out?go_(dt):fly(dt);else if(trip){const [n,f]=trip.shot(E,A,cam.aspect<.9);focus=dolly.take('ride'+n,E,A,f,5,dt,{secs:1})}else if(lift_)lift(dt);else if(!night)camera(dt);above(ui.mode()==='dialogue'&&!night&&!flight?talkTo==='piet'?piet:folk.talking?folk.place(line?.site&&at[line.site]?line.site:talking):null:null,dt);if(beats?.up&&!dolly.moving){const q=beats.view().shift;renderer.getSize(W2);cam.setViewOffset(W2.x,W2.y,-q[0]*W2.x,-q[1]*W2.y,W2.x,W2.y)}light(dt);
     for(const o of pages)if(o.visible)flutter(o,clock,dt);duchess.tick(dt);air.tick(dt);beats.tick(dt);paved.tick(dt,ui.mode()==='play'&&mode==='street'&&!beats.up&&!beats.dancing&&!porch&&!hold&&!rung&&!dial&&!c.dawn);walkers.tick(dt,mode==='street'&&!c.dawn&&!trip);if(c.q.tomasz===1)bits.forEach((o,i)=>{o.material.uniforms.uLift.value=.7+.5*sin(clock*3+i)});ripple(dt);if(mode==='street'){sources();city(dt);notice(dt);murmurs(dt);beats.notice(dt,ui.mode()==='play'&&!passing&&!queue.length&&!beats.up&&!beats.dancing&&!hushed_)}
     if(playing&&beats.up){hot=null;ui.prompt(beats.up.phase==='look'?'Lower the card':'')}else if(playing&&!beats.dancing){const h=beats.up||beats.dancing||hushed_||hold||rung||dial||flight?null:nearest();if(h!==hot||h&&h.label!==hot?.shown){hot=h;if(h)h.shown=h.label;ui.prompt(h?h.label:'')}}
@@ -503,14 +506,14 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
   }
   function waiting(dt){
     const calm=ui.mode()==='play'&&mode==='street'&&!beats.up&&!beats.dancing&&!beats.going&&!beats.jam&&!hold&&!rung&&!dial&&!night&&!trip;
-    wait(idle.you,hero,calm&&H.speed<.06&&!hero.puppet.sit&&!paved.feel(),['pockets','pockets','scarf','blow'],dt);
+    wait(idle.you,hero,calm&&H.speed<.06&&!hero.puppet.sit&&!paved.feel()&&!pair?.holding,['pockets','pockets','scarf','blow'],dt);
     wait(idle.him,piet,calm&&P.grip<.12&&P.v<.05&&!piet.puppet.sit&&!passing,['glasses','measure','behind','pockets'],dt);
   }
   // Things he cannot pass without a remark.
   let strolled=0,parted=0;
   function notice(dt){
     const d=(x,z)=>hypot(H.x-x,H.z-z),q=d(P.x,P.z);if(P.mode==='push'&&P.v>.8&&q<7)strolled+=dt;if(q>40)parted+=dt;
-    if(c.stage<1||passing||queue.length)return;if(c.stage<5&&strolled>7&&!mate.staying)aside('road');if(q<9){if(parted>25&&c.stage<5)aside('back');parted=0}if(c.stage===1&&d(-24,-232)<16)aside('enormous');if(d(park.x,park.z)<13)aside('trees');if(d(-133.3,-72.4)<13)aside('fourth');if(d(doors.cafe.x,doors.cafe.z)<9&&c.stage>2)aside('cafe');if(H.x>18&&H.z<-60)aside('tower');if(c.stage>1&&c.q.ruth&&d(-60,-130)<12)aside('puddle');if(c.stage>3&&d(20,205)<16)aside('night');
+    if(c.stage<1||passing||queue.length)return;if(c.stage<5&&strolled>7&&!mate.staying)aside('road');if(q<9){if(parted>25&&c.stage<5)aside('back');parted=0}if(c.stage===1&&d(-24,-232)<16)aside('enormous');if(d(park.x,park.z)<13)aside('trees',undefined,[park.x,5,park.z]);if(d(-133.3,-72.4)<13)aside('fourth',undefined,[-133.3,3,-72.4]);if(d(doors.cafe.x,doors.cafe.z)<9&&c.stage>2)aside('cafe',undefined,[doors.cafe.x,2.2,doors.cafe.z]);if(H.x>18&&H.z<-60)aside('tower',undefined,[172,36,-108]);if(c.stage>1&&c.q.ruth&&d(-60,-130)<12)aside('puddle');if(c.stage>3&&d(20,205)<16)aside('night');
   }
   function doAct(){if(night)return press();if(club){if(club.phase==='play')club.game.key?.('Space',true);return}if(mode==='rise'&&flight){flight.t=max(flight.t,flight.s*.9);return}if(mode==='flat'){if(ready)arrive();return}if(mode==='street'&&beats?.dancing)return beats.clap();if(mode==='street'&&beats?.up){if(beats.up.phase==='look')beats.lower();return}if(mode!=='street'||hold||rung||dial||hushed_)return;const h=nearest();if(h){gone=null;h.act()}else ui.note(hint(),4200)}
   // ——— Where to, and a map of it ———
@@ -520,7 +523,7 @@ export function makeCity({renderer,sound,s,save,ui,phone:pocket=false,lite=false
   const purpose=id=>{if(id.startsWith?.('t_'))return beats.purpose(id);const close=(l,r)=>{const q=l.slice().sort((a,b)=>hypot(a[0]-H.x,a[1]-H.z)-hypot(b[0]-H.x,b[1]-H.z))[0];return q&&[q[0],q[1],r]},own=at[id]&&[at[id][0],at[id][1],1.5],left=(l,k)=>l.filter((_,i)=>!c.n[k+i]).map(o=>[o.position.x,o.position.z]);if(c.q[id]!==1)return own;
     return {ruth:()=>close([things.horn],2.7),gus:()=>close([park.general],2.8),dot:()=>close([things.ladder],1.3),sal:()=>close([things.taxi],2.9),loretta:()=>close(things.rails,1.1),clarence:()=>c.n.needles?own:[at.loretta[0],at.loretta[1],1.5],abe:()=>close(left(pages,'page'),.9),tomasz:()=>close(left(bits,'bit'),.9),ferrante:()=>close(quests.ferrante.thanks.filter(q=>!c.n['roll-'+q]).map(q=>at[q]),1.5)}[id]?.()||own};
   const errands=()=>order.filter(id=>c.q[id]===1||c.q[id]===2).map(id=>({id,name:names[id],text:c.q[id]===2?'Back to '+names[id]:quests[id].goal})).concat(beats?.errands()||[]);
-  const api={state:c,cam,film,get mode(){return mode},get club(){return club},get ready(){return ready},get band(){return ear},clubs,hero:H,piet:P,get mate(){return mate},get town(){return town},get folk(){return folk},lit:light,dolly,get trip(){return trip},ride,up,closest(){const h=nearest();return h?h.label:null},frame,act:doAct,hint,errands,target,
+  const api={state:c,cam,film,get mode(){return mode},get club(){return club},get ready(){return ready},get band(){return ear},clubs,hero:H,piet:P,get mate(){return mate},get pair(){return pair},get town(){return town},get folk(){return folk},lit:light,dolly,get trip(){return trip},ride,up,closest(){const h=nearest();return h?h.label:null},frame,act:doAct,hint,errands,target,
     get at(){return at},doors,park,square,done,what:things,lost:id=>(id==='abe'?pages:bits).map(o=>[o.position.x,o.position.z]),near(){const a=at.willem;mate.put(a[0]+4,a[1]+7,0)},
     // What the fingers do.
     input(x,y,run){input.x=x;input.y=y;input.run=run},

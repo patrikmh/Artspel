@@ -5,7 +5,7 @@ import {reach} from './reach.js';
 // Mondrian and his handcart. He goes in front, because he wants to look at his
 // picture, and for the same reason he cannot see the road. When you fall behind
 // he waits. When you run ahead he comes after, never faster than is dignified.
-const {min,max,abs,sin,cos,exp,atan2,hypot}=Math,sat=x=>min(1,max(0,x)),smooth=x=>(x=sat(x),x*x*(3-2*x)),wrap=a=>atan2(sin(a),cos(a));
+const {min,max,abs,sin,cos,exp,atan2,hypot}=Math,sat=x=>min(1,max(0,x)),smooth=x=>(x=sat(x),x*x*(3-2*x)),wrap=a=>atan2(sin(a),cos(a)),mix=(a,b,t)=>a+(b-a)*t;
 const BY=1.34; // from his chest to the middle of the cart
 export const along=l=>{let s=0;for(let i=1;i<l.length;i++)s+=hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]);return s};
 // From here to there along the streets. A cart stays in the roadway, outside the
@@ -30,18 +30,20 @@ export function makeCompanion({P,H,cart,piet,push,free,gap,height,goal,playing,t
   function ahead(dt){
     if((lead.t-=dt)<0){lead.t=.3;think()}
     let want=0,turn=0;const l=lead.path,hx=H.x-P.x,hz=H.z-P.z,far=hypot(hx,hz);
+    // He goes first, because he knows the way. But whoever catches up with him has him by his side.
+    const fore=P.fore=hx*sin(P.yaw)+hz*cos(P.yaw),next=far<3.9&&H.speed>.45&&fore>(P.beside?-1.9:-.7)&&fore<3.4;P.beside=next?min(1,(P.beside||0)+dt*1.2):max(0,(P.beside||0)-dt*(far>5?2:.7));
     if(l){
       if(lead.ahead>8.5)P.wait=true;else if(lead.ahead<4.2)P.wait=false;
       const q=carrot(l,max(1.4,min(3.2,lead.rest)));let x=q[0],z=q[1];
       if(q[2]!==null){
         const r=[-cos(q[2]),sin(q[2])],e=street(P.x,P.z),room=e?max(.9,e.w/2-e.walk-2.7):2,you=(H.x-q[0])*r[0]+(H.z-q[1])*r[1],f=hx*sin(q[2])+hz*cos(q[2]);
         // Where you walk decides where he walks: a little to the side, towards the middle of the street.
-        let lane=0;if(l.length>3){const s=lead.lane===you?1:Math.sign(lead.lane-you),off=f>-2&&f<10?2.5:1.9;lane=you+s*off;if(abs(lane)>room&&abs(you-s*off)<abs(lane))lane=you-s*off}else if(f>-1.4&&f<11&&abs(you)<2.5)lane=you>0?you-2.5:you+2.5;lane=max(-room,min(room,lane));
+        let lane=0;if(l.length>3){const s=lead.lane===you?1:Math.sign(lead.lane-you),off=mix(f>-2&&f<10?2.5:1.9,1.34,smooth(P.beside));lane=you+s*off;if(abs(lane)>room&&abs(you-s*off)<abs(lane))lane=you-s*off}else if(f>-1.4&&f<11&&abs(you)<2.5)lane=you>0?you-2.5:you+2.5;lane=max(-room,min(room,lane));
         lead.lane+=(lane-lead.lane)*(1-exp(-dt*1.3));const k=smooth((lead.rest-1.5)/5);x+=r[0]*lead.lane*k;z+=r[1]*lead.lane*k;
       }
       const e=wrap(atan2(x-P.x,z-P.z)-P.yaw);
       if(playing()&&!P.wait&&lead.rest>.7&&time>P.until){
-        want=min(2.45,H.speed+(3.6-lead.ahead)*.55);want=want<.3?0:want*(abs(e)>.9?.2:1)*min(1,.35+lead.rest*.3);turn=max(-1.25,min(1.25,e*2.4));
+        want=min(2.45,H.speed+mix((3.6-lead.ahead)*.55,(fore-1.25)*.70,smooth(P.beside)));want=want<.3?0:want*(abs(e)>.9?.2:1)*min(1,.35+lead.rest*.3);turn=max(-1.25,min(1.25,e*2.4));
         const f=hx*sin(P.yaw)+hz*cos(P.yaw),s=abs(hx*cos(P.yaw)-hz*sin(P.yaw));if(f>.2&&f<3.1&&s<.95)want=0;
       }
     }
