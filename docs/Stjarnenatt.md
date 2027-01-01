@@ -126,3 +126,15 @@ Samtalen är påhittade, men det han berättar om sitt liv ska gå att belägga.
 | Konstnär vid tjugosju | [Van Gogh Museum](https://www.vangoghmuseum.nl/en/art-and-stories/vincents-life-1853-1890) |
 | Rhône målad på natten i gaslyktans sken | [TheCollector](https://www.thecollector.com/van-gogh-starry-night-rhone/) |
 | Utsikten från fönstret, minst tjugoen gånger | [The Starry Night](https://en.wikipedia.org/wiki/The_Starry_Night) |
+
+## Provbiten: vetet, vägen och kvarnen
+
+En sammanhängande provbit inför att resten av nivån byggs om på samma sätt.
+
+- **Kråkorna** (`crows.js`, efter Vetefält med kråkor). Himlens penseldrag är vinden: `flow` styr både målningen och fåglarna. Penseln räcker bara till `load` enheter färg, så spelaren måste läsa dragen och låta dem göra resten. Det senast lagda draget vinner.
+- **Kvarnen** (`nightStudies.js`, `nightPaper.js`, efter kvarnarna på Montmartre). Dammen visar vingarna som de var, upp och ner. Två färger på varje arm blandas till dess duk. Kvarnen i världen får samma färger (`landmarks.js`).
+- **Vägen** (`road.js` är reglerna, `trek.js` bilden). Vinden sover på tre ställen och måste väckas innan kvarnen går att måla. Gamla sparningar skickas inte tillbaka. Solrosor slår ut när man går förbi, katten springer före, kråkorna kretsar över nästa ställe och Vincent säger fem inspelade repliker.
+- **Huvudpersonen** har klara färgytor i tre ljus och en mörk kontur (`outline` i `figure.js`), bara i Stjärnenatt.
+- **Kameran** ställer henne åt höger på breda skärmar (`space` i `framing.js`). Pusslens duk får hela höjden på en liggande telefon.
+
+`test/trek.mjs` går vägen och kontrollerar replikerna.

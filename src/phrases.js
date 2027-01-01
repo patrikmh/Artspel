@@ -2,6 +2,7 @@ import {extra,heroLines,farewells} from './conversations.js';
 import {theirs,ours} from './talks.js';
 import {spoken} from './kinship.js';
 import {laterAnswers,laterQuestions} from './talks.js';
+import {musings} from './road.js';
 import {mornings,greeting,sunrise,roofs} from './mornings.js';
 // What people call out in passing: [spoken English, Swedish bubble].
 export const phrases={
@@ -34,7 +35,7 @@ const fresh=id=>{const old=new Set([...farewells,...(id==='hero'?[...heroLines()
 // Every line a person has, in recording order.
 export function script(id,talk=[]){
  const p=phrases[id]||{};
- return [...(roles[id]||[]),...talk.flat().map(l=>l[0]),...['hum','greet','stained','chat','stuck','later'].flatMap(k=>(p[k]||[]).map(l=>l[0])),...(id==='hero'?[...heroLines(),...ours()]:[...extra(id),...theirs(id)]),...(['vincent','boy','hero'].includes(id)?fresh(id):[]),...(id==='hero'?[...laterQuestions(),greeting,roofs]:[...laterAnswers(id),...(mornings[id]||[]),...(id==='vincent'?sunrise:[])])];
+ return [...(roles[id]||[]),...talk.flat().map(l=>l[0]),...['hum','greet','stained','chat','stuck','later'].flatMap(k=>(p[k]||[]).map(l=>l[0])),...(id==='hero'?[...heroLines(),...ours()]:[...extra(id),...theirs(id)]),...(['vincent','boy','hero'].includes(id)?fresh(id):[]),...(id==='hero'?[...laterQuestions(),greeting,roofs]:[...laterAnswers(id),...(mornings[id]||[]),...(id==='vincent'?[...sunrise,...musings]:[])])];
 }
 
 // A remark may arrive as a pair or as its Swedish half: give back both.

@@ -5,7 +5,10 @@ export function framing(w,h,head,rack){
  const gap=h<=510?6:14,side=rack.left>w*.55&&rack.width<w*.44;
  const left=side?Math.max(14,w-rack.left-rack.width):12;
  const right=side?rack.left-16:w-left;
- const top=head.bottom+gap,bottom=side?h-Math.max(13,head.top||0):rack.top-gap;
+ // With the words in the same column as the paints, the canvas gets the
+ // whole height of a phone held sideways.
+ const beside=side&&head.left>=rack.left-60;
+ const top=beside?10:head.bottom+gap,bottom=beside?h-10:side?h-Math.max(13,head.top||0):rack.top-gap;
  const width=Math.max(50,Math.min(1080,right-left,(bottom-top)*5/3));
  const height=width*.6;
  return {width,height,left:left+(right-left-width)/2,top:top+(bottom-top-height)/2}

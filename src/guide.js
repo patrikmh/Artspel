@@ -10,7 +10,7 @@ export const excursions={
 const actions={
  vincent:'Go to Vincent',light:'Go to the lamp',woman:'Go to the well',wind:'Go to the church',
  boy:'Go to the window',book:'Open the sketches',mill:'Go to the mill',letter:'Go to Letter Hill',
- bridge:'Go to the stream',pond:'Go to the pond',gate:'Show the map',
+ bridge:'Go to the stream',gust:'Follow the crows',pond:'Go to the pond',gate:'Show the map',
  crows:'Go to the wheat',orbit:'Go to the mountain',quay:'Go to the harbour',almond:'Go to the grove',grove:'Go to the cypresses'
 };
 export function lesson(s,id=goal(s)){

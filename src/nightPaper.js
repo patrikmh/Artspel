@@ -53,49 +53,74 @@ function timber(g,x,y,X,Y,w,hues=gold){
   dab(x+(X-x)*t+q*u,y+(Y-y)*t+q*v,x+(X-x)*min(1.02,a)+q*u,y+(Y-y)*min(1.02,a)+q*v,r(1,4.2),pick(hues),r(-4,4))
  }
 }
+// Montmartre by night: a dark timber mill on a bald hill, a fence, a stair,
+// and a pond that keeps what the wind has taken.
+const hubAt=[500,188],shoreAt=398,sinkBy=.52;
+const arm=(i,r,w,down=false)=>{const a=-.98+i*PI/2,x=hubAt[0]+r*cos(a)-w*sin(a),y=hubAt[1]+r*sin(a)+w*cos(a);return down?[x,shoreAt+(shoreAt-y)*sinkBy]:[x,y]};
+const dyed=[['#fff4cf','#e9d9a4','#cdbf93','#fffbe8'],['#f6a23a','#e37a1f','#ffc766','#c95f1a'],['#5fae55','#3c8242','#a6cf6a','#2c6641'],['#8f63c2','#68409a','#b79be0','#4d3186']];
+const mud=['#5b4a3c','#4a3d36','#6d5a44','#3b332f'],thin={0:['#ffd65a','#f3b62a','#fff0a0'],3:['#3b72cc','#2a55a8','#7aa7e6'],6:['#d8492f','#b43525','#f08a5c']};
+function millBody(g,down){
+ const {rand:r,dab,pick,line}=oil(g,761),Y=y=>down?shoreAt+(shoreAt-y)*sinkBy:y,k=down?.62:1;
+ const wood=['#1a2148','#2b2f57','#4a3a4a','#6a4a3a','#8a6038'],lit=['#c9974e','#e2b765','#9a6a3a','#f0cf86'];
+ for(let i=0;i<(down?520:1250);i++){const y=r(196,396),e=48+(y-196)*.16,x=r(-1,1);dab(500+x*e,Y(y),500+x*e+r(-4,5),Y(y+r(16,40)),r(5,13)*k,pick(x<-.15?wood:x<.45?[...wood,'#8a6038','#b98745']:lit),r(-3,3))}
+ for(let i=-66;i<68;i+=3)dab(500+i*.18,Y(118),500+i,Y(204),r(6,12)*k,pick(i<-6?['#141a3c','#2a2f5c','#3b2c4a']:['#8a3f34','#c05f3a','#e08a4a']),0);
+ line(408,Y(352),592,Y(352),9*k,'#2a2038');line(408,Y(348),592,Y(348),4*k,'#c58a45');
+ for(let x=414;x<592;x+=22)line(x,Y(350),x,Y(326),4*k,'#4a3540');line(408,Y(326),592,Y(326),4*k,'#d9a253');
+ g.fillStyle='#f9b438';g.fillRect(488,Math.min(Y(300),Y(270)),24,30*k);line(500,Y(302),500,Y(268),3,'#412330');
+}
+// Cloth on a lattice: short strokes across, thick, in the dye's own family.
+function cloth(g,i,t,inks,k=1,down=false,seed=300){
+ const {dab,rand:r,pick}=oil(g,seed+i);
+ for(let j=0;j<46*k;j++){const d=44+122*j/46/k,b=7*sin(PI*(d-44)/122)*(1+.5*sin(t*2+i));dab(...arm(i,d,-27-b,down),...arm(i,d+5,29+b,down),r(5,9),pick(inks),r(-3,3))}
+}
+const lattice=(g,i,down)=>{const c=down?'#4a5a86':'#96704b';for(let j=0;j<8;j++)oil(g,0).line(...arm(i,46+17*j,-27,down),...arm(i,46+17*j,28,down),3,c,0);for(const w of [-27,28])oil(g,0).line(...arm(i,42,w,down),...arm(i,168,w,down),3,c,0)};
+const spar=(g,i,down)=>timber(g,...arm(i,0,0,down),...arm(i,174,0,down),down?5:9,down?slate:linen);
 const millBase=underpaint(g=>{
- hillside(g);
- const {rand:r,dab,pick,line}=oil(g,761);
- for(let i=0;i<1720;i++){
-  const y=r(238,625),extent=82+(y-238)*.19,x=r(-1,1);
-  dab(500+x*extent,y,500+x*extent+r(12,37),y-6,r(6,23),pick(x<-.52?sky:x<.43?slate:linen),r(-5,5))
+ const {rand:r,dab,pick,line}=oil(g,771);
+ const ground=g.createLinearGradient(0,0,0,600);ground.addColorStop(0,'#16306e');ground.addColorStop(.6,'#3d78ae');ground.addColorStop(1,'#0c1a42');g.fillStyle=ground;g.fillRect(0,0,1000,600);
+ // Sky in thick slabs that turn round the sails.
+ for(const pass of [0,1])for(let i=0;i<(pass?760:1250);i++){
+  const x=r(-50,1040),y=r(-30,350),dx=x-500,dy=y-188,d=Math.hypot(dx,dy)||1,w=max(0,1-Math.abs(d-250)/190),l=r(40,104);
+  const a=Math.atan2(.25*sin(x*.009+1)*(1-w)+w*dx/d,(1-w)-w*dy/d);
+  dab(x,y,x+l*cos(a),y+l*sin(a),pass?r(5,11):r(13,24),pick(pass?['#7fb6d6','#3d7fa9','#a9d3dd','#2d529a','#e9dc9a']:['#1a3671','#2d529a','#406fb3','#234a92','#3d7fa9']),l*.14*w)
  }
- for(let i=-132;i<139;i+=3)dab(500,110,500+i,232+8*cos(i*.05),r(8,19),pick(i<20?slate:['#612e39','#a74e34','#dc8039']),r(-9,9));
- for(let j=0;j<7;j++)line(366,235+j*3,633,235+j*3,4,j%2?'#56342b':'#a37544',8);
- g.fillStyle='#161930';g.fillRect(465,486,70,94);
- g.fillStyle='#f9b438';g.fillRect(473,494,55,78);g.fillStyle='#fff2a1';g.fillRect(477,499,47,56);
- line(500,490,500,569,6,'#412330');line(469,533,532,533,6,'#412330');
- for(let i=0;i<800;i++){
-  const x=r(0,1010),y=r(515,630);
-  if(x>335&&x<672)continue;
-  dab(x,y,x+r(8,45),y-r(18,73),r(3,14),pick(['#243f3d','#476333','#758146','#b59c42','#e2b447']),-9)
- }
+ for(const [x,y,s] of [[112,92,28],[236,46,12],[846,70,40],[905,214,13],[168,262,10]])sun(g,x,y,s);
+ // The bald hill, ochre and green, each stroke down the slope.
+ const crest=x=>330+((x-500)/500)**2*52+9*sin(x/63);
+ for(let i=0;i<2100;i++){const x=r(-50,1040),y=crest(x)+r(-4,96),s=(x-500)/500;dab(x,y,x+r(20,54)*(s<0?-1:1),y+r(6,20),r(6,17),pick(y<crest(x)+14?['#e2b447','#f0cf6a','#b59c42']:['#476333','#758146','#8a6a34','#b59c42','#2f4f45','#c98a3a']),r(-5,5))}
+ for(let x=40;x<1000;x+=46){if(x>380&&x<620)continue;const y=crest(x)+34;line(x,y,x+3,y-32,6,'#2a2038');line(x+2,y-1,x+5,y-31,2.5,'#c9974e');line(x,y-22,x+46,crest(x+46)+12,4,'#5a4038',3)}
+ millBody(g,false);
+ // The pond. Everything in it is laid sideways, as still water is painted.
+ g.fillStyle='#10265c';g.fillRect(0,shoreAt+4,1000,210);
+ for(let i=0;i<900;i++){const x=r(-60,1030),y=r(shoreAt+2,612);dab(x,y,x+r(40,120),y+r(-2,3),r(5,13),pick(['#14306e','#1d4488','#2a62a0','#0e1f50','#3f86b8']),0)}
+ for(const [x,s] of [[112,20],[846,30]])for(let i=0;i<26;i++)dab(x-r(0,s*1.6),shoreAt+40+i*5,x+r(0,s*1.6),shoreAt+40+i*5,r(3,6),pick(gold),0);
+ millBody(g,true);
+ for(let i=0;i<4;i++){spar(g,i,true);cloth(g,i,0,dyed[i],.8,true)}
+ // Ripples break the picture without hiding it.
+ for(let i=0;i<150;i++){const x=r(300,690),y=r(shoreAt+20,606);dab(x,y,x+r(24,74),y+r(-1,2),r(1.6,4),pick(['#2a62a0','#8fc6dc','#14306e']),0)}
+ for(let i=0;i<240;i++){const x=r(-10,1010),y=shoreAt+r(-8,9);dab(x,y,x+r(-7,9),y-r(8,30),r(3,7),pick(['#243f3d','#476333','#b59c42','#7f9a3a']),-4)}
 });
-export function millScene(g,state,frame,P){
+export function millScene(g,state,frame){
  millBase(g);
- const t=frame&&!frame.reduced?frame.time:0,{cloth}=state;
- const {dab,rand:r,pick}=oil(g,606);
+ const t=frame&&!frame.reduced?frame.time:0,won=!!state.kind;
  for(let i=0;i<4;i++){
-  const at=(d,w)=>P(i,d,w);
-  timber(g,...at(0,0),...at(278,0),13,linen);
-  timber(g,...at(257,0),...at(272,78),7);
-  for(let j=0;j<8;j++){
-   const d=63+26*j,w=13+j*9;
-   oil(g,0).line(...at(d,0),...at(d,w),3,'#96704b',-2)
-  }
-  if(cloth[i]){
-   for(let j=0;j<95;j++){
-    const f=j/95,d=57+214*f,w=11+68*f+(22+4*sin(2*t))*sin(PI*f);
-    dab(...at(d,1),...at(d+4,w),r(6,11),pick(j%12===0?slate:linen),r(-4,3))
-   }
-  }
-  stud(g,at(271,78),t,cloth[i]);stud(g,at(54,8),t,cloth[i])
+  lattice(g,i,false);
+  const m=state.mixed[i];
+  // One pigment stains the lattice. Two become cloth, right or wrong.
+  if(!i)cloth(g,i,t,dyed[0]);
+  else if(state.right[i])cloth(g,i,t,dyed[i]);
+  else if(m.length>2)cloth(g,i,t,mud);
+  else if(m.length===2)cloth(g,i,t,dyed[m.includes(0)?m.includes(3)?2:1:3]);
+  else if(m.length===1)cloth(g,i,t,thin[m[0]],.45);
+  spar(g,i,false);
+  if(i&&state.right[i])oil(g,0).glow(...arm(i,110,0),74,dyed[i][2]+'66');
  }
- disc(g,500,296,39,'#171f34');sun(g,500,296,23);
- for(let i=0;i<19;i++){
-  const a=i/19*tau+t*(state.kind?1.12:.17),d=311+i%3*9;
-  dab(500+cos(a)*d,296+sin(a)*d,500+cos(a+.23)*d,296+sin(a+.23)*d,5,state.kind?'#fff4c9':'#c3dff486',-2)
- }
+ disc(g,...hubAt,19,'#171f34');sun(g,...hubAt,12);
+ const {dab}=oil(g,606);
+ for(let i=0;i<19;i++){const a=i/19*tau+t*(won?1.3:.17),d=196+i%3*9;dab(500+cos(a)*d,188+sin(a)*d,500+cos(a+.23)*d,188+sin(a+.23)*d,5,won?'#fff4c9':'#c3dff486',-2)}
+ // The water never quite holds still.
+ for(let i=0;i<16;i++){const u=(t*.16+i*.618)%1,x=330+(i*97)%330,y=shoreAt+24+(i*53)%178;g.globalAlpha=.5*sin(PI*u);dab(x+30*u,y,x+30*u+46,y,2.6,'#cfeaf0',0)}
+ g.globalAlpha=1
 }
 const wellBase=underpaint(g=>{
  hillside(g);

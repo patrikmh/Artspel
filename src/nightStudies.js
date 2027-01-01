@@ -33,39 +33,59 @@ function through(paths,colours,from,to,allowed,reverse=true,radius=58){
  return {done:false,tried}
 }
 
-// A single intact sail sets the handedness of all four. Drag the free edge
-// out past the spar, on the same side as the model, in any order.
-const hub=[500,296];
-function sailPoint(i,r,w){
- const a=-.98+i*PI/2;
- return [hub[0]+r*cos(a)-w*sin(a),hub[1]+r*sin(a)+w*cos(a)]
+// After his mills on Montmartre. The cloth has blown off three arms, but the
+// pond below still shows the mill as it was: upside down, and in colour. Two
+// pigments laid over each other on an arm make its cloth.
+export const hub=[500,188],shore=398,sink=.52,span=166;
+export const pairs=[null,[0,6],[0,3],[3,6]],dyes=['#efe3b4','#ef8b2b','#4d9b4c','#7d4fae'];
+const tell=['','orange','green','violet'],place=['','low on the right','low on the left','up on the left'];
+export function sailPoint(i,r,w){const a=-.98+i*PI/2;return [hub[0]+r*cos(a)-w*sin(a),hub[1]+r*sin(a)+w*cos(a)]}
+// Which arm a point lies on, or 0. Generous, because a thumb is wide.
+function armAt(x,y){
+ let arm=0,best=62;
+ for(let i=1;i<4;i++){const a=-.98+i*PI/2,dx=x-hub[0],dy=y-hub[1],t=dx*cos(a)+dy*sin(a),w=abs(dy*cos(a)-dx*sin(a));if(t>34&&t<204&&w<best){best=w;arm=i}}
+ return arm
 }
-function sail(i,t){return sailPoint(i,56+t*216,9+69*t+22*sin(PI*t))}
+// How far each stroke runs along each arm. A stroke may cross several.
+function lay(path){
+ const on=[0,0,0,0];if(path.length<2)return on;
+ const r=route(path.map(([x,y])=>[x*1000,y*600]));
+ for(let d=0;d<=r.length;d+=6)on[armAt(...r.at(d))]+=6;
+ return on
+}
 const readMill=study(paths=>{
- const cloth=[true];
- let straight=false;
- for(let i=1;i<=3;i++){
-  const [u,v]=sailPoint(i,1,0),x=u-hub[0],y=v-hub[1];
-  const ok=through(paths,[1],sail(i,0),sail(i,1),([a,b])=>{
-   const dx=a-hub[0],dy=b-hub[1],t=x*dx+y*dy,w=x*dy-y*dx;
-   return t>=-12&&t<=343&&w>=-36&&w<=155&&(t<148||t>227||w>14)
-  });
-  cloth.push(ok.done);
-  if(!ok.done&&ok.tried)straight=true
- }
- const n=cloth.filter(Boolean).length;
- if(n===4)return {kind:'ink',cloth};
- const error=straight?'Follow the edge of the canvas, a little to the side of the wood.':
-  n>1?n+' of 4 sails catch the wind. The same side of every arm.':'Fix mother-of-pearl between the brass buttons. On which side of the wood is the whole sail?';
- return {cloth,error,partial:n>1,ink:1}
+ const mixed=[[],[],[],[]],arms=paths.map(path=>{
+  const on=lay(path),ink=path[0]?.[2];let most=0;
+  for(let i=1;i<4;i++)if(on[i]>58){if(![0,3,6].includes(ink))continue;if(!mixed[i].includes(ink))mixed[i].push(ink);if(!most||on[i]>on[most])most=i}
+  return most
+ });
+ const right=mixed.map((m,i)=>!i||m.length===2&&pairs[i].every(c=>m.includes(c))),n=right.filter(Boolean).length-1;
+ const state={mixed,right,arms,n};
+ if(n===3)return {...state,kind:'ink'};
+ const bad=mixed.findIndex((m,i)=>i&&m.length>1&&!right[i]),half=mixed.findIndex(m=>m.length===1);
+ const made=m=>m.length>2?'mud':m.includes(0)?m.includes(3)?'green':'orange':'violet';
+ const error=bad>0?'The arm '+place[bad]+' has turned '+made(mixed[bad])+'. Is that what the pond shows? Lift a stroke and try again.':
+  half>0?'One colour lies on the arm '+place[half]+'. Which one must lie over it?':
+  n?n+' of 3 arms have their cloth back. Up is down in the pond.':'Three bare arms. The pond still remembers their colours.';
+ return {...state,error,partial:n>0||half>0}
 });
+const blend=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
 export const mill={
- place:'The windmill · The sailcloth',prompt:'Make all four arms carry',
- ink:1,colors:[1],give:'set the mill turning',ok:'The wind takes the sails',
- how:'Paint in mother-of-pearl between the two buttons on each bare arm. You can go straight, or let the edge curve as it does on the whole sail.',
- example:()=>[1,2,3].map(i=>sample(t=>sail(i,t),1)),
+ place:'The windmill · The sailcloth',prompt:'Give the mill its colours back',
+ ink:0,colors:[0,3,6],give:'set the mill turning',ok:'The wind takes the sails',
+ how:'The pond shows the mill upside down. Lay two colours on each bare arm: yellow and blue make green, yellow and red orange, blue and red violet.',
+ example:()=>[1,2,3].flatMap(i=>pairs[i].map((c,k)=>sample(t=>sailPoint(i,50+t*132,k?17:-15),c,8))),
  check:paths=>report(readMill(paths)),
- draw:(g,paths,night,frame)=>millScene(g,readMill(paths),frame,sailPoint)
+ // Wet over wet: where two pigments meet on an arm, both strokes turn.
+ project(lines,paths){
+  const {mixed,arms}=readMill(paths);
+  return lines.map((line,i)=>{
+   const m=mixed[arms[i]||0];if(!arms[i]||m.length<2)return line;
+   const dye=m.length>2?'#5b4a3c':dyes[pairs.findIndex(p=>p&&p.every(c=>m.includes(c)))];
+   return line.map(([x,y,w,c,...rest])=>[x,y,w,blend(dye,c,.16),...rest])
+  })
+ },
+ draw:(g,paths,night,frame)=>millScene(g,readMill(paths),frame)
 };
 
 // Thread the well rope over the spindle; the handle then rises. Pour from

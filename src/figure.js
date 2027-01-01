@@ -271,7 +271,14 @@ function oil(value=0){
         mark=mix(cloth*.40,mark,held);
         thick=mix(mark,thick,.16);
         thick=mix(thick,under,underpaint*.72);
-        thick=mix(thick,vec3(.004,.011,.050),smoothstep(.66,.92,rim)*.42);
+        // As he painted Roulin and the Mousmé: a few flat, decided areas, each
+        // in three lights, and one dark line round all of it.
+        float lamp=.30+.66*sunEdge+.46*loft;
+        float tone=mix(.50,.88,smoothstep(.40,.50,lamp));tone=mix(tone,1.30,smoothstep(.74,.86,lamp));
+        vec3 area=dye*tone+vec3(.010,.016,.040)*(1.-sunEdge);
+        area*=.86+.26*mix(.5,own,held);area*=.90+.20*mix(.5,body,held);area+=area*max(0.,fall)*.5;
+        thick=mix(thick,area,mix(.76,.30,underpaint));
+        thick=mix(thick,vec3(.006,.013,.060),smoothstep(.60,.78,rim)*mix(.92,.35,underpaint)*(1.-.75*step(.38,underpaint)*step(underpaint,.42)));
       }
       #endif
       if(uArtist<.5){
@@ -412,8 +419,10 @@ function pigmentVariant(g){
         glaze[i]=121;
         if(r>.37){a.setXYZ(i,1.48*r,green+.17,.89*b+.061);continue}
       }
-    }else if(part==='hair'||part==='face')uv.setXY(i,u*2.7+sin(53*t)*.009,t*1.73+.55*x);
-    else if(part==='eyes'){glaze[i]=227;a.setXYZ(i,r*.77,green*.78,b*.88);continue}
+    }else if(part==='face'&&!(b>r*1.19)){const l=.3*r+.5*green+.2*b,k=sat(.16+l*1.5);a.setXYZ(i,.07+.42*k,.022+.155*k,.010+.038*k);glaze[i]=102;uv.setXY(i,u*2.7+sin(53*t)*.009,t*1.73+.55*x);continue}
+    else if(part==='hair'||part==='face')uv.setXY(i,u*2.7+sin(53*t)*.009,t*1.73+.55*x);
+    if(part==='hair'){const l=.3*r+.5*green+.2*b,k=sat(l*2.6);a.setXYZ(i,.085+.50*k,.026+.185*k,.012+.045*k);glaze[i]=0;continue}
+    if(part==='eyes'){glaze[i]=227;a.setXYZ(i,r*.77,green*.78,b*.88);continue}
     else if(part==='hand'){glaze[i]=91;uv.setXY(i,u*2.7,.67*t);continue}
     else if(part==='coat')uv.setXY(i,u+sin(13*t+u*5)*.032+sin(7*u)*.022,t*.73+.04*cos(9*u));
     else if(part==='wrap')uv.setXY(i,y*1.3+.04*sin(t*4)+x*.19,t*1.07);
@@ -479,6 +488,31 @@ function variant(g,mode){
   out.setIndex(g.index);return out
 }
 const flesh=new WeakMap();
+// The dark line he put round everybody he liked: the same surface once more,
+// a little larger, seen from inside. It shares every joint and fold.
+const contours=new WeakMap();
+function contourOf(mat,fine){
+  // A face takes a finer brush than a coat.
+  if(!contours.has(mat))contours.set(mat,[]);
+  const own=contours.get(mat),k=+fine;if(own[k])return own[k];
+  const line=new T.MeshBasicMaterial({color:0x0a1440,side:T.BackSide});
+  line.onBeforeCompile=shader=>{
+    shader.uniforms.uSway=mat.userData.sway;
+    shader.vertexShader='uniform vec4 uSway;attribute float sway;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      transformed+=uSway.xyz*sway;`).replace('#include <project_vertex>',`#include <project_vertex>
+      vec3 out_=normalize(normalMatrix*normal);float deep=max(1.,-mvPosition.z);
+      mvPosition.xyz+=out_*(${fine?'.0006+.0008*deep':'.0035+.0021*deep'});gl_Position=projectionMatrix*mvPosition;gl_Position.z+=.0009*gl_Position.w;`);
+  };
+  line.customProgramCacheKey=()=>'contour'+k;own[k]=line;return line
+}
+function outline(o,mat,on){
+  let line=o.userData.contour;
+  if(!line){
+    if(!on||typeof document==='undefined')return;
+    line=new T.Mesh(o.geometry,contourOf(mat,o.userData.variants[0].userData.pigment==='face'));line.name='Contour';line.frustumCulled=false;line.castShadow=line.receiveShadow=false;o.userData.contour=line;o.add(line)
+  }
+  line.visible=on;line.geometry=o.geometry
+}
 function setStyle(root,mat,style,world=0){
   const mode=world>=2?world:+(style>.49);
   mat.userData.oil.value=world>=2?0:style;
@@ -491,7 +525,7 @@ function setStyle(root,mat,style,world=0){
     const portrait=oil();portrait.map=swatch('portrait');
     portrait.userData.artist.value=2;flesh.set(mat,portrait);
   }
-  const portrait=flesh.get(mat);
+  const portrait=flesh.get(mat),drawn=[];
   root.traverse(o=>{
     if(portrait&&o.material===portrait)o.material=mat;
     if(o.userData.natural){
@@ -506,7 +540,9 @@ function setStyle(root,mat,style,world=0){
     const variants=o.userData.variants??=[o.geometry];
     o.geometry=variants[mode]??=variant(variants[0],mode);
     if(mode===2&&['face','eyes','hand'].includes(variants[0].userData.pigment))o.material=portrait;
-  })
+    if(!['eyes','hair','face'].includes(variants[0].userData.pigment)&&variants[0].attributes.normal)drawn.push(o);
+  });
+  for(const o of drawn)outline(o,mat,mode===1)
 }
 function group(parent,x=0,y=0,z=0){
   const g=new T.Group(); if(parent) parent.add(g);g.position.set(x,y,z);return g;
@@ -694,7 +730,7 @@ function head(parent,mat,villager=false){
     if(!villager&&i%3!==2){
       const offset=glint.map(([x,y,z],j)=>[x*1.044,y+.006*sin(j*.91+1),z*1.034]);
       wisps.tube(offset,width.map((w,j)=>w*(.2+.22*sin(PI*j/10))),
-        [0x205487,0xa67a42,0x596d72,0x2a4664,0xe6b651,0xceb359,0xdea659][i%7],5)
+        [0x8a4a22,0xa67a42,0x6b3519,0x7a3d1c,0xd99a45,0xb8743a,0xc98a44][i%7],5)
     }
     if(i%2===0)s.tube(glint,spec,i%3===0?0xce803e:0x8d573a,4);
     if(i%3!==0)s.tube(line,fine,0x291e21,4);
@@ -1095,7 +1131,8 @@ function paintLayer(base,n,h,material,fabric,count,first,monet){
   const scroll=n===92&&!monet, wrapped=!!base.userData.collar;
   const marks=[],s=new Surface(), ink=fabric?
    [0xea5a48,0xb43850,0x651439,0x74132d,0xc5293c,0x9c1837,0xf07450]:
-   [0x7dbbe5,0x4777b9,0x76b8b2,0x1b2b6b,0x21428b,0x111e4e,0x3a57a6,0x7faebb,0xd7b661,0x3d66a6,0x265188];
+   monet?[0x7dbbe5,0x4777b9,0x76b8b2,0x1b2b6b,0x21428b,0x111e4e,0x3a57a6,0x7faebb,0xd7b661,0x3d66a6,0x265188]:
+   [0x2f62b8,0x2a55a6,0x3a74c6,0x234a98,0x3a74c6,0x1c3a80,0x5a94d4];
   let seed=58293+n*7+first;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   if(monet)touches(s,marks,n,h,count,first,fabric,base.userData.collar);
@@ -1129,8 +1166,8 @@ function paintLayer(base,n,h,material,fabric,count,first,monet){
   if(scroll){
     // A reduced echo of the sky winds around the pleats. These are
     // separate tapered ridges of paint with their own cast shadows.
-    const blues=[0x1f3166,0x3169b6,0x92c4dd,0x48559b,0x112877,0x6a9ec2,0xc0dfc8];
-    const lights=[0xb09d46,0xf5c553,0xf9df82,0xfaeea7,0xa6955f];
+    const blues=[0x234a98,0x2f62b8,0x3a74c6,0x2a55a6,0x1c3a80,0x4580cc,0x5a94d4];
+    const lights=[0x5a94d4,0x7fb0de,0x6aa2da,0x8fbbe2,0x5a94d4];
     for(let i=0;i<53;i++){
       const centre=i>=42, radius=centre?.043*rand():.032+.127*(i/42)**.71;
       const angle=i*2.39,travel=1.48+rand()*.84;

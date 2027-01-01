@@ -159,7 +159,7 @@ for(const tag of ['bridge','pond','quay','orbit','almond','crows','grove','mill'
  nodes.drawing.onpointercancel(e);
  assert.ok(nodes.finish.disabled&&nodes.undo.disabled);
  for(const line of brushExample(tag,innerWidth,innerHeight)){
-  const i=['#ffcb41','#fff1ac','#6bbdd8','#356fcd','#579363','#b46538'].indexOf(line[0][3]);
+  const i=['#ffcb41','#fff1ac','#6bbdd8','#356fcd','#579363','#b46538','#cf3f2e'].indexOf(line[0][3]);
   nodes.paints.children[i].onclick();stroke(line);
  }
  assert.equal(nodes.finish.disabled,false,tag+': '+nodes.brushHint.textContent);

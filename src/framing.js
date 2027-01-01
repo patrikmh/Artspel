@@ -110,7 +110,9 @@ export function compose(s,cam,stage,sinY,cosY,arm,angle,shoulder,close,vista){
    near=max(near,alignment*ease((forward-.23)/1.04)*ease((5.64-forward)/2.45));
  }
  const reserve=(1-close)*(1-vista);
- const space=[0,.47,.69,1.04,0,.62][world];
+ // In the valley, on a wide screen, she keeps to the right-hand third: the
+ // middle of the picture belongs to whatever she is walking towards.
+ const space=[0,.47+1.02*wide*wide,.69,1.04,0,.62][world];
  const drift=(space+attention*.56)*(.22+.78*wide)*reserve;
  const reach=arm*cos(angle),lift=arm*sin(angle);
  const parallel=shoulder+Math.sign(shoulder)*drift;

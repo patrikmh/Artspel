@@ -7,6 +7,7 @@ import {cityGoal} from './score.js';
 import {plug} from './ny/plug.js';
 import {scenes} from './kinship.js';
 import {mornings,greeting,awake,everybody} from './mornings.js';
+import {gustAt} from './road.js';
 import {works,slots,slotWorld,miniMap,miniHint} from './works.js';
 export const museumPlaces={
  gate:[0,-11,'The Starry Night',4.9],
@@ -32,9 +33,12 @@ export const places={
  almond:[62,49,'Make the almond trees bloom',6.5],
  gate:[0,27,'Back to the museum',3.3]
 }
+// The wind has no address. It lies where it last lay down, so it is found by
+// name but never listed with the places on the map.
+Object.defineProperty(places,'gust',{value:[0,1e6,'Wake the wind',5.2],enumerable:false});
 export function here(s){
  if(s.world>1)return miniMap(s);
- if(s.world)return places;
+ if(s.world){const at=gustAt(s);[places.gust[0],places.gust[1]]=at||[0,1e6];return places}
  const rooms={...museumPlaces};
  for(const id of slots){
    const a=rooms[id].slice();a[2]=works[slotWorld(id,s)].title;rooms[id]=a
@@ -44,6 +48,7 @@ export function here(s){
 export function near(s){
  let key=null,dist=1000;
  for(let [k,[x,z,,r]] of Object.entries(here(s))){let d=Math.hypot(s.x-x,s.z-z);if(d<r&&d<dist){dist=d;key=k}}
+ if(s.world===1&&Math.hypot(s.x-places.gust[0],s.z-places.gust[1])<Math.min(dist,places.gust[3]))return 'gust';
  if(!key&&s.world===5){
    // A traveller already beside a landmark can enter its study from there.
    for(const [id,x,z,r] of [['lake',-34,3,11],['obelisk',32,4,10],['palace',6,41,9],['iris',-30,44,12],['sails',38,39,12]]){
@@ -75,6 +80,7 @@ export const night=[
  ['quay','quay','Sailcloth from the harbour','The boatman has sailcloth to spare for the mill. First his boat needs three lights to steer by.'],
  ['wind','wind','Read the wind at the church','Sails are no use without wind. Two pennants above the church roof are waiting for the same gust.'],
  ['crows','crows','Where is the flock flying?','The wind has reached the wheat, but a storm is tearing the flock apart. The crows show the wind the way to the mill.'],
+ ['gust','gust','Wake the wind','The crows know the way, but the wind has lain down in the grass. Wake it in three places and it will follow you to the mill.'],
  ['mill','mill','Catch the wind in the sails','You have the sailcloth and the wind. Dress the windmill on the ridge in the north-east, and it can twist a new rope.'],
  ['well','woman','Help at the well','Take the new rope to the woman by the well. How must it run to carry a full bucket?'],
  ['doubt','vincent','Twelve chairs','The well sings again. Up on the hill Vincent has stopped painting. Go and see him.'],
@@ -100,6 +106,7 @@ const flags=['vincent','woman','light','wind','star','returned','linked','confid
 // but he has more to say, and the way goes back to him until it is said.
 const told=['confide','boy','doubt','theo','stone'];
 export function complete(s,key){
+ if(key==='gust')return !!(s.finished||s.known)||(s.gust||0)>2||hasStudy(s,'mill');
  if((s.finished||s.known)&&told.includes(key))return true;
  return flags.includes(key)?!!s[key]:hasStudy(s,key)
 }
@@ -109,7 +116,7 @@ export function nightStep(s){
 }
 const requires={
  light:[],bridge:['woman'],quay:['bridge'],wind:['woman'],crows:['wind'],
- mill:['quay','crows'],well:['mill'],almond:['well','doubt'],grove:['well','doubt'],
+ gust:['crows'],mill:['quay','crows','gust'],well:['mill'],almond:['well','doubt'],grove:['well','doubt'],
  letter:['almond','grove'],orbit:['letter','theo'],chart:['orbit'],star:['chart'],pond:['star','linked'],stone:['pond'],dawn:['stone']
 };
 export function missing(s,key){

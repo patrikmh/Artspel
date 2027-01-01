@@ -13,8 +13,8 @@ import {puzzle as orbit} from './orbit.js';
 
 const clamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
 const el=id=>document.getElementById(id);
-const colors=['#ffcb41','#fff1ac','#6bbdd8','#356fcd','#579363','#b46538'];
-const names=['Sun yellow','Mother-of-pearl','Ice blue','Cobalt','Cypress','Burnt sienna'];
+const colors=['#ffcb41','#fff1ac','#6bbdd8','#356fcd','#579363','#b46538','#cf3f2e'];
+const names=['Sun yellow','Mother-of-pearl','Ice blue','Cobalt','Cypress','Burnt sienna','Vermilion'];
 const instruments=['Brush','Palette knife','Finger'];
 const studies={
  light:{place:'The lamp by the road',ink:0,colors:[0],prompt:'Keep the spark alive',how:'Close a loop round the spark. Sun yellow is already chosen.',ok:'The loop is closed',give:'light the lamp'},
@@ -25,7 +25,7 @@ const studies={
 // A full demonstration is always a conscious choice.
 const observations={
  chart:'Look for the shapes of the sketches in the sky. Paint between the lights in the same colour as the sketch.',
- mill:'Three arms have no canvas. On which side of the wood is the whole sail?',
+ mill:'Three bare arms. The pond still remembers what colour they were.',
  well:'A worn-out rope, a pulley and a weight. Which way must the rope go?',
  letter:'The stars hold the paper together. You may rest at a star and go on from there.',
  dawn:'Two sparks on the horizon. The boy is waiting for the sun to rise.',
@@ -33,7 +33,7 @@ const observations={
  wind:'Both pennants hang still. Where does the wind begin?',
  star:'The boy has got as far as the ring. The four lights are waiting for their rays.',
  bridge:'The boat’s lantern shows how high the arch must reach. Thin paint holds poorly.',
- crows:'The crow follows blue paint. See how it shies from the whirls.',
+ crows:'His strokes are the wind, and the crows drift with them. Which current goes to the mill?',
  orbit:'The star pulls the paint along. Can you get it out of its orbit?',
  quay:'Which lights are missing in the water? Notice how high they sit.',
  almond:'Three buds are waiting for sap. One branch can carry several others.',
@@ -47,7 +47,7 @@ export const reasons={
  bridge:'The road to the harbour and the sailcloth goes across here.',
  quay:'With three lights in the water the boatman can leave, and spare you some sailcloth.',
  wind:'The crows and the mill are both waiting for this wind.',
- crows:'The wind only reaches the mill when the flock flies together.',
+ crows:'The wind only reaches the mill when the flock flies with it.',
  mill:'When the sails turn, the mill twists a new rope for the well.',
  well:'One jug for her. One for the almond tree.',
  almond:'Vincent wants to see something that dares to flower early.',
@@ -138,7 +138,7 @@ const paintingCSS=`
 #art .swatch.selected:after{content:'';position:absolute;left:32%;top:20%;width:17%;height:39%;border:solid #161e2d;border-width:0 3px 3px 0;transform:rotate(45deg);filter:drop-shadow(0 1px 1px #fff6)}
 #art .swatch.suggest{outline:2px dashed #ffdd95;outline-offset:3px}
 #art #tools>button{padding:7px 15px;min-height:43px;white-space:nowrap}
-#art #finish:disabled{background:#152136;color:#d9d4c7;border-color:#877e68;opacity:.73}
+#art #finish.gold:disabled,#art #finish:disabled{background:#152136;color:#4a4232!important;text-shadow:none;border-color:#877e68;opacity:.9}
 #art #direction,#art #brushHint{pointer-events:none}
 #art #brushReplay:focus-visible,#art #brushReplay:hover{color:#fff3c9}
 
@@ -248,15 +248,21 @@ const paintingCSS=`
  #art.board #brushOptions{flex-direction:column;gap:6px;width:100%}
  #art.board #paints{display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;gap:12px;width:100%}
  #art.board .swatch{width:37px;height:34px}
- #art.board #brushLegend{display:grid;grid-template-columns:auto auto 1fr;gap:2px 6px;font-size:14px}
- #art.board #brushReplay{grid-column:1/-1;justify-self:center;margin:0}
+ #art.board #brushLegend{display:flex;gap:6px;font-size:14px;justify-content:space-between}
+ #art.board #brushReplay{margin:0}
  #art.board #brushColour{max-width:106px;gap:3px}
  #art.board #brushColour::before{display:none}
  #art.board #tools{display:grid;width:100%;grid-template-columns:1.2fr 1fr;gap:7px}
  #art.board #tools>button{padding-inline:3px}
  #art.board #finish{grid-column:1/-1}
- #art.board #cancel{right:auto;left:var(--l);width:38px;height:38px;min-height:38px}
- #art.board #paintHead{left:calc(var(--l) + 48px);width:calc(100% - var(--tray) - var(--l) - var(--r) - 62px);transform:none}
+ #art.board #cancel{width:38px;height:38px;min-height:38px;top:8px;z-index:3}
+ #art.board #paintHead{left:auto;right:var(--r);top:10px;width:var(--tray);transform:none}
+ #art.board #direction{font-size:19px;line-height:1.05;padding-right:44px;min-height:38px;display:flex;align-items:center}
+ #art.board #brushHint{font-size:13.5px;line-height:1.2;margin-top:6px;min-height:0}
+ #art.board #brushColour{display:none}
+ #art.board #rack{top:auto;bottom:10px;transform:none}
+ #art.board #brushReason{font-size:13.5px}
+ #art.board:has(#undo:not(:disabled)) #brushReason{display:none}
  #art.board #paintHead>*{text-align:left;text-wrap:pretty}
  #art.board #direction{margin:0}
 }

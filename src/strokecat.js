@@ -112,7 +112,18 @@ export function makeStrokeCat(scene,land,{sound,say}={}){
     cat.calm=speed<.15?cat.calm+dt:0;cat.left-=dt;
     let goal=0,want=cat.yaw,sit=cat.mode==='sit'||cat.mode==='purr'?1:0;
     const settle=left=>{cat.mode='sit';cat.left=left;cat.act='watch';cat.actAt=cat.clock};
-    if(cat.mode==='gone'){
+    if(api.lead){
+      // On the long road it runs ahead, sits down, and looks back to see if anybody is coming.
+      const [gx,gz]=api.lead,far=hypot(gx-s.x,gz-s.z),mine=hypot(gx-cat.x,gz-cat.z);
+      if(d>24){const a=atan2(gx-s.x,gz-s.z)+.35,q=min(7,far*.6);cat.x=s.x+sin(a)*q;cat.z=s.z+cos(a)*q;cat.yaw=a;cat.paint=0;cat.path=[];cat.to=null}
+      cat.paint=min(1,cat.paint+dt*.9);
+      if(!cat.to||hypot(cat.to[0]-gx,cat.to[1]-gz)>1){cat.to=[gx,gz];cat.path=makeRoute(1,land.colliders,{x:cat.x,z:cat.z},[gx,gz,'',1.9])}
+      const ahead=far-mine,go=mine>2.1&&ahead<(cat.v>.6?9.5:5.5);
+      if(go){cat.mode='lead';const q=cat.path[0]||{x:gx,z:gz};if(hypot(q.x-cat.x,q.z-cat.z)<.5&&cat.path.length>1)cat.path.shift();want=atan2(q.x-cat.x,q.z-cat.z);goal=min(7.6,max(1.3,speed*1.18+1.1));sit=0}
+      else{if(cat.mode!=='sit'){cat.mode='sit';cat.left=9;cat.act='watch';cat.actAt=cat.clock}want=atan2(dx,dz);sit=1}
+      cat.calm=0
+    }else if(cat.mode==='gone'||cat.mode==='lead'){
+      if(cat.mode==='lead'){settle(6);cat.to=null}
       cat.paint=max(0,cat.paint-dt*1.15);
       if(cat.left<0&&!cat.paint){let k=cat.home;for(let i=0;i<9;i++){k=(k+3)%homes.length;if(hypot(homes[k][0]-s.x,homes[k][1]-s.z)>5)break}cat.home=k;[cat.x,cat.z]=homes[k];settle(9);cat.calm=0}
     }else{
@@ -146,5 +157,5 @@ export function makeStrokeCat(scene,land,{sound,say}={}){
     });
     g.attributes.position.needsUpdate=true;
   }
-  return {tick,cat};
+  const api={tick,cat,lead:null};return api;
 }

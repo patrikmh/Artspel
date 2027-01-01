@@ -16,7 +16,7 @@ function shade(c){
 function tint(c,q){return shade(c).clone().multiplyScalar(q)}
 // Each stroke has a shaded side, an illuminated ridge and a dragged, tapering end.
 // Geometry is packed by subject (including the moving parts), never by brushmark.
-class Oil {
+export class Oil {
   constructor(map){
     this.map=map;this.p=[];this.c=[];this.i=[];this.u=[];
   }
@@ -736,7 +736,8 @@ function windmill(parent,{pigment}){
    const cloth=j?linen:spars;
    for(let k=0;k<56;k++){
      const u=1.08+k*.092,v=u+.107,w=edge(u),W=edge(v),d=.041+.039*sin(k*1.35);
-     const col=pick([0xb99163,0xe4c985,0xffe6a3,0xfff0b5,0xd4c38f]);
+     // The colours the player mixed for this arm, seen from the whole valley.
+     const col=pick([[0xb99163,0xe4c985,0xffe6a3,0xfff0b5,0xd4c38f],[0xc95f1a,0xe37a1f,0xf6a23a,0xffc766,0xef8b2b],[0x2c6641,0x3c8242,0x5fae55,0xa6cf6a,0x4d9b4c],[0x4d3186,0x68409a,0x8f63c2,0xb79be0,0x7d4fae]][j]);
      cloth.face(p(u,.09,d),p(v,.09,d),p(v,W,d),p(u,w,d),tint(col,.65),col);
      if(k%2===0)cloth.pull(p(u,.07,d+.012),p(u+.05,w*.57,d+.127),p(u+.019,w,d+.03),.029,col,3,.78)
    }
