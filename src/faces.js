@@ -31,6 +31,7 @@ export function unplace(b,x,y){if(!b.own)return [x,y];const Y=through(own,y,1,0)
 // the mouth, with the lower lip left bare.
 export const bearded=(X,y)=>smooth((mix(.060,.116,sat((X-.022)/.055)**1.25)-y)/.006)*(1-smooth((.0235-X)/.004)*smooth((y-.0405)/.003))+smooth((.036-X)/.005)*smooth((y-.0615)/.003)*smooth((.0865-.012*sat(X/.034)**2-y)/.004);
 // One head. Age, build, nose and sex push the same landmarks around.
+export {row,across,back,vOf,yOf,eyeX,eyeY,lipY};
 export function sculpt(b){
   const old=smooth((b.age-.35)/.4),kid=b.age===0,plump=sat((b.w-1)*3.4),thin=sat((1-b.w)*5),man=!b.skirt||b.hat==='hood',N=(b.nose||1)*(kid?.62:1),wide=kid?1.09:1;
   return (a,y)=>{
@@ -55,6 +56,8 @@ export function sculpt(b){
       r+=.0040*bell(x,.042)*bell(y-.208,.028)-.0030*bell(x,.006)*bell(y-.1615,.005);
       const p=place(b,x,y);return [p[0],p[1],zc+D*cos(a)+r*front];
     }
+    // Whoever needs a face of their own brings the difference along.
+    if(b.mould)r+=b.mould(x,y,X);
     return [x,y,zc+D*cos(a)+r*front];
   };
 }

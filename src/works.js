@@ -2,6 +2,8 @@ import {gardenMap,gardenHint} from './giverny.js';
 import {winterSites,winterHint} from './december.js';
 import {coastHint,coastSites} from './hours.js';
 import {cityHint,cityMap} from './score.js';
+import {plug} from './ny/plug.js';
+const elsewhere={gate:[9999,9999,'The museum',0]};
 export const works=[
  {title:'West gallery',by:'The museum'},
  {title:'The Starry Night',by:'Vincent van Gogh',year:'1889',src:'night',note:'Borrow Vincent’s brush and give a boy his morning.'},
@@ -20,5 +22,5 @@ export const works=[
 export const slots=['left','right','square','hour'];
 export const slotWorld=(id,s)=>id==='gate'?1:2+(slots.indexOf(id)+s.changes)%4;
 export const slotFor=(w,s)=>w===1?'gate':slots[((w-2-s.changes)%4+4)%4];
-export const miniMap=s=>s.world===3?winterSites:s.world===5?coastSites:s.world===4?cityMap:({moment:works[s.world].target,...(s.world===2?gardenMap(s):{}),gate:[0,12.75,'Back to the museum',1.68]});
-export const miniHint=s=>s.world===2?gardenHint(s):s.world===3?winterHint(s):s.world===5?coastHint(s):s.world===4?cityHint(s):s.discoveries?.[s.world]?works[s.world].done:works[s.world].hint;
+export const miniMap=s=>s.world===3?winterSites:s.world===5?coastSites:s.world===4?(plug.live?elsewhere:cityMap):({moment:works[s.world].target,...(s.world===2?gardenMap(s):{}),gate:[0,12.75,'Back to the museum',1.68]});
+export const miniHint=s=>s.world===2?gardenHint(s):s.world===3?winterHint(s):s.world===5?coastHint(s):s.world===4?(plug.live?plug.live.hint():cityHint(s)):s.discoveries?.[s.world]?works[s.world].done:works[s.world].hint;

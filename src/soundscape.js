@@ -2,6 +2,7 @@ import {assetURL} from './assets.js';
 import {hits,echoes,lands,loops,music,lines} from './soundbank.js';
 import {cast,voices} from './cast.js';
 import {phrases,script} from './phrases.js';
+import {takes} from './ny/voicebank.js';
 // The recorded world: voices, foley, places that sound from where they stand,
 // and a score that listens to what the traveller is doing. Everything loads in
 // the background, and a missing file only means one thing less to hear.
@@ -21,7 +22,9 @@ function register(id,voice,talk=[],from='talk'){
 }
 for(const c of cast)register(c.id,c.voice,c.talk);
 register('vincent',voices.Vincent);register('boy',voices["The boy"]);register('woman',voices['The woman by the well']);register('hero',voices.hero);
-export const recorded=(voice,text)=>{const id=who.get(voice),i=reels.get(id)?.get(plain(text));return id&&lines[id]?.[i]?{id,i,at:lines[id][i][0],length:lines[id][i][1],size:lines[id][i][2]}:null};
+// New York has a cast of its own, and every line is looked up by its words.
+for(const id in takes)who.set('ny-'+id,'ny-'+id);
+export const recorded=(voice,text)=>{const id=who.get(voice),own=typeof id==='string'&&id.startsWith('ny-')?takes[id.slice(3)]?.[text]:null;if(own)return {id,i:text,at:own[0],length:own[1],size:own[2]};const i=reels.get(id)?.get(plain(text));return id&&lines[id]?.[i]?{id,i,at:lines[id][i][0],length:lines[id][i][1],size:lines[id][i][2]}:null};
 export const isRecorded=voice=>who.has(voice);
 
 // Which piece belongs to a moment. Pure, so the choices can be tested.
@@ -80,7 +83,7 @@ export function makeSoundscape(){
     const voices=knob('voices'),sounds=knob('sounds');
     sfx=bus(1.3,sounds);talk=bus(1.32,voices);score=bus(SCORE,knob('music'));beds=bus(BEDS,sounds);
     // One room at a time. Steps and voices share it, so they stand in the same place.
-    if(ctx.createConvolver){const hall=ctx.createConvolver(),wet=bus(0,master),a=bus(.3,hall),b=bus(.2,hall);hall.connect(wet);sfx.connect(a);talk.connect(b);echo={hall,wet,a,b,name:'',next:'',turn:0,made:{}}}
+    if(ctx.createConvolver){const wet=bus(0,master),send=v=>{const g=ctx.createGain();g.gain.value=v;return g},a=send(.3),b=send(.2);sfx.connect(a);talk.connect(b);echo={hall:null,wet,a,b,name:'',next:'',turn:0,made:{}}}
     load('s-foley').catch(()=>{});
   }
   function mix(name,value){
@@ -92,7 +95,10 @@ export function makeSoundscape(){
     if(!echo||!rooms[name])return;const t=ctx.currentTime;
     if(name!==echo.next){echo.next=name;echo.turn=echo.name?t+.35:t;if(echo.name)echo.wet.gain.setTargetAtTime(0,t,.09)}
     if(echo.name!==echo.next&&t>=echo.turn){
-      const r=rooms[echo.name=echo.next];echo.hall.buffer=echo.made[name]??=tail(ctx,r);
+      const r=rooms[echo.name=echo.next];
+      // Every room is a convolver of its own. Some browsers let one be filled only once.
+      let hall=echo.made[name];if(!hall){hall=echo.made[name]=ctx.createConvolver();hall.buffer=tail(ctx,r);hall.connect(echo.wet)}
+      if(echo.hall!==hall){for(const g of [echo.a,echo.b]){if(echo.hall)g.disconnect(echo.hall);g.connect(hall)}echo.hall=hall}
       echo.a.gain.setTargetAtTime(r[3]*levels.sounds,t,.05);echo.b.gain.setTargetAtTime(r[4]*levels.voices,t,.05);echo.wet.gain.setTargetAtTime(1,t,.12);
     }
   }
@@ -225,7 +231,7 @@ export function makeSoundscape(){
     if(!ctx)return;const {s,mode,yaw=0,eyes=0,speed=0,effort=0,fiddle=0,flock=false}=q,t=ctx.currentTime;
     if(s.world!==world){world=s.world;if(world>1)load('s-lands').catch(()=>{});for(const [k,l] of layers){bed(k,0);l.src?.forEach(a=>a.stop(ctx.currentTime+2.5));layers.delete(k);buffers.delete('s-'+k)}if(world===1){wanted.length=0;wanted.push(...['vincent','boy','hero',...reels.keys()].filter((k,i,a)=>a.indexOf(k)===i).map(k=>'v-'+k));gather()}}
     const inside=q.started?1-.72*eyes:0;
-    enter(chooseRoom({...q,world:s.world,x:s.x,z:s.z}));
+    if(echo)try{enter(chooseRoom({...q,world:s.world,x:s.x,z:s.z}))}catch(e){console.warn('Room',e);echo=null}
     if(q.started&&!world){
       const [c,cp]=near(s,0,q.clockZ??-11,15,yaw);
       bed('hall',.75*inside);bed('clock',.05+.34*c*inside,cp);
@@ -283,6 +289,6 @@ export function makeSoundscape(){
     if(t>strokeUntil){const v=min(1,.25+speed*.12);strokeUntil=t+hit(strokes[tool]||'brush',{volume:.35+.5*v,rate:.88+.22*v,vary:.1})*.72}
     return true;
   }
-  return {connect,mix,tick,hit,bed,say,level,place,seconds,hush,sting,footstep,stroke,load,
+  return {connect,knobs:()=>({...knobs}),mix,tick,hit,bed,say,level,place,seconds,hush,sting,footstep,stroke,load,
     has:name=>!!(ctx&&have(name)),quiet(){for(const id of [...speaking.keys()])hush(id)},get ready(){return !!(ctx&&have('s-foley'))}};
 }

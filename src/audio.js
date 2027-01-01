@@ -9,11 +9,24 @@ export function makeSound(){
  let enabled=true, ctx,master,noise,wind,brush=0,beat=0,grind=0;
  let windLevel=.05;const LOUD=.82;
  const blocks=makeBoogieAudio(),scape=makeSoundscape();
+ // An iPhone set to silent mutes everything a page synthesises, but not a page
+ // that is playing a track. This one is four seconds of almost nothing.
+ let hush=null,away=false;
+ const carry=on=>{
+   try{
+     if(on&&!hush&&globalThis.Audio){hush=new Audio(assetURL('hush.mp3'));hush.loop=true;hush.preload='auto';hush.setAttribute?.('playsinline','')}
+     if(on)hush?.play()?.catch?.(()=>{});else hush?.pause();
+   }catch{}
+ };
+ // Only a lifted finger, a click or a key counts as leave to make sound, and
+ // the first one can be refused. Ask again at every touch until it is granted.
+ const wake=()=>{if(!ctx||!enabled||away)return;if(ctx.state!=='running')ctx.resume().catch(()=>{});if(hush?.paused)carry(true)};
  const start=()=>{
+   carry(true);
    if(!ctx)try{
-     ctx=new (window.AudioContext||window.webkitAudioContext)();
      // A phone on silent still plays the game, like a film.
      try{if(globalThis.navigator?.audioSession)navigator.audioSession.type='playback'}catch{}
+     ctx=new (window.AudioContext||window.webkitAudioContext)();
      master=ctx.createGain();master.gain.value=enabled?LOUD:0;
      // A hand on the last fader. It rests until many sounds meet, and then
      // nothing breaks up in a small loudspeaker.
@@ -26,12 +39,12 @@ export function makeSound(){
      const buf=noise.getChannelData(0);for(let i=0;i<buf.length;i++)buf[i]=Math.random()*2-1;
      const flow=ctx.createBufferSource(), lo=ctx.createBiquadFilter();flow.buffer=noise;flow.loop=true;lo.type='lowpass';lo.frequency.value=300;
      wind=ctx.createGain();wind.gain.value=.05;flow.connect(lo);lo.connect(wind);wind.connect(master);flow.start();
-     blocks.connect(ctx,master);scape.connect(ctx,master);
-     // A call or another app can take the loudspeaker. The next touch takes it back.
-     globalThis.document?.addEventListener?.('pointerdown',()=>{if(enabled&&!away&&ctx.state!=='running')ctx.resume().catch(()=>{})},{passive:true});
-   }catch{}
+     // One part that fails must not take the others with it.
+     for(const part of [scape,blocks])try{part.connect(ctx,master)}catch(e){console.warn('Sound part',e)}
+     for(const type of ['pointerup','touchend','click','keydown'])globalThis.document?.addEventListener?.(type,wake,{passive:true,capture:true});
+   }catch(e){console.warn('Sound',e)}
    if(ctx)ctx.resume().catch(()=>{})
- };let away=false;
+ };
  function noisePulse(f,vol,duration,delay=0,q=.51,pan=0){
    if(!ctx||!enabled)return;const t=ctx.currentTime+delay;
    const src=ctx.createBufferSource(),fil=ctx.createBiquadFilter(),amp=ctx.createGain();
@@ -280,8 +293,12 @@ export function makeSound(){
  const knock=(volume=.6,pan=0)=>{if(enabled&&scape.hit('knock',{volume,pan}))return;rustle()},glide=()=>{if(enabled&&scape.hit('glide',{volume:.55,take:4}))return;rustle()};
  return {scape,knock,glide,speak,squelch,meow,purr,fiddle,footfall,drop,clock:boogieTime,boogieTime,boogiePause,playBlock,tempo,resetBoogie,cancelBlocks,boogieFocus,previewBlock,stopPreview,
   start,update,crack,toll,bristle,rustle,minute,portal:()=>{if(enabled&&scape.ready){scape.hit('portal',{volume:.9,vary:.03});return}noisePulse(810,.21,1.74);noisePulse(287,.42,2,.56);noisePulse(2200,.10,1.8,.86)},
-  toggle(){enabled=!enabled;blocks.mute(!enabled);if(master)master.gain.setTargetAtTime(enabled?LOUD:0,ctx.currentTime,.009);if(enabled)start();return enabled},
+  toggle(){enabled=!enabled;blocks.mute(!enabled);if(master)master.gain.setTargetAtTime(enabled?LOUD:0,ctx.currentTime,.009);if(enabled)start();else carry(false);return enabled},
   get enabled(){return enabled},
-  sleep(h){away=h;blocks.hide(h);if(!ctx)return;if(h){ctx.suspend().catch(()=>{})}else if(enabled)start()}
+  // Whether anything can be heard at all: allowed by the browser and not muted.
+  get audible(){return !!ctx&&ctx.state==='running'},
+  // For whoever brings a band of their own: where to plug in.
+  graph:()=>ctx?{ctx,master,...(scape.knobs?.()||{})}:null,
+  sleep(h){away=h;blocks.hide(h);if(!ctx)return;if(h){carry(false);ctx.suspend().catch(()=>{})}else if(enabled)start()}
  }
 }
