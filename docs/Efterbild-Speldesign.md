@@ -16,7 +16,7 @@ I det fullständiga spelet är *Stjärnenatt* den första världen. Vincents ber
 
 | Handling | Med tangentbord och mus | På pekskärm |
 | --- | --- | --- |
-| Gå | WASD eller piltangenter. Håll Skift för högre fart | Dra styrspaken med vänster tumme |
+| Gå | WASD eller piltangenter. Håll Skift för att halvspringa | Dra styrspaken med vänster tumme. Lätt för att gå, hela vägen för att halvspringa |
 | Se dig omkring | Dra med musen eller vrid med Q och E | Svep till höger på skärmen |
 | Undersöka | Gå nära och tryck på mellanslag | Tryck på namnet |
 | Blunda | Håll R intryckt | Håll fingret på ögat |

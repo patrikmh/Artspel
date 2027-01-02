@@ -1,11 +1,11 @@
 import * as T from 'three';
-import {Mason,dice} from './mason.js';
+import {built,Mason,dice} from './mason.js';
 import {MAT} from './stuff.js';
 // Instruments, chairs, glasses: what a cellar needs before the band comes.
 // Every instrument knows where its keys, strings and skins are.
 const {sin,cos,PI,min,max,abs,hypot,floor,sqrt,exp}=Math,TAU=2*PI,sat=x=>min(1,max(0,x));
 const brass=0xb8924a,ivory=0xe4dcc6,ebony=0x0d0c0d,iron=0x2a2b2d;
-const mesh=(g,stuff,mask=3)=>{const o=new T.Mesh(g,stuff.city);o.layers.mask=mask;return o};
+const mesh=(g,stuff,mask=3)=>built(g,stuff,mask);
 // ——— Keys that go down ———
 const black=m=>[1,3,6,8,10].includes(m%12);
 const white=(()=>{const o={};let n=0;for(let m=21;m<=108;m++)if(!black(m))o[m]=n++;return o})();

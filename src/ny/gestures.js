@@ -1,3 +1,4 @@
+import * as T from 'three';
 import {drift} from '../performance.js';
 // Hands that talk. Every gesture is a place in front of the body, a way for the
 // fingers to point and a way for the palm to face, all measured on the person
@@ -32,8 +33,11 @@ const rests=[
   [null,[[.060,.150,.215,.26],[-.70,.05,.70],[-.30,.60,-.72],1]]
 ];
 const beats=[[.0,.0,.0],[-.035,.045,.022],[.075,-.018,-.030],[-.015,-.035,.030],[.045,.030,.010]];
+const A_=new T.Vector3(),B_=new T.Vector3(),C_=new T.Vector3(),M_=new T.Matrix4(),Q_=new T.Quaternion();
+// Fingers and palm as one turn of the hand, so that it never folds through itself.
+const facing=(f,n,q)=>{A_.set(...f).normalize();C_.set(...n).addScaledVector(A_,-A_.dot(C_.set(...n))).normalize();B_.crossVectors(C_,A_);return q.setFromRotationMatrix(M_.makeBasis(A_,B_,C_))};
 export function makeGestures(rig,seed){
-  const arm=()=>({k:0,p:[0,0,0,.2],v:[0,0,0,0],f:[0,0,1],n:[0,1,0],live:false}),A=[arm(),arm()],aim=[0,0,0,0,0,null,null];let lead=seed%2,beat=0,next=0,last=0,rest=seed*7%4,shift=0,t=0,was=null;
+  const arm=()=>({k:0,p:[0,0,0,.2],v:[0,0,0,0],f:[0,0,1],n:[0,1,0],q:new T.Quaternion(),live:false}),A=[arm(),arm()],aim=[0,0,0,0,0,null,null];let lead=seed%2,beat=0,next=0,last=0,rest=seed*7%4,shift=0,t=0,was=null;
   return {A,get lead(){return lead},tick(p,dt,{speaking,gesture,level=0,size=.8,away=99,leave=false}){
     t+=dt;if(away>26){for(const a of A)a.k=0;return}
     // A new thought, a new place for the hand. It comes down on the loud syllable.
@@ -51,10 +55,10 @@ export function makeGestures(rig,seed){
         // The stroke: down with the voice, a little life of its own the rest of the time.
         to[1]-=w*(mine?.055:.03)*sat(loud*3.2)*size;to[0]+=.010*w*drift(t*.55,seed*5+i);to[1]+=.010*w*drift(t*.47,seed*5+i+9);to[2]+=.008*w*drift(t*.51,seed*5+i+4);
         if(q){if(gesture.kind==='no')to[0]+=.075*sin(u*8.5)*exp(-u*1.1);if(gesture.kind==='paint'){to[0]+=.045*sin(u*5);to[1]+=.035*cos(u*4.1)}if(gesture.kind==='count')to[1]+=.028*abs(sin(u*5.2))*exp(-u*.8);if(gesture.kind==='wait')to[1]-=.03*abs(sin(u*4))*exp(-u);if(gesture.kind==='shrug')to[1]+=.03*smooth(u*4)*(1-smooth((u-.7)*3))}
-        if(!a.live){a.live=true;for(let j=0;j<4;j++){a.p[j]=to[j]*(j===1?.4:1);a.v[j]=0}for(let j=0;j<3;j++){a.f[j]=g[1][j];a.n[j]=g[2][j]}}
+        if(!a.live){a.live=true;for(let j=0;j<4;j++){a.p[j]=to[j]*(j===1?.4:1);a.v[j]=0}facing(g[1],g[2],a.q)}
         const m=max(1,Math.ceil(dt*70)),e=dt/m;for(let j=0;j<4;j++)for(let c=0;c<m;c++){a.v[j]+=e*(quick*quick*(to[j]-a.p[j])-1.55*quick*a.v[j]);a.p[j]+=e*a.v[j]}
         // The wrist arrives after the arm.
-        const l=1-exp(-dt*quick*.8);for(let j=0;j<3;j++){a.f[j]+=(g[1][j]-a.f[j])*l;a.n[j]+=(g[2][j]-a.n[j])*l}
+        const l=1-exp(-dt*quick*.8);a.q.slerp(facing(g[1],g[2],Q_),l);A_.set(1,0,0).applyQuaternion(a.q).toArray(a.f);A_.set(0,0,1).applyQuaternion(a.q).toArray(a.n)
       }
       a.k+=(k-a.k)*(1-exp(-dt*(k>a.k?5.5:3.6)));if(a.k<.01){a.live=false;continue}
       const drag=a.v;aim[0]=s*a.p[0];aim[1]=a.p[1];aim[2]=a.p[2];aim[3]=a.p[3];aim[5]=[s*(a.f[0]-.10*drag[0]),a.f[1]-.16*drag[1],a.f[2]-.05*drag[2]];aim[6]=[s*a.n[0],a.n[1],a.n[2]];

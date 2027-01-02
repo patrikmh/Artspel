@@ -30,5 +30,5 @@ export function makeStrollers({people,H,height,gap,push,seen,lite=false}){
       const a=atan2(to[0]+f[1]*w.off-w.x,to[1]-f[0]*w.off-w.z);w.yaw+=wrap(a-w.yaw)*(1-exp(-dt*3));let want=w.pace*(d<1.15&&ahead>0?.15:1);if(w.pair){const o=list[w.i-1];if(o.walk){const lag=(o.x-w.x)*f[0]+(o.z-w.z)*f[1];want=max(.3,w.pace+lag*.6);const sx=o.x+cos(o.yaw)*.70,sz=o.z-sin(o.yaw)*.70,b=atan2(sx+sin(o.yaw)*2-w.x,sz+cos(o.yaw)*2-w.z);w.yaw+=wrap(b-w.yaw)*(1-exp(-dt*3))}}
       w.v+=(want-w.v)*(1-exp(-dt*3));const q=push(w.x+sin(w.yaw)*w.v*dt,w.z+cos(w.yaw)*w.v*dt,.28);const m=hypot(q[0]-w.x,q[1]-w.z);w.x=q[0];w.z=q[1];if(!w.turning){const e=w.walk.e,l=e.len;w.walk.s=((w.x-e.a[0])*(e.b[0]-e.a[0])+(w.z-e.a[1])*(e.b[1]-e.a[1]))/l}
       w.stuck=m<w.v*dt*.25?(w.stuck||0)+dt:0;if(w.stuck>3&&!seen(w.x,w.z)){w.walk=null;p.hidden_=true;w.stuck=0;continue}
-      const g=p.puppet;g.x=w.x;g.z=w.z;g.yaw=w.yaw;g.speed=dt?min(w.v,m/dt):0;g.look=d<6&&ahead>0?max(-.9,min(.9,wrap(atan2(dx,dz)-w.yaw)))*sat((6-d)/2):w.pair?-.35*sat(sin(t*.7+w.i)):0}}};
+      const g=p.puppet;g.act=w.i%5===0||w.i%5===3?'pockets':undefined;g.x=w.x;g.z=w.z;g.yaw=w.yaw;g.speed=dt?min(w.v,m/dt):0;g.look=d<6&&ahead>0?max(-.9,min(.9,wrap(atan2(dx,dz)-w.yaw)))*sat((6-d)/2):w.pair?-.35*sat(sin(t*.7+w.i)):0}}};
 }
