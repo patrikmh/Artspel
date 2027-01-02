@@ -43,10 +43,20 @@ export function makeTempo(){
   return state;
 }
 // Led along a route she jogs the straights, slows down for the corners and
-// walks the last bit. dx, dz is the way that is left to the next point.
-export function paceAlong(will,point,dx,dz,far){
+// walks the last bit. dx, dz is the way that is left to the next point, top the
+// speed for a long way.
+export function paceAlong(will,point,dx,dz,top=tempo.jog){
   const d=hypot(dx,dz),tail=point.tail||[],next=tail[0];let after=.5,left=d,a=point;
-  if(next){const x=next.x-point.x,z=next.z-point.z;after=mix(.75,tempo.jog,sat(((dx*x+dz*z)/max(.01,d*hypot(x,z))+.05)/1.05)**2)}
+  if(next){const x=next.x-point.x,z=next.z-point.z;after=mix(.75,max(tempo.jog,.84*top),sat(((dx*x+dz*z)/max(.01,d*hypot(x,z))+.05)/1.05)**2)}
   for(let i=0;i<tail.length&&left<9;i++){const b=tail[i];left+=hypot(b.x-a.x,b.z-a.z);a=b}
-  return min(far?tempo.run:left>5?tempo.jog:tempo.walk,will.before(d-(next?.15:.44),after));
+  return min(top,will.before(left-1.7,tempo.walk),will.before(d-(next?.15:.44),after));
+}
+// The open landscapes are wide. Whoever keeps at it there breaks into a run, and
+// drops out of it again as soon as the thumb does.
+export function makeSecondWind(){
+  let t=0;
+  return (pace,dt,run)=>{
+    const full=sat((pace/tempo.jog-.88)/.1),u=sat((t-1.4)/2);t=clamp(t+(full>.9?dt:-4*dt),0,4);
+    return mix(pace,max(pace,run),full*u*u*(3-2*u));
+  };
 }

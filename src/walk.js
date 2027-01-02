@@ -38,3 +38,11 @@ export function walkGarden(hero,stage,{x,z,facing,speed,phase,gesture,t,elapsed,
  }
  return landings;
 }
+// The other paintings have one kind of ground under every frame. The figure
+// divides a long frame into steps by herself.
+export function walkAbout(hero,stage,{x,z,facing,speed,pace,phase,gesture,elapsed,dt,...more}){
+ const root=hero.root,delta=-facing-root.rotation.y;
+ root.position.set(x,level(stage,x,z,facing),z);
+ steer(root,atan2(sin(delta),cos(delta)),dt,pace>0||speed>.1?22:8);
+ hero.tick(elapsed,dt,speed,phase,gesture,{ground:stage.height,heading:-facing,pace,...more});
+}

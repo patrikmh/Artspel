@@ -3,7 +3,6 @@ import {portrait,comb} from './visage.js';
 import {face,eyes as sitterEyes} from './likeness.js';
 import * as T from 'three';
 import {filaments,givernyPalette,touches,bonnet} from './brushwork.js';
-import {makeGait} from './gait.js';
 import {makeDemarche} from './demarche.js';
 import {strokeSheet} from './pastose.js';
 import {Strip,weave,makeWearer} from './scarf.js';
@@ -807,10 +806,22 @@ function head(parent,mat,villager=false){
 }
 function belt(s){
   const path=[[-.163,1.426,-.084],[-.161,1.453,-.014],[-.157,1.438,.074],[-.14,1.398,.108],[-.099,1.331,.142],[-.067,1.272,.156],[-.023,1.207,.155],[.028,1.13,.14],[.086,1.056,.127],[.138,.996,.133],[.193,.916,.147]];
-  for(const [list,back] of [[path,1],[[[-.163,1.426,-.081],[-.145,1.364,-.135],[-.104,1.31,-.156],[-.074,1.25,-.158],[.012,1.125,-.15],[.086,1.04,-.114],[.152,.973,-.097],[.201,.904,.022]],-1]]){
-    const ribbon=(x,y,z,w)=>[x+w,y+w*.39,z+(.009+.029*sat((y-1.153)*13)*sat((1.45-y)*11))*back];
-    s.panel(list.map(p=>[ribbon(...p,-.021),ribbon(...p,.021)]),0x6a371d);
-    for(const w of [-.018,.018])s.tube(list.map(p=>ribbon(...p,w)),.0025,0xcf8440,4)
+  // In front it goes round the hip to the end of the bag and lies flat all the way.
+  const front=[[-.163,1.426,-.081],[-.145,1.364,-.135],[-.104,1.31,-.156],[-.074,1.25,-.158],[.012,1.125,-.15],[.086,1.04,-.126],[.143,.984,-.104],[.187,.944,-.066],[.212,.926,-.012],[.222,.921,.045],[.240,.926,.100],[.262,.934,.135]];
+  const outward=v(),along=v(),across=v();
+  for(const [list,back] of [[path,1],[front,-1]]){
+    const ribbon=(i,w)=>{
+      const [x,y,z]=list[i];across.set(1,.39,0);
+      if(back<0&&y<1.1){
+        along.fromArray(list[min(list.length-1,i+1)]).sub(outward.fromArray(list[i-1]));
+        outward.set(x/.036,0,z/.0196).cross(along).setLength(1.073);if(outward.y<0)outward.negate();
+        across.lerp(outward,smoothstep((1.1-y)/.1));
+      }
+      const lift=(.009+.029*sat((y-1.153)*13)*sat((1.45-y)*11))*(back>0?1:-sat(-16*z));
+      return [x+w*across.x,y+w*across.y,z+w*across.z+lift]
+    };
+    s.panel(list.map((_,i)=>[ribbon(i,-.021),ribbon(i,.021)]),0x6a371d);
+    for(const w of [-.018,.018])s.tube(list.map((_,i)=>ribbon(i,w)),.0025,0xcf8440,4)
   }
   s.tube([[-.108,1.297,.19],[-.054,1.32,.195]],.0048,gold,6);
   s.tube([[-.099,1.277,.19],[-.044,1.303,.196]],.0048,gold,6)
@@ -940,13 +951,11 @@ function torso(node,mat,yarn){
   body.geometry.userData.pigment='coat';
   const paint=[relief(body,32,9,mat,false,85),relief(body,32,5,mat,false,50,330)];for(const f of paint)f();
   // The back is not a board: below the ribs it follows the hips.
-  const {position,normal}=body.geometry.attributes,at0=position.array.slice(),out0=normal.array.slice();let straightened=true;
+  const {position,normal}=body.geometry.attributes,at0=position.array.slice(),out0=normal.array.slice();
   const soft=[],share=[];for(let i=0;i<position.count;i++){const w=1-spine(at0[3*i+1]);if(w>.002){soft.push(3*i);share.push(w)}}
-  const supple=hips=>{
-    if(!hips&&straightened)return;straightened=!hips;
-    const P=position.array,N=normal.array,e=hips?.elements;
-    if(!hips){P.set(at0);N.set(out0)}
-    else for(let k=0;k<soft.length;k++){
+  const supple=({elements:e})=>{
+    const P=position.array,N=normal.array;
+    for(let k=0;k<soft.length;k++){
       const i=soft[k],w=share[k],v=1-w,x=at0[i],y=at0[i+1],z=at0[i+2],a=out0[i],b=out0[i+1],c=out0[i+2];
       P[i]=v*x+w*(e[0]*x+e[4]*y+e[8]*z+e[12]);P[i+1]=v*y+w*(e[1]*x+e[5]*y+e[9]*z+e[13]);P[i+2]=v*z+w*(e[2]*x+e[6]*y+e[10]*z+e[14]);
       N[i]=v*a+w*(e[0]*a+e[4]*b+e[8]*c);N[i+1]=v*b+w*(e[1]*a+e[5]*b+e[9]*c);N[i+2]=v*c+w*(e[2]*a+e[6]*b+e[10]*c);
@@ -1062,7 +1071,7 @@ function makeArm(parent,mat,a,withBrush=false,satin=mat){
 function makeLeg(parent,mat,a){
   const hip=group(parent,a*.091,.911,0),knee=group(hip,0,-.423,0),ankle=group(knee,0,-.423,0);
   const wrinkles=(q,p)=>[.003*cos(q*6+5*p),.008*sin(q+5*p),.96+.12*cos(5*q+p)];
-  new Surface().loft([[-.47,.022,.03],[-.433,.064,.076],[-.40,.065,.07],[-.35,.067,.079],[-.07,.085,.092],[.028,.084,.093]],N,12,wrinkles).mesh(hip,mat);
+  new Surface().loft([[-.47,.022,.03],[-.433,.064,.076],[-.40,.065,.07],[-.35,.067,.079],[-.23,.075,.085],[-.14,.068,.066],[-.06,.052,.048],[.028,.03,.03]],N,12,wrinkles).mesh(hip,mat);
   const shin=new Surface();
   shin.loft([[-.4,.039,.037],[-.38,.054,.052],[-.346,.058,.059],[-.32,.052,.054],[-.29,.057,.062],
     [-.25,.056,.067,0,.01],[-.146,.064,.079,0,.017],[-.095,.061,.078,0,.012],[-.059,.064,.068],[-.027,.058,.065],[0,.057,.072],[.024,.048,.062]],0x253043,14,wrinkles);
@@ -1309,7 +1318,7 @@ function tails(parent,mat,yarn,wears){
     }
   }
 }
-function coat(parent,mat,chest){
+function coat(parent,mat){
   const s=new Surface();
   // A finer hem keeps the dripping silhouette rounded even as it flows.
   const sides=92;
@@ -1372,65 +1381,46 @@ function coat(parent,mat,chest){
   m.geometry.userData.pigment='hem';
   m.frustumCulled=false;
   const detail=relief(m,sides,9,mat,false,294);
-  const trail=new Float32Array(6),bend=v();
-  // The cut of the bell without its pleats, for the cloth in the garden.
+  const bend=v();
+  // The cut of the bell without its pleats, for the cloth to start from.
   const cut=[[.36,.293,.245,.033],[.374,.302,.249,.036],[.39,.3,.246,.036],[.46,.275,.229,.029],[.55,.257,.206,.02],[.68,.227,.177,.013],[.82,.212,.158,.003],[.89,.2,.145,0],[.972,.184,.128,0],[1.004,.178,.114,0]];
   const bell=y=>{let i=0;while(i<cut.length-2&&y>cut[i+1][0])i++;const a=cut[i],b=cut[i+1],f=sat((y-a[0])/(b[0]-a[0]));return [1,2,3].map(k=>mix(a[k],b[k],f))};
-  let robe,was=new T.Matrix4(),inverse=new T.Matrix4(),moved=new T.Matrix4(),balls=new Float64Array(64);
-  const joints=[v(),v(),v()];
-  const swing=(t,dt,skin,legs,{wind=0,calm=1,speed=0,stride=0})=>{
+  // In the dream it is wax as much as wool: seven tongues of it run down the hem.
+  const drip=new Float32Array(p.count),melt=Float32Array.from({length:p.count},(_,i)=>sat((.914-base[3*i+1])*1.84)**2),round=Float32Array.from({length:p.count},(_,i)=>Math.atan2(base[3*i],base[3*i+2])*7+2*base[3*i+1]);
+  let robe,was=new T.Matrix4(),inverse=new T.Matrix4(),moved=new T.Matrix4(),body=new Float64Array(128);
+  const joints=[[v(),v(),v()],[v(),v(),v()]],down=v(),back=v(),heel=v();
+  // home: hang it in the walker's own space instead of in the world.
+  const swing=(t,dt,skin,legs,{wind=0,calm=1,speed=0,stride=0,home=null})=>{
     robe??=(swing.robe=new Robe(bell).fit(base));
-    const world=parent.matrixWorld,g=robe.goal,s=robe.rest,n=robe.plain,open=.3+.7*stride;
+    const world=home?parent.matrix:parent.matrixWorld,g=robe.goal,s=robe.rest,n=robe.plain,open=.3+.7*stride,girth=robe.measure(parent.scale);
     for(let i=0;i<s.length;i+=3){bend.set(mix(n[i],s[i],open),s[i+1],mix(n[i+2],s[i+2],open));skin(bend).applyMatrix4(world).toArray(g,i)}
     // Put somewhere else in one frame: take the folds along.
-    if(robe.ready&&Math.hypot(was.elements[12]-world.elements[12],was.elements[14]-world.elements[14])>.5+speed*dt*1.6){moved.copy(was).invert().premultiply(world);robe.carry(moved)}
+    if(robe.ready&&Math.hypot(was.elements[12]-world.elements[12],was.elements[14]-world.elements[14])>.25+speed*dt*1.7){moved.copy(was).invert().premultiply(world);robe.carry(moved)}
     was.copy(world);
-    let k=0;const ball=(a,b,u,r)=>{bend.lerpVectors(a,b,u);balls[k++]=bend.x;balls[k++]=bend.y;balls[k++]=bend.z;balls[k++]=r};
-    for(const {hip,knee,ankle} of legs){
-      joints[0].setFromMatrixPosition(hip.matrixWorld);joints[1].setFromMatrixPosition(knee.matrixWorld);joints[2].setFromMatrixPosition(ankle.matrixWorld);
-      for(const [u,r] of [[.3,.122],[.55,.118],[.8,.112],[1,.106]])ball(joints[0],joints[1],u,r);
-      for(const [u,r] of [[.22,.102],[.45,.100],[.7,.088]])ball(joints[1],joints[2],u,r);
+    let k=0;const put=(a,...more)=>{a.toArray(body,k);k+=3;for(const x of more)body[k++]=x},ball=(a,b,u,r)=>put(bend.lerpVectors(a,b,u),r*girth);
+    for(const [i,leg] of legs.entries())for(const [j,o] of [leg.hip,leg.knee,leg.ankle].entries()){const a=joints[i][j].setFromMatrixPosition(o.matrixWorld);if(home)a.applyMatrix4(home)}
+    for(const [hip,knee] of joints)for(const [u,r] of [[.3,.122],[.55,.118],[.8,.112],[1,.106]])ball(hip,knee,u,r);
+    const thighs=k;
+    for(const [,knee,ankle] of joints)for(const [u,r] of [[.2,.102],[.4,.100],[.6,.093],[.78,.086]])ball(knee,ankle,u,r);
+    const count=k;
+    // The calf and the heel of the boot: what the tails of the coat ride up on.
+    for(const [i,{knee,ankle}] of legs.entries()){
+      const [,a,b]=joints[i],l=down.subVectors(b,a).length();down.divideScalar(l);
+      back.setFromMatrixColumn(knee.matrixWorld,2);if(home)back.transformDirection(home);back.addScaledVector(down,-back.dot(down)).normalize();
+      put(a,l,.113*girth);put(down);put(back);
+      // With the toes pointed the heel stands out from the line of the calf.
+      heel.set(0,-.118,.075).applyMatrix4(ankle.matrixWorld);if(home)heel.applyMatrix4(home);heel.sub(b);
+      put(b,heel.dot(down)-.10,max(.10*girth,heel.dot(back)+.018));put(down);put(back);
     }
-    robe.advance(dt,balls.subarray(0,k),(x,y,z,low,w)=>{
+    robe.advance(dt,body.subarray(0,k),thighs,count,(x,y,z,low,w)=>{
       const q=2.3*t-3.7*y+1.3*x+1.9*z,e=calm*low*(.25+.35*abs(wind));
       w[0]=calm*(.9*wind+.3)+e*sin(q);w[1]=.3*e*sin(1.31*q+2);w[2]=.25*calm+e*cos(.87*q+.6*t);
     });
-    robe.drape(inverse.copy(world).invert(),p.array);
+    const wax=mat.userData.mode===5;if(wax)for(let i=0;i<melt.length;i++)drip[i]=melt[i]*(.045+.146*(.5+.5*sin(round[i]+1.6*sin(.83*t)))**3);
+    robe.drape(inverse.copy(world).invert(),p.array,wax?drip:null);robe.cover(inverse,p.array);
     p.needsUpdate=true;m.geometry.computeVertexNormals();detail();
   };
-  return Object.assign((t,stride,run,legs,turn,dt,wind=0,lap=0)=>{
-    chest.updateMatrix();const l=legs[0].kz,r=legs[1].kz;
-    const curl=lag(trail,0,-.153*turn+.079*wind+.019*stride*sin(5*t),10,dt);
-    const rear=lag(trail,2,.095*stride+.091*run+.048*abs(wind),13,dt);
-    const ripple=lag(trail,4,l-r,16,dt);
-    const k=min(l,r),front=min(0,k+.052)*.95;
-    const kneeHeight=max(.2,.951-legs[l<r?0:1].ky);
-    for(let i=0;i<p.count;i++){
-      const x=base[3*i],y=base[3*i+1],z=base[3*i+2],f=sat((.914-y)*1.84);
-      const side=sat(.5+x*4.8),blend=sat(.5-z*8);
-      const light=sin(6*t+8*z+9*x-6*y);
-      const flare=rear*sat(z*4.1)*f*f;
-      const twist=.39*ripple*f;
-      // Drape from the waist around the forward knee. The tension
-      // spreads into the adjacent panel before relaxing into the hem.
-      const weight=sat((.981-y)/kneeHeight);
-      const arch=weight*(2-weight)*(.93+.07*sin(f*PI));
-      const fabric=sat(abs(z)*7.5),toward=mix(1,.74,sat(6*x*(l<r?1:-1)));
-      const lower=mix(1,.62,sat((f-.59)*2.1)*run);
-      const sweep=mix(max(0,max(l,r)-.117)*f*.63,front*arch*toward*lower,blend)*fabric;
-      const drop=mat.userData.mode===5?f*f*(.045+.146*(.5+.5*sin(Math.atan2(x,z)*7+1.6*sin(.83*t)+2*y))**3):0;
-      p.setXYZ(i,x+.06*drop*sin(t*3)+f*(.005*sin(2*t)+stride*(.017*light+.1*x))
-          +f*f*(curl+.077*ripple+.014*wind*light)+.25*flare*x+z*twist,
-        y-drop+lap*(.30*f*f+.05*f)+stride*f*(.016*light+.038*run)+.37*flare+curl*x*f*.72+.15*twist*(side-.5),
-        z+f*(.007*light+stride*mix(.025,-.009,blend))+sweep*(.94+.13*run)-(.017*stride+.009*run)*weight*blend*fabric+drop*.15+flare
-          +.097*f*ripple*(side-.5)-x*twist);
-      // The waistband is sewn to the bodice. It leans, turns and stretches with
-      // the chest, and hands the movement on to the pleats below.
-      if(y>.72){const w=smoothstep((y-.72)/.21);bend.set(p.getX(i),p.getY(i),p.getZ(i));const X=bend.x,Y=bend.y,Z=bend.z;bend.applyMatrix4(chest.matrix);// Never further in than the hips are.
-        const depth=mix(Z,bend.z,w);p.setXYZ(i,mix(X,bend.x,w),mix(Y,bend.y,w),y>.985?depth:Z<0?min(Z,depth):max(Z,depth))}
-    }
-    p.needsUpdate=true;m.geometry.computeVertexNormals();detail()
-  },{swing})
+  return swing
 }
 
 // Attachments use the existing neck and shoulder joints, so head turns,
@@ -1583,7 +1573,6 @@ function wardrobes(root,body,upper,head,satchel,arms){
       garden.rotation.z=.044+.041*sin(t*.91)
     }
     if(world===5){
-      upper.rotation.z+=.063*sin(.72*t);
       head.rotation.z+=.093*sin(.93*t);
       tailored.tick(t,arms);
       axis.position.y=1.665+.027*sin(1.17*t);
@@ -1648,12 +1637,13 @@ function makeLoad(parent,mat){
     for(const k in kept)kept[k].visible=k===id
   }}
 }
-export function makeFigure(){
+// shade: a likeness that is pressed flat against a wall. Its coat hangs in its own space.
+export function makeFigure({shade=false}={}){
   const root=group(), mat=oil(),body=group(root), upper=group(body);
   const legs=[makeLeg(body,mat,-1),makeLeg(body,mat,1)];
   const satin=oil();satin.map=null;satin.userData.skin.value=1;
   const arms=[makeArm(upper,mat,-1,false,satin),makeArm(upper,mat,1,true,satin)];
-  const skirt=coat(body,mat,upper);
+  const skirt=coat(body,mat);
   const yarn=oil();yarn.map=swatch(6);
   const supple=torso(upper,mat,yarn);
   // From the hips and the ribs to any point of the trunk between them.
@@ -1664,11 +1654,11 @@ export function makeFigure(){
   // Leather strap runs into the top gusset even at the high point of a stride.
   const link=new Surface().panel([[[0,0,0],[1,0,0]],[[0,1,0],[1,1,0]]],0x773421).mesh(upper,mat);
   link.frustumCulled=false;
-  const yank=spring(11,.33),pace=spring(17,1),stir=spring(10,1),veer=spring(11,1),plus=x=>.5*(x+sqrt(x*x+.045));
-  let airborne=0,falling=0,gazeDown=0,firstFoot=false,resting=true;
+  const yank=spring(11,.33),veer=spring(11,1);
+  let airborne=0,falling=0,gazeDown=0;
   const heed=spring(7.4,.88),heedUp=spring(6.2,.95),kneel=spring(4.6,.86);
   let hail,hailAt=-9,stoop=0,seated=0,noticing=0;
-  const ring=v(), shoulder=v(), waist=v(0,1.008,0), gait=[{},{}];
+  const ring=v(), shoulder=v(), waist=v(0,1.008,0), home=new T.Matrix4();
   const errand=makeLoad(upper,mat);
   const bagLag=new Float32Array(8);
   const heft=spring(25,.34),sweepX=spring(10.5,.3),sweepY=spring(15,.36),sweepZ=spring(9,.36);
@@ -1678,13 +1668,11 @@ export function makeFigure(){
   const silhouette={boots:legs.map(({ankle})=>ankle),head:node};
   let hadBrush=false,giftTime=-Infinity;
   const looks=wardrobes(root,body,upper,node,satchel,arms);
-  // Giverny has the strides of real people. The other paintings keep their own.
-  const gaitSteps=makeGait(root,body,legs),movement=gaitSteps.state,stroll=makeDemarche(root,body,legs,movement),acting=makePerformance();
-  let steps=gaitSteps;const carried=new T.Quaternion(),bent=new T.Euler();
+  const steps=makeDemarche(root,body,legs),movement=steps.state,acting=makePerformance();
+  const carried=new T.Quaternion(),bent=new T.Euler();
   function style(worldNumber,hex){
     if(world!==worldNumber){
-      steps=worldNumber===2?stroll:gaitSteps;
-      gaitSteps.reset();stroll.reset();acting.reset();pace.reset();stir.reset();veer.reset();
+      steps.reset();acting.reset();veer.reset();
       phase=motion=run=attention=holding=turn=0;
       initialized=false;giftTime=-Infinity;
       writing=reaching=eyes=looking=listen=0;
@@ -1729,16 +1717,9 @@ export function makeFigure(){
     const diff=root.rotation.y-yaw;yaw=root.rotation.y;
     turn=veer.to(T.MathUtils.clamp(Math.atan2(sin(diff),cos(diff))/max(.01,dt)*.24,-1,1),dt);
     const garden=world===2,frequency=steps.prepare(env,s,dt);
-    const {water,deck,reach:offer,watch,grade,drive,calm,stance}=movement;
+    const {water,deck,reach:offer,watch,grade,drive,calm}=movement;
     const wind=movement.gust*calm;
-    // Set off with the free leg already passing the other. That is the only
-    // moment of the cycle that looks like standing, so nothing has to jump.
-    if(garden){phase=stroll.begin(phase);stroll.pacing(frequency,s);motion=stroll.figure.weight;run=movement.jog}
-    else{
-      if(s<=.18)resting=motion<.05;
-      else if(resting){resting=false;phase=(.5*stance+(firstFoot?.5:0))%1;firstFoot=!firstFoot}
-      motion=sat(pace.to(sat(s*.91),dt));run=sat(stir.to(sat((s-1.85)*.414)*(1-.67*water-.24*deck),dt));
-    }
+    phase=steps.begin(phase);steps.pacing(frequency,s);motion=steps.figure.weight;run=movement.jog;
     const quiet=1-motion;
     writing=ease(writing,+(gesture==='paint'));reaching=ease(reaching,+(gesture==='touch'));eyes=ease(eyes,+(gesture==='eyes'));
     looking=ease(looking,+(gesture==='look'));listen=ease(listen,+(gesture==='listen'));
@@ -1752,19 +1733,13 @@ export function makeFigure(){
     const act=acting.advance(dt,{speed:s,drive,turn,run,motion,calm,lead:lead0,free});
     const {breath}=act,settle=act.poise;movement.poise=settle;
     const strut=motion*(.79+.33*run)*act.swing;
-    // In the garden the measured strides carry the trunk and the arms.
-    const old=garden?0:1,sway=motion*old,dash=run*old,swagger=strut*old;
     const next=phase+dt*frequency;
     const landed=steps.contact(phase,next,s);
     phase=next%1;
-    const swing=TAU*phase,load=swing-PI*stance;
-    // At a walk the hip rises over the planted sole. At a run the knee
-    // compresses on landing and the highest point is in the flight phase.
-    const weightShift=-cos(load)*sway,pulse=-cos(2*load);
-    body.position.x=(.040-.018*run+.018*water)*weightShift+.033*offer
-      +.074*settle+.009*calm*drift(.55*t,20)*quiet-(garden?.105:.034)*act.bank;movement.tip=garden?.10*act.bank:0;
-    body.position.y=sway*(.004+pulse*mix(-.024,.050,run))-.007*writing;
-    body.position.y*=mix(.67,1,calm)*(1-.38*water-.17*deck);
+    const swing=TAU*phase;
+    // What she is doing besides walking. The strides add the rest.
+    body.position.x=.033*offer+.074*settle+.009*calm*drift(.55*t,20)*quiet-.105*act.bank;movement.tip=.10*act.bank;
+    body.position.y=-.007*writing;
     body.position.y-=act.dip+.335*stoop+.27*seated;body.position.z=.075*stoop+.20*seated;movement.sit=seated;
     // Humming moves the hips, the cold bends the knees. Before the feet are set.
     {const k=world===4?0:act.act,h=act.habit;if(h==='hum'){body.position.x+=.028*k*sin(3.1*t);body.position.y-=.008*k*abs(sin(3.1*t))}else if(h==='warm')body.position.y-=.016*k;else if(h==='heel')body.position.y-=.010*k*(1-sin(2.4*t));else if(h==='dust')body.position.y-=.022*k}
@@ -1775,9 +1750,9 @@ export function makeFigure(){
     if(env?.air&&movement.air<.05)movement.leap=1-(movement.leap||0);movement.air=airborne>.01?airborne:0;movement.sink=sat(.5+.75*falling);
     // Knees take the landing, and gather before the next jump.
     if(env?.squash)body.position.y-=.2*T.MathUtils.clamp(env.squash,-.25,1);
-    movement.tug=max(0,tug);movement.tugFoot=heel;gazeDown=ease(gazeDown,held);
+    movement.tug=max(0,tug);movement.tugFoot=heel;movement.mired=held?heel:-1;gazeDown=ease(gazeDown,held);
     body.position.x-=.05*lean*tug;body.position.y+=.02*tug;
-    steps.pose(env,phase,motion,run,gait);
+    steps.pose(env,phase);
     steps.report();
     if(landed&&!garden)footprints.push(steps.impression(t));
     if(intermediate)return;
@@ -1810,18 +1785,19 @@ export function makeFigure(){
     const still=world?quiet*(1-writing)*(1-reaching)*(1-listen)*(1-looking):0;
     const lead=still*(world===1?.26:world===2?-.21:world===3?.19:-.24);
     const nod=listen*calm*(.058*sin(3.83*t)*sat(sin(1.37*t)+.18)+.017*breath);
-    const chest=(.232+.06*run)*swagger*cos(swing+.09+.5*act.lag[0]),{pelvis,chest:trunk}=stroll.figure;
+    const {pelvis,chest}=steps.figure;
     const look=act.look*(1-gift)*(1-.85*noticing);
-    upper.rotation.set(-.215*dash-.052*sway-.05*(writing+reaching)-.043*listen+.016*sway*pulse
-        -.33*offer-.124*watch+act.pitch-.03*act.effort*quiet-.16*motion*grade-.044*water*motion-.008*breath,
-      chest+.094*writing-.091*turn+.21*offer+.053*watch*sin(.73*t)-.59*lead+.23*attention,
-      -.066*weightShift+.07*turn+.115*act.bank+.016*calm*drift(.47*t,21)*(.4+.6*quiet)-.125*settle+.039*offer+.013*wind+.147*lead);
+    // Wax is never quite still.
+    const dream=world===5?.063*sin(.72*t):0;
+    upper.rotation.set(-.05*(writing+reaching)-.043*listen-.33*offer-.124*watch+act.pitch-.03*act.effort*quiet-.16*motion*grade-.044*water*motion-.008*breath,
+      .094*writing-.091*turn+.21*offer+.053*watch*sin(.73*t)-.59*lead+.23*attention,
+      .07*turn+.115*act.bank+.016*calm*drift(.47*t,21)*(.4+.6*quiet)-.125*settle+.039*offer+.013*wind+.147*lead+dream);
     upper.rotation.y+=.24*seenX-.05*wave;upper.rotation.z+=.035*wave;upper.rotation.x-=.40*stoop+.02*wave+.05*seated;
     upper.rotation.x-=airborne*(.20-.17*falling)+.30*max(0,env?.squash||0);node.rotation.x+=airborne*(.10-.26*max(0,falling));
     upper.rotation.x-=.30*tug;upper.rotation.z+=.13*lean*tug;upper.rotation.y+=.16*lean*tug;
-    if(garden){upper.rotation.x+=trunk.x;upper.rotation.y+=trunk.y*act.swing;upper.rotation.z+=trunk.z}
+    upper.rotation.x+=chest.x;upper.rotation.y+=chest.y*act.swing;upper.rotation.z+=chest.z;
     upper.position.copy(waist).applyEuler(upper.rotation).negate().add(waist);
-    if(garden)upper.position.x+=stroll.figure.shift;
+    upper.position.x+=steps.figure.shift;
     upper.position.y+=.005*breath;
     const habit=name=>act.habit===name?act.act*(world===4?0:1):0;
     const flip=act.flip,glance=habit('glance')*flip,ground=habit('ground'),stretch=habit('stretch'),hip=habit('hip'),hands=habit('hands'),
@@ -1831,13 +1807,13 @@ export function makeFigure(){
     upper.rotation.y+=.17*glance+.17*look+.08*flip*ground+.1*hip*flip;
     upper.rotation.x+=.05*sky+.03*roll+.13*stretch-.05*hands-.06*ground+.014*calm*drift(.36*t,22)*quiet;
     upper.rotation.z+=.05*hip-.04*neck+.05*hum*tune;upper.rotation.x+=.10*yawning-.11*dust+.04*tiptoe-.08*warm+.03*shade+.05*rocks*sin(2.4*t);upper.rotation.y+=.10*hum*sin(1.55*t)+.17*shade*lookout-.12*dust+.10*tiptoe*lookout;
-    node.rotation.set(.03*calm*drift(.62*t,23)*(.45+.55*quiet)+.14*looking-.128*writing-.074*eyes+.205*dash+.034*sway
-        -.053*listen-.018*sway*pulse-.167*offer-.29*watch-.066*water*motion+.092*grade
+    node.rotation.set(.03*calm*drift(.62*t,23)*(.45+.55*quiet)+.14*looking-.128*writing-.074*eyes
+        -.053*listen-.167*offer-.29*watch-.066*water*motion+.092*grade
         -.18*looking*max(offer,watch)+still*(world===1?.035:world===3?-.081:-.044)+nod
         -.62*act.pitch+.24*sky-.13*tidy-.05*roll-.27*hands-.36*ground-.13*strap-.2*neck-.1*brow+.13*stretch-.05*abs(look)+.012*act.effort*breath,
-      -.81*chest+.31*turn+.52*act.head-.17*writing+.44*glance-.27*sky*flip+.83*look+.2*flip*ground+.24*hip*flip+.12*brow+.17*drift(.41*t,24)*quiet*(1-listen)*calm
+      .31*turn+.52*act.head-.17*writing+.44*glance-.27*sky*flip+.83*look+.2*flip*ground+.24*hip*flip+.12*brow+.17*drift(.41*t,24)*quiet*(1-listen)*calm
         -.23*offer-.09*watch*cos(.69*t)-.079*drive*turn+1.55*lead+.77*attention,
-      -.074*listen+.035*calm*drift(.53*t,25)+.048*weightShift+.054*watch+.047*offer
+      -.074*listen+.035*calm*drift(.53*t,25)+.054*watch+.047*offer
         +still*(world===2?.067:world===3?-.054:.039)-.054*turn-.07*act.bank+.10*settle+.09*tidy+.13*neck+.07*brow-.09*look);
     node.rotation.x+=.26*yawning-.30*dust+.10*tiptoe-.10*warm+.07*hum*abs(tune)-.02*chin+.10*rocks;node.rotation.y+=.10*yawning+.20*dust+.42*tiptoe*lookout+.16*hum*sin(1.55*t)+.24*chin*sin(.9*t)+.46*shade*lookout+.40*rocks*sin(.7*t);node.rotation.z+=.11*yawning+.13*hum*sin(1.55*t+.5)+.12*chin+.04*warm;
     // The chin follows a turn in a shallow arc and dips as it passes the middle.
@@ -1846,7 +1822,7 @@ export function makeFigure(){
     node.rotation.y=mix(node.rotation.y,-.73,gift);
     node.rotation.x=mix(node.rotation.x,-.32,gift);
     // The gaze stays on the way ahead while everything below it is moving.
-    if(garden){node.rotation.x-=trunk.x+motion*calm*mix(.010,.028,run)*cos(2*(swing-.82));node.rotation.y-=.94*trunk.y;node.rotation.z-=.92*trunk.z}
+    node.rotation.x-=chest.x+motion*calm*mix(.010,.028,run)*cos(2*(swing-.82));node.rotation.y-=.94*chest.y;node.rotation.z-=.92*chest.z;
     const closed=max(eyes,act.closed,.95*smoothstep((yawning-.45)*3));
     gaze.scale.y=max(.02,1-closed);
     gaze.position.x=T.MathUtils.clamp(act.gazeX*(1-.7*noticing)-.003*(desired-attention)-.0052*(aim-seenX)-.0016*glance-.0022*T.MathUtils.clamp(3*(act.look?look-lastLook:0)/max(.01,frame),-1,1),-.0034,.0034);
@@ -1861,30 +1837,27 @@ export function makeFigure(){
       sweepZ.to(.012*motion+.02*run+.016*T.MathUtils.clamp(drive,-1,1),frame),1.9*t+swing*motion);
     lastHead=node.rotation.y+upper.rotation.y;lastLook=look;
     legs[0].flex(movement.bend[0]);legs[1].flex(movement.bend[1]);
-    if(garden){
-      // One frame for the hips, one for the ribs, and everything between follows both.
-      upper.updateMatrix();ribFrame.copy(upper.matrix);
-      hipFrame.makeRotationFromEuler(pelvis).multiply(lifted.makeTranslation(0,-.959,0)).premultiply(lifted.makeTranslation(0,.959,0));
-      lower.copy(ribFrame).invert().multiply(hipFrame);
-    }
+    // One frame for the hips, one for the ribs, and everything between follows both.
+    upper.updateMatrix();ribFrame.copy(upper.matrix);
+    hipFrame.makeRotationFromEuler(pelvis).multiply(lifted.makeTranslation(0,-.959,0)).premultiply(lifted.makeTranslation(0,.959,0));
+    lower.copy(ribFrame).invert().multiply(hipFrame);
     satchel.rotation.set(lag(bagLag,0,-.077-.145*strut*sin(swing)-.058*writing-.19*act.whirl,17,frame),
       .46+lag(bagLag,2,.132*strut*sin(swing-.94)+.133*act.whirl,14,frame),
       -.109+lag(bagLag,4,.083*strut*sin(swing-1.16)+.154*act.whirl,15,frame));
-    satchel.position.y=.95+lag(bagLag,6,swagger*(.018-.036*pulse)-.6*act.dip,23,frame);
+    satchel.position.y=.95+lag(bagLag,6,-.6*act.dip,23,frame);
     satchel.position.x=.177-.023*motion;
     errand.show(env?.cargo??null);
     errand.root.rotation.set(-.5*satchel.rotation.x,0,.09*strut*sin(swing-.7));
     satchel.position.z=.181+.007*motion+.018*quiet*abs(settle);
-    if(garden){
-      // The bag rests on the hip. Its weight arrives a little after every step.
-      satchel.position.y+=T.MathUtils.clamp(heft.to(body.position.y,frame)-body.position.y,-.034,.034)*calm;
-      satchel.position.applyMatrix4(lower);satchel.quaternion.premultiply(carried.setFromRotationMatrix(lower));
-    }
+    // The bag rests on the hip. Its weight arrives a little after every step.
+    const hipsAt=body.position.y/body.scale.y;
+    satchel.position.y+=T.MathUtils.clamp(heft.to(hipsAt,frame)-hipsAt,-.034,.034)*calm;
+    satchel.position.applyMatrix4(lower);satchel.quaternion.premultiply(carried.setFromRotationMatrix(lower));
     for(let i=0;i<2;i++){
       const sign=i?1:-1;
       ring.set(-.04+sign*.021,-.021,.001).applyEuler(satchel.rotation).add(satchel.position);
       shoulder.set(.103+.021*sign,1.055+.009*sign,.14);
-      if(garden)shoulder.lerp(from.copy(shoulder).applyMatrix4(lower),1-spine(shoulder.y));
+      shoulder.lerp(from.copy(shoulder).applyMatrix4(lower),1-spine(shoulder.y));
       const positions=link.geometry.attributes.position;
       positions.setXYZ(i,ring.x,ring.y,ring.z);positions.setXYZ(i+2,shoulder.x,shoulder.y,shoulder.z);
       positions.needsUpdate=true
@@ -1896,33 +1869,29 @@ export function makeFigure(){
       // The winter pose draws both hands closer to the coat. Elsewhere
       // let the arm opposite the bag reach slightly towards the light.
       const bendArm=still*(i?(world===3?.36:0):(world===3?.44:world===5?.57:.28));
-      // The trailing arm opens while the leading arm folds. Bring the
-      // brush around the satchel and let the wrist follow the elbow.
+      // First the way it hangs. Bring the brush around the satchel and let
+      // the wrist follow the elbow.
       const carry=i?holding*(1-reach):0;
-      const back=cos(a-.19)*swagger*act.arm[i];
-      const elbowOut=(i?.167:.052)*plus(back);
-      arm.rotation.set(mix(-.157-.48*bendArm-(.60+.09*run)*back-.081*dash-.032*listen+.05*calm*drift(.51*t,30+i)*(.4+.6*quiet)
+      arm.rotation.set(mix(-.157-.48*bendArm-.032*listen+.05*calm*drift(.51*t,30+i)*(.4+.6*quiet)
             +.065*carry+.052*drive,1.16+.135*writing*sin(3.2*t),reach),
-        -.072*side+.13*reach+.063*turn,side*(.142-.034*quiet*(side*settle>0?1:.35)*(1-reach)+.074*sway+.144*reach+.013*breath+.063*still+elbowOut+.076*carry));
-      elbow.rotation.set(mix(.34+.17*quiet*max(0,-side*settle)+.09*drift(.38*t,33+i)*calm+1.48*bendArm+.98*dash+.10*sway*(1-run)-(.285+.17*run)*sway*cos(a-.52)+.22*carry,.40+.23*writing*cos(2*t),reach),
-        -.084*side*sway,-side*(.08+.54*bendArm+.27*plus(-back)));
+        -.072*side+.13*reach+.063*turn,side*((i?.160:.148)-.034*quiet*(side*settle>0?1:.35)*(1-reach)+.144*reach+.013*breath+.063*still+.076*carry));
+      elbow.rotation.set(mix(.34+.17*quiet*max(0,-side*settle)+.09*drift(.38*t,33+i)*calm+1.48*bendArm+.22*carry,.40+.23*writing*cos(2*t),reach),
+        0,-side*(.109+.54*bendArm));
       wrist.rotation.set(.084*motion*sin(a-.33)-.37*reach+.12*writing*sin(4*t)+.12*carry,
         .072*side-.17*writing-.52*carry,side*(.057+.04*motion*sin(a-.57)));
       // The shoulder blade glides with the arm and lifts with the breath.
-      arm.position.set(side*(.196+.004*roll),1.375+.006*breath+.007*back+.5*act.dip
-          +.026*roll*sin(4.1*t)+.012*tidy*(1-i),.017*back+.022*roll*cos(4.1*t)-.012*reach);
-      if(garden&&motion>.001){
-        // The arm belongs to the walk, not to the chest it hangs from.
-        const {turn:hang,bend}=stroll.figure.arms[i],w=motion*(1-reach);
+      arm.position.set(side*(.196+.004*roll),1.375+.006*breath+.5*act.dip
+          +.026*roll*sin(4.1*t)+.012*tidy*(1-i),.022*roll*cos(4.1*t)-.012*reach);
+      if(motion>.001){
+        // On the way the arm belongs to the walk, not to the chest it hangs from.
+        const {turn:hang,bend}=steps.figure.arms[i],w=motion*(1-reach)*(1-.55*carry);
         bent.setFromQuaternion(carried.copy(upper.quaternion).invert().multiply(hang),'XYZ');
         arm.rotation.set(mix(arm.rotation.x,bent.x,w),mix(arm.rotation.y,bent.y,w),mix(arm.rotation.z,bent.z,w));
         elbow.rotation.set(mix(elbow.rotation.x,bend,w),mix(elbow.rotation.y,0,w),mix(elbow.rotation.z,0,w));
       }
       const late=acting.follow(i,arm.rotation.x,frame,calm*(1-.8*reach)*(1-.65*carry)*(1-gift));
-      elbow.rotation.x=max(.05,elbow.rotation.x+.2*Math.tanh(late.elbow/.2)*(1-.8*motion*(1-old)));
+      elbow.rotation.x=max(.05,elbow.rotation.x+.2*Math.tanh(late.elbow/.2)*(1-.8*motion));
       wrist.rotation.x+=.4*Math.tanh(late.wrist/.4);
-      // At speed the elbows lead and the hands cross slightly in front.
-      elbow.rotation.z-=side*.11*dash*plus(-back);
       const pose=poses[act.habit];
       if(pose&&(!i||((act.habit==='hands'||act.habit==='warm')&&!holding))&&act.act>0){
         // Work, not a held pose: the hand tugs, strokes or rubs while there.
@@ -1936,7 +1905,7 @@ export function makeFigure(){
         wrist.rotation.x=mix(wrist.rotation.x,wx+(k==='neck'?.14*stroke:.05*slow),w);
       }
       arm.rotation.x-=.42*stretch;arm.rotation.z+=side*.26*stretch;elbow.rotation.x=mix(elbow.rotation.x,.12,stretch);
-      grip(max(!i?.72*max(tidy,strap):0,.3*stretch,brush?max(holding,writing):0,.16+.09*drift(.6*t,36+i)*calm+(garden?.52:.2)*run+.17*listen+.22*still*(world===3)));
+      grip(max(!i?.72*max(tidy,strap):0,.3*stretch,brush?max(holding,writing):0,.16+.09*drift(.6*t,36+i)*calm+.52*run+.17*listen+.22*still*(world===3)));
       if(brush&&gift>0){
         arm.rotation.x=mix(arm.rotation.x,.71,gift);
         arm.rotation.y=mix(arm.rotation.y,-.54,gift);
@@ -1993,11 +1962,9 @@ export function makeFigure(){
       arms[i].sleeve();
       if(brush)brush.visible=writing>.3||!!env?.brush;
     }
-    if(garden){
-      supple(lower);
-      skirt.swing(t,frame,skin,legs,{wind,calm,speed:s,stride:motion});
-    }else{supple(null);skirt(t,motion,run,gait,act.whirl,frame,wind,seated)}
-    flutter(t,{wind,calm,speed:s,frame,world,ground:root.position.y,robe:garden?skirt.swing.robe:null});
+    supple(lower);body.updateMatrix();
+    skirt(t,frame,skin,legs,{wind,calm,speed:s,stride:motion,home:shade?home.copy(root.matrixWorld).invert():null});
+    flutter(t,{wind,calm,speed:s,frame,world,ground:root.position.y,robe:skirt.robe});
     looks.move(t,world);
   }
   tick(0,0);root.name='The wanderer';

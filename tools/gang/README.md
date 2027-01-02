@@ -1,6 +1,6 @@
-# Gången i Giverny
+# Gången
 
-Stegen i Näckrosor är uppmätta. `src/allures.js` innehåller 45 inspelade promenader och 16 joggturer från Carnegie Mellon University, omräknade till mjuka kurvor av farten. Skripten här gör om inspelningarna till den filen. Spelet behöver dem inte.
+Huvudpersonens steg är uppmätta. Samma gång används i museet och i alla målningar utom New York, där huvudpersonen har en egen kropp. `src/allures.js` innehåller 45 inspelade promenader och 16 joggturer från Carnegie Mellon University, omräknade till mjuka kurvor av farten. Skripten här gör om inspelningarna till den filen. Spelet behöver dem inte.
 
 ```sh
 pip install numpy scipy
@@ -19,12 +19,23 @@ python3 tools/gang/write.py /tmp/gang src/allures.js
 
 ## Från kurva till figur
 
-- `src/demarche.js` spelar upp kurvorna för den fart hon har. Vid ungefär två meter i sekunden går hon över från gång till jogg, som människor gör. Stövlarna låses i marken, rullar från häl till tå och hittar sin egen höjd i backar, på bron och vid kanter.
-- `src/tempo.js` bestämmer farten. En lätt knuff på spaken ger 0,5 m/s, tre fjärdedelar en rask promenad och hela vägen ut en halvspring i 3,25 m/s. Tangenterna ger 1,55 m/s, med Skift 3,25. Här ändrar du om något känns för långsamt eller för snabbt.
-- `src/robe.js` är kappans tyg. Det hänger från höfterna, skjuts fram av låren och svänger efter.
-- `test/demarche.mjs` mäter att stövlarna inte glider eller sjunker ned, att knän och steg håller mänskliga mått och att ingenting hoppar när spaken far omkring.
+- `src/demarche.js` spelar upp kurvorna för den fart hon har. Vid ungefär två meter i sekunden går hon över från gång till jogg, som människor gör. Stövlarna låses i marken, rullar från häl till tå och hittar sin egen höjd i backar, på broar och vid kanter. Hon är olika lång i olika målningar. Allt räknas ut i hennes eget mått och läggs sedan ut i världens.
+- `src/tempo.js` bestämmer farten. Här ändrar du om något känns för långsamt eller för snabbt.
 
-Uträkningen tar ungefär lika lång tid per bildruta som den tidigare gången.
+  | | Fart |
+  | --- | --- |
+  | En lätt knuff på spaken | 0,45 m/s |
+  | Två tredjedelar, eller tangenterna | 1,55 m/s |
+  | Hela vägen ut, eller Skift | 3,25 m/s |
+  | Håll i ett par sekunder i Stjärnenatt, snön eller Dalís bukt | 4,6 m/s |
+  | När kartan leder en lång väg | 3,25 i museet, 4 i Giverny, 4,6 i snön, 5,5 i Stjärnenatt och hos Dalí |
+
+  Hos Dalí går hon halvt så fort väster om stigen och fyrtio procent snabbare öster om den. I våt färg och på is går det trögare.
+- `src/walk.js` lägger höfterna på rätt höjd och vänder henne dit hon är på väg.
+- `src/robe.js` är kappans tyg. Det hänger från höfterna, skjuts fram av låren, lägger sig över vaderna och svänger efter.
+- `test/demarche.mjs` mäter att stövlarna inte glider eller sjunker ned, att knän och steg håller mänskliga mått och att ingenting hoppar när spaken far omkring. Den provar varje målning för sig.
+
+Uträkningen tar 10–25 procent längre tid per bildruta än den tidigare gången.
 
 ## Källa
 

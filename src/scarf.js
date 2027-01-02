@@ -93,7 +93,6 @@ export function weave(rows,cols,h,n){
 
 // The body as the scarf feels it: rings of the coat, two arms, a bag, the hair.
 const back=[[.86,.200,.150],[.96,.196,.146],[1.06,.182,.132],[1.15,.182,.146],[1.23,.236,.176],[1.30,.252,.182],[1.37,.246,.168],[1.43,.205,.150],[1.47,.172,.150],[1.55,.150,.140]];
-const hem=[[.33,.325,.300,.034],[.46,.300,.262,.030],[.55,.280,.236,.022],[.68,.248,.202,.014],[.82,.226,.178,.004],[.95,.205,.156,0],[1.0,.196,.146,0]];
 function ring(table,y){let i=0;while(i<table.length-2&&y>table[i+1][0])i++;const a=table[i],b=table[i+1],f=sat((y-a[0])/(b[0]-a[0]));return [a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,(a[3]||0)+((b[3]||0)-(a[3]||0))*f]}
 export function makeWearer({upper,body,arms,satchel,head}){
   const inv={u:new T.Matrix4(),b:new T.Matrix4(),s:new T.Matrix4()},mats={u:upper,b:body,s:satchel};
@@ -116,9 +115,8 @@ export function makeWearer({upper,body,arms,satchel,head}){
   }
   function push(p){
     let hit=shell(p,back,'u',.86,1.56);
-    // Cloth on cloth: the coat in the garden moves, so ask it where it is.
-    if(robe){a.set(p[0],p[1],p[2]).applyMatrix4(inv.b);if(robe.outside(a,gap-.012)){a.applyMatrix4(body.matrixWorld);p[0]=a.x;p[1]=a.y;p[2]=a.z;hit=true}}
-    else hit=shell(p,hem,'b',.33,1)||hit;
+    // Cloth on cloth: the coat moves too, so ask it where it is.
+    a.set(p[0],p[1],p[2]).applyMatrix4(inv.b);if(robe?.outside(a,gap-.012)){a.applyMatrix4(body.matrixWorld);p[0]=a.x;p[1]=a.y;p[2]=a.z;hit=true}
     for(const [s,e,w] of joints){hit=limb(p,s,e,.088+gap)||hit;hit=limb(p,e,w,.074+gap)||hit}
     {const dx=p[0]-crown.x,dy=p[1]-crown.y,dz=p[2]-crown.z,d=hypot(dx,dy,dz),r=.185+gap*.5;if(d<r&&d>1e-6){const k=r/d;p[0]=crown.x+dx*k;p[1]=crown.y+dy*k;p[2]=crown.z+dz*k;hit=true}}
     // The bag is a rounded box. Cloth lies on the flap instead of cutting it.

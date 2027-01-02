@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {walk,jog} from './allures.js';
+import {curves,moment} from './curves.js';
 // How a person walks, from a slow stroll to a half run. The movements are not
 // invented: allures.js holds the strides of some sixty recorded walks and jogs,
 // written as smooth curves of the speed. Here they are given to somebody with
@@ -10,24 +11,6 @@ const smooth=u=>sat(u)**2*(3-2*sat(u)),wrap=a=>atan2(sin(a),cos(a));
 // Two long bones of equal length and a boot: heel, ball and the toes in front.
 const leg=.846,half=.091,sole=.118,heel=.075,ball=.128,toes=.065,supple=.5;
 const unit=sqrt(9.81*leg),beat=sqrt(leg/9.81),straight=.9985*leg,stand=.959;
-// The whole stride in one leg's time. Odd curves change sides every step,
-// even ones repeat themselves.
-const odd=new Set(['px','pyaw','plist','syaw','sroll','side']),even=new Set(['py','pz','pelX','lean']);
-function curves({range,c}){
-  const now={},kind={};
-  for(const k in c){now[k]=new Float64Array(c[k][0].length);kind[k]=odd.has(k)?1:even.has(k)?2:0}
-  return {
-    at(u){
-      u=clamp(u,range[0],range[1]);
-      for(const k in c){const [a,b,q]=c[k],o=now[k];for(let i=0;i<o.length;i++)o[i]=a[i]+u*(b[i]+(q?u*q[i]:0))}
-    },
-    read(k,wave,other,size=1){
-      const p=now[k],step=kind[k]?2:1;let y=0,i=1;
-      for(let h=kind[k]===2?2:1;i<p.length;h+=step,i+=2){const g=other&&h&1?-1:1;y+=g*(p[i]*wave[2*h]+p[i+1]*wave[2*h+1])}
-      return p[0]+size*y;
-    }
-  };
-}
 // A boot on its heel, flat, on the ball with the toes left behind, and last of
 // all on the tip of the toes: how high the ankle is and how far it has moved
 // from the place where it stood.
@@ -41,26 +24,48 @@ function roll(a,out){
 // Nobody lowers a boot by a tenth of a degree. Flat is flat.
 const rest=a=>{const q=sqrt(a*a+.0036)-.06;return a<0?-q:q};
 
-export function makeDemarche(root,body,legs,state){
+// On the way to a goal without a jerk, even if the goal moves. most: the
+// highest speed of the change.
+function makeEase(){
+  let x=0,v=0;
+  const ease=(goal,k,dt,most=Infinity)=>{
+    const far=x-goal,pull=(v+k*far)*dt,fade=exp(-k*dt),next=goal+(far+pull)*fade;
+    v=(v-k*pull)*fade;if(abs(next-x)>most*dt){x+=clamp(next-x,-most*dt,most*dt);v=clamp(v,-most,most)}else x=next;
+    return x;
+  };
+  ease.to=a=>{x=a;v=0};
+  return ease;
+}
+
+// The walker is not equally tall in every painting. Everything is worked out in
+// her own measure and given to the world in the measure of the body.
+export function makeDemarche(root,body,legs){
+  const size_=body.scale;
+  const state={feet:legs.map(()=>new T.Vector3()),plant:0,planted:0,bend:[0,0],going:false,jog:0,stance:.6,
+    water:0,deck:0,gust:0,watch:0,reach:0,grade:0,drive:0,calm:1,poise:0,tempo:0,ahead:0,tip:0,
+    tug:0,tugFoot:1,mired:-1,air:0,sink:0,leap:0,sit:0};
   const W=curves(walk),J=curves(jog),wave=new Float64Array(20);
   const marks=legs.map(()=>({x:0,z:0,yaw:0,toe:0,up:0,bend:0,rise:0,known:false,down:false,
-    gx:0,gz:0,ga:0,vx:0,vz:0,from:0,extra:0,tuck:0,land:0,near:false,free:false,
+    gx:0,gz:0,ga:0,vx:0,vz:0,lx:0,lz:0,sx:0,sz:0,hx:0,hz:0,sets:false,ph:0,from:0,u:0,fold:0,extra:0,tuck:0,land:0,near:false,free:false,
     held:false,go:-1,ax:0,az:0,aa:0,fx:0,fz:0,fa:0,fade:1,up0:0,toe0:0,haste:0,pace:0,kx:0,kz:0,wx:0,wz:0,caught:false,
     was:[0,0,1],now:[0,0,1],px:0,py:0,pz:0,rot:new T.Quaternion(),normal:new T.Vector3(0,1,0)}));
   const q=new T.Euler(),turnout=new T.Quaternion(),tilt=new T.Quaternion(),m=new T.Matrix4();
-  const X=new T.Vector3(),Y=new T.Vector3(),Z=new T.Vector3(),D=new T.Vector3(),foot={y:0,z:0,bend:0};
-  const figure={weight:0,fresh:true,first:-1,rate:1,speed:0,pelvis:new T.Euler(0,0,0,'YXZ'),chest:new T.Euler(0,0,0,'YXZ'),shift:0,arms:[0,1].map(()=>({turn:new T.Quaternion(),bend:0}))};
-  let mode=null,jolt=0,drop=0,lastY=0,tick=0,going=false,trot=false,plan=0,size=1,reach=1,quiet=0,vel=0,turnFirst=1,seed=20270101;
+  const X=new T.Vector3(),Y=new T.Vector3(),Z=new T.Vector3(),D=new T.Vector3(),centre=new T.Vector3(),foot={y:0,z:0,bend:0};
+  const carriage=()=>({pelvis:new T.Euler(0,0,0,'YXZ'),chest:new T.Euler(0,0,0,'YXZ'),shift:0,x:0,z:0,arms:[0,1].map(()=>({turn:new T.Quaternion(),bend:0}))});
+  const figure={weight:0,fresh:true,first:-1,rate:1,speed:0,...carriage()},held=carriage();
+  const hope=makeEase(),change=makeEase();let swift=0,seam=0,mode=null,jolt=0,drop=0,lastY=0,tick=0,going=false,trot=false,plan=0,size=1,reach=1,quiet=0,vel=0,turnFirst=1,seed=20270101;
   const chance=()=>{seed=Math.imul(seed,48271)>>>0;seed%=2147483647;return seed/2147483647*2-1};
   function reset(){
     for(const a of marks){a.known=a.down=a.held=a.free=a.near=false;a.go=-1;a.extra=a.up=a.toe=a.rise=a.tuck=0;a.normal.set(0,1,0)}
-    going=trot=false;mode=null;plan=quiet=vel=jolt=drop=0;state.jog=0;figure.weight=0;
+    going=trot=false;mode=null;plan=quiet=vel=jolt=drop=seam=swift=0;hope.to(0);change.to(0);figure.weight=0;
+    state.jog=state.water=state.deck=state.gust=state.watch=state.reach=state.grade=state.drive=state.poise=state.tip=state.air=state.sit=state.tug=0;
+    state.calm=1;state.stance=.6;
   }
   // Ignore discontinuities such as the drop from the bridge to the pond.
   function sample(env,x,z){
     if(!env?.ground)return 0;
-    const c=cos(root.rotation.y),s=sin(root.rotation.y),p=root.position;
-    const h=env.ground(p.x+c*x+s*z,p.z+c*z-s*x)-p.y;
+    const c=cos(root.rotation.y),s=sin(root.rotation.y),p=root.position;x*=size_.x;z*=size_.z;
+    const h=(env.ground(p.x+c*x+s*z,p.z+c*z-s*x)-p.y)/size_.y;
     return abs(h)<.46?h:0;
   }
   const both=(k,i,a=size)=>{const g=state.jog;return (g<1?(1-g)*W.read(k,wave,i,a):0)+(g>0?g*J.read(k,wave,i,a):0)};
@@ -78,24 +83,28 @@ export function makeDemarche(root,body,legs,state){
     state.watch=follow(state.watch,state.water*smooth((quiet-.3)/1.4)*(1-state.reach),4);
     state.grade=follow(state.grade,clamp((sample(env,0,-.28)-sample(env,0,.28))/.56,-.44,.44),12);
     vel=follow(vel,s,6);state.drive=follow(state.drive,clamp((s-vel)*.56,-1,1),10);
-    // People plan their steps for the speed they are on their way to.
+    // People plan their steps for the speed they are on their way to, but they
+    // do not change their minds in the middle of one.
     const told=env?.pace!==undefined,wish=told?env.pace:s;
-    plan=follow(plan,max(0,mix(s,wish,.35)),18);
+    swift=follow(swift,s,18);plan=max(0,swift+hope(.35*(wish-s),22,dt,7));
     if(!going)going=told?wish>.05||s>.7:s>.18;
     else if(told?wish<.05&&s<.36:s<.12)going=false;
     state.going=going;
+    // Short legs have to hurry where long ones stroll.
+    const felt=plan*sqrt(size_.y)/size_.z;
     // Above two metres a second walking costs more than it gives.
-    trot=trot?plan>1.84:plan>2.06;
-    state.jog=follow(state.jog,+trot,trot?6.2:7.5);if(state.jog<.002&&!trot)state.jog=0;if(state.jog>.998&&trot)state.jog=1;
-    const u=plan/unit,low=walk.range[0];W.at(u);J.at(u);
-    const walkT=walk.period[0]*pow(max(u,.15),walk.period[1])*beat,jogT=(jog.period[0]+jog.period[1]*max(u,jog.range[0]))*beat;
+    trot=trot?felt>1.84:felt>2.06;
+    state.jog=clamp(change(+trot,14,dt),0,1);if(abs(state.jog-trot)<.002)change.to(state.jog=+trot);
+    const u=felt/unit,low=walk.range[0],long=sqrt(size_.y);W.at(u);J.at(u);
+    const walkT=walk.period[0]*pow(max(u,.15),walk.period[1])*beat,jogT=(jog.period[0]+jog.period[1]*max(u,jog.range[0])+.49*max(0,u-jog.range[1]))*beat;
+    // Faster than any recorded jog, the steps get longer rather than quicker.
     // Slower than any recorded stroll: the same walk with shorter steps.
     size=u<low?sat(u*pow(max(u,.15),walk.period[1])/(low*pow(low,walk.period[1]))):1;
     reach=1-.15*state.water-.05*state.deck-.5*max(0,-state.grade)-.75*max(0,state.grade);
     // Pulling up she still finishes her step in time.
-    const f=max(mix(1/walkT,1/jogT,state.jog)/reach,wish<.05?.85:0);
+    const f=max(mix(1/walkT,1/jogT,state.jog)/reach/long,wish<.05?.85:0);
     // A running foot stays down for about as long as the leg can follow it.
-    state.stance=mix(clamp(walk.duty[0]+walk.duty[1]*u,.53,.645),clamp((.60+.07*(plan-2.2))/(max(plan,1.6)*jogT),.25,.33),state.jog);
+    state.stance=mix(clamp(walk.duty[0]+walk.duty[1]*u,.53,.645),clamp((.60+.07*(felt-2.2))/(max(felt,1.6)*jogT),.25,.33),state.jog);
     // A boot that is being left behind hurries the next step along.
     let behind=0;for(const a of marks)if(going&&a.down&&a.near)behind=max(behind,a.gz);
     const hurry=1+1.6*smooth((behind-.05)/.28);
@@ -110,7 +119,14 @@ export function makeDemarche(root,body,legs,state){
     const c=cos(root.rotation.y),s=sin(root.rotation.y),z=marks.map(a=>a.known?c*(a.z-root.position.z)+s*(a.x-root.position.x):0);
     let i=abs(z[0]-z[1])>.05?+(z[1]>z[0]):turnFirst;turnFirst=1-i;
     const ph=state.stance+.2*(1-state.stance);
-    for(const [j,a] of marks.entries()){a.held=false;a.go=-1;a.down=j!==i;a.extra=a.toe}
+    // Hardly stopped and off again: hips, shoulders and arms take the new beat
+    // from where they are.
+    seam=0;
+    if(figure.weight>.02){
+      seam=1;for(const k of ['pelvis','chest'])held[k].copy(figure[k]);for(const k of ['shift','x','z'])held[k]=figure[k];
+      held.arms.forEach((a,i)=>{a.turn.copy(figure.arms[i].turn);a.bend=figure.arms[i].bend});
+    }
+    for(const [j,a] of marks.entries()){a.held=a.free=a.near=false;a.go=-1;a.ph=0;a.down=j!==i;a.extra=a.toe}
     figure.first=i;
     return (ph+.5*i)%1;
   }
@@ -119,7 +135,7 @@ export function makeDemarche(root,body,legs,state){
       state.plant++;state.planted=floor(2*next)%2;return true;
     }
   }
-  function beatAt(phase){for(let h=0;h<10;h++){const a=2*PI*h*phase;wave[2*h]=cos(a);wave[2*h+1]=sin(a)}}
+  const beatAt=phase=>moment(wave,phase);
   // Where a boot is during the stride, seen from the walker.
   const N={x:0,z:0,yaw:0,toe:0,up:0};
   function nominal(i){
@@ -132,13 +148,14 @@ export function makeDemarche(root,body,legs,state){
     N.up=max(0,sole+both('fy',i,1)*leg-foot.y)*mix(.35,1,size);
     return N;
   }
-  const local=(a,c,s,p)=>{const dx=a.x-p.x,dz=a.z-p.z;X.set(c*dx-s*dz,0,c*dz+s*dx);return X};
+  const local=(a,c,s,p)=>{const dx=a.x-p.x,dz=a.z-p.z;X.set((c*dx-s*dz)/size_.x,0,(c*dz+s*dx)/size_.z);return X};
+  const put=(a,x,z,c,s,p)=>{x*=size_.x;z*=size_.z;a.x=p.x+c*x+s*z;a.z=p.z+c*z-s*x};
   // At rest each boot owns its place on the ground. When the body has turned
   // or come to a halt ahead of it, one foot at a time is picked up and set down.
   function standing(a,other,side,c,s){
     const free=sat((-side*state.poise-.35)*2.2)*state.calm;state.free??=[0,0];const ix=side>0?1:0;
     if(abs(free-state.free[ix])>.55)state.free[ix]=free;
-    const loose=state.free[ix],p=root.position,now=root.rotation.y,yaw=now+.62*state.ahead,x=side*(.098+.034*loose),z=.037*side-.115*loose,out=-side*(.10+.22*loose);
+    const loose=state.free[ix],p=root.position,now=root.rotation.y,yaw=now+.62*state.ahead,x=side*(.098+.034*loose)*size_.x,z=(.037*side-.115*loose)*size_.z,out=-side*(.10+.22*loose);
     c=cos(yaw);s=sin(yaw);
     const rx=p.x+c*x+s*z,rz=p.z+c*z-s*x;
     if(!a.held){
@@ -154,7 +171,7 @@ export function makeDemarche(root,body,legs,state){
       }
       else{a.ax=rx;a.az=rz;a.aa=yaw+out;a.up0=a.toe0=0;a.fade=1}
     }
-    if(a.go<0&&(other.go<0||other.go>.72)){
+    if(a.go<0&&ix!==state.mired&&(other.go<0||other.go>.72)){
       const miss=hypot(a.ax-rx,a.az-rz)+.21*abs(wrap(yaw+out-a.aa));
       const next=other.held?hypot(other.ax-(p.x-c*x-s*z),other.az-(p.z-c*z+s*x))+.21*abs(wrap(yaw-other.aa)):0;
       if(miss>.05&&miss>=next){a.go=0;a.caught=false;a.pace=chance();a.haste=sat(miss*2.4-.25);a.kx=a.kz=0;a.fx=a.ax;a.fz=a.az;a.fa=a.aa}
@@ -173,21 +190,37 @@ export function makeDemarche(root,body,legs,state){
     }
     a.x=a.ax;a.z=a.az;a.yaw=a.aa;a.toe=toe;a.up=up;a.tuck*=exp(-14*tick);
   }
-  function pose(env,phase,motion,run,knees){
+  // In the air one knee drives up and the other leg trails; on the way down both
+  // feet reach for the ground. On a chair both soles are on the floor, in front
+  // of the knees' own place.
+  function adrift(a,i,side,c,s,p){
+    const set=(q,x,z,up,toe,yaw)=>{
+      const l=local(a,c,s,p);put(a,mix(l.x,x,q),mix(l.z,z,q),c,s,p);a.up=mix(a.up,up,q);a.toe=mix(a.toe,toe,q);
+      a.yaw=root.rotation.y+mix(wrap(a.yaw-root.rotation.y),yaw,q);a.held=false;a.extra=a.tuck=a.rise=0;
+    };
+    const f=state.sink,lead=i===state.leap;
+    if(state.air>.002){set(state.air,side*.085,lead?mix(-.25,-.17,f):mix(.36,.13,f),lead?mix(.43,.10,f):mix(.27,.05,f),lead?mix(-.12,.12,f):mix(-.85,-.22,f),-side*.05);a.gx=a.gz=a.ga=a.vx=a.vz=0}
+    if(state.sit>.002)set(state.sit,side*.082,-.27-.03*side,0,0,-side*.1);
+  }
+  function pose(env,phase){
     const c=cos(root.rotation.y),s=sin(root.rotation.y),p=root.position,g=state.jog,w=figure.weight,f=state.stance;
     beatAt(phase);
     // The pelvis first. It rolls and turns over the standing leg.
     const calm=mix(.5,1,size),pelvis=figure.pelvis;
     pelvis.set(w*both('pelX',1),w*mix(1.25,1.1,g)*both('pyaw',1,calm),w*mix(1.35,1.1,g)*both('plist',1,calm)+(1-w)*.11*state.poise+.8*(state.tip||0));
-    const sway=both('px',1)*leg,height=sole+(both('py',1,calm*mix(.84,1,g))+mix(.0188,.010,g))*leg-.03*state.water*(1-g)-.010*abs(state.grade);
-    body.position.x+=w*sway;body.position.z-=w*both('pz',1)*leg;
+    figure.x=w*both('px',1)*leg;figure.z=-w*both('pz',1)*leg;
+    seam=max(0,seam-tick/.26);const old=smooth(seam);
+    if(old){pelvis.set(mix(pelvis.x,held.pelvis.x,old),mix(pelvis.y,held.pelvis.y,old),mix(pelvis.z,held.pelvis.z,old));for(const k of ['x','z'])figure[k]=mix(figure[k],held[k],old)}
+    const height=sole+(both('py',1,calm*mix(.84,1,g))+mix(.0188,.010,g))*leg-.03*state.water*(1-g)-.010*abs(state.grade);
+    body.position.x+=figure.x;body.position.z+=figure.z;
     body.position.y+=w*(height-stand)-.088*state.reach-.027*state.watch;
     turnout.setFromEuler(pelvis);
     for(let i=0;i<2;i++){const hip=legs[i].hip;hip.position.set((i*2-1)*half,0,0).applyQuaternion(turnout);hip.position.y+=stand}
     let limit=Infinity;
     for(let i=0;i<2;i++){
-      const a=marks[i],side=i*2-1,ph=(phase+.5*i)%1;if(ph>=f)a.free=false;const down=ph<f&&!a.free;
-      const ox=a.x,oz=a.z,was=a.known;
+      const a=marks[i],side=i*2-1,ph=(phase+.5*i)%1,ox=a.x,oz=a.z,was=a.known;
+      // A boot that has left the ground is on its way until its next step begins.
+      if(ph<a.ph-.5)a.free=false;if(ph>=f)a.free=true;a.ph=ph;const down=!a.free;
       if(!going)standing(a,marks[1-i],side,c,s);
       else{
         beatAt(-.5*i);const land=nominal(i).z;beatAt(phase);
@@ -198,33 +231,47 @@ export function makeDemarche(root,body,legs,state){
             a.down=true;a.up=0;
             const back=was?min(ph,.2)/max(.3,figure.rate||1)*figure.speed:0;
             beatAt(-.5*i);const e=nominal(i),x=e.x+.011*state.calm*a.now[0],z=e.z+.016*state.calm*a.now[1]+back;
-            a.x=p.x+c*x+s*z;a.z=p.z+c*z-s*x;a.yaw=root.rotation.y+e.yaw;
+            put(a,x,z,c,s,p);a.yaw=root.rotation.y+e.yaw;
             beatAt(phase);nominal(i);
           }
           a.tuck=0;a.extra*=exp(-9*tick);a.up*=exp(-22*tick);a.toe=n.toe+a.extra;
           local(a,c,s,p);
           const gx=X.x-n.x,gz=X.z-n.z;
           if(tick>0&&a.near){a.vx=clamp((gx-a.gx)/tick,-1.6,1.6);a.vz=clamp((gz-a.gz)/tick,-1.6,1.6)}
-          a.near=true;a.gx=gx;a.gz=gz;a.ga=wrap(a.yaw-root.rotation.y-n.yaw);
+          if(tick>0&&a.near){a.sx=(X.x-a.lx)/tick;a.sz=(X.z-a.lz)/tick}
+          a.near=true;a.lx=X.x;a.lz=X.z;a.gx=gx;a.gz=gz;a.ga=wrap(a.yaw-root.rotation.y-n.yaw);
           // The boot turns on its ball rather than twist the knee.
           const twist=wrap(a.yaw-root.rotation.y);
           if(abs(twist)>.7){
             const yaw=root.rotation.y+clamp(twist,-.7,.7);
-            a.x+=ball*(sin(yaw)-sin(a.yaw));a.z+=ball*(cos(yaw)-cos(a.yaw));a.yaw=yaw;
+            a.x+=ball*size_.z*(sin(yaw)-sin(a.yaw));a.z+=ball*size_.z*(cos(yaw)-cos(a.yaw));a.yaw=yaw;
           }
         }else{
-          if(a.down||!was){a.down=false;a.near=false;a.sill=-Infinity;a.from=ph;a.was=a.now;a.now=[chance(),chance(),1+.12*state.calm*chance()]}
-          if(figure.first===i){
-            // Setting off: what has to be made up for is all of it.
-            local(a,c,s,p);a.gx=X.x-n.x;a.gz=X.z-n.z;a.vx=a.vz=0;a.ga=wrap(a.yaw-root.rotation.y-n.yaw);a.from=ph;a.extra=a.toe-n.toe;figure.first=-1;
+          const sets=figure.first===i,leaves=a.down||!was;
+          if(leaves){a.down=a.sets=false;a.sill=-Infinity;a.from=ph;a.was=a.now;a.now=[chance(),chance(),1+.12*state.calm*chance()]}
+          if(sets){a.from=ph;a.sets=true;figure.first=-1;local(a,c,s,p);a.hx=X.x;a.hz=X.z}
+          const rate=max(.3,figure.rate),u=a.u=sat((ph-a.from)/(1-a.from)),h=(1-u)**2*(1+2*u),left=(1-a.from)/rate,k=u*(1-u)**2*left;
+          // Whoever lets go too soon, or slows down while the foot is in the air,
+          // still has the whole of the swing to do.
+          const early=a.from<f;if(early){beatAt(mix(f,1,u)-.5*i);nominal(i);beatAt(phase)}
+          if(sets||leaves&&early){
+            // What has to be made up for is all of it.
+            local(a,c,s,p);a.gx=X.x-n.x;a.gz=X.z-n.z;a.vx=a.vz=0;a.ga=wrap(a.yaw-root.rotation.y-n.yaw);a.extra=a.toe-n.toe;
+            if(!sets&&a.near){
+              const x=n.x,z=n.z;beatAt(mix(f,1,.02)-.5*i);nominal(i);const t=.02*left;
+              a.vx=clamp(a.sx-(n.x-x)/t,-3,3);a.vz=clamp(a.sz-(n.z-z)/t,-6,6);beatAt(mix(f,1,u)-.5*i);nominal(i);beatAt(phase);
+            }
           }
-          const u=sat((ph-a.from)/(1-a.from)),h=(1-u)**2*(1+2*u),left=(1-a.from)/max(.3,figure.rate),k=u*(1-u)**2*left;
+          // The very first step grows out of the place where the foot stood, however
+          // quickly the stride gets longer.
+          if(a.sets){a.gx=a.hx-n.x;a.gz=a.hz-n.z}
+          if(leaves)a.near=false;
           const x=n.x+a.gx*h+a.vx*k+.011*state.calm*a.now[0]*smooth(u);
           let z=n.z+a.gz*h+a.vz*k+.016*state.calm*a.now[1]*smooth(u);
           // The print that waits ahead. The boot slows down before it gets there.
           const spot=a.land+.016*state.calm*a.now[1]-figure.speed*left*(1-u),far=z-spot;
           const slow=mix(.3,.08,state.jog);if(far>0&&far<slow)z=mix(z,spot+far*pow(far/slow,.45),smooth((u-.35)/.3));
-          a.x=p.x+c*x+s*z;a.z=p.z+c*z-s*x;a.yaw=root.rotation.y+n.yaw+a.ga*h+.25*state.ahead*smooth(u)*(1-smooth((u-.8)/.2));
+          put(a,x,z,c,s,p);a.yaw=root.rotation.y+n.yaw+a.ga*h+.25*state.ahead*smooth(u)*(1-smooth((u-.8)/.2));
           a.extra*=exp(-7*tick);a.toe=n.toe+a.extra;
           // A heel comes down at a slant. It does not skim the ground.
           const least=mix(.024,.05,state.jog),lift=.5*(n.up+least+sqrt((n.up-least)**2+.0003)),near=1-sat((1-u)/.3);
@@ -238,14 +285,16 @@ export function makeDemarche(root,body,legs,state){
           a.up+=min(max(0,ahead-under),max(0,1.8*(line-under)-.03));
         }
       }
+      if(state.tug&&i===state.tugFoot&&!going){a.toe-=.72*state.tug;a.up+=.03*state.tug}
+      if(state.air>.002||state.sit>.002)adrift(a,i,side,c,s,p);
       if(tick>0&&was){a.wx=(a.x-ox)/tick;a.wz=(a.z-oz)/tick}
       a.known=true;
-      place(env,a,i,c,s,p,down&&going,ph/f);
+      place(env,a,i,c,s,p,down&&going&&state.air<.5,ph/f);
       const hip=legs[i].hip,y=a.py-hip.position.y,r=hypot(a.px-hip.position.x-body.position.x,a.pz-hip.position.z-body.position.z);
       const most=y+sqrt(max(0,straight*straight-r*r));
       // Towards the end of a step the heel gives way, not the whole body. The
       // foot on its way down begins to draw the hips with it before it lands.
-      limit=min(limit,most+(!going?a.go<0?0:.3*(1-smooth((a.go-.5)/.5)):down?.3*smooth((ph/f-.55)/.3):.3*(1-smooth((sat((ph-f)/(1-f))-.55)/.45))));
+      limit=min(limit,most+(!going?a.go<0?0:.3*(1-smooth((a.go-.5)/.5)):down?.3*smooth((ph/f-.55)/.3):.3*(1-smooth((a.u-.55)/.45))));
     }
     // Relax the pelvis as a unit where a leg would otherwise overextend.
     limit=max(limit,body.position.y-(going?.075+.35*abs(state.grade):.24));
@@ -260,7 +309,9 @@ export function makeDemarche(root,body,legs,state){
     // Between walking and standing the hips take a moment to agree.
     if(mode!==going){jolt=mode===null||abs(lastY-body.position.y)>.4?0:lastY-body.position.y;mode=going}
     jolt*=exp(-tick*11);body.position.y+=jolt;lastY=body.position.y;
-    for(let i=0;i<2;i++){bendLeg(marks[i],legs[i],i);const k=knees[i],{hip}=legs[i];D.set(0,-.423,0).applyQuaternion(hip.quaternion).add(hip.position);k.kx=D.x;k.ky=D.y;k.kz=D.z}
+    for(let i=0;i<2;i++)bendLeg(marks[i],legs[i],i);
+    // A group's own scale affects its children, never its translation.
+    body.position.multiply(size_);
     trunk();
   }
   // From the print on the ground to the ankle above it.
@@ -296,7 +347,10 @@ export function makeDemarche(root,body,legs,state){
   function bendLeg(a,{hip,knee,ankle},i){
     D.set(a.px-hip.position.x-body.position.x,a.py-hip.position.y-body.position.y,a.pz-hip.position.z-body.position.z);
     // A free leg stretches softly and never snaps straight.
-    const d=D.length(),far=straight-a.tuck,full=a.down&&going||!going&&a.tuck<.001?min(d,straight):d<far-.05?d:far-.007*log(1+exp((far-d)/.007)),bend=acos(full/leg);D.multiplyScalar(1/d);
+    const d=D.length(),far=straight-a.tuck,full=a.down&&going||!going&&a.tuck<.001?min(d,straight):d<far-.05?d:far-.007*log(1+exp((far-d)/.007));let bend=acos(full/leg);D.multiplyScalar(1/d);
+    // There is a limit to how fast a knee can fold, but the ground comes first.
+    if(going&&!a.down||a.go>=0){const most=8.5*tick+1-smooth((a.up-.01)/.04);bend=clamp(bend,a.fold-most,a.fold+most)}
+    a.fold=bend;
     // The knee points between the toes and the way the hips are turned.
     const yaw=.55*wrap(a.yaw-root.rotation.y)+.4*figure.pelvis.y-(i*2-1)*.03;
     X.set(-sin(yaw),0,-cos(yaw));X.crossVectors(D,X).normalize();
@@ -320,6 +374,11 @@ export function makeDemarche(root,body,legs,state){
       const k=smooth((arm.bend-.06)/.2);X.normalize().multiplyScalar(k);X.x+=1-k;X.addScaledVector(Y,-X.dot(Y)).normalize();
       D.crossVectors(X,Y);arm.turn.setFromRotationMatrix(m.makeBasis(X,Y,D));
     }
+    const old=smooth(seam),{chest}=figure;
+    if(old){
+      chest.set(mix(chest.x,held.chest.x,old),mix(chest.y,held.chest.y,old),mix(chest.z,held.chest.z,old));figure.shift=mix(figure.shift,held.shift,old);
+      figure.arms.forEach((a,i)=>{a.turn.slerp(held.arms[i].turn,old);a.bend=mix(a.bend,held.arms[i].bend,old)});
+    }
   }
   function report(){
     for(let i=0;i<2;i++){
@@ -333,8 +392,9 @@ export function makeDemarche(root,body,legs,state){
     }
   }
   function impression(time){
-    const i=state.planted,a=marks[i];
-    return {time,side:i,x:a.x-.059*sin(a.yaw),z:a.z-.059*cos(a.yaw),angle:root.rotation.y};
+    const i=state.planted;
+    centre.set(0,-sole,-.059).applyMatrix4(legs[i].ankle.matrixWorld);
+    return {time,side:i,x:centre.x,z:centre.z,angle:root.rotation.y};
   }
-  return {state,prepare,begin,pose,reset,contact,report,impression,figure,marks,pacing(rate,speed){figure.rate=rate;figure.speed=speed}};
+  return {state,prepare,begin,pose,reset,contact,report,impression,figure,marks,pacing(rate,speed){figure.rate=rate;figure.speed=speed/size_.z}};
 }
