@@ -98,7 +98,7 @@ function ring(table,y){let i=0;while(i<table.length-2&&y>table[i+1][0])i++;const
 export function makeWearer({upper,body,arms,satchel,head}){
   const inv={u:new T.Matrix4(),b:new T.Matrix4(),s:new T.Matrix4()},mats={u:upper,b:body,s:satchel};
   const joints=arms.map(()=>[new T.Vector3(),new T.Vector3(),new T.Vector3()]),crown=new T.Vector3(),a=new T.Vector3();
-  let gap=0;
+  let gap=0,robe=null;
   function read(){
     for(const k in mats){mats[k].updateWorldMatrix(true,false);inv[k].copy(mats[k].matrixWorld).invert()}
     arms.forEach(({arm,elbow,wrist},i)=>{[arm,elbow,wrist].forEach((o,j)=>{o.updateWorldMatrix(true,false);joints[i][j].setFromMatrixPosition(o.matrixWorld)})});
@@ -115,7 +115,10 @@ export function makeWearer({upper,body,arms,satchel,head}){
     if(d>=r||d<1e-6)return false;const k=r/d;p[0]=b.x+x*t+dx*k;p[1]=b.y+y*t+dy*k;p[2]=b.z+z*t+dz*k;return true;
   }
   function push(p){
-    let hit=shell(p,back,'u',.86,1.56);hit=shell(p,hem,'b',.33,1)||hit;
+    let hit=shell(p,back,'u',.86,1.56);
+    // Cloth on cloth: the coat in the garden moves, so ask it where it is.
+    if(robe){a.set(p[0],p[1],p[2]).applyMatrix4(inv.b);if(robe.outside(a,gap-.012)){a.applyMatrix4(body.matrixWorld);p[0]=a.x;p[1]=a.y;p[2]=a.z;hit=true}}
+    else hit=shell(p,hem,'b',.33,1)||hit;
     for(const [s,e,w] of joints){hit=limb(p,s,e,.088+gap)||hit;hit=limb(p,e,w,.074+gap)||hit}
     {const dx=p[0]-crown.x,dy=p[1]-crown.y,dz=p[2]-crown.z,d=hypot(dx,dy,dz),r=.185+gap*.5;if(d<r&&d>1e-6){const k=r/d;p[0]=crown.x+dx*k;p[1]=crown.y+dy*k;p[2]=crown.z+dz*k;hit=true}}
     // The bag is a rounded box. Cloth lies on the flap instead of cutting it.
@@ -123,5 +126,5 @@ export function makeWearer({upper,body,arms,satchel,head}){
     if(d<1){const k=d**-.25;if(abs(z)>.55*max(abs(x),abs(y)))a.z=.01+(a.z-.01)*k;else{a.x*=k;a.y=(a.y+.115)*k-.115}a.applyMatrix4(satchel.matrixWorld);p[0]=a.x;p[1]=a.y;p[2]=a.z;hit=true}
     return hit;
   }
-  return {read,push,set gap(v){gap=v}};
+  return {read,push,set gap(v){gap=v},set robe(v){robe=v}};
 }

@@ -18,6 +18,7 @@ import {makePrint} from './press.js';
 import {leaveTrace} from './etude.js';
 import {studyView,flowerView,frameGarden} from './loupe.js';
 import {walkGarden} from './walk.js';
+import {makeTempo,paceFor,paceAlong,tempo} from './tempo.js';
 import {studies,studyNames,stops,impressions,visit,lightNames,hours,nextLight,missingStudy,missingBloom,beds,approachBloom,pollen,bedViewpoint,beginVisit,swapVisits} from './giverny.js';
 import {throwCamera} from './iceStock.js';
 import {makeSight} from './sight.js';
@@ -108,7 +109,7 @@ function compare(e){
 const canvasRest=attachContemplation($('hud'),view,compare);
 let reachStarted=-Infinity;
 const mod=(a,b)=>a+atan2(sin(b-a),cos(b-a)),mix=(a,b,t)=>a+(b-a)*t,distance=(x,z)=>hypot(s.x-x,s.z-z);
-let trying=false,town,wet,cat,unfinished,neighbour=null,heroSays=null,vincentSpeech=null,strolled=false,yaw=s.yaw||0,pitch=0,facing=yaw,speed=0,moveX=0,moveZ=0,eye=false,held=0,closed=0,travel=null,hot=null,walkTo=null,aim=null,prompt='',atStart=0,resolution=1,dialogueDone=null,dialog=[],dpos=0,elapsed=0,sceneTime=0,indicator=null,bookPage=0;
+let trying=false,town,wet,cat,unfinished,neighbour=null,heroSays=null,vincentSpeech=null,strolled=false,yaw=s.yaw||0,pitch=0,facing=yaw,speed=0,moveX=0,moveZ=0,stalled=0,eye=false,held=0,closed=0,travel=null,hot=null,walkTo=null,aim=null,prompt='',atStart=0,resolution=1,dialogueDone=null,dialog=[],dpos=0,elapsed=0,sceneTime=0,indicator=null,bookPage=0;
 let pauseReturn='cover',press=null,noteTimer,locTimer,confirmReset=false,startedTime,coverFirst=true;
 const sight=makeSight({s,save,show,back,sound,point,wake:delay=>canvasRest.wake(delay)});
 const coast=makeCoast({s,show,lines,back,teleport,save,sound,note,near,reduced,panel,pause});
@@ -122,6 +123,7 @@ for(let i=0;i<88;i++){
 const december=winterWalk({s,obstacles:()=>stage.cameraObstacles,people:()=>stage.peopleAt(s.winter),height:(x,z)=>stage.height(x,z),lines,panel,show,back,save,note,sound,teleport,near,cam,
  restore(){moveX=moveZ=0;walkTo=null;pitch=yaw=facing=0;detailView.reset();canvasRest.wake();stage.traces?.clear()}
 });
+const will=makeTempo();
 const pondStep=pondWalk(),pondHours=$('pondHours');
 let outlook=null,plumePointer=null,hintDepth=0,flightAt=-Infinity,penDown=false,glide=null;
 const activeGarden=()=>openSketches(s.giverny);
@@ -630,7 +632,7 @@ function panel(title,body,buttons,go=back){
 const guides=[
  ['Walk up to a painting and straight into it. That is how you choose where to go.','Hold the eye to close your eyes in here. Something changes when you open them.'],
  ['Your left thumb walks, your right looks around. Tap the goal to be shown the way there.','When the brush lights up, there is something to paint. Your strokes become real once you have signed them.','Stand still, and the view turns into a painting. If a puzzle keeps you waiting, the game helps you along.'],
- ['Choose a place on the map and stop there to look. The four colours change the light.','Some things only show when you stand still. The question mark gives you one clue at a time.'],
+ ['Choose a place on the map and stop there to look. The four colours change the light.','Some things only show when you stand still. The question mark gives you one clue at a time.','Take your time. To run, push the stick all the way or hold Shift.'],
  ['Tap the clock to wait, or to follow one of the eight villagers.','Out on the ice you can skate and play. Pieter would like to hear about the people you meet.'],
  ['Walk through Greenwich Village on the last night of 1943. The gentleman with the handcart is Piet Mondrian, and his picture has to be ready at midnight.','Three cellars, three ways to make music with him. Each of them gives the city a colour back.','Twelve people could use a hand tonight. Whoever you help will play at midnight. Choose a place on the map to walk there.'],
  ['Choose a view or the Butterfly Ship on the map.','At every view, try the buttons and see what the shadows do. Undo and clues are always there.']
@@ -699,7 +701,7 @@ function settings(keep){
  };
  $('about').onclick=credits;$('again').onclick=resetRequest;$('sheet').scrollTop=top
 }
-function credits(){panel('About the work','<p>Five paintings. Five playable worlds. The meetings with Vincent, the villagers, Pieter, Piet and Dalí are fictional. Every line was written for the game.</p><p>The Starry Night and Self-Portrait by Vincent van Gogh. Water Lilies by Claude Monet. The Hunters in the Snow by Pieter Bruegel the Elder. Broadway Boogie Woogie by Piet Mondrian. The Persistence of Memory by Salvador Dalí. Reproductions from Wikimedia Commons. Dalí’s motif is shown as a rendering from the game. The worlds are free interpretations.</p><p>Voices and sounds · ElevenLabs<br>Instruments · Versilian Studios, VSCO 2 and VCSL<br>Typography · Cormorant Garamond<br>3D · Three.js</p>',[['Back',settings,'gold']],settings)}
+function credits(){panel('About the work','<p>Five paintings. Five playable worlds. The meetings with Vincent, the villagers, Pieter, Piet and Dalí are fictional. Every line was written for the game.</p><p>The Starry Night and Self-Portrait by Vincent van Gogh. Water Lilies by Claude Monet. The Hunters in the Snow by Pieter Bruegel the Elder. Broadway Boogie Woogie by Piet Mondrian. The Persistence of Memory by Salvador Dalí. Reproductions from Wikimedia Commons. Dalí’s motif is shown as a rendering from the game. The worlds are free interpretations.</p><p>Voices and sounds · ElevenLabs<br>Instruments · Versilian Studios, VSCO 2 and VCSL<br>The walk in Giverny · mocap.cs.cmu.edu, funded by NSF EIA-0196217<br>Typography · Cormorant Garamond<br>3D · Three.js</p>',[['Back',settings,'gold']],settings)}
 function restartCity(){
  if(city)return panel('Begin the night again?','<p>It becomes nine o’clock, and grey. What you helped people with tonight is forgotten.</p>',[['Keep my night',pause,'gold'],['Begin again',()=>{s.city=freshCity();s.discoveries[4]=false;back();switchScene()}]],pause);
  panel('Replay Broadway?','<p>You start again at the Yellow Square. Only your notes, steps and duet in the sketchbook are replaced.</p>',
@@ -1376,6 +1378,27 @@ function blocked(x,z){
  for(const b of stage.colliders)if(abs(b.x-x)<b.w*.5+.32&&abs(b.z-z)<b.d*.5+.32)return b;
  return false
 }
+// Giverny is walked with weight. The stick decides between a stroll and a half
+// run, the keys walk and Shift jogs. Led by the map she jogs the long stretches,
+// slows down for the corners and walks the last bit.
+function amble(dt,sx,sy,dx,dz,far){
+ if(!moveX&&!moveZ&&will.speed>.3)will.reset(-hero.root.rotation.y);
+ const wet=stage.wet(s.x,s.z),pont=stage.onPont(s.x,s.z),top=wet?far?2.6:1.75:pont?2.7:tempo.run;
+ let pace=0,agile=1;
+ if(eye)pace=0;
+ else if(walkTo){
+   const led=!!walkTo.id;agile=led?1.5:1.6;
+   pace=led?paceAlong(will,walkTo,dx,dz,far):min(2.7,hypot(dx,dz)*2.6);
+ }else if(sx||sy)pace=stick.id!==null?paceFor(hypot(sx,sy)):keys.has('ShiftLeft')||keys.has('ShiftRight')?tempo.jog:tempo.walk;
+ if(!will.speed&&!pace)will.face(-hero.root.rotation.y);
+ // Along a hedge she turns and follows it.
+ if(pace&&!walkTo){
+   const d=.3/(hypot(dx,dz)||1),a=!!blocked(s.x+dx*d,s.z),b=!!blocked(s.x,s.z+dz*d);
+   if(a&&!b)dx*=.12;else if(b&&!a)dz*=.12;
+ }
+ const go=will.step(dx,dz,min(pace,top),dt,{agile});
+ moveX=go.x;moveZ=go.z
+}
 function move(dt){
  if(music.active())return;
  const down=(...ks)=>+ks.some(k=>keys.has(k));
@@ -1417,24 +1440,32 @@ function move(dt){
 
  }
  const farWalk=walkTo?.id&&(s.world===1||s.world===2)&&distance(...here(s)[walkTo.id])>26;
- const pace=s.world===2?(stage.wet(s.x,s.z)?(farWalk?3.6:2.48):stage.onPont(s.x,s.z)?3.45:0):0;
- const maxSpeed=(pace||(s.world===4?(walkTo?8.7:5.7):farWalk?7.3:s.world===5?(walkTo?.id&&distance(...here(s)[walkTo.id])>13?9.35:s.x< -3?(walkTo?4.3:2.1):s.x>3?6.6:4.15):s.world?4.7:3.85))*(down('ShiftLeft','ShiftRight')?1.44:1)*(s.world===1&&wet?wet.state.grip:1);
+ const maxSpeed=(s.world===4?(walkTo?8.7:5.7):farWalk?7.3:s.world===5?(walkTo?.id&&distance(...here(s)[walkTo.id])>13?9.35:s.x< -3?(walkTo?4.3:2.1):s.x>3?6.6:4.15):s.world?4.7:3.85)*(down('ShiftLeft','ShiftRight')?1.44:1)*(s.world===1&&wet?wet.state.grip:1);
  trying=!!(sx||sy||walkTo);
  const factor=eye?0:maxSpeed/max(walkTo?.44:1,hypot(dx,dz)),ease=1-exp(-(walkTo?18:hypot(sx,sy)?9.5:12)*dt);
  const grip=s.world===3&&!walkTo&&onIce(s.x,s.z)?1-exp(-(sx||sy?6.7:4.7)*dt):ease;
- moveX=mix(moveX,dx*factor,grip);moveZ=mix(moveZ,dz*factor,grip);
+ if(s.world===2)amble(dt,sx,sy,dx,dz,farWalk);
+ else{moveX=mix(moveX,dx*factor,grip);moveZ=mix(moveZ,dz*factor,grip)}
  const x0=s.x,z0=s.z,{x:X,top:zMin,bottom:zMax}=worldBounds(s.world);
  const x=clamp(s.x+moveX*dt,-X,X),z=clamp(s.z+moveZ*dt,zMin,zMax);
  if(!blocked(x,s.z))s.x=x;
  if(!blocked(s.x,z))s.z=z;
+ // A bush in the way of a guided walk: one step to the side, and on.
+ if(s.world===2&&walkTo&&(s.x!==x)!==(s.z!==z)){
+   const step=1.2*dt,beside=s.z!==z,X1=beside?s.x+clamp(walkTo.x-s.x,-step,step):s.x,Z1=beside?s.z:s.z+clamp(walkTo.z-s.z,-step,step);
+   if(!blocked(X1,Z1)){s.x=X1;s.z=Z1}
+ }
  speed=hypot(s.x-x0,s.z-z0)/Math.max(.0001,dt);
- if(s.world===2)gardenStep(dt);
+ if(s.world===2){if(speed<will.speed*.97)will.bump(speed);gardenStep(dt)}
  if(s.world===2&&speed<.1&&stage.onPont(s.x,s.z))leaveTrace(s.giverny,s.x);
- if(walkTo&&speed<.025&&!(s.world===1&&wet?.state.grip<.9)){walkTo=null;note('The way is blocked. Try walking round.',2100)}
+ // In Giverny she may have to turn round before she gets anywhere.
+ stalled=walkTo&&speed<.025?stalled+dt:0;
+ if(stalled>(s.world===2?.35:0)&&!(s.world===1&&wet?.state.grip<.9)){walkTo=null;note('The way is blocked. Try walking round.',2100)}
  // In the paintings a quiet moment comes first, then the finished picture.
  if(speed>.3)strolled=true;
  else if(strolled&&speed<.05){strolled=false;if(s.world===1||s.world===3||s.world===5)canvasRest.wake(6)}
- if(speed>.14)facing=atan2(moveX,-moveZ);
+ if(s.world===2){if(will.speed||will.pace)facing=will.heading}
+ else if(speed>.14)facing=atan2(moveX,-moveZ);
  if(s.world===3)december.move();
  if(s.world===5&&!walkTo&&(sx||sy)&&coast.contact(blocked(x,z),x0,z0,dx,dz))return;
  const close=near(s);let label=close?here(s)[close][2]:'';
@@ -1797,7 +1828,7 @@ function frame(now){
  const gesture=eye?'eyes':mode==='art'?'paint':travel?.push&&!travel.push.back&&travel.t<1.0?'walk':travel?.push?.back?'idle':travel||nearGate>.74||touching?'touch':mode==='dialogue'?'listen':speed>.22?'walk':hot&&!reel?'look':'idle';
  let landings;
  if(s.world===2){
-   if(!frozen)landings=walkGarden(hero,stage,{x:s.x,z:s.z,facing,speed,phase,gesture,t:sceneTime,elapsed,dt,reachStarted,reduced:reduced.matches});
+   if(!frozen)landings=walkGarden(hero,stage,{x:s.x,z:s.z,facing,speed,phase,gesture,t:sceneTime,elapsed,dt,reachStarted,reduced:reduced.matches,pace:mode==='play'&&!travel?will.pace:0});
  }else{
    hero.root.position.set(s.x,y,s.z);
    steer(hero.root,mod(hero.root.rotation.y,-facing)-hero.root.rotation.y,dt,speed>.5?15:8);
@@ -1997,9 +2028,9 @@ function hudRest(dt){
 // One piece of advice at a time, the first time it is of any use.
 let adviceWait=0;
 function advise(dt){
- if(mode!=='play'||s.world>1||s.noGuide||travel||eye||heroSays||(adviceWait-=dt)>0||Number($('note').style.opacity))return;
+ if(mode!=='play'||s.world>2||s.noGuide||travel||eye||outlook||heroSays||(adviceWait-=dt)>0||Number($('note').style.opacity))return;
  const known=s.tips??={},touch=interactiveTouch;
- const list=[
+ const list=s.world===2?[['pace',speed>.6&&!walkTo,touch?'A light push is a stroll. Push the stick all the way to run.':'Hold Shift to run.']]:[
   ['frame',!s.world,'Walk straight into a painting to begin.'],
   ['goal',s.world===1&&!pathButton.hidden,touch?'Tap the goal to be led there.':'Press H to be led to the goal.'],
   ['menu',s.world===1&&s.light,'The sketchbook and the map are in the menu, up to the right.'],

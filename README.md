@@ -8,6 +8,8 @@ En museisal med fem spelbara målningar. Stjärnenatt, Jägarna i snön, Broadwa
 
 Alla fem pusslen utspelar sig i samma trädgård. Gå med styrspaken, WASD eller piltangenterna. Med **M** kan du välja en plats på kartan. Vandraren tar sig dit till fots och kameran visar motivet. Om du går själv får du samma utsikt med mellanslag eller handlingsknappen nära motivet. Då kan du också peka dit du vill gå. Välj **Fortsätt vandra** eller tryck Esc för att lämna utsikten. Det går bra att fortsätta experimentera medan du går fritt.
 
+Hur långt du för spaken bestämmer farten. En lätt knuff är en promenad, hela vägen ut halvspringer hon. På tangentbordet går hon, och med Skift halvspringer hon. Stegen bygger på inspelningar av människor som går och joggar, se [tools/gang](tools/gang/README.md).
+
 Växla mellan fyra ljus med färgerna, L eller 1–4. En del förändringar syns först när du stannar. Frågetecknet eller H i en utsikt ger en ledtråd i taget. Vill du upptäcka allt själv kan du dölja vägledningen i pausmenyn.
 
 * **Vingarna** vid dammen. Följ ljuset över näckrosbladet. Vilka vingar kastar en skugga? Det finns två sätt att hjälpa trollsländan.
@@ -214,7 +216,7 @@ Himlen finns färdig i `dist/assets/firmament.jpg`. För en separat omritning, k
 - `src/landmarks.js` skapar utflyktsmålen. `src/guide.js` visar vägen i terrängen.
 - `src/paint.js` tolkar formen på penseldragen och hanterar signaturer. `src/journal.js` står för kartan, teckningarna och ateljén.
 - `src/story.js` innehåller dialog, villkor och ledtrådar. `src/path.js` planerar gångvägar.
-- `src/nocturne.js` och `src/sitters.js` ger personerna i natten ansikten, gester och föremål. `src/gait.js` samordnar stegen med underlaget.
+- `src/nocturne.js` och `src/sitters.js` ger personerna i natten ansikten, gester och föremål. `src/gait.js` samordnar stegen med underlaget. I Giverny går hon i stället med uppmätta steg: `src/demarche.js`, `src/allures.js`, `src/tempo.js` och kappan i `src/robe.js`. `test/demarche.mjs` mäter dem.
 - `src/nightStudies.js` och `src/nightPaper.js` tolkar och målar kvarnen, brunnen, brevet och gryningen. `src/chart.js` och `src/stellation.js` delar elva stjärnpositioner i `src/starMap.js`.
 - `src/audio.js` och `src/soundscape.js` spelar röster, steg, miljöer och musik. Se avsnittet Ljud.
 - `test/paths.mjs` provar gångvägar med olika tidssteg, `test/chapter.mjs` testar villkoren för målning och kapitlets olika steg.
@@ -247,6 +249,7 @@ Målningarnas reproduktioner kommer från Wikimedia Commons. För Dalí används
 
 - Piet Mondrian, [Broadway Boogie Woogie](https://commons.wikimedia.org/wiki/File:Piet_Mondrian,_1942_-_Broadway_Boogie_Woogie.jpg). Tavlan på kärran är spelets egen, efter idén i Victory Boogie Woogie.
 - New York-bornas kroppar kommer från [MakeHuman](https://static.makehumancommunity.org/) (CC0). Instrumenten är inspelningar ur VCSL, Virtuosity Drums, Karoryfer och SplendidGrandPiano. Jazzinspelningarna från 1921–1925 är fria och hämtade hos Internet Archive. Listan finns i [docs/Manhattan.md](docs/Manhattan.md).
+- Stegen i Giverny bygger på rörelsedata från [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu), en databas skapad med stöd från NSF EIA-0196217.
 - Salvador Dalí, Minnets envishet. Fri tolkning med ett fiktivt möte. Det stilla porträttet i `salvador.jpg` och de två kustvyerna i `creus.jpg` och `mirage.jpg` är AI-genererade för spelet.
 
 Typsnittet Cormorant Garamond och Three.js distribueras med licenser i `dist/assets/OFL.txt` respektive `dist/assets/three.txt`.
