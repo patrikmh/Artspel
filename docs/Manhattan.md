@@ -72,6 +72,7 @@ De tre rummen ger staden dess färger. Vägen mellan dem handlar om mannen med k
 `test/movement.mjs` mäter fjorton New York-bor bild för bild: glidande skor, ryck i leder, händer genom bröstkorgen, skor under gatan och folk som står som stolpar. Kör med `-v` för en tabell per person. Innan skorna låstes gled 18 % av bilderna där en fot stod still, nu 1,8 %. Det som återstår är skon som just lyfter eller landar.
 
 - **Steg:** foten landar där kroppen kommer att vara, inte där den är. Går man åt sidan eller bakåt följer fötterna med.
+- **Huvudpersonen och Mondrian** går med uppmätta steg, samma inspelningar som i de andra målningarna (`src/allures.js`, `gauge.js`). Farten bestämmer hur ofta foten sätts ned, hur länge den står och hur höfter och axlar rör sig. I 1,42 m/s blir det 112 steg i minuten i stället för 150, och bakre benet hinner sträckas ut. Över två meter i sekunden joggar de: hälen sparkar upp bakom och båda fötterna lämnar marken. I trappor och vid trottoarkanter blir stegen kortare.
 - **Helt om:** man bromsar, sätter ned foten och går runt den.
 - **Sätta sig och resa sig:** skorna står kvar, överkroppen fälls fram och vikten flyttas.
 - **Danserna** (`boogie`, `charleston`, `sway`, `clap`, `cheer`, och Mondrians egen `ruler` med bara räta vinklar) följer takten i det som spelas. Vem som dansar vad står i `joys` i `city.js`.

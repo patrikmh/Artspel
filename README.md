@@ -247,6 +247,7 @@ Målningarnas reproduktioner kommer från Wikimedia Commons. För Dalí används
 
 - Piet Mondrian, [Broadway Boogie Woogie](https://commons.wikimedia.org/wiki/File:Piet_Mondrian,_1942_-_Broadway_Boogie_Woogie.jpg). Tavlan på kärran är spelets egen, efter idén i Victory Boogie Woogie.
 - New York-bornas kroppar kommer från [MakeHuman](https://static.makehumancommunity.org/) (CC0). Instrumenten är inspelningar ur VCSL, Virtuosity Drums, Karoryfer och SplendidGrandPiano. Jazzinspelningarna från 1921–1925 är fria och hämtade hos Internet Archive. Listan finns i [docs/Manhattan.md](docs/Manhattan.md).
+- Huvudpersonens steg bygger på rörelsedata från [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu), en databas skapad med stöd från NSF EIA-0196217.
 - Salvador Dalí, Minnets envishet. Fri tolkning med ett fiktivt möte. Det stilla porträttet i `salvador.jpg` och de två kustvyerna i `creus.jpg` och `mirage.jpg` är AI-genererade för spelet.
 
 Typsnittet Cormorant Garamond och Three.js distribueras med licenser i `dist/assets/OFL.txt` respektive `dist/assets/three.txt`.

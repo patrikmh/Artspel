@@ -556,27 +556,29 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     for(let i=0;i<joints;i++){let x=now[i],v=vel[i];const q=k*pace[i],c=k>12?1.75:loose[i];for(let j=0;j<n;j++){v+=d*(q*q*(aims[i]-x)-c*q*v);x+=d*v}now[i]=x;vel[i]=v}
     // Stride. In support the sole travels exactly as fast as the ground.
     // Some only walk, one only runs, and a few change from one to the other.
-    const run=w.run?smooth((p.v-w.run[0])/(w.run[1]-w.run[0])):w.speed>2?1:0,own_=rig.stride&&!p.puppet?.sit&&!(p.sitK>0),A=mix(w.stride*(own_?min(1.22,.55+.45*p.v/w.speed):mix(.75,1,sat(p.v/w.speed))),w.run?w.run[2]:w.stride,w.run?run:0),walk_=own_?mix(.62,.565,sat((p.v-1)/.7)):.62,stance=w.run?mix(walk_,.40,run):w.speed>2?.42:walk_;
+    const own_=rig.stride&&!p.puppet?.sit&&!(p.sitK>0),run=own_&&w.recorded?rig.stride.trot(p.v,w.run[0],dt):w.run?smooth((p.v-w.run[0])/(w.run[1]-w.run[0])):w.speed>2?1:0,M=own_&&w.recorded?rig.stride.gauge(p,h,run,dt,land.height):null,A=M?M.reach:mix(w.stride*(own_?min(1.22,.55+.45*p.v/w.speed):mix(.75,1,sat(p.v/w.speed))),w.run?w.run[2]:w.stride,w.run?run:0),walk_=own_?mix(.62,.565,sat((p.v-1)/.7)):.62,stance=M?M.stance:w.run?mix(walk_,.40,run):w.speed>2?.42:walk_;
     p.stand=Math.abs(now[24])>.45?Math.sign(now[24]):(p.stand??0)*(1-m);
-    if(p.v>.02)p.phase=(p.phase+dt*p.v/h*stance/(2*A))%1;
-    const a=TAU*p.phase,load=a-PI*stance;
+    if(p.v>.02)p.phase=(p.phase+dt*(M?M.rate:p.v/h*stance/(2*A)))%1;
+    // Two of them walk the way people were recorded walking: B is what their hips
+    // and shoulders do just now, and rec how much of it there is.
+    const a=TAU*p.phase,load=a-PI*stance,B=M?M.pose(p.phase):null,rec=M?M.k:0,as=(x,k)=>rec?mix(x,B[k],rec):x;
     const limp=w.limp?w.limp*max(0,sin(a+.4)):0;
-    const bob=m*(w.bounce*-cos(2*load)*(1-2*run)-limp*.05)+now[21];
-    const sway=m*w.sway*-cos(load),list=m*(.05+w.sway*.6)*cos(load+.3);
+    const bob=m*(w.bounce*-cos(2*load)*(1-2*run)*(1-rec)-limp*.05)+now[21];
+    const sway=as(m*w.sway*-cos(load),'x'),list=as(m*(.05+w.sway*.6)*cos(load+.3),'list');
     rig.frame.position.y=0;
     // On a chair: the seat takes the weight, and short legs swing in the air.
-    const chair=rig.stride&&p.chair||p.puppet,sits=rig.stride&&p.puppet?smooth(p.sitK||0):p.puppet?.sit||0,slip=p.slip?1-smooth(p.slipT*1.15):0,hipY=(p.def.build.real?own_?.916:.8965+.021*(1-sits):.9)+bob-(p.def.build.real?.006:.012)*m-.5*abs(now[19])*.3-(chair?.low??.17)*sits;
+    const chair=rig.stride&&p.chair||p.puppet,sits=rig.stride&&p.puppet?smooth(p.sitK||0):p.puppet?.sit||0,slip=p.slip?1-smooth(p.slipT*1.15):0,hipY=as((p.def.build.real?own_?.916:.8965+.021*(1-sits):.9)-(p.def.build.real?.006:.012)*m,'hip')+bob-.5*abs(now[19])*.3-(chair?.low??.17)*sits;
     // Bending down, the hips go back so that nobody falls on their nose.
-    const seat=-.30*max(0,now[0]-.17)*(1-m)-.30*sits;p.seat0=(p.seat0||0)+(seat-(p.seat0||0))*(1-exp(-dt*12));p.seat=p.seat0+(p.slip?p.slip.z*slip:0);
+    const seat=-.30*max(0,now[0]-.17)*(1-m)-.30*sits;p.seat0=(p.seat0||0)+(seat-(p.seat0||0))*(1-exp(-dt*12));p.seat=p.seat0+(p.slip?p.slip.z*slip:0)+(rec?rec*B.z:0);
     const aside=p.slip?p.slip.x*slip:0,bow=rig.stride&&p.sitK>0&&p.sitK<1?sin(PI*p.sitK)*.42:0;
     rig.hips.position.set(sway+now[19]+now[20]*.12+aside,hipY,p.seat);
-    rig.hips.rotation.set(m*.03*cos(2*a+.5),m*.15*sin(a)*(1-run*.3)+now[20]*.25,list+now[19]*1.25);
+    rig.hips.rotation.set(as(m*.03*cos(2*a+.5),'tip'),as(m*.15*sin(a)*(1-run*.3),'yaw')+now[20]*.25,list+now[19]*1.25);
     if(w.march)rig.hips.rotation.y*=.4;
-    rig.spine.rotation.set(now[0]+m*(w.lean+.02*cos(2*a)),now[1]-m*(.27+.06*drift(p.clock*.3,p.index*5+70))*sin(a),now[2]-list*1.7-now[19]*2.1-m*(w.drunk?.12*sin(p.clock*1.4):0),'YXZ');
+    rig.spine.rotation.set(now[0]+m*w.lean+as(m*.02*cos(2*a),'bend'),now[1]+as(-m*(.27+.06*drift(p.clock*.3,p.index*5+70))*sin(a),'twist'),now[2]+as(-list*1.7,'tilt')-now[19]*2.1-m*(w.drunk?.12*sin(p.clock*1.4):0),'YXZ');
     const look=p.lookY*.72,at=p.attend||0;
     const F=p.felt.frame,J=p.felt.laugh;rig.spine.rotation.x+=F.lean+.012*J;if(own_){const q=p.tilt??={x:0,v:0},to=.055*sat((p.v-.8)/1.2)*m+max(-.10,min(.10,rig.stride.drive*.045)),n=max(1,Math.ceil(dt*60));for(let j=0;j<n;j++){q.v+=dt/n*(60*(to-q.x)-12*q.v);q.x+=dt/n*q.v}rig.spine.rotation.x+=q.x;rig.hips.rotation.x+=.5*q.x}rig.spine.rotation.y+=.4*F.turn;rig.spine.position.y=(rig.spine0??=rig.spine.position.y)+F.rise*.5+.004*J;
     rig.neck.rotation.set(0,look*.35,0);
-    rig.head.rotation.set(mix(now[3],now[3]*.25-.04,at)-m*w.lean*.7+.05*p.mouth+.09*(p.stress||0)*(p.act==='talk'?0:1)+.11*(p.heed||0)*max(0,sin(p.clock*2.9))*smooth(sin(p.clock*.8+p.index)*3),mix(now[4],0,at*.8)+look*.65+m*.13*sin(a)+m*.22*drift(p.clock*.33,p.index*5+71)*(1-at),now[5]+now[19]*.9+m*.03*cos(load)+F.tilt+.03*at*sin(p.clock*1.3),'YXZ');
+    rig.head.rotation.set(mix(now[3],now[3]*.25-.04,at)-m*w.lean*.7+.05*p.mouth+.09*(p.stress||0)*(p.act==='talk'?0:1)+.11*(p.heed||0)*max(0,sin(p.clock*2.9))*smooth(sin(p.clock*.8+p.index)*3),mix(now[4],0,at*.8)+look*.65+as(m*.13*sin(a),'face')+m*.22*drift(p.clock*.33,p.index*5+71)*(1-at),now[5]+now[19]*.9+as(m*.03*cos(load),'level')+F.tilt+.03*at*sin(p.clock*1.3),'YXZ');
     rig.head.rotation.x+=F.chin+p.felt.nod+.03*J-(p.headY||0);rig.head.rotation.y+=p.felt.shake+.6*F.turn+(p.headX||0);for(const a of rig.arms){let up=0;if(rig.stride){const q=a.shoulder.quaternion,y=1-2*(q.x*q.x+q.z*q.z);up=a.up_=(a.up_||0)+(smooth((.35-y)/1.25)-(a.up_||0))*(1-exp(-dt*14))}a.shoulder.position.y=(rig.collar??.44)+F.shoulders*1.2+.05*max(0,now[25])+.005*J+.052*up;if(rig.stride){a.x0??=a.shoulder.position.x;a.shoulder.position.x=a.x0*(1-.13*up)}}
     // Ribs open, eyes go first, then the head, then the chest.
     if(bow){rig.spine.rotation.x+=bow;rig.head.rotation.x-=bow*.55}
@@ -599,7 +601,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     // Legs reach for the ground through a two-bone solution.
     const c=cos(p.yaw),sn=sin(p.yaw);
     for(let i=0;i<2;i++){const l=(p.liftBy??=[0,0]);l[i]+=((p.doing?p.doing.feet[i]+p.doing.jump:0)-l[i])*(1-exp(-dt*24))}
-    const dip=own_?rig.stride.place(p,{dt,h,A,stance,run,y,height:land.height,lift:p.liftBy,toe:p.tip,by:p.puppet?.by||p.by}):0;
+    const dip=own_?rig.stride.place(p,{dt,h,A,stance,run,y,height:land.height,lift:p.liftBy,toe:p.tip,by:p.puppet?.by||p.by,G:M})*(1-rec):0;
     if(!own_)rig.stride?.rest(p,land.height);
     if(!own_)for(let i=0;i<2;i++){
       const side=i*2-1,ph=(p.phase+i*.5)%1,down=ph<stance,u=down?ph/stance:(ph-stance)/(1-stance),f=p.feet[i];
@@ -628,9 +630,10 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     }
     // The pelvis sinks into a long step instead of snapping the knee straight.
     let room=9;
-    const real=p.def.build.real,edge=real?.3:.4,ease=real?.014:.024;for(let i=0;i<2;i++){const g=p.feet[i],top=g.fy+Math.sqrt(max(.2,(own_?.811*.811:real?.8165*.8165:.803*.803)-(g.Z-p.seat)**2-(g.X-g.hx)**2))+(real?.018:.02);const d=abs(room-top);room=min(room,top)-(d<edge?ease*Math.log(1+exp(-d/ease)):0)}
+    const real=p.def.build.real,edge=real?.3:.4,ease=M?.006:real?.014:.024,far_=M?.8175:own_?.811:real?.8165:.803;for(let i=0;i<2;i++){const g=p.feet[i],top=g.fy+Math.sqrt(max(.2,far_*far_-(g.Z-p.seat)**2-(g.X-g.hx)**2))+(real?.018:.02)+(M&&g.go>=0?.3*(1-smooth((g.go-.55)/.45)):0);const d=abs(room-top);room=min(room,top)-(d<edge?ease*Math.log(1+exp(-d/ease)):0)}
     const low=min(hipY,room);p.sunk=p.sunk===undefined?hipY-low:p.sunk+((hipY-low)-p.sunk)*(1-exp(-dt*30));
-    const d0=hipY-room,pelvis=hipY-max(p.sunk,.5*(d0+Math.sqrt(d0*d0+.0004)))+dip;rig.hips.position.y=pelvis;
+    // They sink at once, and the two who walk all night rise again in their own time.
+    const d0=hipY-room,deep=.5*(d0+Math.sqrt(d0*d0+.0004));p.drop=M?max(deep,min(p.drop??0,.3)-max(1.05,14*(p.drop??0))*dt*.9):0;const pelvis=hipY-max(M?p.drop:p.sunk,deep)+dip;rig.hips.position.y=pelvis;
     if(own_)rig.stride.legs(p,pelvis);else for(let i=0;i<2;i++){
       const side=i*2-1,g=p.feet[i],{hip,knee,ankle}=rig.legs[i],hx=g.hx,hy=pelvis-.02;
       hip.position.set(hx,hy,p.seat);

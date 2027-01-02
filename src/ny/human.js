@@ -131,7 +131,8 @@ export function makeHumans(index,skins,{phone=false,upload=null}={}){
     // Dots that were sewn on as beads came loose from the cloth. They go.
     const pluck=(d,P)=>{for(let j=0;j<d.i.length;j+=3){const v=d.i[j];if(d.k[v]===1&&P[v*3+1]>1.5&&d.c[v*4]>215&&d.c[v*4+1]>205&&d.c[v*4+2]>185&&d.c[v*4+2]<212)d.i[j+1]=d.i[j+2]=v}};
     // Under a long coat the thighs are never seen, except when they come through it.
-    function tuck(d,P){for(let j=0;j<d.i.length;j+=3){let under=true;for(let q=0;q<3&&under;q++){const v=d.i[j+q];let o=0;for(let c=1;c<4;c++)if(d.w[v*4+c]>d.w[v*4+o])o=c;const n=d.j[v*4+o];under=d.k[v]===1&&P[v*3+1]>b.coat&&(n===at.hiR||n===at.hiL)}if(under)d.i[j+1]=d.i[j+2]=d.i[j]}}
+    // A hem that flies at a run still covers the edge of what is left of them.
+    function tuck(d,P){for(let j=0;j<d.i.length;j+=3){let under=true;for(let q=0;q<3&&under;q++){const v=d.i[j+q];let o=0;for(let c=1;c<4;c++)if(d.w[v*4+c]>d.w[v*4+o])o=c;const n=d.j[v*4+o];under=d.k[v]===1&&P[v*3+1]>b.coat+.06&&(n===at.hiR||n===at.hiL)}if(under)d.i[j+1]=d.i[j+2]=d.i[j]}}
     // Stockings that go all the way down into the shoe, and that stay inside the
     // skirt at the top however she stands.
     function pull(d,P,n){
@@ -307,7 +308,9 @@ export function makeHumans(index,skins,{phone=false,upload=null}={}){
         const sit=smooth((min(f[0],f[1])-.7)/.5),fx=mix(mix(mean*.84,lead*(k>0?1:.66),abs(k)),k>-.2?mean*.96:mean*.30,sit)-tilt*.5-.05*run*(1-.4*k),out=.035*abs(spin)*.5+.010*run,wind=.012*drift((p.clock||0)*.9+u.a,3),tx=-(fx+k*(out+wind)),tz=(sd[0]*wr+sd[1]*wl)*.8+s*(out+wind);
         for(let j=0;j<n;j++){u.vx+=e*(150*(tx-u.x)-15*u.vx);u.x+=e*u.vx;u.vz+=e*(150*(tz-u.z)-15*u.vz);u.z+=e*u.vz}
         // Cloth may hang back behind a leg, but a leg never goes through it.
-        if(k>.3&&sit<.5){const push=-(max(f[0]*min(1,wr*1.5),f[1]*min(1,wl*1.5))*1.04+.03)*smooth((k-.3)/.4)-tilt*.0;if(u.x>push&&push<-.05){u.x=push;u.vx=min(0,u.vx)}}c.rotation.set(u.x,0,u.z)}
+        if(k>.3&&sit<.5){const push=-(max(f[0]*min(1,wr*1.5),f[1]*min(1,wl*1.5))*1.04+.03)*smooth((k-.3)/.4)-tilt*.0;if(u.x>push&&push<-.05){u.x=push;u.vx=min(0,u.vx)}}
+        // Nor does the one that is left behind in a long step.
+        if(k<-.3&&p.def.walk.recorded){const pull=(max(-f[0]*min(1,wr*1.5),-f[1]*min(1,wl*1.5))*1.06+.03)*smooth((-k-.3)/.4);if(u.x<pull&&pull>.05){u.x=pull;u.vx=max(0,u.vx)}}c.rotation.set(u.x,0,u.z)}
     };
     rig.dispose=()=>{live.delete(rig);for(const p of parts){p.removeFromParent();p.geometry.dispose()}parts.length=0;own.uMap.value!==black&&own.uMap.value.dispose();own.uForm.value!==flat&&own.uForm.value.dispose();own.uMap.value=black;own.uForm.value=flat;body=null;painting=false;state='away';level=-1};
     rig.fetch=fetch_;if(def.tools)def.tools({arms,spine,hips,head,legs,root,rig,props:rig.props});return rig;

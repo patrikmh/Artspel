@@ -15,7 +15,7 @@ import {makeDolly} from './dolly.js';
 // that cannot happen without you.
 const {min,max,abs,sin,cos,exp,PI,atan2,hypot,floor,random}=Math,sat=x=>min(1,max(0,x)),mix=(a,b,t)=>a+(b-a)*t,smooth=x=>(x=sat(x),x*x*(3-2*x));
 export const manner={
-  hero:{speed:1.62,stride:.325,bounce:.010,sway:.012,lean:.045,swing:.40,hunch:.0,run:[2.05,2.9,.40]},piet:{speed:1.12,stride:.262,sway:.010,bounce:.006,lean:.03,swing:.27,hunch:.02,run:[1.75,2.5,.36]},
+  hero:{speed:1.62,stride:.325,bounce:.010,sway:.012,lean:.045,swing:.40,hunch:.0,run:[2.05,2.9,.40],recorded:1},piet:{speed:1.12,stride:.262,sway:.010,bounce:.006,lean:.03,swing:.27,hunch:.02,run:[1.75,2.5,.36],recorded:.9},
   plain:{speed:1.15,stride:.288,bounce:.008,sway:.014,lean:.03,swing:.33,hunch:.02}};
 export const voiceOf=id=>'ny-'+id;
 export const person=(index,id,{body=id,name=id,walk='plain',plan,yaw,dry=false}={})=>({id,body,name,short:name,dry,build:{real:true,h:index[body].h||1.05,w:1,age:index[body].age||.4,cape:body==='ruth',hat_:{clarence:.022,abe:.040,tomasz:.040,sal:.040}[body]||0,cap:{abe:.88,tomasz:.84,sal:.86}[body]||0,coat:{hero:.553,piet:.478,tomasz:.625}[body]||0,hem:['ruth','harriet'].includes(body)?.455:0,skin:0,hair:0},walk:typeof walk==='string'?manner[walk]:walk,voice:voiceOf(id),plan:plan||[[0,0,'idle',1e6]],yaw,talk:[[['…','…']]],hum:[]});

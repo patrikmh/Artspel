@@ -45,6 +45,12 @@ const acts=['idle','gaze','rub','heart','offer','talk','inspect','salute','call'
  for(const p of F.people)p.puppet={x:0,z:.30,yaw:0,speed:0};const hip=F.people.map(()=>[]);
  for(let i=0;i<60*12;i++){const t=i/60;if(i===180)for(const p of F.people)Object.assign(p.puppet,{z:0,sit:1,ground:true,low:.44,reach:[.38,.34]});if(i===420)for(const p of F.people){p.puppet={x:0,z:.42,yaw:0,speed:0}}cam.position.set(0,1.6,4);F.tick(t,{x:0,z:5,speed:0,facing:0},cam);F.people.forEach((p,k)=>{if(i>60)W[k].see(1/60,'bench '+t.toFixed(1));p.rig.hips.getWorldPosition(A);hip[k].push([A.y,A.z])})}
  F.people.forEach((p,k)=>{report(p.def.id+' bench',W[k]);let j=0;for(let i=61;i<hip[k].length;i++)j=max(j,hypot(hip[k][i][0]-hip[k][i-1][0],hip[k][i][1]-hip[k][i-1][1])*60);rows[rows.length-1].bad='hips '+j.toFixed(2)+' m/s, lowest '+min(...hip[k].map(q=>q[0])).toFixed(2)})}
+// ——— The two who walk all night take the steps that people were recorded taking ———
+for(const [who,v,low,high] of [['hero',.62,60,95],['hero',1.42,100,126],['hero',3.15,145,185],['piet',1.12,95,130]]){
+ const F=makeTownsfolk(new T.Scene(),{height:()=>0,colliders:[]},new T.MeshBasicMaterial(),{only:[person(index,who,{plan:[[0,0,'idle',99]],yaw:0,walk:who})],person:(a,d,k)=>{const r=human(a,d,k);r.show=()=>{};return r},lazy:true,phrases:{},free:()=>true,route:()=>[],level:()=>null}),p=F.people[0],u=p.puppet={x:0,z:0,yaw:0,speed:0},cam=new T.PerspectiveCamera();
+ let steps=0,air=0,n=0,was=[0,0],reach=[9,-9],knee=[9,-9];for(let i=0;i<60*24;i++){u.speed+=(v-u.speed)*(1-Math.exp(-4/60));u.z+=u.speed/60;cam.position.set(3,1.6,u.z);F.tick(i/60,{x:0,z:5,speed:0,facing:0},cam);const go=p.feet.map(f=>f.go>=0?1:0);if(i>=240){n++;if(go[0]&&go[1])air++;for(let k=0;k<2;k++){if(was[k]&&!go[k])steps++;reach=[min(reach[0],p.feet[k].Z),max(reach[1],p.feet[k].Z)];const b=p.rig.legs[k].knee.rotation.x;knee=[min(knee[0],b),max(knee[1],b)]}}was=go}
+ const beat=steps/n*3600,name=who+' at '+v;assert.ok(beat>low&&beat<high,name+': '+beat.toFixed(0)+' steps a minute');assert.ok(v>2?air/n>.2&&air/n<.5:air===0,name+': both feet off the ground '+(100*air/n).toFixed(0)+'%');
+ assert.ok(knee[0]>0&&knee[0]<.42,name+' never straightens a knee: '+knee[0].toFixed(2));assert.ok(knee[1]>.95,name+' drags his feet: '+knee[1].toFixed(2));assert.ok(-reach[0]>reach[1],name+' walks as if he sat: '+reach.map(x=>x.toFixed(2)).join(' '))}
 if(loud)console.table(rows);
 
 // The limits. Before the shoes were put down properly 18 frames in a hundred slid.
