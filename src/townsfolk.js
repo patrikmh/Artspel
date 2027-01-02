@@ -272,8 +272,8 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
   const dot=new T.CircleGeometry(.5,18),dark=options.shade||new T.MeshBasicMaterial({color:0x0c1430,transparent:true,opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
   (options.only||[...cast,...(options.extras||[])]).forEach((def,index)=>{
     // Two steps a second, not four: longer strides and a little less hurry.
-    if(!options.person&&!def.walk.easy)def={...def,walk:{...def.walk,easy:true,speed:def.walk.speed*(def.walk.speed>2?.90:.88),stride:max(def.walk.stride,min(def.walk.speed>2?.40:.335,def.walk.stride*1.32))}};
-    const rig=(options.person||person)(oil,def,kit),plan=def.plan,s0=index*37%plan.length,at=plan[s0];
+    const made=options.person&&options.knows?.(def.id)!==false;if((!made||options.knows)&&!def.walk.easy)def={...def,walk:{...def.walk,easy:true,speed:def.walk.speed*(def.walk.speed>2?.90:.88),stride:max(def.walk.stride,min(def.walk.speed>2?.40:.335,def.walk.stride*1.32))}};
+    const rig=(made?options.person:person)(oil,def,kit),plan=def.plan,s0=index*37%plan.length,at=plan[s0];
     const shade=new T.Mesh(dot,dark);shade.rotation.x=-PI/2;shade.scale.set(.85*def.build.w,.62,1);shade.renderOrder=1;
     scene.add(rig.root,shade);if(rig.yarn)scene.add(rig.yarn);
     const p={def,rig,shade,index,x:at[0],z:at[1],yaw:def.yaw??rand()*TAU,soul:makeSoul(def.id,index+11),v:0,phase:rand(),motion:0,clock:rand()*40,breath:rand()*6,step:s0,mode:'act',left:3+rand()*at[3],act:at[2],
@@ -680,7 +680,8 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
       const f=p.felt,v=f.face;
       rig.face.act({...v,blink:max(f.blink,p.act==='heart'&&!p.talking?.55:0),open:min(1,max(v.jaw,f.voiced||p.talking?0:p.mouth*.55,p.doing?.mouth||0)),smile:min(1,v.smile+.35*now[23]*(p.talking?.3:1)),side:f.side,lookX:max(-1,min(1,p.eyeX+(human?0:f.gazeX*.8))),lookY:max(-1,min(1,p.eyeY+(human?0:f.gazeY*.7)))});
     }
-    if(rig.yarn){
+    if(rig.knit)rig.knit(p,rig,land,dt,p.eyeFar??9);
+    else if(rig.yarn){
       const g=rig.yarn.geometry.attributes.position,tr=rig.yarn.userData.trail,hx=p.x+sn*.3*h,hz=p.z+c*.3*h;
       if(!tr.length||hypot(tr[0][0]-p.x+sn*.32,tr[0][1]-p.z+c*.32)>.09){tr.unshift([p.x-sn*.32,p.z-c*.32]);tr.length=min(tr.length,22)}
       for(let j=0;j<=26;j++){
@@ -713,7 +714,8 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     for(const p of people){
       p.stage=s.talk;const away=step(p,dt,s,cam,reduced);
       p.eyeFar=cam?cam.position.distanceTo(spot.set(p.x,cam.position.y,p.z)):9;const show=!p.hidden&&p.eyeFar<58;
-      p.rig.root.visible=p.shade.visible=show;if(p.rig.yarn)p.rig.yarn.visible=show;
+      // A basket does not stand there waiting for whoever is to carry it.
+      p.rig.root.visible=p.shade.visible=show&&!p.rig.absent;if(p.rig.yarn)p.rig.yarn.visible=show;
       if(show)draw(p,dt,away,reduced);
     }
     orange();
@@ -724,7 +726,7 @@ export function makeTownsfolk(scene,land,oil=studies(),options={}){
     const him=people.find(p=>p.def.duet==='him'),her=people.find(p=>p.def.duet==='her');if(!him||!her)return;
     if(!fruit){fruit=new T.Mesh(new T.IcosahedronGeometry(.052,2),new T.MeshBasicMaterial({vertexColors:true}));const at=fruit.geometry.attributes.position,c=new Float32Array(at.count*3),k=new T.Color();for(let i=0;i<at.count;i++){const l=.5+.5*(at.getY(i)-.5*at.getX(i)+.6*at.getZ(i))/.075,n=sin(i*7.3)*.09;k.setHex(l+n>.78?0xffd070:l+n>.45?0xf59a2a:l+n>.2?0xd96a18:0x8f3a1c).toArray(c,i*3)}fruit.geometry.setAttribute('color',new T.BufferAttribute(c,3));fruit.name='The orange';scene.add(fruit)}
     fruit.visible=him.rig.root.visible;if(!fruit.visible)return;
-    const spot=(who,v)=>{const p=who==='her'?her:him;p.rig.root.updateWorldMatrix(true,true);if(who==='hat')return p.rig.head.localToWorld(v.set(0,.36,0));const L=p.rig.arms[0].palm.mesh;return L.localToWorld(v.set(.052,-.050,.0))};
+    const spot=(who,v)=>{const p=who==='her'?her:him;p.rig.root.updateWorldMatrix(true,true);if(who==='hat')return p.rig.head.localToWorld(v.set(0,p.rig.crown??.36,0));const L=p.rig.arms[0].palm.mesh;return L.localToWorld(p.rig.crown?v.set(.034,-.022,.004):v.set(.052,-.050,.0))};
     const o=orangeAt(him.duetClock||0);if(o.who)spot(o.who,fruit.position);else{spot(o.from,V);spot(o.to,V2);const u=o.u;fruit.position.lerpVectors(V,V2,u);fruit.position.y+=4*o.arc*u*(1-u);fruit.rotation.x+=.16;fruit.rotation.z+=.09}
   }
   // Two thirds over the traveller's shoulder, at the height of the speaker's eyes.

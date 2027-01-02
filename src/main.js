@@ -57,6 +57,8 @@ import {makeUnfinished} from './unfinished.js';
 import {hallEnd} from './enfilade.js';
 import {edge} from './soundscape.js';
 import {makeTownsfolk,syllables} from './townsfolk.js';
+import {makePeople} from './provence/bodies.js';
+import {embody} from './provence/hero.js';
 import {makeWetPaint} from './wetpaint.js';
 import {makeStrokeCat} from './strokecat.js';
 import {voices,cast,wellkeeper,pickers} from './cast.js';
@@ -387,9 +389,9 @@ function renderLine(){
 // The face beside the words. The same painter, the same colours as out there.
 let faced='';
 function likeness(name){
- const key=name+s.world+!!city,c=$('likeness');if(key===faced)return;faced=key;
+ const sitting=s.world===1&&name&&valley?.people?.sitting(room&&name==='Vincent'?'winter':name),key=name+s.world+!!city+!!sitting+!!room,c=$('likeness');if(key===faced)return;faced=key;
  // In New York the face itself is there, as large as life.
- c.hidden=!name||!!city||!portrait(c,name,{back:[0x7c2f2c,0x1f4fa3,0x2f6d64,0x6d7f86,0x1b2350,0x96551c][s.world]});
+ c.hidden=!name||!!city||!portrait(c,name,{sitting,back:[0x7c2f2c,0x1f4fa3,0x2f6d64,0x6d7f86,0x1b2350,0x96551c][s.world]});
  $('dialogue').classList.toggle('nameless',c.hidden&&!!name)
 }
 $('dialogue').addEventListener('click',e=>{
@@ -468,9 +470,10 @@ function reverie(build,name,R,back){
     const pages=[['','','',null,5200],...V.map((q,i)=>i===at?[...tell(q),R.roomAsk.map(([text,reply])=>({text,pages:[tell(reply)]}))]:tell(q))];
     lines(pages,()=>{
       wash.classList.add('on');show('transit');
-      setTimeout(()=>{room=null;if(house.passing)release(house.scene);house=null;show('play');lean.on=false;lean.u=1;back();save();wash.classList.remove('on')},800);
+      setTimeout(()=>{room=null;valley?.people?.lit(null);if(house.passing)release(house.scene);house=null;show('play');lean.on=false;lean.u=1;back();save();wash.classList.remove('on')},800);
     },'Go back');
-    setTimeout(()=>wash.classList.remove('on'),120);
+    // He is there before the curtain goes up.
+    const him=house.hands?.body,there=him&&valley?.people?valley.people.gather([him],8000,false):null;setTimeout(()=>Promise.resolve(there).then(()=>wash.classList.remove('on')),120);
   },780);
 }
 // ——— The memories. A picture seen from the side, that has to be walked through.
@@ -483,7 +486,7 @@ const say4=touch=>({move:touch?'Slide your left thumb to run.':'Run with A and D
 function enterMemory(id,done,again=false){
   if(recall)return;$('wash').classList.add('on');show('transit');clearInput();sound.portal();sound.scape.sting('dread',.5);
   setTimeout(()=>{
-    s.recall??={};if(!again)s.recall[id]??=0;const m=makeMemory(id,{hero,shine,shadow,check:again?0:s.recall[id]||0,reduced:reduced.matches});
+    s.recall??={};if(!again)s.recall[id]??=0;const m=makeMemory(id,{hero,shine,shadow,people:valley?.people,check:again?0:s.recall[id]||0,reduced:reduced.matches});
     m.know(again?[]:s.drawings?.[id]||[]);
     recall={id,m,done,again,queue:[],line:null,t:0,since:0,at:m.state.check,rate:1,n:0,sum:0,out:0};
     cam.userData.still=cam.userData.portrait=cam.userData.arrive=0;detailView.reset();contact.visible=false;
@@ -585,7 +588,7 @@ function memoryFrame(dt,raw){
 // A visited picture gives its canvases back to the machine.
 function release(world){world.traverse(o=>{o.geometry?.dispose();const m=o.material;if(m){m.map?.dispose();m.dispose()}})}
 let bedroom=null;
-const throughTheGold=()=>reverie(()=>bedroom??=makeYellowHouse({shine,shadow}),'Vincent',replies.vincent,()=>{folk('gaspard').found??=1;s.x=-40.6;s.z=20;facing=yaw=PI/2});
+const throughTheGold=()=>reverie(()=>bedroom??=makeYellowHouse({shine,shadow,people:valley?.people}),'Vincent',replies.vincent,()=>{folk('gaspard').found??=1;s.x=-40.6;s.z=20;facing=yaw=PI/2});
 const findLost=id=>reverie(()=>Object.assign(makeReverie(id,{shine}),{passing:true}),cast.find(c=>c.id===id).short,replies[id],()=>{folk(id).found??=1;facing=yaw+=PI});
 // A chat with a neighbour: something they have on their mind, three ways to
 // answer it, and next time they know who is standing there.
@@ -1543,7 +1546,7 @@ function approach(dt){
       lean.u=min(1,lean.u+dt/(on?1.15:.85));const e=lean.u**3*(lean.u*(6*lean.u-15)+10);
       cam.position.lerpVectors(lean.pos,cam.position,e);cam.quaternion.slerpQuaternions(lean.turn,cam.quaternion.clone(),e);
       cam.position.y=max(cam.position.y,valley.height(cam.position.x,cam.position.z)+.4);
-      if(on)hero.root.visible=e<.22&&lean.pos.distanceTo(cam.position)<1.6;else hero.root.visible=e>.55;
+      if(on)hero.root.visible=answering()||e<.22&&lean.pos.distanceTo(cam.position)<1.6;else hero.root.visible=e>.55;
       cam.updateMatrixWorld();
     }
     lean.k+=((on?1:0)-lean.k)*(1-exp(-dt*(on?2.6:4.5)));
@@ -1683,6 +1686,7 @@ function moveCam(dt,bob,nearGate){
    hero.root.visible=false;cam.position.set(2,h-offset,-4+d);
    cam.lookAt(2,h-offset,-4);cam.userData.focus=d
  }
+ if(answering()){hero.root.visible=true;hero.own.frame(cam,min(.6,$('lines').clientHeight/innerHeight),elapsed);return}
  if(mode==='dialogue'&&s.world===1&&town?.frame(cam,min(.6,$('lines').clientHeight/innerHeight))){hero.root.visible=false;return}
  // The last conversation is framed around two versions of the player's own drawing.
  if((mode==='dialogue'||mode==='reveal')&&s.world===1){
@@ -1850,7 +1854,7 @@ function frame(now){
      pace:travel||s.world===3&&s.winter.skating?undefined:mode==='play'?will.pace:0,
      stuck:s.world===1&&wet?wet.state:null,reduced:reduced.matches,brush:s.world===1&&!!s.vincent&&!hasStudy(s,'dawn'),
      target:hot?here(s)[hot]:null,cargo:cargo(s)?.id,notice:reduced.matches?null:surroundings(),hail:s.world===1?town?.hello:undefined,
-     pet:petting()
+     pet:petting(),far:cam.position.distanceTo(hero.root.position),say:s.world===1?herLine():null
    });
  }
  if(!frozen){
@@ -2058,6 +2062,15 @@ function advise(dt){
  const next=list.find(([id,now])=>now&&!known[id]);if(!next){adviceWait=4;return}
  known[next[0]]=true;adviceWait=26;note(next[2],5200);save()
 }
+// Her own line in a conversation: then the picture belongs to her.
+const answering=()=>mode==='dialogue'&&s.world===1&&!room&&!!hero.own?.shown&&dialog[dpos]?.[0]==='You'&&!!dialog[dpos][1];
+// What she is saying, or what is being said to her. Her face follows it.
+function herLine(){
+ const level=sound.scape.level(voices.hero)??undefined;
+ if(heroSays)return {text:heroSays.text,seconds:sound.scape.seconds(voices.hero,heroSays.text)||0,age:heroSays.age,level};
+ const line=mode==='dialogue'?stageLine(near(s)):null;if(!line)return null;
+ return line.mine?{text:line.text,seconds:line.long,age:line.age,level}:{hears:true,text:line.text,seconds:line.seconds,who:line.site,age:line.age,tone:line.tone,heard:line.heard};
+}
 function heroSay(line){const [text,under]=bilingual(line);heroSays={key:'hero',text,under,age:0,life:2.4+text.length*.045};if(town){sound.scape.quiet();town.director.claim(sound.scape.seconds(voices.hero,text)||2,7)}sound.speak(voices.hero,text,.9)}
 async function init(){
  const loader=new T.TextureLoader();
@@ -2098,9 +2111,10 @@ async function init(){
  hero=makeFigure();hero.root.rotation.y=-facing;contact=shadow(museumScene,0,0,0,1.3,1.05);
  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,10)));
  masonry.wrapS=masonry.wrapT=T.RepeatWrapping;
- valley=makeValley(villageScene,masonry,!!renderer.software,mountains);sky=starrySky(villageScene,art,night);valley.brushed=!renderer.software;objTick=details(villageScene,valley,portrait);
+ valley=makeValley(villageScene,masonry,!!renderer.software,mountains);if(valley.night)valley.people=makePeople(valley.night);sky=starrySky(villageScene,art,night);valley.brushed=!renderer.software;objTick=details(villageScene,valley,portrait);
+ if(valley.people)hero.embody(f=>embody(valley.people,objTick.oil,f));
  wet=makeWetPaint(villageScene,valley,{sound,say:heroSay});unfinished=makeUnfinished(villageScene,valley,{say:heroSay});golden=makeGoldenEdge(villageScene,valley);lost=makeRelics(villageScene,valley,{shine});cat=makeStrokeCat(villageScene,valley,{sound,say:heroSay});
- town=makeTownsfolk(villageScene,valley,objTick.oil,{night:valley.night,extras:[wellkeeper,...pickers],stained:()=>wet.state.recent>0,voice:(v,text,volume)=>{
+ town=makeTownsfolk(villageScene,valley,objTick.oil,{night:valley.night,...(valley.people?{person:valley.people,knows:valley.people.has}:{}),extras:[wellkeeper,...pickers],stained:()=>wet.state.recent>0,voice:(v,text,volume)=>{
    const p=town?.people.find(p=>p.def.voice===v),d=0;if(p)p.loud=volume;if(town?.talking)return sound.speak(v,text,volume);const at=p?hearing(p.x,p.z):[1,0];return sound.speak(v,text,volume*at[0],at[1])},
    level:v=>sound.scape.level(v),seconds:(v,text)=>sound.scape.seconds(v,text)});
  valley.crossing(hasStudy(s,'bridge'));landmarks=makeLandmarks(villageScene,valley);guide=makeGuide(villageScene,valley);
@@ -2117,6 +2131,8 @@ async function init(){
  if(haveSave&&!city&&blocked(s.x,s.z)){
    if(s.world===3)teleport(...firstSnow);else teleport(0,[6.4,22,10,10,0,10][s.world],s.world===1?.012:0)
  }
+ // Whoever stands close is painted before the doors open.
+ if(valley.people){if(s.world===1)await valley.people.gather([hero.own.rig,...town.people.filter(p=>hypot(p.x-s.x,p.z-s.z)<18).map(p=>p.rig)]);else setTimeout(()=>hero.own.prepare(),2600)}
  updateEcho();ready=true;
  $('studyLink').disabled=false;$('begin').disabled=false;$('begin').textContent=haveSave?'Continue':'Step in';$('begin').onclick=awaken
 }

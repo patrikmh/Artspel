@@ -3,6 +3,7 @@ import {cast,wellkeeper,pickers} from './cast.js';
 import {himself} from './sitters.js';
 // Everybody's likeness, painted from the same description as their body in
 // the valley. One loaded hand for the talk, one pencil for the sketchbook.
+// Those who have sat for a portrait (provence/faces.js) are put on the same ground.
 const hex=c=>'#'+(c&0xffffff).toString(16).padStart(6,'0');
 const blend=(a,b,t)=>{const f=k=>Math.round((a>>k&255)*(1-t)+(b>>k&255)*t)<<k;return f(16)|f(8)|f(0)};
 const others={
@@ -23,7 +24,7 @@ export function sitter(name){
  return found?.build||others[name]||null
 }
 // A head and shoulders in a 200 × 200 square.
-export function portrait(canvas,name,{sketch=false,back=0x1f4fa3}={}){
+export function portrait(canvas,name,{sketch=false,back=0x1f4fa3,sitting=null}={}){
  const who=sitter(name);if(!who)return false;
  const g=canvas.getContext('2d'),k=canvas.width/200;
  g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,200,200);
@@ -37,6 +38,7 @@ export function portrait(canvas,name,{sketch=false,back=0x1f4fa3}={}){
   const a=rand(0,6.28),r=rand(20,128),x=cx+r*Math.cos(a),y=cy+r*Math.sin(a),b=a+rand(.2,.42);
   dab(x,y,cx+r*Math.cos(b),cy+r*Math.sin(b),rand(7,15),hex(blend(back,pick([0x0c1a3e,0xffffff,0xf2c14e]),rand(.05,.38))),rand(-3,3))
  }
+ if(sitting){sitting(g);return true}
  const hair=who.hair,strands=(n,at)=>{for(let i=0;i<n;i++){const [x,y,u,v]=at(i/n,rand);put(x,y,u,v,rand(5,10),hex(blend(hair,pick([0x10131f,0xffd890,hair]),rand(0,.34))),rand(-5,5))}};
  if(who.long)strands(46,(t,r)=>{const s=t<.5?-1:1,x=cx+s*r(34,50);return [x,cy-r(4,30),x+s*r(0,9),cy+r(34,64)]});
  // Shoulders and collar.

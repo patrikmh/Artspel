@@ -75,6 +75,8 @@ export function overlay(arm,target,direction,side,w,lean=0){
   reach(arm,target,side);aim(arm,direction,lean,0);
   arm.shoulder.quaternion.slerp(kept[0],1-w);arm.elbow.quaternion.slerp(kept[1],1-w);arm.hand.quaternion.slerp(kept[2],1-w);
 }
+// A hand made of bones has a seat in its palm for whatever it holds.
+const grasp=arm=>arm.seat||arm.hand;
 export function makePainter({rig,body,head,right,left,tool,legs,coat,free}){
   const G=new Float64Array(N),P=new Float64Array(N),V=new Float64Array(N);
   let act='paint',began=0,length=9,turn=0,clock=0,first=true,loud=0,quiet=2,armed=true,gesture=0,kick=0,wasTalking=false,winked=0,visible=1;
@@ -91,7 +93,7 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat,free}){
   // Smoke as he would have done it: one stroke that rolls itself up.
   const curl=i=>{const p=[],ix=[],n=30;for(let k=0;k<=n;k++){const u=k/n,a=u*(8.2+i)+i*1.7,r=.004+.052*u,w=.0085*sin(PI*min(1,u*1.05+.06))+.0015;for(const e of [-1,1])p.push((r+e*w)*cos(a),(r+e*w)*sin(a)*.82,0);if(k){const j=k*2;ix.push(j-2,j-1,j,j-1,j+1,j)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);return g};
   // A clay pipe and four small clouds.
-  const oilOf=free?.mesh.material,pipe=oilOf?(()=>{const k=brushOf(oilOf,false,.05);k.rope([[0,.205,0,.0042],[0,.13,.006,.0046],[0,.05,.010,.0055],[0,.012,.012,.0085]],0xe9dcc0,7);k.rope([[0,-.018,.014,.010],[0,-.008,.020,.0175],[0,.018,.030,.0195],[0,.040,.036,.0185],[0,.039,.036,.010]],0xd9c39a,10);k.rope([[0,.034,.035,.012],[0,.0395,.036,.0125],[0,.040,.036,.001]],0xe0641c,8);const q=k.finish();q.position.set(.020,.030,.062);q.visible=false;right.hand.add(q);return q})():null;
+  const oilOf=free?.mesh.material,pipe=oilOf?(()=>{const k=brushOf(oilOf,false,.05);k.rope([[0,.205,0,.0042],[0,.13,.006,.0046],[0,.05,.010,.0055],[0,.012,.012,.0085]],0xe9dcc0,7);k.rope([[0,-.018,.014,.010],[0,-.008,.020,.0175],[0,.018,.030,.0195],[0,.040,.036,.0185],[0,.039,.036,.010]],0xd9c39a,10);k.rope([[0,.034,.035,.012],[0,.0395,.036,.0125],[0,.040,.036,.001]],0xe0641c,8);const q=k.finish();q.position.set(...(right.seat?[.016,.030,.040]:[.020,.030,.062]));q.visible=false;grasp(right).add(q);return q})():null;
   const clouds=pipe?[0,1,2,3].map(i=>{const q=new T.Mesh(curl(i),new T.MeshBasicMaterial({color:[0xcfd8d6,0xb9cbd4,0xe6e0c8,0xc4d0dc][i],transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));q.visible=false;q.userData.at=-9;rig.add(q);return q}):[];let puffed=0,lastPuff=-9;
   const smoke=t=>{if(!pipe)return;const q=clouds[puffed++%clouds.length];q.userData.at=t;q.userData.x=body.position.x+.03*sin(puffed*2.1)-.02;q.userData.seed=puffed};
   let tapping=0;
@@ -103,10 +105,10 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat,free}){
     if(it===holding){trade=0;return}
     if(!trade){trade=1;tradeAt=t}
     const u=t-tradeAt,d=hypot(P[0]-P[6]+.03,P[1]-P[7]-.05,P[2]-P[8]-.02);
-    if(u>.26&&d<.10||u>.75){holding=it;trade=0;(it?right:left).hand.add(tool)}
+    if(u>.26&&d<.10||u>.75){holding=it;trade=0;grasp(it?right:left).add(tool)}
   }
-  const legRest=legs.geometry.attributes.position.array.slice(),legMesh=legs.geometry;
-  legMesh.attributes.position.setUsage?.(T.DynamicDrawUsage);
+  const legMesh=legs?.geometry,legRest=legMesh?.attributes.position.array.slice();
+  legMesh?.attributes.position.setUsage?.(T.DynamicDrawUsage);
 
   const hem=coat?.geometry,hemRest=hem?.attributes.position.array.slice(),tail={x:0,z:0,vx:0,vz:0};hem?.attributes.position.setUsage?.(T.DynamicDrawUsage);
   const put=(i,...v)=>{for(let k=0;k<v.length;k++)G[i+k]=v[k]};
@@ -243,7 +245,7 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat,free}){
     if(act==='ear'){
       // Cold air finds it. The hand goes up before he has thought about it.
       const k=smooth(u/.75)*smooth((4.6-u)/.9),flinch=smooth((u-.8)/.12)*exp(-max(0,u-.9)*2.6);
-      put(0,mix(rest[0],.075,k),mix(rest[1],.695,k),mix(rest[2],.175,k),mix(.2,.35,k),mix(.95,.9,k),mix(.2,-.1,k));
+      put(0,mix(rest[0],right.seat?.128:.075,k),mix(rest[1],right.seat?.690:.695,k),mix(rest[2],right.seat?.120:.175,k),mix(.2,.35,k),mix(.95,.9,k),mix(.2,-.1,k));
       G[17]=(-.15-.1*flinch)*k;G[15]=-.24*k;G[16]=.10*k+.08*flinch;G[12]=.045*k+.05*flinch;G[14]=.05*k;G[21]=.03*flinch;G[22]=.024*k;G[18]=.04*k;feels.ear=u<1.9?'pain':u<3.6?'sad':'calm';return 5.2;
     }
     if(act==='laugh'){
@@ -399,11 +401,11 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat,free}){
   return {
     get holding(){return holding},get hand(){return hand_},
     get since(){return clock-began},
-    get wink(){return winked},get brow(){return P[23]},get act(){return act},get felt(){return felt},
+    get wink(){return winked},get brow(){return P[23]},get act(){return act},get feet(){return feet},get hip(){return [P[18],P[19],P[20]]},get felt(){return felt},
     tick(t,dt,{talking,level=0,brush,attend=0,yaw=0,offer=0,reduced,near=1,speech=null,age=0,listening=0,tone,heard=9,spin=0,morning=false,act:told=null,mood=null,told:heardLine=null}){
       clock=t;winked=0;
       const saying=typeof speech==='string'?score(speech.replace(/\s+$/,''),level?.seconds||0,'vincent'):speech;
-      if(reduced){put(0,...(brush?rest:[-.275,-.115,.12,-.05,.75,.7]));put(6,...rest.slice(6),.014,0,0,yaw*.6,-.03,0,0,0,0,0,0,0);felt=soul.tick(t,0,{speech:saying,age,level,reduced:true});converse(0,0,brush,yaw,offer);if(!holding){holding=true;trade=0;right.hand.add(tool)}P.set(G);V.fill(0)}
+      if(reduced){put(0,...(brush?rest:[-.275,-.115,.12,-.05,.75,.7]));put(6,...rest.slice(6),.014,0,0,yaw*.6,-.03,0,0,0,0,0,0,0);felt=soul.tick(t,0,{speech:saying,age,level,reduced:true});converse(0,0,brush,yaw,offer);if(!holding){holding=true;trade=0;grasp(right).add(tool)}P.set(G);V.fill(0)}
       else{
         if(talking){
           puffing=dozing=tapping=0;if(pipe)pipe.visible=false;
@@ -440,10 +442,10 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat,free}){
       // A hand that moves leaves its fingers behind, and they catch up.
       if(dt&&!reduced){for(let i=0;i<2;i++){const v=i?V[1]:V[0]*.7-V[2]*.3,goal=max(-.5,min(.5,(i?.22:-.20)*v));dragV[i]+=dt*(210*(goal-drag[i])-17*dragV[i]);drag[i]+=dt*dragV[i]}}else drag.fill(0);
       right.drag=free&&(!holding||!brush)?drag:null;
-      if(free&&(!holding||!brush))free.tick(t,reduced?0:dt,hand_,{life:reduced?0:1,seed:3,squeeze:sat(loud)*exp(-(clock-kick)*4)*.8});
+      if(free&&(!holding||!brush||right.seat))free.tick(t,reduced?0:dt,holding&&brush?'brush':hand_,{life:reduced?0:1,seed:3,squeeze:sat(loud)*exp(-(clock-kick)*4)*.8});
       if(pipe?.visible){
         // The stem looks for the mouth, whatever the hand is doing.
-        rig.updateWorldMatrix(true,true);right.hand.worldToLocal(head.localToWorld(q2.set(.004,.046,.128))).sub(pipe.position).normalize();q.setFromUnitVectors(q3.set(0,1,0),q2);if(pipe.userData.on)pipe.quaternion.slerp(q,1-exp(-dt*16));else pipe.quaternion.copy(q);pipe.userData.on=true;
+        rig.updateWorldMatrix(true,true);grasp(right).worldToLocal(head.lips?head.lips.getWorldPosition(q2):head.localToWorld(q2.set(.004,.046,.128))).sub(pipe.position).normalize();q.setFromUnitVectors(q3.set(0,1,0),q2);if(pipe.userData.on)pipe.quaternion.slerp(q,1-exp(-dt*16));else pipe.quaternion.copy(q);pipe.userData.on=true;
       }else if(pipe)pipe.userData.on=false;
       felt.puff=puffing;felt.doze=dozing;
       for(const q of clouds){const u=t-q.userData.at,on=u>=0&&u<4.2;q.visible=on&&near>.2;if(on){q.position.set(q.userData.x-.05*u+.05*sin(u*1.7+q.userData.seed),1.60+.13*u,.30+.10*u);q.scale.setScalar(.5+.75*u);q.material.opacity=.72*smooth(u/.35)*(1-smooth((u-1.4)/2.7));q.rotation.z=u*.5+q.userData.seed}}
@@ -479,7 +481,7 @@ export function makePainter({rig,body,head,right,left,tool,legs,coat,free}){
         for(let i=0;i<b.length;i+=3){const u=sat((1.14-hemRest[i+1])/.4),w=u*u*1.5;b[i]=hemRest[i]+dx*w;b[i+2]=hemRest[i+2]+dz*w}
         p.needsUpdate=true;
       }
-      if(legs.geometry===legMesh&&near>.001){
+      if(legMesh&&legs.geometry===legMesh&&near>.001){
         const p=legMesh.attributes.position,b=p.array;
         for(let i=0;i<b.length;i+=3){
           const X=legRest[i],Y=legRest[i+1],Z=legRest[i+2],a=feet[X<0?0:1],k=smooth((Y-.11)/.72);

@@ -5,7 +5,7 @@ import {makeSitters,himself} from './sitters.js';
 // Behind the gold, half a year earlier: the bedroom in Arles. Everything in it
 // comes in pairs, the walls lean, and he is painting the man in the mirror.
 const {sin,cos,PI,min,max}=Math,TAU=2*PI;
-export function makeYellowHouse({shine,shadow}){
+export function makeYellowHouse({shine,shadow,people=null}){
   const scene=new T.Scene();scene.name='Gula huset';scene.background=new T.Color(0x2b3d5c);
   const oil=studies(),cloth=oil.clone();cloth.map=weave('cloth');cloth.side=T.DoubleSide;const root=new T.Group();scene.add(root);
   const c=new T.Color();
@@ -67,10 +67,10 @@ export function makeYellowHouse({shine,shadow}){
   const glow=shine(root,.05,1.6,-2.3,1.9,0xe9f0b0);glow.material.opacity=.3;
   const at=(x,z,rot=0)=>{const g=new T.Group();g.position.set(x,0,z);g.rotation.y=rot;root.add(g);return g},hands={mouth:{}};
   // He stands with his back to the wall and turns from the canvas to you.
-  const spot=[-.62,-.62,.12],him=makeSitters({at,oil,land:{height:()=>0,colliders:[]},shadow,shine,memory:spot},hands);
+  const spot=[-.62,-.62,.12],him=makeSitters({at,oil,land:{height:()=>0,colliders:[],people},shadow,shine,memory:spot},hands);
   const state={x:9,z:9,world:1};
   return {scene,hands,tick(t,cam,conversation,reduced){
-      glow.material.opacity=.28+.05*sin(t*.7);him(t,state,cam,conversation,reduced);
+      glow.material.opacity=.28+.05*sin(t*.7);people?.lit({x:.30,y:1.95,z:.58,power:1.45,moon:.80});him(t,state,cam,conversation,reduced);
     },
     // Arrive by the door, drift through the room, come to rest beside him.
     frame(cam,t,talking){

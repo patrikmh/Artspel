@@ -28,7 +28,7 @@ const files = {};
 const licenses = [];
 for (const name of readdirSync(join(root, 'dist/assets')).sort()) {
   // New York är för stort för en enda fil. Där visas det platta kapitlet.
-  if (name === 'folk' || /^(v-)?ny-/.test(name)) continue;
+  if (name === 'folk' || name === 'night' || /^(v-)?ny-/.test(name)) continue;
   const ext = name.split('.').pop();
   if (ext === 'txt') {
     licenses.push(read('assets/' + name));
@@ -40,7 +40,16 @@ for (const name of readdirSync(join(root, 'dist/assets')).sort()) {
   files[name] = 'data:' + mime[ext] + ';base64,' + bytes.toString('base64');
 }
 
-for (const name of ['soft.wasm','s-foley.mp3','boogie.mp3','night.jpg','cormorant.ttf']) {
+// Människorna i Stjärnenatt. Kropparna är redan text och läggs in som de är.
+for (const name of readdirSync(join(root, 'dist/assets/night')).sort()) {
+  const bytes = readFileSync(join(root, 'dist/assets/night', name));
+  assert(bytes.length && /\.(json|webp)$/.test(name), 'Okänd fil i dist/assets/night: ' + name);
+  files['night/' + name] = name.endsWith('.json')
+    ? 'data:application/json,' + bytes.toString('latin1').trim().replaceAll('"', '%22')
+    : 'data:image/webp;base64,' + bytes.toString('base64');
+}
+
+for (const name of ['night/hero.json','night/vincent.json','night/muscles.json','night/touch.webp','soft.wasm','s-foley.mp3','boogie.mp3','night.jpg','cormorant.ttf']) {
   assert(files[name], 'Saknar ' + name);
 }
 const font = files['cormorant.ttf'];

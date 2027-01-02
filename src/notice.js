@@ -23,7 +23,7 @@ export function makeNotice(){
       if(target){seen.set(target.id,t);until=t+1.1+2.3*chance(++count)*(target.live?1.3:1)}else rest=t+.35;
     }
     if(!target)return null;
-    out[0]=target.x;out[1]=target.z;out[2]=target.y;out[3]=1;return out;
+    out[0]=target.x;out[1]=target.z;out[2]=target.y;out[3]=1;out.id=target.id;return out;
   };
 }
 function inView(me,q,half){

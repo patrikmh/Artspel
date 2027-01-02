@@ -1257,11 +1257,11 @@ function tails(parent,mat,yarn,wears){
     const strip=new Strip({rows:short?16:26,cols:5,length:short?.68:1.12,width:short?.125:.172});
     return {strip,net:weave(strip.rows,5,h,n),drift:new Float64Array(6*meshes[k].tufts.length)};
   });
-  const wearer=makeWearer(wears),here=new T.Matrix4(),inverse=new T.Matrix4(),before=new T.Matrix4(),jump=new T.Matrix4();
+  const own=makeWearer(wears),here=new T.Matrix4(),inverse=new T.Matrix4(),before=new T.Matrix4(),jump=new T.Matrix4();
   const a=v(),b=v(),c=v(),blow=v(),nets=meshes.map(({n,h})=>new Float32Array(3*(n+1)*(h+1)));let placed=false;
   // Where the ends leave the knot, and which way their edges point.
   const knots=[{x:-.126,y:1.462,z:.158,ax:.030,az:.018},{x:-.062,y:1.456,z:.178,ax:.026,az:.010}];
-  return (t,{wind=0,calm=1,speed=0,frame=.016,world=0,ground=-1e9,robe=null})=>{
+  return Object.assign((t,{wind=0,calm=1,speed=0,frame=.016,world=0,ground=-1e9,robe=null,knot=null,wearer=own})=>{
     wearer.read();wearer.robe=robe;here.copy(parent.matrixWorld);inverse.copy(here).invert();
     // Put somewhere else in one frame: take the folds along.
     a.setFromMatrixPosition(here);b.setFromMatrixPosition(before);
@@ -1279,7 +1279,7 @@ function tails(parent,mat,yarn,wears){
     };
     for(let k=0;k<meshes.length;k++){
       const {m,n,h,tufts,detail,short}=meshes[k],{strip,net,drift}=strips[k],o=knots[+short],top=[];
-      for(let i=0;i<5;i++){const q=i/2-1;a.set(o.x+o.ax*q,o.y+.006*q,o.z+o.az*q-.012*q*q).applyMatrix4(here);top.push(a.x,a.y,a.z)}
+      if(knot)knot(short,top);else for(let i=0;i<5;i++){const q=i/2-1;a.set(o.x+o.ax*q,o.y+.006*q,o.z+o.az*q-.012*q*q).applyMatrix4(here);top.push(a.x,a.y,a.z)}
       // The short end lies closest to the coat, the long one on top of it.
       wearer.gap=short?.027:.040;
       strip.advance(frame,top,{gravity,wind:air,push:wearer.push,floor:ground+.012});
@@ -1316,7 +1316,7 @@ function tails(parent,mat,yarn,wears){
       }
       p.needsUpdate=true;m.geometry.computeVertexNormals();detail();
     }
-  }
+  },{meshes:meshes.map(q=>q.m)})
 }
 function coat(parent,mat){
   const s=new Surface();
@@ -1827,7 +1827,7 @@ export function makeFigure({shade=false}={}){
     gaze.scale.y=max(.02,1-closed);
     gaze.position.x=T.MathUtils.clamp(act.gazeX*(1-.7*noticing)-.003*(desired-attention)-.0052*(aim-seenX)-.0016*glance-.0022*T.MathUtils.clamp(3*(act.look?look-lastLook:0)/max(.01,frame),-1,1),-.0034,.0034);
     gaze.position.y=.136+.0022*T.MathUtils.clamp(raise-seenY,-.5,.5)+act.gazeY+.0011*sky-.0011*tidy;
-    breeze(t,motion,act.whirl+.32*wind*cos(root.rotation.y));
+    const real=own?.on(world);if(!real)breeze(t,motion,act.whirl+.32*wind*cos(root.rotation.y));
     // Hair has its own time. It drags on a start, rises after a landing
     // and swings on through when the head has already stopped.
     const hairY=(body.position.y-lastBob)/max(.004,frame);lastBob=body.position.y;
@@ -1856,8 +1856,8 @@ export function makeFigure({shade=false}={}){
     for(let i=0;i<2;i++){
       const sign=i?1:-1;
       ring.set(-.04+sign*.021,-.021,.001).applyEuler(satchel.rotation).add(satchel.position);
-      shoulder.set(.103+.021*sign,1.055+.009*sign,.14);
-      shoulder.lerp(from.copy(shoulder).applyMatrix4(lower),1-spine(shoulder.y));
+      if(real)own.hang(shoulder,sign);
+      else{shoulder.set(.103+.021*sign,1.055+.009*sign,.14);shoulder.lerp(from.copy(shoulder).applyMatrix4(lower),1-spine(shoulder.y))}
       const positions=link.geometry.attributes.position;
       positions.setXYZ(i,ring.x,ring.y,ring.z);positions.setXYZ(i+2,shoulder.x,shoulder.y,shoulder.z);
       positions.needsUpdate=true
@@ -1893,7 +1893,7 @@ export function makeFigure({shade=false}={}){
       elbow.rotation.x=max(.05,elbow.rotation.x+.2*Math.tanh(late.elbow/.2)*(1-.8*motion));
       wrist.rotation.x+=.4*Math.tanh(late.wrist/.4);
       const pose=poses[act.habit];
-      if(pose&&(!i||((act.habit==='hands'||act.habit==='warm')&&!holding))&&act.act>0){
+      if(pose&&!real&&(!i||((act.habit==='hands'||act.habit==='warm')&&!holding))&&act.act>0){
         // Work, not a held pose: the hand tugs, strokes or rubs while there.
         const busy=sat(act.last*2-1),m=i?-1:1,k=act.habit;
         const stroke=sin(5.6*t+(i?PI:0))*busy,slow=sin(2.7*t)*busy;
@@ -1936,7 +1936,7 @@ export function makeFigure({shade=false}={}){
       }
       // A raised hand: up from the elbow, two or three swings from the wrist.
       const hello=!i?wave:0;
-      if(hello>0){
+      if(hello>0&&!real){
         const w=sin((since-.3)*11.5)*smoothstep((since-.28)/.2)*smoothstep((1.75-since)/.4);
         arm.rotation.set(mix(arm.rotation.x,1.2+.03*w,hello),mix(arm.rotation.y,.2,hello),mix(arm.rotation.z,-1.16-.05*w,hello));
         elbow.rotation.x=mix(elbow.rotation.x,1.62,hello);elbow.rotation.z=mix(elbow.rotation.z,-.05+.34*w,hello);
@@ -1959,16 +1959,24 @@ export function makeFigure({shade=false}={}){
         elbow.rotation.x=mix(elbow.rotation.x,ahead?mix(.95,.35,f):mix(.55,.5,f),u);const q=max(0,env?.squash||0);arm.rotation.x-=.75*q;arm.rotation.z+=side*.35*q}
       if(env?.carry&&i){const u=env.carry;arm.rotation.set(mix(arm.rotation.x,.5+.12*airborne,u),mix(arm.rotation.y,0,u),mix(arm.rotation.z,.12,u));elbow.rotation.x=mix(elbow.rotation.x,.52+.2*airborne,u);elbow.rotation.z=mix(elbow.rotation.z,0,u);grip(.95)}
       if(tug){arm.rotation.z+=side*(.62*tug+.2*gazeDown);arm.rotation.x-=.28*tug;elbow.rotation.x+=.35*max(0,tug)}
-      arms[i].sleeve();
+      if(!real)arms[i].sleeve();
       if(brush)brush.visible=writing>.3||!!env?.brush;
     }
-    supple(lower);body.updateMatrix();
-    skirt(t,frame,skin,legs,{wind,calm,speed:s,stride:motion,home:shade?home.copy(root.matrixWorld).invert():null});
-    flutter(t,{wind,calm,speed:s,frame,world,ground:root.position.y,robe:skirt.robe});
+    if(real){
+      body.updateMatrix();own.tick({t,dt:frame,s,motion,run,act,env,wave,since,stoop,tug,airborne,gift,writing,reaching,holding,seated,wind,closed,sway:settle*.4,seen:n?.id,face:env?.face});
+      flutter(t,{wind,calm,speed:s,frame,world,ground:root.position.y,knot:own.knot,wearer:own.wearer});
+    }else{
+      supple(lower);body.updateMatrix();
+      skirt(t,frame,skin,legs,{wind,calm,speed:s,stride:motion,home:shade?home.copy(root.matrixWorld).invert():null});
+      flutter(t,{wind,calm,speed:s,frame,world,ground:root.position.y,robe:skirt.robe});
+    }
     looks.move(t,world);
   }
+  // In the valley she has a body of her own. What is built here then leads the way.
+  let own=null;
+  function embody(make){own=make({root,body,upper,arms,legs,node,gaze,satchel,brush:arms[1].brush,movement,kept:[satchel,link,errand.root,arms[1].brush,...flutter.meshes]});return own}
   tick(0,0);root.name='The wanderer';
-  return {root,tick,style,feet:movement.feet,silhouette,footprints,acting:acting.state,
+  return {root,tick,style,embody,get own(){return own},feet:movement.feet,silhouette,footprints,acting:acting.state,
     get plant(){return movement.plant},get planted(){return movement.planted}}
 }
 export function makeVillager(){

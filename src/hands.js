@@ -10,7 +10,7 @@ const {sin,cos,abs,min,max,exp,PI}=Math,mix=(a,b,t)=>a+(b-a)*t,sat=x=>min(1,max(
 export const shapes={
   rest:[.30,.40,.48,.56,.15,.5],open:[.02,.05,.09,.13,.9,1],soft:[.16,.24,.33,.42,.45,.8],point:[.0,.86,.94,.98,.0,.15],fist:[.95,1,1,1,0,0],
   pinch:[.56,.42,.30,.20,.5,.30],cup:[.34,.33,.34,.38,.2,.62],flat:[.0,.02,.03,.05,.12,.75],hook:[.55,.62,.7,.76,.1,.5],
-  one:[.02,.95,1,1,.0,.05],two:[.02,.03,1,1,.8,.05],three:[.02,.03,.06,1,.9,.05]
+  one:[.02,.95,1,1,.0,.05],two:[.02,.03,1,1,.8,.05],three:[.02,.03,.06,1,.9,.05],brush:[.64,.72,.84,.92,.10,.06],board:[.02,.03,.05,.10,.35,.62]
 };
 export const speaks={self:'soft',you:'soft',sky:'point',down:'point',far:'point',small:'pinch',big:'open',paint:'pinch',hand:'open',listen:'cup',light:'cup',count:'one',wait:'flat',eyes:'two',give:'open',shrug:'open',no:'one'};
 const bases=[[.034,.0125,.93],[.0125,.0125,1.04],[-.009,.0118,.98],[-.0295,.0102,.80]],steps=[0,.018,.036,.049,.060,.071,.080,.0855],girth=[1.12,1.0,1.06,.92,.95,.84,.74,.18];
