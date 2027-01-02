@@ -1,5 +1,9 @@
 import * as T from 'three';
 import {assetURL} from '../assets.js';
+import {lightGLSL} from './light.js';
+import {noiseSheet} from './noise.js';
+import * as pocket_ from './pocket.js';
+export {lightGLSL};
 // What the city is made of. One material draws all of it: brick, brownstone,
 // iron, tar, glass with a room behind it, painted signs and neon. Hundreds of
 // lamps are sorted into a grid over the streets, so every spot on every wall
@@ -52,13 +56,14 @@ export class Lamps{
   // Which lamps reach which cell. clear(x,z) tells whether a spot is in the
   // open, so that no lamp shines through a house into the next street.
   sort(clear=()=>true,only=null){
-    const {cell,w,h,cells}=this,best=[];
+    const {cell,w,h,cells}=this,best=[],all=[[0,0],[-.4,-.4],[.4,-.4],[-.4,.4],[.4,.4]].map(([a,b])=>[a*cell,b*cell]);
     const from=only||[0,0,w-1,h-1];
     for(let j=Math.max(0,from[1]);j<=Math.min(h-1,from[3]);j++)for(let i=Math.max(0,from[0]);i<=Math.min(w-1,from[2]);i++){
-      const X=this.x0+(i+.5)*cell,Z=this.z0+(j+.5)*cell;best.length=0;
+      const X=this.x0+(i+.5)*cell,Z=this.z0+(j+.5)*cell,spots=all.filter(([a,b],k)=>!k||clear(X+a,Z+b));best.length=0;
       for(let n=0;n<this.list.length;n++){
         const l=this.list[n],dx=l.x-X,dz=l.z-Z,d=Math.hypot(dx,dz);if(d>l.radius+cell*.71)continue;
-        if(l.see&&d>cell){let blocked=0;const s=Math.ceil(d/2);for(let q=1;q<s;q++)if(!clear(X+dx*q/s,Z+dz*q/s)){if(++blocked>2)break}if(blocked>2)continue}
+        // One corner of the cell that sees the lamp is enough: a shadow has to end at a house, not in the middle of a pavement.
+        if(l.see&&d>cell&&!spots.some(([a,b])=>{const ex=dx-a,ez=dz-b;let blocked=0;const s=Math.ceil(d/2);for(let q=1;q<s;q++)if(!clear(X+a+ex*q/s,Z+b+ez*q/s)&&++blocked>2)return false;return true}))continue;
         const q=Math.max(0,1-(Math.max(0,d-cell*.5)/l.radius)**4);best.push([n,(l.r+l.g+l.b)*q*q/(Math.max(0,d-cell*.5)**2+l.y*l.y*.25+1)]);
       }
       best.sort((a,b)=>b[1]-a[1]);const o=(j*w+i)*12;for(let k=0;k<12;k++)cells[o+k]=k<best.length?best[k][0]:65535;
@@ -102,28 +107,6 @@ void main(){
   float far=distance(w.xz,uFrom),up=clamp(uRise*1.6-far*.0022,0.,1.);up=1.-pow(1.-up,3.);vRise=up;w.y*=up;
   vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;
 }`;
-export const lightGLSL=`
-uniform sampler2D uLights;uniform highp usampler2D uGrid;uniform vec4 uBox;uniform ivec2 uCells;uniform float uDim;
-void cityLight(vec3 P,vec3 N,vec3 V,float ro,float wrap,int many,inout vec3 D,inout vec3 S){
-  ivec2 c=ivec2(floor((P.xz-uBox.xy)*uBox.z));
-  if(c.x<0||c.y<0||c.x>=uCells.x||c.y>=uCells.y)return;
-  float a=max(ro*ro,.0016),a2=a*a,nv=max(dot(N,V),.04);
-  for(int k=0;k<many;k++){
-    uvec4 q=texelFetch(uGrid,ivec2(c.x*3+k,c.y),0);
-    for(int j=0;j<4;j++){
-      uint i=q[j];if(i==65535u)return;
-      ivec2 t=ivec2(int(i&255u)*2,int(i>>8));
-      vec4 A=texelFetch(uLights,t,0),B=texelFetch(uLights,t+ivec2(1,0),0);
-      vec3 L=A.xyz-P;float d2=dot(L,L),r2=d2/(A.w*A.w);if(r2>1.)continue;
-      float d=sqrt(d2);L/=d;float win=1.-r2*r2;
-      float e=win*win/(d2+.12);
-      if(B.w>.5&&B.w<1.5)e*=.10+.90*smoothstep(-.25,.62,L.y);
-      float nl=dot(N,L),lam=clamp((nl+wrap)/((1.+wrap)*(1.+wrap)),0.,1.);
-      vec3 E=B.rgb*e*uDim;D+=E*lam;
-      if(nl>0.&&B.w<1.5){vec3 H=normalize(L+V);float nh=max(dot(N,H),0.),q2=nh*nh*(a2-1.)+1.;S+=E*nl*min(a2/(3.1416*q2*q2),900.)*.25/(max(dot(L,H),.1)*max(dot(L,H),.1)*(ro+.5));}
-    }
-  }
-}`;
 const fragment=`
 precision highp float;precision highp int;precision highp sampler2DArray;
 in vec3 vP,vN;in vec2 vUv;in vec4 vCol;flat in vec4 vDat;in float vRise;
@@ -152,7 +135,8 @@ vec3 warm(float s){return mix(vec3(1.,.60,.26),vec3(1.,.80,.52),s);}
 vec3 unfilm(vec3 t){return t/max(vec3(1.02)-t,vec3(.035));}
 vec2 lensed(vec2 P,float z,vec2 eye,float dist,vec4 box){return ((eye+(P-eye)*(dist/(dist+z)))-box.xy)/(box.zw-box.xy);}
 vec3 indoors(sampler2D C,sampler2D D,vec2 cell,vec2 grid,vec2 P,vec3 d,vec4 box,vec4 walls,vec2 eye,float dist,float deep,int steps,float flat_,float blend,vec2 gx,vec2 gy){
-  vec2 k=d.xy/max(d.z,.06);
+  // Nobody gets to look behind a hat: a photograph has nothing there but streaks.
+  vec2 k=d.xy/max(d.z,.06);k=vec2(1.25*tanh(k.x/1.25),.42*tanh(k.y/.42));
   // Where the ray leaves the empty room.
   float zx=k.x>0.?(walls.z-P.x)/max(k.x,1e-4):(walls.x-P.x)/min(k.x,-1e-4),zy=k.y>0.?(walls.w-P.y)/max(k.y,1e-4):(walls.y-P.y)/min(k.y,-1e-4),end=clamp(min(zx,zy),.02,deep);
   // From across the street the picture is enough; close by one looks round things.
@@ -182,6 +166,10 @@ void main(){
   if(m<17.5){
     int L=int(m+.5);vec3 q=vec3(uv/SC[L],float(L));vec4 r=texture(uRelief,q);alb=texture(uStone,q).rgb;if(L<2)alb=mix(vec3(dot(alb,vec3(.3,.59,.11))),alb,.84);
     vec2 g=r.xy*2.-1.;
+#ifdef GROUND
+    // The stones in the asphalt are no bigger than a fingernail: seen from where one stands, the same picture once more, much smaller.
+    if(L==9){float by=smoothstep(13.,2.5,far);vec3 q2=vec3(uv/SC[9]*3.7+.37,9.),q3=vec3(vec2(uv.y,-uv.x)/SC[9]*6.1+.11,9.);vec4 r2=texture(uRelief,q2),r3=texture(uRelief,q3);g=g*mix(.80,.16,by)+(r2.xy*2.-1.)*.62+(r3.xy*2.-1.)*.30;alb=mix(alb,texture(uStone,q2).rgb*.62+texture(uStone,q3).rgb*.40,.72*by);r.a=mix(r.a,r2.a,by);}
+#endif
     // The same wall is never the same twice.
     float big=vnoise(uv*.23+seed*7.)*.6+vnoise(uv*.9+seed*3.)*.4;alb*=.72+.56*big;
 #ifndef GROUND
@@ -191,6 +179,9 @@ void main(){
 #endif
     float soft=1.-.65*smoothstep(14.,60.,far);n=normalize(N+(T*g.x+B*g.y)*1.12*soft);ro=r.z;ao*=.45+.55*smoothstep(.18,.72,r.a);alb*=vCol.rgb*2.;
     if(L==5){metal=.0;f0=.05;}
+    // Old paint comes off in flakes, and under them it is rust, not night.
+    if(L==17){float ch=smoothstep(.645,.56,r.a);alb=mix(alb,vec3(.115,.052,.026)*(.6+.8*vnoise(uv*90.)),ch*.85);n=normalize(mix(n,N,ch*.6));ao=mix(ao,1.,ch);ro=mix(ro,.8,ch);}
+    if(L==14)alb=mix(alb,vec3(.120,.112,.095)*(.6+.8*dot(alb,vec3(.33))*3.),.45);
     alb*=mix(1.,.62,wet);ro=mix(ro,ro*.45+.06,wet*.85);
   }else if(m<20.5){
     // Glass. uv is metres from the lower left corner, the size comes along.
@@ -308,6 +299,8 @@ void main(){
     film*=1.-white;pool*=1.-white;
 #endif
   }
+  // Where the surface turns faster than the picture can follow, a highlight is spread out, not sprinkled.
+  {vec3 a=dFdx(n),b=dFdy(n);float q=ro*ro;ro=sqrt(sqrt(q*q+min(.16,.30*(dot(a,a)+dot(b,b)))));}
   vec3 D=vec3(0.),S=vec3(0.);cityLight(vP,n,V,ro,wrap,LIT,D,S);
   vec3 amb=mix(uGlow*.55,uSky*.8+uGlow*.35,n.y*.5+.5)*ao;
   float nv=max(dot(n,V),0.),fr=f0+(1.-f0)*pow(max(1.-nv,0.),5.)*(1.-ro*.85);
@@ -362,14 +355,20 @@ export function makeHalos(stuff,list){
   const o=new T.Points(g,m);o.frustumCulled=false;o.renderOrder=20;return o;
 }
 // Everything that all of the city shares, once.
-export function makeStuff(surfaces,lamps,{signs=null,show=null,lite=false,dry=false}={}){
+export function makeStuff(surfaces,lamps,{signs=null,show=null,lite=false,dry=false,bake=null}={}){
   const u={
     uStone:{value:surfaces.colour},uRelief:{value:surfaces.relief},uSigns:{value:signs},uShow:{value:show?.colour},uShowD:{value:show?.depth},uHome:{value:show?.home},uHomeD:{value:show?.homeDepth},uShut:{value:0},uEnv:{value:null},uEnvOn:{value:0},
-    uLights:{value:lamps.tex},uGrid:{value:lamps.grid},uBox:{value:new T.Vector4(lamps.x0,lamps.z0,1/lamps.cell,0)},uCells:{value:new T.Vector2(lamps.w,lamps.h)},uDim:{value:1},
+    uLights:{value:lamps.tex},uGrid:{value:lamps.grid},uBox:{value:new T.Vector4(lamps.x0,lamps.z0,1/lamps.cell,0)},uCells:{value:new T.Vector2(lamps.w,lamps.h)},uDim:{value:1},uTick:{value:0},
     uEye:{value:new T.Vector3()},uSky:{value:new T.Color(.020,.025,.038)},uGlow:{value:new T.Color(.060,.050,.042)},uHaze:{value:new T.Color(.034,.033,.037)},uTime:{value:0},uFog:{value:.0052},uOwn:{value:0},uParty:{value:0},uSnow:{value:0},uDance:{value:new T.Vector3()},uDry:{value:dry?1:0},
     uKey:{value:new T.Vector4(0,0,0,0)},uKeyC:{value:new T.Color(1,.84,.66)},uRise:{value:1},uFrom:{value:new T.Vector2()},uFlip:{value:0},uWind:{value:new T.Vector3(.6,0,.4)},
     uWell:{value:[0,1,2].map(()=>new T.Vector4(1e5,1e5,0,0))},uWellN:{value:[0,1,2].map(()=>new T.Vector4(0,1,0,0))},uMirror:{value:null},uGutter:{value:null},uGut:{value:new T.Vector4()},uMirrorOn:{value:0},uScreen:{value:new T.Vector2(1,1)},uPuddle:{value:0}
   };
+  // A phone gets light that was worked out beforehand, and one program for each kind of surface.
+  if(bake){
+    Object.assign(u,bake.u,{uNoise:{value:noiseSheet()},uStreak:{value:null},uRings:{value:Array.from({length:pocket_.RINGS},()=>new T.Vector4())}});
+    const make=(defines={},own=null,opts={},frag=pocket_.walls)=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:vertex,fragmentShader:frag,uniforms:own?{...u,...own}:u,defines:{FIELD:1,...defines},...opts}),city=make(),thin=make({DOUBLE:1},null,{side:T.DoubleSide});
+    return {u,lamps,field:true,bake,city,thin,panes:make({},null,{},pocket_.panes),signs:make({SIGNS:1}),ground:make({},null,{},pocket_.ground),tree:make({SWAY:1}),own:({GROUND,...defines}={},own,opts)=>make(defines,own,opts,GROUND?pocket_.ground:pocket_.walls),mirrored:city,mirroredThin:thin};
+  }
   const make=(defines={},own=null,opts={})=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:vertex,fragmentShader:fragment,uniforms:own?{...u,...own}:u,defines:{LIT:lite?1:3,ROOM:lite?5:9,SHOP:lite?7:14,...defines},...opts});
   return {u,lamps,city:make(),ground:make({GROUND:1}),thin:make({DOUBLE:1},null,{side:T.DoubleSide}),tree:make({SWAY:1}),own:(defines,own,opts)=>make(defines,own,opts),
     // Cheaper light for the picture upside down.
@@ -419,29 +418,80 @@ export function makeBodies(stuff,{lite=false}={}){
   const cache=new Map(),shared=stuff.u,own={value:0};
   return (what,{skin=null,weave=9,shade=null,keep=own,key=''}={})=>{
     const id=what+'|'+weave+'|'+key+(skin?skin.uuid:'')+(shade?shade.getHexString():'');if(cache.has(id))return cache.get(id);
-    const m=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:bodyVertex,fragmentShader:bodyFragment,side:T.DoubleSide,defines:{LIT:lite?1:2},uniforms:{...shared,uSkin:{value:skin},uForm:{value:skin?.userData?.form||null},uWhat:{value:what},uWeave:{value:weave},uShade:{value:shade||new T.Color(1,1,1)},uOwn:keep,uDamp:{value:.5}}});m.userData.lit=true;cache.set(id,m);return m;
+    const m=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:bodyVertex,fragmentShader:bodyFragment,side:T.DoubleSide,defines:{LIT:lite?1:2,...(stuff.field?{FIELD:1}:{})},uniforms:{...shared,uSkin:{value:skin},uForm:{value:skin?.userData?.form||null},uWhat:{value:what},uWeave:{value:weave},uShade:{value:shade||new T.Color(1,1,1)},uOwn:keep,uDamp:{value:.5}}});m.userData.lit=true;cache.set(id,m);return m;
   };
 }
 
+// Cloth is put on a body that moves. It gathers inside the elbow, pulls from
+// the armpit, falls in flutes below the waist and stacks at the knee. The same
+// sum moves the corners of the cloth and turns the light on it. x: height in
+// metres, y: how much of it is missing, which is how deep it lies.
+const drapeGLSL=`
+uniform vec3 uArmA,uArmB,uArmC;uniform vec4 uFlex,uLegs;uniform float uHem,uTwist,uStiff;
+float h3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+#if defined(FINE)||defined(FACE)
+// Rounded tops with a crease between them, and here and there a pinched ridge.
+float rid(vec3 p){float a=1.-abs(2.*n3(p)-1.),b=1.-abs(2.*n3(p*1.9+3.1)-1.);return .62*(1.-a*a*a)+.38*b*b;}
+void lay(inout vec2 o,float amp,float k){o.x+=amp*k;o.y+=amp*(1.-k);}
+vec2 drape(vec3 p){
+  float sd=p.x<0.?0.:1.,s2=sd*17.;vec2 o=vec2(0.);vec3 q=vec3(abs(p.x),p.y,p.z),ab=uArmB-uArmA,bc=uArmC-uArmB;float lab=length(ab),lbc=length(bc),t1=clamp(dot(q-uArmA,ab)/(lab*lab),0.,1.),t2=clamp(dot(q-uArmB,bc)/(lbc*lbc),0.,1.25);
+  vec3 r1=q-uArmA-ab*t1,r2=q-uArmB-bc*t2;bool low=dot(r2,r2)<dot(r1,r1);vec3 r=low?r2:r1;float d=length(r),s=low?t2*lbc:-(1.-t1)*lab,arm=smoothstep(.100,.072,d)*smoothstep(-.005,.040,q.x-uArmA.x+.055);
+  float an=atan(r.z,r.x),bend=sd<.5?uFlex.x:uFlex.y,lift=sd<.5?uFlex.z:uFlex.w,top=smoothstep(uArmA.y+.05,uArmA.y-.045,q.y);
+  // The sleeve: crosswise round the elbow, lengthwise and lazy elsewhere.
+  float elbow=exp(-s*s/.0072),in_=.5+.5*cos(an-1.3),cuff=smoothstep(lbc*.45,lbc*.85,s);
+  if(arm>.01){lay(o,arm*top*(.0028+.0105*bend*in_)*elbow,rid(vec3(s*23.+.8*sin(an+1.),an*.7+s2,2.)));
+    lay(o,arm*top*.0060*(1.-elbow*.75),rid(vec3(s*5.0+an*.25,an*.95+s2+s*3.,7.)));
+    lay(o,arm*.0048*cuff,rid(vec3(s*24.+.6*sin(an*2.),an*.6+s2,11.)));}
+  // The chest and the back: from the armpit, and across when the body turns.
+  float body=1.-arm,up=smoothstep(.94,1.10,q.y)*top;
+  if(body*up>.01){vec2 c=vec2(uArmA.x-.012-q.x,q.y-uArmA.y+.095);float cr=length(c);
+    lay(o,body*up*(.0036+.0085*lift)*exp(-cr*cr/.022)*smoothstep(.012,.055,cr),rid(vec3((c.y*.86-c.x*.5)*23.+2.*n3(vec3(q.xy*12.,2.)),(c.x*.86+c.y*.5)*4.5,4.+s2+sign(p.z))));
+    lay(o,body*up*.0046*(1.+1.5*abs(uTwist)),rid(vec3(p.x*5.5+p.y*(6.+9.*uTwist),p.y*3.8-p.x*2.,p.z*4.+9.)));}
+  float ta=atan(p.x,p.z),waist=exp(-pow((q.y-.985)/.055,2.));if(waist>.02)lay(o,body*waist*.0050,rid(vec3(ta*1.6,q.y*21.+sin(ta*3.)*.6,5.)));
+  // Below the waist: a coat or a skirt hangs, trousers break.
+  float coat=step(uHem+.001,q.y)*smoothstep(.97,.82,q.y);if(coat>.01)lay(o,body*coat*smoothstep(.99,uHem,q.y)*.0165,(.72*pow(.5+.5*sin(ta*9.+2.4*n3(vec3(ta*1.5,q.y*2.4,1.))+sin(ta*2.)*1.4),1.5)+.28)*(.45+.55*n3(vec3(ta*2.2,q.y*1.6,8.))));
+  if(q.y<uHem){float k=sd<.5?uLegs.x:uLegs.y,hp=sd<.5?uLegs.z:uLegs.w,ky=q.y-.475,la=atan(p.z,q.x-.10),kn=exp(-ky*ky/.007);
+    lay(o,(.0030+.0090*k*(.5-.5*sin(la)))*kn,rid(vec3(q.y*22.,la*.7+s2,3.)));lay(o,.0052,rid(vec3(q.y*4.0,la*1.0+s2,6.)));lay(o,.0090*smoothstep(.27,.09,q.y),rid(vec3(q.y*19.+sin(la+s2)*.8,la*.6+s2,12.)));lay(o,(.0022+.0090*hp)*smoothstep(.68,.86,q.y),rid(vec3(q.y*17.-q.x*15.,la*.7+s2,15.)));}
+  return o*uStiff;
+}
+#endif
+`;
 // ——— Real people ———
 // Everything a person is made of in one go, told apart by a mark on every
 // corner: 0 skin, 1 cloth, 2 hair, 3 leather, 4 metal, 5 eye, 6 mouth.
 const fleshVertex=`
-in vec4 tint,mark;out vec3 vP,vN,vR,vO;out vec4 vC;out vec2 vUv;flat out float vK;
+in vec4 tint,mark;out vec3 vP,vN,vR,vO;out vec4 vC;out vec2 vUv;flat out float vK;out float vDeep;uniform vec2 uToe;uniform vec4 uTail;uniform float uNear,uTime;
+${drapeGLSL}
 #include <skinning_pars_vertex>
-void main(){vUv=uv;vC=tint;vK=mark.x;vR=position;vO=normal;mat4 m=skinWeight.x*getBoneMatrix(skinIndex.x)+skinWeight.y*getBoneMatrix(skinIndex.y)+skinWeight.z*getBoneMatrix(skinIndex.z)+skinWeight.w*getBoneMatrix(skinIndex.w);
-  vec4 w=m*vec4(position,1.);w/=max(w.w,1e-4);vP=w.xyz;vN=normalize(mat3(m)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
+void main(){vUv=uv;vC=tint;vK=mark.x;vR=position;vO=normal;vDeep=0.;vec3 at=position,up=normal;
+  // Leather bends where the toes do.
+  if(mark.x>2.5&&mark.x<3.5&&position.y<.14){float b=(position.x<0.?uToe.x:uToe.y)*smoothstep(.092,.142,position.z),s=sin(-b),c=cos(-b);vec2 q=vec2(at.z-.118,at.y+.0235);at.z=.118+q.x*c+q.y*s;at.y=-.0235+q.y*c-q.x*s;up=vec3(normal.x,normal.y*c-normal.z*s,normal.z*c+normal.y*s);}
+  if(mark.x>1.5&&mark.x<2.5){if(mark.y>0.)vK=2.25;else if(mark.z>0.){vK=1.62+.26*mark.z/255.;vDeep=mark.w/255.;}}
+  if(mark.x>.5&&mark.x<1.5){
+    // The ends of a scarf have a life of their own.
+    if(mark.y>0.){vK=1.25;if(mark.z>0.){float w=mark.z/255.,l=mark.w/255.*.45;vec2 o=uTail.xy*w*w+vec2(.012,.016)*w*uTail.z*vec2(sin(uTime*5.3-l*16.),sin(uTime*6.7-l*19.+1.));at.xz+=o;at.y+=min(.06,dot(o,o)/max(.05,2.*l));up=normalize(up+vec3(-o.x*1.2,0.,-o.y*1.2)*step(0.,w));}}
+#if defined(FINE)||defined(FACE)
+    else if(uNear>.01&&position.y<uArmA.y+.05){
+      vec2 o=drape(position);vec3 t1=normalize(abs(normal.y)<.9?cross(normal,vec3(0.,1.,0.)):cross(normal,vec3(1.,0.,0.))),t2=cross(normal,t1);const float e=.0055;
+      float g1=(drape(position+t1*e).x-o.x)/e,g2=(drape(position+t2*e).x-o.x)/e;float calm=1.-mark.z/255.;up=normalize(normal-(t1*g1+t2*g2)*uNear*calm);at+=normal*((o.x-o.y)*.5*calm-.003*(1.-calm))*uNear;vDeep=clamp(o.y/.0125,0.,1.)*uNear;}
+#endif
+  }
+  mat4 m=skinWeight.x*getBoneMatrix(skinIndex.x)+skinWeight.y*getBoneMatrix(skinIndex.y)+skinWeight.z*getBoneMatrix(skinIndex.z)+skinWeight.w*getBoneMatrix(skinIndex.w);
+  vec4 w=m*vec4(at,1.);w/=max(w.w,1e-4);vP=w.xyz;vN=normalize(mat3(m)*up);gl_Position=projectionMatrix*viewMatrix*w;}`;
 const fleshFragment=`
 precision highp float;precision highp int;precision highp sampler2DArray;
-in vec3 vP,vN,vR,vO;in vec4 vC;in vec2 vUv;flat in float vK;out vec4 pc_fragColor;
+in vec3 vP,vN,vR,vO;in vec4 vC;in vec2 vUv;flat in float vK;in float vDeep;out vec4 pc_fragColor;
 uniform sampler2DArray uStone,uRelief;uniform sampler2D uMap,uForm;uniform samplerCube uEnv;
 uniform vec3 uEye,uSky,uGlow,uHaze,uKeyC;uniform vec4 uKey,uHair;uniform float uTime,uFog,uEnvOn,uOwn,uWet,uTailor,uCape;uniform vec4 uFold,uFace;uniform vec3 uGaze,uLips;uniform float uLash;
 ${lightGLSL}
 vec3 env(vec3 r,float ro){return uEnvOn>.5?textureLod(uEnv,r,ro*5.5).rgb:mix(uGlow,uSky,smoothstep(-.05,.75,r.y));}
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
-float h3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
-float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+${drapeGLSL}
 float furrow(float d,float w){return exp(-d*d/(w*w));}
+#if HAIR==2
+float strokes(vec2 p,float a,float w,float l,float s){vec2 d=vec2(cos(a),sin(a));float c=dot(p,vec2(-d.y,d.x))/w,id=floor(c),u=dot(p,d)/l+h2(vec2(id,s))*13.,n=floor(u),f=u-n,r=h2(vec2(id+n*7.,s+3.));float x=abs(c-id-.5+(r-.5)*.42+(f-.4)*(r-.5)*.9);return smoothstep(.40,.12,x)*smoothstep(0.,.10,f)*smoothstep(1.,.45,f)*step(.14,r);}
+#endif
 // Forehead, between the brows, round the eyes, from nose to mouth, under the
 // eye. x: how deep, y: how much light it loses.
 vec2 folds(vec3 p,float px){
@@ -457,11 +507,27 @@ vec2 folds(vec3 p,float px){
 mat2x3 along(vec3 N,vec2 uv){vec3 a=dFdx(vP),b=dFdy(vP);vec2 c=dFdx(uv),d=dFdy(uv);vec3 p=cross(b,N),q=cross(N,a),T=p*c.x+q*d.x,B=p*c.y+q*d.y;float iv=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-14));return mat2x3(T*iv,B*iv);}
 void main(){
   vec4 tex=texture(uMap,vUv);float K=floor(vK+.5);
+#if HAIR>0
+  bool brow=vK>2.1&&vK<2.4,tash=vK>1.6&&vK<1.9;
+#endif
 #if HAIR==1
-  if(K>1.5&&K<2.5&&tex.a<.52)discard;
-  if(K>1.5&&K<2.5&&abs(vR.y-uFace.x)<.0105&&vR.z>uFace.y-.004&&abs(abs(vR.x)-uFace.z)<.022&&tex.a<mix(.84,.66,uLash))discard;
+#ifdef SOFT
+  if(brow||tash)discard;
+#endif
+  if(K>1.5&&K<2.5&&tex.a<(brow?.34:.52))discard;
+  if(!brow&&K>1.5&&K<2.5&&abs(vR.y-uFace.x)<.0105&&vR.z>uFace.y-.004&&abs(abs(vR.x)-uFace.z)<.022&&tex.a<mix(.84,.66,uLash))discard;
 #elif HAIR==2
-  if(tex.a>.56||tex.a<.04)discard;
+  float browA=0.;
+  if(brow){
+    // Hair by hair: nearly upright by the nose, lying down towards the temple.
+    vec2 p=vec2(abs(vR.x),vR.y);float mask=textureLod(uMap,vUv,2.6).a,t=clamp((p.x-.009)/.042,0.,1.),px=length(fwidth(vR))*.7,k=0.;
+    k=max(k,strokes(p,1.22,.00050,.0062,3.)*smoothstep(.40,.10,t));k=max(k,strokes(p,.72,.00046,.0074,11.)*smoothstep(.0,.16,t)*smoothstep(.74,.40,t));k=max(k,strokes(p,.30,.00046,.0080,23.)*smoothstep(.24,.48,t));k=max(k,strokes(p,.02,.00050,.0078,37.)*smoothstep(.46,.72,t));k=max(k,strokes(p+.0031,.52,.00062,.0066,51.)*.8);
+    k=mix(k,.58,smoothstep(.00030,.00085,px));browA=clamp(smoothstep(.10,.62,mask)*(k*1.15+smoothstep(.45,.95,mask)*.34),0.,.94)*smoothstep(0.,.10,t+.03);if(browA<.02)discard;
+  }else if(tash){
+    // Six hairs to a ribbon, none of them as long as the next.
+    float s=(vK-1.62)/.26,t=vC.a,k=0.,w=fwidth(vDeep);for(int i=0;i<6;i++){float r=h2(vec2(s*91.,float(i)*3.7)),c=(float(i)+.5)/6.+.08*(r-.5)+.05*sin(t*3.+r*9.),l=.55+.45*r;k=max(k,smoothstep(.090+w*.5,.035,abs(vDeep-c))*smoothstep(l,l-.35,t)*(.75+.25*r));}
+    browA=mix(k,.62*smoothstep(1.,.5,t),smoothstep(.20,.55,w))*smoothstep(0.,.07,t+.02)*.96;if(browA<.02)discard;
+  }else if(tex.a>.56||tex.a<.04)discard;
 #endif
   // Shoulders and upper arms are under the cape, whatever the arms are doing.
   if(uCape>.5&&K>.5&&K<1.5&&(uCape>2.5?vR.x:uCape>1.5?-vR.x:abs(vR.x))>.105&&vR.y>1.088&&tex.g*vC.g*vC.g>tex.b*vC.b*vC.b*.7)discard;
@@ -469,13 +535,13 @@ void main(){
   vec3 alb=tex.rgb*vC.rgb*vC.rgb,n=N;float ao=vC.a,ro=.86,wrap=.20,f0=.04,gloss=.2,nap=0.,metal=0.;
   mat2x3 F=along(N,vUv);vec3 r=texture(uForm,vUv).xyz*2.-1.;r.y=-r.y;
   bool skin=K<.5;
-  if(skin){n=normalize(N+(F[0]*r.x+F[1]*r.y)*1.15);float l=dot(alb,vec3(.33));ro=mix(.56,.40,smoothstep(.02,.35,l));ro+=.10*(h2(floor(vUv*2048.))-.5);wrap=.10;gloss=.95;f0=.030;
+  if(skin){n=normalize(N+(F[0]*r.x+F[1]*r.y)*1.15);float l=dot(alb,vec3(.33));ro=mix(.56,.40,smoothstep(.02,.35,l));ro+=.10*(n3(vR*1150.)-.5);wrap=.10;gloss=.95;f0=.030;
     // Dark skin is brown, not red, and it is never one colour all over.
     float lk=dot(alb,vec3(.3,.55,.15));alb=mix(vec3(lk)*vec3(1.05,.98,.92),alb,mix(.72,.96,smoothstep(.02,.20,lk)));
 #if defined(FINE)||defined(FACE)
     if(far<3.2&&vR.y>uFace.x-.085&&vO.z>-.15){
       float px=length(fwidth(vR))*.7,close=smoothstep(3.2,1.6,far),H=0.,front=smoothstep(.05,.35,vO.z);vec2 w=folds(vR,px)*close*front*smoothstep(.12,.42,dot(N,V));
-      float pore=n3(vR*1500.)*.6+n3(vR*760.)*.4,fine=smoothstep(.00075,.00025,px)*close;H-=w.x*.00062;H-=smoothstep(.58,.82,pore)*.000085*fine;H+=(n3(vR*vec3(330.,420.,330.))-.5)*.00010*close*smoothstep(.0016,.0006,px);
+      float pore=n3(vR*1500.)*.6+n3(vR*760.)*.4,fine=smoothstep(.00075,.00025,px)*close;H-=w.x*.00062;H-=smoothstep(.55,.85,pore)*.000036*fine;H+=(n3(vR*vec3(330.,420.,330.))-.5)*.000055*close*smoothstep(.0016,.0006,px);
       vec3 sx=dFdx(vP),sy=dFdy(vP),r1=cross(sy,n),r2=cross(n,sx);float det=dot(sx,r1);vec3 gr=sign(det)*(dFdx(H)*r1+dFdy(H)*r2);vec3 n1=abs(det)*n-gr*1.75;if(dot(n1,n1)>1e-24)n=normalize(n1);
       // It is the last night of December: noses, cheeks and ears know it.
       {vec3 q=vec3(abs(vR.x),vR.y-uFace.x,vR.z-uFace.y);float cold=.9*exp(-dot((q-vec3(.031,-.027,-.006))*vec3(44.,52.,30.),(q-vec3(.031,-.027,-.006))*vec3(44.,52.,30.)))+.8*exp(-dot((q-vec3(0.,-.024,.021))*vec3(75.,80.,60.),(q-vec3(0.,-.024,.021))*vec3(75.,80.,60.)));alb=mix(alb,alb*vec3(1.06,.74,.70),cold*.50*close*smoothstep(.10,.40,lk)*(.7+.6*n3(vR*70.)));}
@@ -489,11 +555,13 @@ void main(){
   }
   else if(K<1.5){
     n=normalize(N+(F[0]*r.x+F[1]*r.y)*.95);wrap=.42; // wool lets the light round the corner
-#ifdef FINE
+    alb*=mix(1.,.70,smoothstep(.42,.86,dot(alb,vec3(.3,.55,.15)))); // and the whitest shirt is not a lamp
+#ifdef TAILOR
     vec3 a=abs(vO);vec2 w=a.x>a.y&&a.x>a.z?vR.zy:a.z>a.y?vR.xy:vR.xz;float k=smoothstep(4.5,1.2,far);if(k>0.){w*=15.;vec4 q=texture(uRelief,vec3(w,12.));float th=texture(uStone,vec3(w,12.)).g;mat2x3 G=along(N,w);vec2 g=(q.xy*2.-1.)*k*.42;n=normalize(n+G[0]*g.x+G[1]*g.y);alb*=mix(1.,.62+.95*th,k*.75);}
 #endif
     nap=.55;gloss=.16;
-#ifdef FINE
+    alb*=1.-.22*vDeep*vDeep;ao*=1.-.30*vDeep;
+#ifdef TAILOR
     // The coat you came in: seams, a half belt with two horn buttons, a vent,
     // flaps over the pockets, and a scarf that somebody knitted.
     if(uTailor>.5&&far<9.){
@@ -517,24 +585,45 @@ void main(){
       vec3 sx=dFdx(vP),sy=dFdy(vP),r1=cross(sy,n),r2=cross(n,sx);float det=dot(sx,r1);vec3 gr=sign(det)*(dFdx(H)*r1+dFdy(H)*r2);n=normalize(abs(det)*n-gr*1.35);alb=mix(alb*dark,horn,hornK);ro=mix(ro,.22,hornK);gloss=mix(gloss,.9,hornK);
     }
 #endif
-  }else if(K<2.5){n=normalize(N+(F[0]*r.x+F[1]*r.y)*1.7);ro=mix(.62,.44,uWet);gloss=mix(.10,.34,uWet)*uHair.w;wrap=.35;alb=min(alb,uHair.rgb);}
+  }else if(K<2.5){n=normalize(N+(F[0]*r.x+F[1]*r.y)*1.7);ro=mix(.62,.44,uWet);gloss=mix(.10,.34,uWet)*uHair.w;wrap=.35;alb=min(alb,uHair.rgb);if(vK>1.6&&vK<1.9){ao=1.;gloss*=.30;ro=.75;}
+    // Short curls gone grey: pepper and salt, but not pixels.
+    if(uHair.w<.2&&vK>1.95&&vK<2.05){float g=n3(vR*420.);alb=mix(alb,vec3(.085,.080,.075)*(.55+.9*g),.82);n=normalize(mix(n,N,.5));}
+#if HAIR==2
+    // A brow is thin: the skin shines through it, and it never shines itself.
+    if(brow){alb=alb*1.25+vec3(.010,.006,.004);ro=.8;gloss=.05;n=normalize(mix(n,N,.7));}
+#endif
+  }
   else if(K<3.5){n=normalize(N+(F[0]*r.x+F[1]*r.y)*.8);ro=.40;gloss=.62;f0=.040;}
   else if(K<4.5){metal=1.;ro=.24;f0=.8;}
   else if(K<5.5){ro=.075;gloss=1.;f0=.038;wrap=.40;alb*=.90;
     // The ball lies deep under the lid: dark above, rose in the corners.
     vec3 q=vec3(abs(vR.x)-uFace.z,vR.y-uFace.x,vR.z-uFace.y)/.0070;float up_=q.y-sin(uGaze.y)*.85,sd=abs(q.x+(vR.x<0.?-1.:1.)*sin(uGaze.x)*.85),wh=smoothstep(.25,.55,dot(alb,vec3(.33)));
     float lid=mix(1.,.42,smoothstep(.12,.72,up_))*mix(1.,.80,smoothstep(-.40,-.80,up_))*mix(1.,.58,smoothstep(.50,1.05,sd));alb*=lid;ao*=mix(1.,lid,.5);alb=mix(alb,alb*vec3(1.02,.84,.80),wh*smoothstep(.30,.95,sd));}
-  else{ro=.24;gloss=.7;wrap=.4;if(vR.y>uFace.x-.10){alb*=.74;ao*=.70;}}
+  else{ro=.24;gloss=.7;wrap=.4;if(vR.y>uFace.x-.10){float l=dot(alb,vec3(.33));float t=smoothstep(.20,.42,l)*step(alb.r,alb.b*2.1);alb=mix(alb*.74,vec3(.58,.56,.52),.72*t);ao*=mix(.70,.92,t);}}
   // The inside of a cheek, seen between the lips.
   if(skin&&back&&vR.y>uFace.x-.10){alb=vec3(.055,.012,.010);ro=.5;ao*=.25;}
-  vec3 D=vec3(0.),S=vec3(0.);cityLight(vP,n,V,ro,wrap,LIT,D,S);
+  {vec3 a=dFdx(n),b=dFdy(n);float q=ro*ro;if(K<4.5)ro=sqrt(sqrt(q*q+min(.16,.30*(dot(a,a)+dot(b,b)))));}
+  vec3 D=vec3(0.),S=vec3(0.);
+#ifdef FIELD
+  float lone=smoothstep(uNearAt.z,uNearAt.z*.55,distance(vP.xz,uNearAt.xy));{vec3 Sf=vec3(0.);cityLight(vP,n,V,ro,wrap,1,D,Sf);D*=mix(1.,.34,lone);S=Sf*(1.-lone);if(lone>0.){vec3 Dn=vec3(0.),Sn=vec3(0.);nearLight(vP,n,V,ro,wrap,Dn,Sn);D+=Dn*.78*lone;S+=Sn*lone;
+#ifdef FACE
+  if(skin&&far<9.){vec3 E=vec3(0.),Z=vec3(0.);nearLight(vP,normalize(mix(n,N,.75)),V,ro,.40,E,Z);D+=(E-Dn)*.78*lone*vec3(.82,.34,.18);}
+#endif
+  }}
+#else
+  cityLight(vP,n,V,ro,wrap,LIT,D,S);
+#endif
 #ifdef FINE
   // Under the skin red light travels further than blue: shadows get warm edges.
   if(skin&&far<9.){vec3 E=vec3(0.),Z=vec3(0.);cityLight(vP,normalize(mix(n,N,.75)),V,ro,.40,LIT,E,Z);D=vec3(mix(D.r,E.r,.82),mix(D.g,E.g,.34),mix(D.b,E.b,.18));}
 #endif
   // Whoever is spoken to stands in a little light of their own.
-  if(uKey.w>0.){vec3 L=uKey.xyz-vP;float d2=dot(L,L);if(d2<9.){L*=inversesqrt(d2);float e=uKey.w/(d2+.3)*smoothstep(9.,2.5,d2),nl=dot(n,L);D+=uKeyC*e*clamp((nl+wrap+.12)/1.25,0.,1.);if(nl>0.)S+=uKeyC*e*nl*1.5*pow(max(dot(n,normalize(L+V)),0.),30.);}}
+  if(uKey.w>0.){vec3 L=uKey.xyz-vP;float d2=dot(L,L);if(d2<9.){L*=inversesqrt(d2);float e=uKey.w/(d2+.3)*smoothstep(9.,2.5,d2),nl=dot(n,L);D+=uKeyC*e*clamp((nl+wrap+.12)/1.25,0.,1.);if(nl>0.)S+=uKeyC*e*nl*(skin?.75*pow(max(dot(normalize(mix(n,N,.5)),normalize(L+V)),0.),16.):1.5*pow(max(dot(n,normalize(L+V)),0.),30.));
+    // A spark in the eye, and a thin cold edge that lifts them off the night.
+    if(K>4.5&&K<5.5)S+=uKeyC*(1.2+2.2*min(1.,uKey.w))*smoothstep(.9935,.9975,dot(N,normalize(L+V)));
+    D+=vec3(.30,.42,.66)*min(1.,uKey.w*.7+.25)*pow(1.-max(dot(n,V),0.),2.6)*smoothstep(-.35,.6,n.y+.35*dot(n,normalize(cross(vec3(0.,1.,0.),V))))*(K<1.5?1.9:.8);}}
   if(skin){float l=dot(D,vec3(.33));D=mix(vec3(l),D,.66);if(l>1.5)D*=(1.5+1.5*(1.-exp((1.5-l)*.30)))/l;float sl=dot(S,vec3(.33));if(sl>.5)S*=(.5+(sl-.5)*.30)/sl;}else{float l=dot(D,vec3(.33));if(l>2.2)D*=(2.2+2.0*(1.-exp((2.2-l)*.20)))/l;if(K<1.5)alb=mix(vec3(dot(alb,vec3(.3,.55,.15))),alb,.76);}
+  if(K>4.5&&K<5.5&&far<9.){vec3 side=normalize(cross(vec3(0.,1.,0.),V));float dotS=dot(N,normalize(V+side*.34+vec3(0.,.50,0.)));S+=(uGlow*9.+vec3(.25,.22,.18)+D*.35)*smoothstep(.9890,.9960,dotS)*smoothstep(9.,4.,far);}
   float open_=mix(.30,1.,ao),up=n.y*.5+.5,nv=max(dot(n,V),0.),rim=pow(max(1.-nv,0.),3.);D*=open_;S*=open_*open_;
   vec3 amb=mix(uGlow*.75,uSky*.9+uGlow*.5,up)*ao*(1.+1.2*uTailor);float fr=f0+(1.-f0)*pow(max(1.-nv,0.),5.)*(1.-ro*.8);if(K>1.5&&K<2.5)fr=min(fr,.07);
   vec3 col=alb*(1.-metal)*(D*.318+amb)+(S*.6+min(env(reflect(-V,n),ro),vec3(metal>.5?20.:1.2))*(1.-ro*.7)*ao)*mix(vec3(fr*gloss),alb*f0,metal);
@@ -544,7 +633,7 @@ void main(){
   col+=uWet*.45*smoothstep(.55,.95,n.y)*(S*.05+amb*.35)*(skin?0.:1.);
   float a_=1.;
 #if HAIR==2
-  a_=smoothstep(.04,.56,tex.a);if(abs(vR.y-uFace.x)<.0105&&vR.z>uFace.y-.004&&abs(abs(vR.x)-uFace.z)<.022)a_*=uLash;
+  a_=brow||tash?browA:smoothstep(.04,.56,tex.a);if(!brow&&!tash&&abs(vR.y-uFace.x)<.0105&&vR.z>uFace.y-.004&&abs(abs(vR.x)-uFace.z)<.022)a_*=uLash;
 #endif
   col=mix(col,uHaze,1.-exp(-far*uFog));
 #if HAIR==2
@@ -554,12 +643,12 @@ void main(){
 #endif
 }`;
 export function makeSkins(stuff,{lite=false}={}){
-  const u=stuff.u,make=(own,mode,fine,face=false)=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:fleshVertex,fragmentShader:fleshFragment,side:T.DoubleSide,defines:{LIT:lite?1:fine?3:face?2:1,HAIR:mode,...(fine?{FINE:1}:face?{FACE:1}:{})},uniforms:{...u,...own},
+  const u=stuff.u,make=(own,mode,fine,face=false,more={})=>new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:fleshVertex,fragmentShader:fleshFragment,side:T.DoubleSide,defines:{LIT:lite?1:fine?3:face?2:1,...(stuff.field?{FIELD:1}:{}),HAIR:mode,...(fine?{FINE:1,TAILOR:1}:face?{FACE:1}:{}),...more},uniforms:{...u,...(stuff.field?{uFoff:{value:.10}}:{}),...own},
     ...(mode===2?{transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}:{})});
   let pane=null;
-  return {fine:(own,mode)=>make(own,mode,true),near:(own,mode)=>make(own,mode,false,true),plain:(own,mode)=>make(own,mode,false),
+  return {u,fine:(own,mode)=>make(own,mode,true,false,{SOFT:1}),near:(own,mode,dear)=>make(own,mode,false,true,dear?{SOFT:1,TAILOR:1}:{SOFT:1}),plain:(own,mode)=>make(own,mode,false),
     // Two thin panes that catch the lamps and nothing else.
-    glass:()=>pane??=new T.ShaderMaterial({glslVersion:T.GLSL3,transparent:true,depthWrite:false,side:T.DoubleSide,defines:{LIT:lite?1:3},blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,uniforms:u,
+    glass:()=>pane??=new T.ShaderMaterial({glslVersion:T.GLSL3,transparent:true,depthWrite:false,side:T.DoubleSide,defines:{LIT:lite?1:3,...(stuff.field?{FIELD:1}:{})},blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,uniforms:u,
       vertexShader:'out vec3 vP,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}',
       fragmentShader:`precision highp float;precision highp int;in vec3 vP,vN;out vec4 pc_fragColor;uniform samplerCube uEnv;uniform vec3 uEye,uSky,uGlow;uniform float uEnvOn;${lightGLSL}void main(){vec3 V=normalize(uEye-vP),n=normalize(vN);if(dot(n,V)<0.)n=-n;vec3 D=vec3(0.),S=vec3(0.);cityLight(vP,n,V,.10,0.,LIT,D,S);float fr=.04+.96*pow(clamp(1.-dot(n,V),0.,1.),5.);vec3 e=uEnvOn>.5?textureLod(uEnv,reflect(-V,n),.6).rgb:uSky;pc_fragColor=vec4((min(S,vec3(30.))*.5+e)*fr*.8,0.);}`})};
 }

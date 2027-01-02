@@ -48,6 +48,8 @@ Följ spåren från vedsläden och se vem som får användning för lasset. Fem 
 
 Gå genom en tavla eller tryck G för att välja verk direkt. Tryck M för att hitta berättelsens nästa plats eller den tomma ramen som leder tillbaka. Gå med WASD eller piltangenterna. Dra för att se dig omkring. Håll inne ögonsymbolen eller R för att blunda i museet och för att se förlagan inne i en målning (i Dalís fall en bild från spelet), tryck på B för skissboken och M för kartan. Interagera med mellanslag, måla med P, pausa med Esc. På pekskärm använder du styrspaken, sveper i vyn och trycker på symbolerna. Välj ett namn i kartan för att gå till platsen. Du kan avbryta promenaden genom att styra själv.
 
+Hur långt du för spaken bestämmer farten. En lätt knuff är en promenad, hela vägen ut halvspringer hon. I Stjärnenatt, Jägarna i snön och Dalís bukt börjar hon springa om du håller i. På tangentbordet går hon, och med Skift halvspringer hon. Stegen bygger på inspelningar av människor som går och joggar, se [tools/gang](tools/gang/README.md). I New York har huvudpersonen en egen kropp men samma steg. Där går han tills du drar spaken utanför kanten, då halvspringer han, se [docs/Manhattan.md](docs/Manhattan.md).
+
 Framsteg sparas i samma webbläsare under `efterbild-01-2026`. Rensa dem genom att välja Börja om och bekräfta. Hela spelupplevelsen körs lokalt i webbläsaren.
 
 ### Stillbilder
@@ -213,8 +215,9 @@ Himlen finns färdig i `dist/assets/firmament.jpg`. För en separat omritning, k
 - `src/figure.js`, `src/museum.js`, `src/valley.js` och `src/objects.js` skapar figurer, byggnader, landskap och spelbara föremål.
 - `src/landmarks.js` skapar utflyktsmålen. `src/guide.js` visar vägen i terrängen.
 - `src/paint.js` tolkar formen på penseldragen och hanterar signaturer. `src/journal.js` står för kartan, teckningarna och ateljén.
+- Huvudpersonen går med uppmätta steg: `src/allures.js` är kurvorna och `src/curves.js` läser dem, `src/demarche.js` ger dem till kroppen och sätter stövlarna i marken, `src/tempo.js` gör tummens tryck till fart och `src/robe.js` är kappan. `test/demarche.mjs` mäter gången i varje målning.
 - `src/story.js` innehåller dialog, villkor och ledtrådar. `src/path.js` planerar gångvägar.
-- `src/nocturne.js` och `src/sitters.js` ger personerna i natten ansikten, gester och föremål. `src/gait.js` samordnar stegen med underlaget.
+- `src/nocturne.js` och `src/sitters.js` ger personerna i natten ansikten, gester och föremål.
 - `src/provence/` är människornas kroppar i Stjärnenatt: skelett, muskler i ansiktet, händer, kläder och penseldrag. `tools/provence/` bygger dem.
 - `src/nightStudies.js` och `src/nightPaper.js` tolkar och målar kvarnen, brunnen, brevet och gryningen. `src/chart.js` och `src/stellation.js` delar elva stjärnpositioner i `src/starMap.js`.
 - `src/audio.js` och `src/soundscape.js` spelar röster, steg, miljöer och musik. Se avsnittet Ljud.
@@ -248,6 +251,7 @@ Målningarnas reproduktioner kommer från Wikimedia Commons. För Dalí används
 
 - Piet Mondrian, [Broadway Boogie Woogie](https://commons.wikimedia.org/wiki/File:Piet_Mondrian,_1942_-_Broadway_Boogie_Woogie.jpg). Tavlan på kärran är spelets egen, efter idén i Victory Boogie Woogie.
 - Kropparna i New York och i Stjärnenatt kommer från [MakeHuman](https://static.makehumancommunity.org/) (CC0). Instrumenten är inspelningar ur VCSL, Virtuosity Drums, Karoryfer och SplendidGrandPiano. Jazzinspelningarna från 1921–1925 är fria och hämtade hos Internet Archive. Listan finns i [docs/Manhattan.md](docs/Manhattan.md).
+- Huvudpersonens steg bygger på rörelsedata från [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu), en databas skapad med stöd från NSF EIA-0196217.
 - Salvador Dalí, Minnets envishet. Fri tolkning med ett fiktivt möte. Det stilla porträttet i `salvador.jpg` och de två kustvyerna i `creus.jpg` och `mirage.jpg` är AI-genererade för spelet.
 
 Typsnittet Cormorant Garamond och Three.js distribueras med licenser i `dist/assets/OFL.txt` respektive `dist/assets/three.txt`.

@@ -4,13 +4,13 @@ import {windows,makeCard,makeLook} from './card.js';
 import {makeRibbon,makeGust,makeSnow} from './wind.js';
 import {slowTune} from './tunes.js';
 import {course,carrot,along} from './companion.js';
-import {Mason} from './mason.js';
+import {built,Mason} from './mason.js';
 import {MAT} from './stuff.js';
 import {KERB} from './houses.js';
 import {doors,park,square,things,nearestFront} from './places.js';
 import {PAINT} from './tape.js';
 // What happens between the cellars. The three rooms give the city its colours;
-// the walk between them is about the man who pushes the cart: the card with a
+// the walk between them is about the man with the picture: the card with a
 // window in it, a tree he will not look at, a sea that is a puddle, and the
 // wind that takes the last strip. Beside it, seven stories that need somebody
 // who walks from one New Yorker to the next.
@@ -29,7 +29,7 @@ export function taleOpen(c,id){const t=tales[id];return c.stage>=t.from&&c.stage
 export const taleAt=(c,who)=>taleOrder.find(id=>taleOpen(c,id)&&tales[id].steps[taleStep(c,id)].at===who);
 export function makeBeats(X){
   const {c,ui,H,P,at,later,hear}=X,beat=()=>beatOf(c);c.t??={};
-  const lay=(M)=>{const o=new T.Mesh(M.build(),X.stuff.city);o.layers.mask=3;X.scene.add(o);return o};
+  const lay=(M)=>{const o=built(M.build(),X.stuff,3);X.scene.add(o);return o};
   // ——— What has to be made ———
   const ribbon=makeRibbon(X.paint),gust=makeGust(X.paint,X.phone?50:90),snow=makeSnow(X.stuff,{phone:X.phone});X.scene.add(ribbon.mesh,gust.mesh,snow.mesh);
   const card=makeCard(ui.root),cross=X.paint.make({rough:.4,lift:.30}),marks={};
@@ -52,17 +52,6 @@ export function makeBeats(X){
   const prints=(()=>{const n=X.phone?90:190,o=new T.InstancedMesh(new T.PlaneGeometry(.13,.33),X.shade,n),M=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),V=new T.Vector3(),S=new T.Vector3(1,1,1);o.count=0;o.frustumCulled=false;o.layers.mask=1;X.scene.add(o);let i=0,left=1,x=H.x,z=H.z;return ()=>{if(X.stuff.u.uSnow.value<.55||hypot(H.x-x,H.z-z)<.68)return;const a=atan2(H.x-x,z-H.z);x=H.x;z=H.z;left=-left;const px=x+cos(a)*left*.10,pz=z+sin(a)*left*.10;Q.setFromEuler(E.set(-PI/2,0,-a,'YXZ'));E.set(-PI/2,-a,0,'YXZ');Q.setFromEuler(E);for(const s of [0,1]){o.setMatrixAt(i%n,M.compose(V.set(px,X.height(px,pz)+.012,pz),Q,S.set(1-.25*s,1-.25*s,1)));i++}o.count=min(n,i);o.instanceMatrix.needsUpdate=true}})();
   const step=id=>taleStep(c,id),over=id=>step(id)>=tales[id].steps.length;
   function dress(){radio.visible=c.stage<5&&step('awake')>2;bowl.visible=step('cat')>1;milk.visible=step('cat')>1&&!over('cat')&&c.stage<5;pane.m.visible=c.stage<5&&step('awake')>2;for(const [id,g] of Object.entries(marks))g.visible=!!c.n.card&&!c.n['w_'+id]&&(!windows[id].story||c.stage>=windows[id].story)&&c.stage<5}
-  // ——— A wheel, and a hole in the road ———
-  // Once on each of the two long walks the cart stops. He pulls, you push, and
-  // it wants to be pushed when it is already on its way.
-  let jam=null,rolled=0;const heave=()=>{const j=jam;if(!j||j.rest>0)return;const swing=sin(j.a),good=cos(j.a)>.1&&swing>-.55;j.rest=.42;j.push=1;j.v+=good?1:.35;j.amp=min(1.3,j.amp+(good?.34:.12));if(good)j.n++;hear().street(good?'crank':'door',0,{vel:good?.5:.3,rate:good?.8+.12*j.n:1});if(j.n>=4){jam=null;const g=X.cart.group;g.userData.hop={t:0,z:j.side};c.n['jam'+j.k]=1;X.keep();X.fresh();hear().street('chime',0,{vel:.4});hear().street('splash',0,{vel:.5});X.free();P.until=0;X.air.confetti(X.cart.at.x,.7,X.cart.at.z,5,.8);later(.5,()=>X.mutter(j.k===2?asides.machine:'Straight on.'))}};
-  function stuck(dt){
-    const g=X.cart.group,h=g.userData.hop;if(jam){const j=jam;j.t+=dt;j.rest=max(0,j.rest-dt);j.push*=exp(-dt*5);j.a+=dt*5.2;j.amp=max(.25,j.amp-dt*.12);const s=min(1,j.t*3);g.rotation.z=j.side*.085*s;g.rotation.x=.05*j.amp*sin(j.a)-.05*j.push;g.position.y=X.height(X.cart.at.x,X.cart.at.z)-.035*s+.02*j.amp*max(0,sin(j.a));if(hypot(H.x-X.cart.at.x,H.z-X.cart.at.z)>26&&j.t>8){jam=null;P.until=0;g.rotation.z=g.rotation.x=0}return}
-    if(h){h.t+=dt;const u=sat(h.t/.7);g.rotation.z=h.z*.085*(1-smooth(u*1.6))*cos(u*9);g.rotation.x=-.06*sin(u*PI);g.position.y+=.09*sin(PI*min(1,u*1.5));if(u>=1){g.userData.hop=null;g.rotation.z=g.rotation.x=0}}
-    const k=c.stage;if(k!==2&&k!==3||c.n['jam'+k]||P.mode!=='push')return;if(P.v>.7&&hypot(P.x-H.x,P.z-H.z)<9)rolled+=dt;if(rolled<(k===2?24:34)||!X.idle()||beat()==='card')return;rolled=0;
-    jam={t:0,k,n:0,a:0,v:0,amp:.3,rest:.5,push:0,side:random()<.5?-1:1};P.until=1e9;P.v=0;hear().street('door',0,{vel:.7,rate:.6});hear().street('splash',0,{vel:.6});X.fresh();later(.5,()=>X.mutter(k===2?asides.stuck:asides.again));if(k===2)later(6,()=>jam&&ui.note('Push when it rocks forward.',4200))}
-  // Both hands against the frame, and the weight behind them.
-  function lean(dt,clock,reach){const j=jam;if(!j||hypot(H.x-X.cart.at.x,H.z-X.cart.at.z)>1.9)return;const a=X.cart.at,V=new T.Vector3(),F=new T.Vector3(),dx=a.x-H.x,dz=a.z-H.z,l=hypot(dx,dz)||1,f=[dx/l,dz/l],w=.55+.45*j.push,rig=X.hero.rig;rig.spine.rotation.x+=.30*w;rig.root.updateMatrixWorld(true);for(let i=0;i<2;i++){const s=i?1:-1;V.set(H.x+f[0]*(.42+.14*j.push)+f[1]*s*.20,KERB+.92,H.z+f[1]*(.42+.14*j.push)-f[0]*s*.20);F.set(f[0]*.3,.9,f[1]*.3);reach(rig,i,V,{pole:new T.Vector3(f[1]*s,-.8,-f[0]*s),fingers:F,palm:new T.Vector3(f[0],0,f[1]),weight:w});rig.arms[i].palm.tick(clock,dt,'flat',{life:.2,seed:i})}}
   // Those who have found each other stay together.
   function settle(){
     if(over('list')&&!X.near('abe',at.abeAtGus))X.move('abe',...at.abeAtGus);if(over('dance')&&!X.near('clarence',at.withLoretta))X.move('clarence',...at.withLoretta)}
@@ -91,14 +80,22 @@ export function makeBeats(X){
     perches.length=0;const l=course(ribbon.state.x,ribbon.state.z,{at:[tree.x+2.5,tree.z-3],open:true}),m=along(l.slice(1)),n=max(2,Math.round(m/44));for(let i=1;i<n;i++){const q=carrot(l,m*i/n),a=q[2]??0,s=i%2?1:-1,k=[2.4,1.5,3.0,1.9][i%4];let x=q[0]-cos(a)*s*k,z=q[1]+sin(a)*s*k;if(X.gap(x,z)<1.2){x=q[0];z=q[1]}perches.push([x,[1.35,2.3,1.0,1.8][i%4],z])}
     perches.push([...tree.fork])}
   function windTakes(){
-    c.n.lost=1;X.keep();const a=X.cart.at;way=[-long[0],-long[1]];ribbon.put(a.x,1.75,a.z,P.yaw);ribbon.state.wild=1;follow=4;blow(14);hear().street('wings',0,{vel:.9,rate:.7});hear().street('paper',0,{vel:.8});snow.much=.34;
+    c.n.lost=1;X.keep();const a={x:P.x+.24*cos(P.yaw),z:P.z-.24*sin(P.yaw)};way=[-long[0],-long[1]];ribbon.put(a.x,1.25,a.z,P.yaw);ribbon.state.wild=1;follow=4;blow(14);hear().street('wings',0,{vel:.9,rate:.7});hear().street('paper',0,{vel:.8});snow.much=.34;
     later(.5,()=>{blow(12);const l=course(a.x,a.z,{at:[tree.x,tree.z]}),q=carrot(l,17);way=[q[0]-a.x,q[1]-a.z];ribbon.go([q[0],2.9,q[1]],{s:3.4,high:3.4,side:2.4})});later(.9,()=>X.mutter(story.lost));
     later(4.2,()=>{const near=hypot(P.x-rest[0],P.z-rest[1])<34;rest_={sit:near};P.rest=true;P.to=near?[rest[0]-long[0]*.42+out[0]*.30,rest[1]-long[1]*.42+out[1]*.30]:[P.x,P.z];P.mode='aside'});
   }
-  function sat_(){if(!rest_||rest_.done)return;if(!rest_.sit){if(P.mode!=='set')P.mode='set';rest_.done=true;return}if(hypot(P.x-P.to[0],P.z-P.to[1])<.10){rest_.done=true;P.mode='set';P.v=0;const x=rest[0]-long[0]*.42,z=rest[1]-long[1]*.42;P.x=x;P.z=z;P.yaw=rest[2];Object.assign(X.piet.puppet,{sit:1,ground:true,low:.44,reach:[.36,.40]});X.fresh()}}
+  function sat_(){if(!rest_||rest_.done)return;if(!rest_.sit){if(P.mode!=='set')P.mode='set';rest_.done=true;return}if(hypot(P.x-P.to[0],P.z-P.to[1])<.10||rest_.turn){
+      // First round, then down.
+      P.mode='set';P.v=0;rest_.turn??=X.clock();const off=atan2(sin(rest[2]-P.yaw),cos(rest[2]-P.yaw)),e=min(.1,X.clock()-(rest_.last??X.clock()));rest_.last=X.clock();P.yaw+=Math.sign(off)*min(abs(off),e*3.0);if(abs(off)>.04&&X.clock()-rest_.turn<2.4||X.clock()-rest_.turn<.35)return;rest_.done=true;P.mode='set';P.v=0;const x=rest[0]-long[0]*.42,z=rest[1]-long[1]*.42;P.x=x;P.z=z;P.yaw=rest[2];Object.assign(X.piet.puppet,{sit:1,ground:true,low:.44,reach:[.36,.40]});X.fresh()}}
   const stand=p=>{delete p.puppet.sit;delete p.puppet.ground;delete p.puppet.low;delete p.puppet.reach};
-  function sit(){
-    const near=rest_?.sit&&rest_.done;if(near){H.x=rest[0]+long[0]*.42;H.z=rest[1]+long[1]*.42;H.face=PI-rest[2];Object.assign(X.hero.puppet,{x:H.x,z:H.z,yaw:rest[2],speed:0,sit:1,ground:true,low:.44,reach:[.38,.34]})}
+  // You walk the last steps to the bench, turn round, and sit down next to him.
+  let going=null;
+  function approach(dt){
+    const g=going;if(!g)return;g.t+=dt;const dx=g.x-H.x,dz=g.z-H.z,d=hypot(dx,dz);if(d>.06&&g.t<4){const v=min(1.35,.35+d*1.8),m=min(d,v*dt);H.x+=dx/d*m;H.z+=dz/d*m;if(d>.2){const to=atan2(dx,-dz);H.face+=atan2(sin(to-H.face),cos(to-H.face))*(1-exp(-dt*7))}H.speed=v;Object.assign(X.hero.puppet,{x:H.x,z:H.z,yaw:PI-H.face,speed:v});return}
+    H.speed=0;going=null;down_(true)}
+  function sit(){if(going)return;if(rest_?.sit&&rest_.done){X.halt();going={x:rest[0]+long[0]*.42+out[0]*.34,z:rest[1]+long[1]*.42+out[1]*.34,t:0};return}down_(false)}
+  function down_(near){
+    if(near){H.x=rest[0]+long[0]*.42;H.z=rest[1]+long[1]*.42;H.face=PI-rest[2];Object.assign(X.hero.puppet,{x:H.x,z:H.z,yaw:rest[2],speed:0,sit:1,ground:true,low:.44,reach:[.38,.34]})}
     X.frame('piet',!near);ui.lines(story.bench(),()=>{X.free();if(near){stand(X.hero);H.x+=out[0]*.55;H.z+=out[1]*.55}c.n.bench=1;X.keep();X.fresh();if(!ribbon.mesh.visible){const l=course(H.x,H.z,{at:[tree.x,tree.z]}),q=carrot(l,17);ribbon.put(q[0],2.4,q[1])}plan();ui.note('After it!',2200);follow=4;blow(10)},'After it')}
   function chase(dt){
     const s=ribbon.state,d=hypot(s.x-H.x,s.z-H.z);if(!ribbon.mesh.visible){const l=course(H.x,H.z,{at:[tree.x,tree.z],open:true}),q=carrot(l,min(14,along(l.slice(1))*.5));ribbon.put(q[0],1.6,q[1])}if(!perches.length)plan();
@@ -107,14 +104,14 @@ export function makeBeats(X){
     ribbon.go(to,{s:max(2.2,hypot(...way)/8.6),high:last?2.2:1.4+1.6*random(),side:last?.6:1.8,then(){if(!last)return;const q=ribbon.state;q.hold=true;q.droop=.10;c.n.caught=1;X.keep();X.fresh();hear().street('chime3',0,{vel:.4});ui.note('It is up in the tree.',4200);fetch()}});
     for(const [id,text] of Object.entries(shouts)){if(c.q[id]!==3||c.n['shout_'+id])continue;const e=min(hypot(at[id][0]-to[0],at[id][1]-to[2]),hypot(at[id][0]-H.x,at[id][1]-H.z));if(e<30){c.n['shout_'+id]=1;later(.7,()=>{X.call(id,text)});break}}
   }
-  // He has got up after all, and comes along the street with the cart.
+  // He has got up after all, and comes along the street.
   let sought=0;function fetch(){P.rest=false;stand(X.piet);rest_=null;const l=course(tree.x+4,tree.z-4,{at:[doors.bluenote.x,doors.bluenote.z]});for(const m of [24,34,46]){const q=carrot(l,m);if(X.seen(q[0],q[1])&&m<46)continue;X.mate.put(q[0],q[1],(q[2]??0)+PI);break}sought=0}
   let gaze=0;
   function found(){
     X.frame('piet');gaze=1;ribbon.state.hold=true;ui.lines(story.found(),()=>{gaze=2;ui.cinema(true);X.busy(true);way=[P.x-tree.x,P.z-tree.z];blow(5);hear().street('wings',0,{vel:.3,rate:.7});ribbon.state.hold=false;ribbon.go([(P.x+H.x)/2,1.22,(P.z+H.z)/2],{s:3.6,high:.5,side:.7,then(){ribbon.state.hold=true;ribbon.state.droop=0}});
       later(4.1,()=>{hear().street('press',0,{vel:.6});ribbon.hide();ui.cinema(false);X.busy(false);gaze=0;X.frame('piet');ui.lines(story.let(),()=>{X.free();c.n.found=1;P.rest=false;X.keep();X.fresh();X.mutter(story.way3);snow.much=.5;later(9,()=>X.aside('snow'))},'Come')})},'Look up')}
   // Where the eye is while something hangs in a tree.
-  function shot(E,A,line){if(jam&&X.idle()&&hypot(H.x-X.cart.at.x,H.z-X.cart.at.z)<2.3){const a=X.cart.at,s=((H.x-a.x)*cos(a.yaw)-(H.z-a.z)*sin(a.yaw))>0?1:-1,b=a.yaw+s*1.15,x=(H.x+P.x+a.x)/3,z=(H.z+P.z+a.z)/3;let r=3.7;for(;r>2.2;r-=.3)if(X.gap(x+sin(b)*r,z+cos(b)*r)>.4)break;E.set(x+sin(b)*r,KERB+1.35,z+cos(b)*r);A.set(x,KERB+1.0,z);return ['jam',46,r]}if(!gaze)return null;if(gaze===2){const q=ribbon.state,a=atan2(H.x-P.x,H.z-P.z)+PI/2;E.set((P.x+H.x)/2+sin(a)*3.0,KERB+1.45,(P.z+H.z)/2+cos(a)*3.0);A.set(mix((P.x+H.x)/2,q.x,.35),mix(1.5,q.y,.5),mix((P.z+H.z)/2,q.z,.35));return ['fall',42,3]}
+  function shot(E,A,line){if(!gaze)return null;if(gaze===2){const q=ribbon.state,a=atan2(H.x-P.x,H.z-P.z)+PI/2;E.set((P.x+H.x)/2+sin(a)*3.0,KERB+1.45,(P.z+H.z)/2+cos(a)*3.0);A.set(mix((P.x+H.x)/2,q.x,.35),mix(1.5,q.y,.5),mix((P.z+H.z)/2,q.z,.35));return ['fall',42,3]}
     if(line&&line.text===story.found()[1][1]||line&&line.text===story.found()[2][1]){const f=tree.fork,dx=P.x-f[0],dz=P.z-f[2],l=hypot(dx,dz)||1,near=line.text===story.found()[2][1]?1.9:3.1;E.set(f[0]+dx/l*near,near<2?3.35:2.0,f[2]+dz/l*near);A.set(f[0],f[1]+.02,f[2]);return ['strip'+near,near<2?34:44,near+.4]}return null}
   // ——— The second halves ———
   const say=(id,l)=>l.map(t=>[names[id],t,'']);
@@ -142,37 +139,36 @@ export function makeBeats(X){
   // Clap on two and four, and they forget the time.
   let dance=null;
   function waltz(then){
-    X.halt();dance={t:0,n:0,hits:0,warm:0,then,last:-1,beat:0};const [x,z,a]=at.loretta;dance.x=x+sin(a)*.42;dance.z=z+cos(a)*.42;dance.a=a;for(const id of ['loretta','clarence']){const p=X.person(id);p.puppet??={x:p.x,z:p.z,yaw:p.yaw,speed:0};p.puppet.act=undefined}
+    X.halt();dance={t:0,n:0,hits:0,warm:0,then,last:-1,beat:0};const [x,z,a]=at.loretta;dance.x=x+sin(a)*.42;dance.z=z+cos(a)*.42;dance.a=a;dance.y=X.height(dance.x,dance.z);for(const id of ['loretta','clarence']){const p=X.person(id);p.puppet??={x:p.x,z:p.z,yaw:p.yaw,speed:0};p.puppet.act=undefined}
     ui.cinema(true);later(1.2,()=>{if(!dance)return;const e=hear();for(const n of ['upright','bass','kit'])X.load(n);dance.tune=slowTune();e.start(dance.tune,{bpm:76,swing:.6});dance.go=X.clock();ui.cinema(false);ui.still(true);ui.prompt('Clap');ui.note('Clap on two, and on four.',3600)})}
   function clap(){const d=dance;if(!d?.go)return;const b=hear().now()??(X.clock()-d.go)*76/60,k=Math.round(b),off=abs(b-k),good=k%2===1&&off<.27&&k!==d.last;hear().street('clap',0,{vel:good?.8:.35});if(good){d.last=k;d.hits++;d.warm=min(1,d.warm+.16);X.air.confetti(d.x,3.4,d.z,3+floor(d.warm*7),1.8)}else d.warm=max(0,d.warm-.06)}
   function dancing(dt){
     const d=dance;if(!d)return;d.t+=dt;d.turn=(d.turn||0)+dt*(d.go?.22+.55*d.warm:0);const b=d.go?hear().now()??(X.clock()-d.go)*76/60:0,sway=.10*sin(b*PI/2),r=mix(.60,.36,smooth(d.t/3)),a=d.a+d.turn+.10*sin(b*PI/2);if(d.tune)d.tune.hot=d.warm;
-    [['loretta',1],['clarence',-1]].forEach(([id,s])=>{const p=X.person(id),x=d.x-sin(a)*r*s+cos(a)*sway,z=d.z-cos(a)*r*s-sin(a)*sway,g=p.puppet,m=smooth(d.t/1.6);g.x=mix(g.x,x,d.go?1:min(1,dt*3*m));g.z=mix(g.z,z,d.go?1:min(1,dt*3*m));g.yaw=a+(s>0?0:PI);g.speed=d.go?.34+.25*d.warm:0;g.look=0});
-    if(d.go&&(d.hits>=14||X.clock()-d.go>42)&&!d.end){d.end=1;ui.prompt('');hear().stop(2.6);later(1.4,()=>{ui.still(false);const f=d.then;for(const id of ['loretta','clarence']){const p=X.person(id);X.move(id,p.puppet.x,p.puppet.z,p.puppet.yaw)}dance=null;webb.on=false;f()})}}
+    [['loretta',1],['clarence',-1]].forEach(([id,s])=>{const p=X.person(id),x=d.x-sin(a)*r*s+cos(a)*sway,z=d.z-cos(a)*r*s-sin(a)*sway,g=p.puppet,m=smooth(d.t/1.6);g.x=mix(g.x,x,d.go?1:min(1,dt*3*m));g.z=mix(g.z,z,d.go?1:min(1,dt*3*m));g.yaw=a+(s>0?0:PI);g.speed=0;g.by={still:true,quick:.34};g.look=0});
+    if(d.go&&(d.hits>=14||X.clock()-d.go>42)&&!d.end){d.end=1;ui.prompt('');hear().stop(2.6);later(1.4,()=>{ui.still(false);const f=d.then;for(const id of ['loretta','clarence']){const p=X.person(id);p.puppet.by=null;X.move(id,p.puppet.x,p.puppet.z,p.puppet.yaw)}dance=null;webb.on=false;f()})}}
   // Two hands meet, the other two rest where they may.
   function hold(dt,clock,reach){const d=dance;if(!d||!d.go)return;const L=X.person('loretta'),C=X.person('clarence'),V=new T.Vector3(),F=new T.Vector3(),N=new T.Vector3(0,-.4,0),K=new T.Vector3();
     for(const [p,o,s] of [[L,C,1],[C,L,-1]]){p.rig.root.updateMatrixWorld(true);const yaw=p.puppet.yaw,r=[cos(yaw),-sin(yaw)],f=[sin(yaw),cos(yaw)],mx=(L.puppet.x+C.puppet.x)/2,mz=(L.puppet.z+C.puppet.z)/2,side=s>0?-1:1;
-      V.set(mx+r[0]*side*.44,KERB+1.24+.02*sin(clock*2),mz+r[1]*side*.44);F.set(r[0]*side*.5+f[0]*.4,.5,r[1]*side*.5+f[1]*.4);K.set(r[0]*side,-.8,r[1]*side);reach(p.rig,side>0?1:0,V,{pole:K,fingers:F,palm:N.set(-f[0]*s,0,-f[1]*s)});p.rig.arms[side>0?1:0].palm.tick(clock,dt,'soft',{life:.3,seed:s});
-      const other=-side,k=s>0?1.42:1.16;V.set(o.puppet.x-f[0]*.02+r[0]*other*.17,KERB+k,o.puppet.z-f[1]*.02+r[1]*other*.17);F.set(f[0]-r[0]*other*.4,.1,f[1]-r[1]*other*.4);K.set(r[0]*other,-1,r[1]*other);reach(p.rig,other>0?1:0,V,{pole:K,fingers:F,palm:N.set(-r[0]*other,-.3,-r[1]*other)});p.rig.arms[other>0?1:0].palm.tick(clock+2,dt,'soft',{life:.2,seed:s+3})}}
-  function danceShot(E,A,tall){const d=dance;if(!d)return null;const a=d.a+.5+.10*sin(X.clock()*.23)+.012*d.t,r=tall?3.3:2.8;E.set(d.x+sin(a)*r,KERB+1.36,d.z+cos(a)*r);A.set(d.x,KERB+1.12,d.z);return ['waltz',tall?48:40,r]}
+      V.set(mx+r[0]*side*.44,d.y+1.24+.02*sin(clock*2),mz+r[1]*side*.44);F.set(r[0]*side*.5+f[0]*.4,.5,r[1]*side*.5+f[1]*.4);K.set(r[0]*side,-.8,r[1]*side);reach(p.rig,side>0?1:0,V,{pole:K,fingers:F,palm:N.set(-f[0]*s,0,-f[1]*s)});p.rig.arms[side>0?1:0].palm.tick(clock,dt,'soft',{life:.3,seed:s});
+      const other=-side,k=s>0?1.42:1.16;V.set(o.puppet.x-f[0]*.02+r[0]*other*.17,d.y+k,o.puppet.z-f[1]*.02+r[1]*other*.17);F.set(f[0]-r[0]*other*.4,.1,f[1]-r[1]*other*.4);K.set(r[0]*other,-1,r[1]*other);reach(p.rig,other>0?1:0,V,{pole:K,fingers:F,palm:N.set(-r[0]*other,-.3,-r[1]*other)});p.rig.arms[other>0?1:0].palm.tick(clock+2,dt,'soft',{life:.2,seed:s+3})}}
+  function danceShot(E,A,tall){const d=dance;if(!d)return null;const a=d.a+.5+.10*sin(X.clock()*.23)+.012*d.t,r=tall?3.3:2.8;E.set(d.x+sin(a)*r,d.y+1.42,d.z+cos(a)*r);A.set(d.x,d.y+1.10,d.z);return ['waltz',tall?48:40,r]}
   // ——— Dawn ———
   const day={k:0,to:0},base=['uSky','uGlow','uHaze'].map(k=>X.stuff.u[k].value.clone()),light=[new T.Color(.235,.262,.325),new T.Color(.34,.275,.235),new T.Color(.235,.225,.235)];
   function morning(k){day.k=k;['uSky','uGlow','uHaze'].forEach((n,i)=>X.stuff.u[n].value.copy(base[i]).lerp(light[i],k));X.stuff.u.uDim.value=mix(1,.40,k);X.stuff.u.uFog.value=mix(.0052,.0072,k);snow.u.uLight.value=mix(1,1.5,k)}
-  function dawn(now){day.to=1;for(const id of ['tomasz','ferrante'])X.move(id,...at[id]);if(now)morning(1);snow.now(.10);X.stuff.u.uSnow.value=1;for(const p of X.people())if(p.def.id!=='hero')p.hidden_=!['tomasz','ferrante'].includes(p.def.id);X.cart.group.visible=false;for(const o of [radio,milk,pane.m])o.visible=false;note(true);X.quiet()}
+  function dawn(now){day.to=1;for(const id of ['tomasz','ferrante'])X.move(id,...at[id]);if(now)morning(1);snow.now(.10);X.stuff.u.uSnow.value=1;for(const p of X.people())if(p.def.id!=='hero')p.hidden_=!['tomasz','ferrante'].includes(p.def.id);X.art.group.visible=false;for(const o of [radio,milk,pane.m])o.visible=false;note(true);X.quiet()}
   // Snow lies thicker the longer it falls.
   function weather(dt){
     if(c.stage===4&&c.n.lost&&!snow.much)snow.much=c.n.found?.5:.34;if(c.stage===4&&c.n.lost){const w=c.n.found?.34:.16,u=X.stuff.u.uSnow;u.value+=(w-u.value)*(1-exp(-dt*.02))}
     if(c.dawn&&abs(day.to-day.k)>.002)morning(day.k+(day.to-day.k)*(1-exp(-dt*.45)))}
   if(c.stage>4)c.dawn=1;if(c.stage===4&&c.n.lost)X.stuff.u.uSnow.value=c.n.found?.30:.12;if(c.dawn)dawn(true);dress();settle();
   if(c.stage===4&&c.n.caught&&!c.n.found){ribbon.put(...tree.fork,.4);ribbon.state.hold=true;ribbon.state.droop=.10}
-  const api={lean,get jam(){return jam},ribbon,snow,gust,card,tree,rest,beat,get up(){return eye_},get dancing(){return dance},view,look,lower,tell,clap,hold,shot,danceShot,dawn,morning,dress,places,webb,
+  const api={lean:dt=>{if(going)approach(dt)},ribbon,snow,gust,card,tree,rest,beat,get up(){return eye_},get dancing(){return dance},get going(){return going},view,look,lower,tell,clap,hold,shot,danceShot,dawn,morning,dress,places,webb,
     target(){const b=beat();if(!b)return null;if(['card','toldTree','toldSea','lost','bench','found'].includes(b))return {id:'piet',at:[P.x,P.z]};if(b==='chase')return {id:'strip',at:[ribbon.state.x,ribbon.state.z],open:true};return {id:'w_'+b,at:windows[b].at,open:true}},
-    // Where he is going with his cart meanwhile.
+    // Where he is going meanwhile.
     goal(){const b=beat();if(!b)return undefined;if(b==='avenue')return {id:b,at:[-62.8,-158.4]};if(b==='tree')return {id:b,at:park.gate};if(b==='sea')return {id:b,at:[3.4,174.3]};if(b==='found')return {id:b,at:park.gate};return null},
     hint:()=>hints[beat()],
     things(){return [
       ...Object.entries(windows).map(([id,w])=>({at:w.at,r:1.9,first:true,label:'Hold up the card',when:()=>marks[id].visible,act:()=>raise(id)})),
-      {at:()=>[X.cart.at.x,X.cart.at.z],r:2.1,first:true,label:'Push',when:()=>!!jam,act(){const a=X.cart.at;H.face=atan2(a.x-H.x,H.z-a.z);heave()}},
       {at:()=>[P.x,P.z],r:2.7,first:true,label:'Sit with him',when:()=>beat()==='bench'&&!!rest_?.done||beat()==='bench'&&!rest_,act:sit},
       ...taleOrder.flatMap(id=>tales[id].steps.map((S,k)=>S.place?{at:places[S.place],r:2.2,first:true,label:S.label,when:()=>taleOpen(c,id)&&step(id)===k,act:()=>put(id)}:null).filter(Boolean)),
       {at:square.easel,r:2.4,first:true,label:'Read the note',when:()=>!!c.dawn,act(){hear().street('paper',0,{vel:.5});c.n.note=1;ui.lines([['You',story.label,'']],()=>{X.keep();later(.5,()=>ui.ending())},'Fold it up')}}]},
@@ -187,6 +183,6 @@ export function makeBeats(X){
       if(b==='card'&&X.since()>8){X.frame('piet');ui.lines(story.card(),()=>{X.free();c.n.card=1;dress();X.fresh();X.keep();ui.note('A card with a hole in it. Look for the crosses of tape on the ground.',5200)},'Take the card')}
       else if(b==='toldTree'||b==='toldSea'){X.frame('piet');ui.lines(b==='toldTree'?story.tree():story.sea(),()=>{X.free();c.n[b]=1;X.fresh();X.keep();ui.note(X.hint(),4600)},'Walk on')}
       else if(b==='found'&&hypot(H.x-tree.x,H.z-tree.z)<17&&(sought+=dt)>.8)found()},
-    tick(dt){ribbon.lit(hypot(ribbon.state.x-X.cam.position.x,ribbon.state.z-X.cam.position.z));ribbon.tick(dt);watch(dt);gust.tick(dt);snow.tick(dt,X.cam);pane.tick(X.clock());lead(dt);stuck(dt);dancing(dt);weather(dt);if(c.dawn)prints()}};
+    tick(dt){ribbon.lit(hypot(ribbon.state.x-X.cam.position.x,ribbon.state.z-X.cam.position.z));ribbon.tick(dt);watch(dt);gust.tick(dt);snow.tick(dt,X.cam);pane.tick(X.clock());lead(dt);dancing(dt);weather(dt);if(c.dawn)prints()}};
   return api;
 }

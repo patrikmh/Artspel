@@ -93,12 +93,11 @@ export function weave(rows,cols,h,n){
 
 // The body as the scarf feels it: rings of the coat, two arms, a bag, the hair.
 const back=[[.86,.200,.150],[.96,.196,.146],[1.06,.182,.132],[1.15,.182,.146],[1.23,.236,.176],[1.30,.252,.182],[1.37,.246,.168],[1.43,.205,.150],[1.47,.172,.150],[1.55,.150,.140]];
-const hem=[[.33,.325,.300,.034],[.46,.300,.262,.030],[.55,.280,.236,.022],[.68,.248,.202,.014],[.82,.226,.178,.004],[.95,.205,.156,0],[1.0,.196,.146,0]];
 function ring(table,y){let i=0;while(i<table.length-2&&y>table[i+1][0])i++;const a=table[i],b=table[i+1],f=sat((y-a[0])/(b[0]-a[0]));return [a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,(a[3]||0)+((b[3]||0)-(a[3]||0))*f]}
-export function makeWearer({upper,body,arms,satchel,head},{back:spine=back,hem:skirt=hem,crown:skullAt=[0,.1,.02],skull=.185,limbs=[.088,.074],thin=1}={}){
+export function makeWearer({upper,body,arms,satchel,head},{back:spine=back,hem:skirt=null,crown:skullAt=[0,.1,.02],skull=.185,limbs=[.088,.074],thin=1}={}){
   const inv={u:new T.Matrix4(),b:new T.Matrix4(),s:new T.Matrix4()},mats={u:upper,b:body,s:satchel};
   const joints=arms.map(()=>[new T.Vector3(),new T.Vector3(),new T.Vector3()]),crown=new T.Vector3(),a=new T.Vector3();
-  let gap=0;
+  let gap=0,robe=null;
   function read(){
     for(const k in mats){mats[k].updateWorldMatrix(true,false);inv[k].copy(mats[k].matrixWorld).invert()}
     arms.forEach(({arm,elbow,wrist},i)=>{[arm,elbow,wrist].forEach((o,j)=>{o.updateWorldMatrix(true,false);joints[i][j].setFromMatrixPosition(o.matrixWorld)})});
@@ -115,7 +114,10 @@ export function makeWearer({upper,body,arms,satchel,head},{back:spine=back,hem:s
     if(d>=r||d<1e-6)return false;const k=r/d;p[0]=b.x+x*t+dx*k;p[1]=b.y+y*t+dy*k;p[2]=b.z+z*t+dz*k;return true;
   }
   function push(p){
-    let hit=shell(p,spine,'u',spine[0][0],1.56);hit=shell(p,skirt,'b',min(.33,skirt[0][0]-.06),1)||hit;
+    let hit=shell(p,spine,'u',spine[0][0],1.56);
+    // Cloth on cloth: the coat moves too, so ask it where it is.
+    if(skirt)hit=shell(p,skirt,'b',min(.33,skirt[0][0]-.06),1)||hit;
+    else{a.set(p[0],p[1],p[2]).applyMatrix4(inv.b);if(robe?.outside(a,gap-.012)){a.applyMatrix4(body.matrixWorld);p[0]=a.x;p[1]=a.y;p[2]=a.z;hit=true}}
     for(const [s,e,w] of joints){hit=limb(p,s,e,limbs[0]+gap)||hit;hit=limb(p,e,w,limbs[1]+gap)||hit}
     {const dx=p[0]-crown.x,dy=p[1]-crown.y,dz=p[2]-crown.z,d=hypot(dx,dy,dz),r=skull+gap*.5;if(d<r&&d>1e-6){const k=r/d;p[0]=crown.x+dx*k;p[1]=crown.y+dy*k;p[2]=crown.z+dz*k;hit=true}}
     // The bag is a rounded box. Cloth lies on the flap instead of cutting it.
@@ -123,5 +125,5 @@ export function makeWearer({upper,body,arms,satchel,head},{back:spine=back,hem:s
     if(d<1){const k=d**-.25;if(abs(z)>.55*max(abs(x),abs(y)))a.z=.01+(a.z-.01)*k;else{a.x*=k;a.y=(a.y+.115)*k-.115}a.applyMatrix4(satchel.matrixWorld);p[0]=a.x;p[1]=a.y;p[2]=a.z;hit=true}
     return hit;
   }
-  return {read,push,set gap(v){gap=v*thin}};
+  return {read,push,set gap(v){gap=v*thin},set robe(v){robe=v}};
 }

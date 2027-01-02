@@ -69,8 +69,9 @@ export function embody(people,oil,f){
     for(let i=0;i<2;i++){
       const s=i?1:-1,a=at[i],{hip,knee,ankle}=rig.legs[i];H.set(s*rig.hip,-.02,0).applyQuaternion(Qp);H.x+=px;H.y+=py;H.z+=pz;
       D.subVectors(a.A,H);const far=min(D.length(),.8192);D.normalize();a.A.copy(H).addScaledVector(D,far);const c=far/(2*BONE),w=sqrt(max(0,1-c*c));
-      // The knee looks where the foot is going, and a little outwards.
-      F.set(0,0,1).applyQuaternion(a.F);F.y=0;F.normalize();N.set(0,0,1).applyQuaternion(Qp);N.y=0;F.lerp(N.normalize(),.5);F.x+=s*.045;F.addScaledVector(D,-F.dot(D)).normalize();
+      // The knee looks where the other one's knee looks, and a little outwards. A
+      // foot that kicks up behind her no longer says which way is forwards.
+      N.setFromMatrixColumn(legs[1-i].hip.matrixWorld,0).normalize().applyQuaternion(turned);F.crossVectors(N,D).normalize();F.x+=s*.045;F.addScaledVector(D,-F.dot(D)).normalize();
       K.copy(H).addScaledVector(D,BONE*c).addScaledVector(F,BONE*w);hip.position.copy(H);bone(H,K,F,hip.quaternion);bone(K,a.A,F,Q);knee.quaternion.copy(hip.quaternion).invert().multiply(Q);ankle.quaternion.copy(Q).invert().multiply(a.F);
       const toe=rig.loose.toes[i];if(toe)toe.rotation.x=-.92*(f.movement.bend[1-i]||0);
     }
