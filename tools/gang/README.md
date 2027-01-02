@@ -1,6 +1,6 @@
 # Gången
 
-Huvudpersonens steg är uppmätta. Samma gång används i museet och i alla målningar utom New York, där huvudpersonen har en egen kropp. `src/allures.js` innehåller 45 inspelade promenader och 16 joggturer från Carnegie Mellon University, omräknade till mjuka kurvor av farten. Skripten här gör om inspelningarna till den filen. Spelet behöver dem inte.
+Huvudpersonens steg är uppmätta. Samma gång används i museet och i alla målningar. `src/allures.js` innehåller 45 inspelade promenader och 16 joggturer från Carnegie Mellon University, omräknade till mjuka kurvor av farten. Skripten här gör om inspelningarna till den filen. Spelet behöver dem inte.
 
 ```sh
 pip install numpy scipy
@@ -32,8 +32,9 @@ python3 tools/gang/write.py /tmp/gang src/allures.js
 
   Hos Dalí går hon halvt så fort väster om stigen och fyrtio procent snabbare öster om den. I våt färg och på is går det trögare.
 - `src/walk.js` lägger höfterna på rätt höjd och vänder henne dit hon är på väg.
+- `src/ny/gauge.js` läser samma kurvor åt huvudpersonen och Mondrian i New York, som har andra kroppar. `src/ny/stride.js` sätter deras skor i gatan. Där är farten 0,62 till 1,42 m/s på spaken och 3,15 när man drar den utanför kanten eller håller in Skift.
 - `src/robe.js` är kappans tyg. Det hänger från höfterna, skjuts fram av låren, lägger sig över vaderna och svänger efter.
-- `test/demarche.mjs` mäter att stövlarna inte glider eller sjunker ned, att knän och steg håller mänskliga mått och att ingenting hoppar när spaken far omkring. Den provar varje målning för sig.
+- `test/demarche.mjs` mäter att stövlarna inte glider eller sjunker ned, att knän och steg håller mänskliga mått och att ingenting hoppar när spaken far omkring. Den provar varje målning för sig. `test/movement.mjs` gör samma sak i New York.
 
 Uträkningen tar 10–25 procent längre tid per bildruta än den tidigare gången.
 
