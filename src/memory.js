@@ -18,7 +18,7 @@ const cA=new T.Color(),cB=new T.Color(),blend=(a,b,k)=>cA.setHex(a).lerp(cB.setH
 // A fleck of paint: blunt where it was cut off, pointed where it dried.
 function fleck(w,h){const g=new T.BufferGeometry(),p=[[-.5,.1],[-.34,.46],[.05,.5],[.5,.06],[.12,-.42],[-.3,-.5]];g.setAttribute('position',new T.Float32BufferAttribute(p.flatMap(([x,y])=>[x*w,y*h,0]),3));g.setIndex([0,2,1,0,3,2,0,4,3,0,5,4]);return g}
 
-export function makeMemory(id,{hero,shine,shadow,check=0,reduced=false,quality=1,ready=()=>{}}){
+export function makeMemory(id,{hero,shine,shadow,people=null,check=0,reduced=false,quality=1,ready=()=>{}}){
   const L=levels[id],scene=new T.Scene();scene.name='Memory';scene.userData.steady=true;const {shared,paint,wash}=makeStudio();
   const swings=[],walkers=[];const base=paint(),heaven=paint(0,true),breath=paint(.05),drift=paint(.16,true),live=[],turning=[],lifts=[],lamps=[],oil=studies();let w=begin(id,check),t=0,left=0,pressing=false,acting=false;
   const add=(S,m=base,parent=scene)=>{const g=S.mesh(m);parent.add(g);return g};
@@ -219,7 +219,7 @@ export function makeMemory(id,{hero,shine,shadow,check=0,reduced=false,quality=1
     const c=document.createElement('canvas');c.width=256;c.height=160;const g=c.getContext('2d');g.fillStyle='#d6d1bc';g.fillRect(0,0,256,160);for(let i=0;i<90;i++){g.strokeStyle=['#c4bfab','#e4dfc9','#b4b0a2'][i%3];g.lineWidth=5;g.beginPath();const X=(i*53)%256,Y=(i*31)%160;g.moveTo(X,Y);g.lineTo(X+22,Y+5*sin(i));g.stroke()}g.fillStyle='#4a4250';g.textAlign='center';g.font='600 40px Georgia,serif';g.fillText('VINCENT',128,70);g.font='500 32px Georgia,serif';g.fillText('1852',128,116);const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;const n=new T.Mesh(new T.PlaneGeometry(.84,.54),new T.MeshBasicMaterial({map:tx}));n.position.set(135.33,y+.62,-.62);scene.add(n);
     // He is waiting there already.
     hands={mouth:{}};const at=(x,z,rot=0)=>{const q=new T.Group();q.position.set(x,y,z);q.rotation.y=rot;scene.add(q);return q};
-    him=makeSitters({at,oil,land:{height:()=>y,colliders:[]},shadow,shine,memory:[137.1,-.55,-.38]},hands);
+    him=makeSitters({at,oil,land:{height:()=>y,colliders:[],people},shadow,shine,memory:[137.1,-.55,-.38]},hands);
   }
 
   // A breath of light behind each of them, so nobody is lost against the paint.
@@ -312,6 +312,8 @@ export function makeMemory(id,{hero,shine,shadow,check=0,reduced=false,quality=1
       if(id==='coal'){const blue=w.covered?0:max(sat(w.fume*3.2),fear*.55);const out=soft((p.x-70)/16);dim+=((w.covered?1:0)-dim)*(1-exp(-dt*11));const acc=-p.vx*.5-swing*42-swingV*3.4;swingV+=acc*dt;swing+=swingV*dt;const f=p.face;
         lantern.position.set(p.x+.36*f*.8,p.y+.86+.03*sin(t*9)*sat(run/3),.34);lantern.rotation.z=swing*.5;lantern.visible=vanish<=0;lantern.userData.g.material.opacity=.52*(1-.88*dim)*veil*(1-.8*out);lantern.userData.g.material.color.setHex(0xffbe4c).lerp(tone.setHex(0x5fb6ff),blue);lantern.userData.g.scale.setScalar(2.2*(1+.5*blue+.35*sat(w.fume*3)*sin(t*41)));lantern.userData.m.uniforms.ghost.value=.0;
         shared.lamp.value.set(p.x+.36*f,p.y+.9,.6);shared.lampPower.value=mix(mix(1.15,.34,dim),.35*(1-dim*.6),out);shared.lampReach.value=mix(mix(6.4,3.4,dim),5,out);shared.night.value=mix(.085+.05*dim,.92,out);shared.warm.value.setRGB(mix(mix(1,.35,dim),.30,blue),mix(mix(.60,.58,dim),.62,blue),mix(mix(.20,1,dim),1,blue)).multiplyScalar(mix(1,.45,out));if(flash){shared.lampPower.value+=4.2*flash*flash;shared.lampReach.value+=9*flash;shared.warm.value.lerp(tone.setHex(0xffa040),flash)}shared.heat.value=1.5*flash*flash;shared.mist.value.setHex(0x0d1322).lerp(tone.setHex(0xb0a8b8),out);halo.material.opacity=(.22*(1-dim)*(1-.6*out)+.05)*veil;tint(1);airy.intensity=mix(mix(.95,.62,dim),1.9,out);key.intensity=mix(mix(.55,.2,dim),2.2,out);back0.intensity=mix(.9,1.5,out);glow0.position.set(p.x+.62*f,p.y+1.12,1.05);glow0.intensity=mix(1.7*(1-.8*dim),.35,out)}
+      // She stands in the light of this place, not in that of the village.
+      if(hero.own){const far_=soft((p.x-70)/16);hero.own.lit(id==='coal'?{x:p.x+.62*p.face,y:p.y+1.0,z:1.15,power:mix(mix(1.25,.34,dim),.55,far_)+2.2*flash*flash,moon:mix(.10+.10*dim,.92,far_)}:{x:p.x-1.5,y:p.y+2.5,z:3,power:id==='chairs'?.8:.55,moon:.75})}
       // ——— the boy
       if(boy){const q=boy.puppet;if(w.b){const down=w.mirror>=1?1:sat((w.mirror-.74)/.26);boyY=w.b.y+.13*soft((sit-.42)/.58);q.x=mix(w.b.x,L.mirror.seats[1],settle);q.z=mix(-1.45,-.22,soft(down))-.20*settle;q.y=w.b.y;q.sit=soft((sit-.42)/.58);q.speed=w.b.on>=0?abs(w.b.vx):0;q.yaw=w.b.face*(PI/2-.3);q.air=w.b.on<0;q.act=w.b.on<0?'dance':'';q.habit=idle>2.2&&!w.mirror?'chin':'';if(w.mirror&&w.mirror<1)q.speed=down?0:4.4;if(sit>.12){q.yaw=-.38;q.speed=0;q.act='';q.habit=''}
           // His feet on the tiles, up there.
@@ -330,7 +332,7 @@ export function makeMemory(id,{hero,shine,shadow,check=0,reduced=false,quality=1
       if(w.done&&!ended){ended=1;events.push('end');if(L.mirror){events.push(['say',...L.mirror.last]);hear(events,'seat',p.x,.7);hear(events,'seat',p.x+1.6,.5,{rate:1.15,delay:.35})}}
       frame(cam,dt,input);shared.clock.value=reduced?0:t;scene.userData.clock=elapsed;was=p.x;return events;
     },
-    dispose(){tint(1);for(const [m,c] of bodies)m.color.copy(c);scene.remove(hero.root);const seen=new Set();scene.traverse(o=>{for(const q of [o.geometry,o.material])if(q&&!q.userData?.shared&&!seen.has(q)){seen.add(q);if(q!==o.material||q.isShaderMaterial||q.isMeshBasicMaterial&&!q.map)q.dispose()}});for(const o of sheets){o.page.material.map.dispose();o.page.material.dispose()}}
+    dispose(){hero.own?.lit(null);hands?.body?.dispose();tint(1);for(const [m,c] of bodies)m.color.copy(c);scene.remove(hero.root);const seen=new Set();scene.traverse(o=>{for(const q of [o.geometry,o.material])if(q&&!q.userData?.shared&&!seen.has(q)){seen.add(q);if(q!==o.material||q.isShaderMaterial||q.isMeshBasicMaterial&&!q.map)q.dispose()}});for(const o of sheets){o.page.material.map.dispose();o.page.material.dispose()}}
   };
   function frame(cam,dt,input){
     const p=w.p,tall=cam.aspect<.9,fov=tall?40:34,tan=Math.tan(fov*PI/360);let high=L.twin?10.4:id==='sky'?9.2:8.2,wide=tall?7.6:12.5;

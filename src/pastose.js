@@ -63,7 +63,7 @@ export function makeNight({moon=[.47,.56,-.68],fog=0x38528a,thick=.0071}={}){
     }};
 }
 
-const light=`
+export const light=`
 uniform vec4 lamps[${LAMPS}];uniform vec4 key;uniform vec3 moon;uniform float wick,shine;
 // Warm light reaches round a form a little, the way it does in fog.
 float lampLight(vec3 w,vec3 n,inout vec3 way){
@@ -114,6 +114,7 @@ uniform vec3 diffuse;uniform float clock,grain,fringe,lod,how;uniform vec2 reach
  }
 #endif
 varying vec3 vTone,vOther,vRake;varying vec4 vMark;varying vec2 vCloth;varying vec3 vSurf;varying float vRim,vDeep;
+#include <skinning_pars_vertex>
 ${light}
 float h1(float n){return fract(sin(n*91.345)*47453.5453);}
 void main(){
@@ -130,8 +131,13 @@ void main(){
   // Wet paint is never quite still: every touch creeps along its own track.
   p+=along.xyz*touch*alive*.0030*sin(clock*1.15+mark.z*241.);
  #endif
- vec4 w=modelMatrix*vec4(p,1.);
- mat3 turn=mat3(modelMatrix);
+ #ifdef USE_SKINNING
+  // Whoever has bones is moved by them.
+  mat4 limb=bindMatrixInverse*(skinWeight.x*getBoneMatrix(skinIndex.x)+skinWeight.y*getBoneMatrix(skinIndex.y)+skinWeight.z*getBoneMatrix(skinIndex.z)+skinWeight.w*getBoneMatrix(skinIndex.w))*bindMatrix;
+  vec4 w=modelMatrix*(limb*vec4(p,1.));mat3 turn=mat3(modelMatrix)*mat3(limb);
+ #else
+  vec4 w=modelMatrix*vec4(p,1.);mat3 turn=mat3(modelMatrix);
+ #endif
  vec3 N=turn*normal;N*=inversesqrt(max(dot(N,N),1e-8));
  #ifdef STEMS
   // Rooted in the ground: bends as a whole, and out of the way of a boot.

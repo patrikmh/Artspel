@@ -75,12 +75,34 @@ Kontroll: `node test/errands.mjs`.
 
 Det som står nära målas av enskilda, laddade penseldrag (`src/pastose.js`). Sexton drag ligger på ett gemensamt ark med höjd, två pigment, lutning och kant. De läggs längs formen, får sitt ljus av månen och de tio närmaste lyktorna och tunnas ut med avståndet.
 
-- `townsfolk.js`, `sitters.js` och `faces.js` klär byborna, Vincent och pojken. Kjolarnas svaj räknas på grafikkortet.
+- `townsfolk.js` och `sitters.js` bestämmer vad byborna, Vincent och pojken gör. Kropparna finns i `src/provence/`, se nästa avsnitt. `faces.js` är det äldre ansiktet, som används utan grafikkort.
 - `turf.js` är gräs, vass och blommor, `foliage.js` cypresser och buskar, `stonework.js` murar, bron, lyktor och strecken på husen.
 - `nightwater.js` är bäcken och sjön. Varje drag speglar sin egen bit av himlen eller en lykta.
 - `lens.js` målar det som är långt bort med samma drag.
 
 Pekskärmar får färre och något bredare drag. Utan grafikkort används den äldre ytan. Kontroll: `node test/pastose.mjs`.
+
+## Människorna har kroppar
+
+Alla i dalen har anatomi under färgen: skelett, leder i fingrarna, muskler i ansiktet och kläder som hänger på kroppen. Ett ansikte rörs av tjugo muskler. Penseldragen läggs ut på huden och tyget när figuren laddas, i nattens ljus. Byborna, Vincent, pojken och spelaren gör samma saker som förut, men med riktiga armar, ben och händer.
+
+| Fil i `src/provence/` | Gör |
+| --- | --- |
+| `bodies.js` | hämtar en person, målar den i korta stunder (den närmaste först) och rör ben, kläder och händer |
+| `strokes.js`, `paint.js` | penseldragen på tyg och hår, och huden |
+| `hero.js` | spelarens kropp. Den gamla figuren i `figure.js` går fortfarande och kroppen följer den. I de andra tavlorna och i museet syns den gamla |
+| `follow.js`, `sitters.js` | Vincents och pojkens kroppar följer deras gamla rörelser. Vincent finns också i vinterrock och pälsmössa, för Gula huset och det sista minnet |
+| `loose.js`, `hem.js` | hår som släpar efter och kjolar som går runt skorna |
+| `things.js`, `knitting.js` | det folk håller i, och Fantines halsduk |
+| `faces.js` | de små porträtten bredvid replikerna (`dist/assets/night/faces.webp`) |
+
+- **En hand har vikt.** Ingen sätter en hand någonstans direkt. `rig.hold` ber om en plats, och handen tar sig dit runt kroppen med begränsad fart. Därför kan en gest avbrytas när som helst utan att armen hoppar.
+- **Den som bär något pratar med den andra handen.** Stråken lyfts mot himlen och boken ligger öppen i vänster hand.
+- **När spelaren svarar vänds bilden mot henne.** Hon syns med eget ansikte och egna gester (`frame` i `hero.js`, `answering` i `main.js`).
+- **Ingen dyker upp ur tomma intet.** De som står nära är målade innan spelet öppnas (`gather`).
+- Utan grafikkort används de äldre figurerna.
+
+Kropparna byggs i förväg med `tools/provence/`, se läs mig-filen där. Kontroll: `node test/provence.mjs`.
 
 ## Halsduken och museet
 
@@ -98,7 +120,7 @@ Kapitäl, baser, räfflor, lagerkransar, lamphuvar och blad är geometri i `muse
 
 - **Bara den som har ordet talar.** Svarar spelaren mitt i en mening tystnar rösten, läpparna och händerna (`renderLine` i `main.js`, `hush` i `townsfolk.js`). Figuren lyssnar i stället: nickar efter varje mening och reagerar på vad som sägs.
 - **Munnen följer ljuden.** `mouthing` och `lips` i `acting.js` gör texten till munformer: läpparna möts för m, b och p, rundas för o och u, underläppen går in för f. Inspelningens ljudstyrka avgör hur mycket.
-- **Ögon, bryn och läppar är penseldrag ovanpå huden** (`features` i `faces.js`). Ögonlocken sluter sig över en rund iris och följer blicken. Rodnad och fuktiga ögon kommer och går som egna drag.
+- **Ansiktet är muskler** (`rig.face` i `provence/bodies.js`). Ögonlocken sluter sig över en rund iris och följer blicken, kinderna lyfter när någon ler och pannan rynkas på riktigt. Utan grafikkort är ögon, bryn och läppar penseldrag ovanpå huden (`features` i `faces.js`).
 - **Tyngd.** Skägg hänger på käken, långt hår släpar efter huvudet, bröstkorgen andas och en gest tar sats innan den går. Vuxna tar högst tre steg i sekunden.
 - **Levande färg.** Varje drag på figurerna kryper sakta längs sitt eget spår. Det stängs av med inställningen för mindre rörelse.
 - **Kameran** lutar sig in mot ansiktet i samtal och backar när händerna har något att visa.

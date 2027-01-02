@@ -6,6 +6,8 @@ import {makeSoul,score} from './acting.js';
 import {makeHand,speaks} from './hands.js';
 import {makeFace,weave,dress,bearded} from './faces.js';
 import {drift} from './performance.js';
+import {follow} from './provence/follow.js';
+import {painted as people} from './provence/sitters.js';
 
 const {PI,sin,cos,abs,min,max,exp,atan2,hypot}=Math,turn=PI*2;
 const clamp=t=>max(0,min(1,t));
@@ -401,8 +403,13 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
    }
    const rig=group(root,'Posture',0,child?.146:0,0);
    if(child)rig.scale.setScalar(.79);
+   // With a card that can carry it there is a real body under the paint. What is
+   // built below then only shows it the way.
+   const who=past?'winter':site,real=land.people?.has(who)?land.people(oil,people[who]):null;
+   if(real){root.add(real.root);real.fetch();if(child)real.root.position.z=-.055;if(past)hands.body=real}
    const models=[];
-   function fit(parent,make){
+   function fit(parent,make,thing=false){
+     if(real&&!thing){const g=new T.Group();parent.add(g);return g}
      const m=make(false);
      // With real paint on it there is one of each, and fewer touches further off.
      models.push(night?[m,m.geometry,m.geometry]:[m,m.geometry,make(true).geometry]);
@@ -414,7 +421,7 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
    const coat=fit(body,far=>jacket(oil,child,far,past));coat.position.y=-.86;
    const head=group(body,'Gaze',0,.598,.018);
    head.scale.setScalar(child?1.29:1.19);
-   const painted=makeFace(child?boyish:himself,night),face=painted.head;if(night){for(const m of [face.material,...painted.eyes.children.map(e=>e.material)])standInLight(m,night,.72);outward(face.geometry)}
+   const painted=real?{act:F=>real.face.act(F),paint(){},attach(){},eyes:new T.Group(),head:new T.Group()}:makeFace(child?boyish:himself,night),face=painted.head;if(night&&!real){for(const m of [face.material,...painted.eyes.children.map(e=>e.material)])standInLight(m,night,.72);outward(face.geometry)}
    head.add(face,painted.eyes);
    if(child){face.scale.y=painted.eyes.scale.y=.86;fit(head,far=>hair(oil,true,far))}
    else{fit(head,far=>mane(oil,far,past));const beard=fit(head,far=>whiskers(oil,far,painted));painted.attach(beard.geometry);past?fit(head,far=>winter(oil,far)):fit(head,far=>ears(oil,far))}
@@ -429,11 +436,12 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
      return {shoulder,elbow,hand:handPivot}
    }
    const right=arm(-1),left=arm(1);
-   if(child){hands.left=left.hand;hands.right=right.hand}
-   const paletteMesh=child?null:fit(left.hand,far=>palette(oil,far));
-   paletteMesh?.position.set(.11,-.006,.082);
-   const grip=right.hand.children[0],free=makeHand(night?pots.flesh:oil,-1,child?{scale:.94}:{stains:true}),other=child?makeHand(night?pots.flesh:oil,1,{scale:.94}):null,relaxed=free?.mesh;if(relaxed)right.hand.add(relaxed);if(other){grip.visible=false;left.hand.children[0].visible=false;left.hand.add(other.mesh);relaxed.visible=true}
-   const tool=fit(right.hand,far=>implement(oil,child,far));
+   const body_=real?follow(real,{body,head,right,left,board:!child,height:child?null:land.height,table:child?{y:root.position.y+.958}:null,broad:child?.178:.204}):null;
+   if(child){hands.left=left.seat||left.hand;hands.right=right.seat||right.hand}
+   const paletteMesh=child?null:fit(left.seat||left.hand,far=>palette(oil,far),true);
+   paletteMesh?.position.set(.11,real?.004:-.006,real?.030:.082);
+   const own=i=>({mesh:Object.assign(new T.Group(),{material:pots?.flesh||oil}),tick:(...a)=>real.arms[i].palm.tick(...a)}),grip=right.hand.children[0],free=real?own(0):makeHand(night?pots.flesh:oil,-1,child?{scale:.94}:{stains:true}),other=real?own(1):child?makeHand(night?pots.flesh:oil,1,{scale:.94}):null,relaxed=free?.mesh;if(relaxed)right.hand.add(relaxed);if(other&&child){grip.visible=false;left.hand.children[0].visible=false;left.hand.add(other.mesh);relaxed.visible=true}
+   const tool=fit(right.seat||right.hand,far=>implement(oil,child,far),true);if(real&&!child)tool.scale.setScalar(.80);
    tool.position.set(0,0,.031);
    const glow=child?null:shine(tool,.004,.26,0,.28);
    const painter=child?null:makePainter({rig,body,head,right,left,tool,legs,coat,free});
@@ -518,6 +526,7 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
      if(!child){
        if(hands.mouth&&!past){hands.mouth.work=painter.act;hands.mouth.since=painter.since;hands.mouth.watching=focus}
        painter.tick(t,dt,{talking,level:voiceLevel||(mineToSay&&spoken===undefined?accent*.7:0),brush:!s.vincent,attend:talking?1:focus,yaw:look,offer,reduced,near:far?0:ease((16-Math.sqrt(dist))/4),speech,age:saidFor,listening,told,tone:conversation?.tone,heard:conversation?.heard,spin:dt?(turned-before)/dt:0,morning:!past&&hands.mouth?.dawn>.5,act:past?null:hands.mouth?.act,mood:past?null:hands.mouth?.mood});
+       if(body_){other.tick(t,reduced?0:dt,'board',{seed:5,life:.35});body_.tick({t,dt:reduced?0:dt,far:Math.sqrt(dist),feet:painter.feet,hip:painter.hip,spin:dt?(turned-before)/dt:0,breath:motion*sin(t*1.5),loud:voiceLevel,speech:{on:talking,free:!painter.holding&&offer<.02,speaking:!!speech&&!listening&&saidFor<(conversation.seconds||conversation.text.length*.062)+.15,gesture:painter.felt?.gesture,level:voiceLevel||(mineToSay&&spoken===undefined?accent*.5:0),size:painter.felt?.frame.size}})}
        if(!far&&dist<14*14)wear(painter.felt,{wink:painter.wink*motion,smile:.3*offer});
        return
      }
@@ -568,6 +577,7 @@ export function makeSitters({at,oil,paper,land,shadow,shine,memory},hands){
      if(doing==='erase'&&alone>.01){right.shoulder.rotation.z+=.10*sin(t*24)*alone;right.elbow.rotation.z+=.12*sin(t*24+.6)*alone}
      for(const [a,side] of [[right,-1],[left,1]])a.shoulder.position.y=.443+B.shoulders*1.2+.006*j;
      overlay(right,place,point,-1,armIn);if(leftIn>.01&&raise<.1)overlay(left,[.38,.4,.3],[.8,.5,.4],1,leftIn);
+     if(body_)body_.tick({t,dt:reduced?0:dt,far:Math.sqrt(dist),breath,loud:voiceLevel,speech:{on:talking&&!conversation.mine&&raise<.1,gesture:b}});
      if(!far&&dist<14*14){
        const g=talking&&b&&b.k>.25?speaks[b.kind]:null,still=tool.visible,drawing=doing==='draw'||doing==='erase'||doing==='compare'||doing==='tongue';
        free.tick(t,reduced?0:dt,still?(g==='point'||g==='one'?[.12,.9,.96,1,0,.1]:drawing||g?[.78,.80,.88,.95,0,.12]:doing==='itch'?'hook':doing==='sneeze'||doing==='yawn'||doing==='giggle'?'cup':[.72,.76,.86,.94,.1,.2]):g||({wave:'open',itch:'hook',dream:'cup',mimic:'point'}[doing]||'rest'),{seed:11,life:drawing&&still?.5:1});

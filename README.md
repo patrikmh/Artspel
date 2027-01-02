@@ -215,6 +215,7 @@ Himlen finns färdig i `dist/assets/firmament.jpg`. För en separat omritning, k
 - `src/paint.js` tolkar formen på penseldragen och hanterar signaturer. `src/journal.js` står för kartan, teckningarna och ateljén.
 - `src/story.js` innehåller dialog, villkor och ledtrådar. `src/path.js` planerar gångvägar.
 - `src/nocturne.js` och `src/sitters.js` ger personerna i natten ansikten, gester och föremål. `src/gait.js` samordnar stegen med underlaget.
+- `src/provence/` är människornas kroppar i Stjärnenatt: skelett, muskler i ansiktet, händer, kläder och penseldrag. `tools/provence/` bygger dem.
 - `src/nightStudies.js` och `src/nightPaper.js` tolkar och målar kvarnen, brunnen, brevet och gryningen. `src/chart.js` och `src/stellation.js` delar elva stjärnpositioner i `src/starMap.js`.
 - `src/audio.js` och `src/soundscape.js` spelar röster, steg, miljöer och musik. Se avsnittet Ljud.
 - `test/paths.mjs` provar gångvägar med olika tidssteg, `test/chapter.mjs` testar villkoren för målning och kapitlets olika steg.
@@ -246,7 +247,7 @@ Målningarnas reproduktioner kommer från Wikimedia Commons. För Dalí används
 - Pieter Bruegel den äldre, [Jägarna i snön](https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_Hunters_in_the_Snow_(Winter)_-_Google_Art_Project.jpg)
 
 - Piet Mondrian, [Broadway Boogie Woogie](https://commons.wikimedia.org/wiki/File:Piet_Mondrian,_1942_-_Broadway_Boogie_Woogie.jpg). Tavlan på kärran är spelets egen, efter idén i Victory Boogie Woogie.
-- New York-bornas kroppar kommer från [MakeHuman](https://static.makehumancommunity.org/) (CC0). Instrumenten är inspelningar ur VCSL, Virtuosity Drums, Karoryfer och SplendidGrandPiano. Jazzinspelningarna från 1921–1925 är fria och hämtade hos Internet Archive. Listan finns i [docs/Manhattan.md](docs/Manhattan.md).
+- Kropparna i New York och i Stjärnenatt kommer från [MakeHuman](https://static.makehumancommunity.org/) (CC0). Instrumenten är inspelningar ur VCSL, Virtuosity Drums, Karoryfer och SplendidGrandPiano. Jazzinspelningarna från 1921–1925 är fria och hämtade hos Internet Archive. Listan finns i [docs/Manhattan.md](docs/Manhattan.md).
 - Salvador Dalí, Minnets envishet. Fri tolkning med ett fiktivt möte. Det stilla porträttet i `salvador.jpg` och de två kustvyerna i `creus.jpg` och `mirage.jpg` är AI-genererade för spelet.
 
 Typsnittet Cormorant Garamond och Three.js distribueras med licenser i `dist/assets/OFL.txt` respektive `dist/assets/three.txt`.
