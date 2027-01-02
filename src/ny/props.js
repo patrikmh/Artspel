@@ -8,22 +8,26 @@ export {car} from './autos.js';
 const {max,min,abs,sin,cos,PI,hypot,round,sqrt,floor}=Math,TAU=2*PI;
 export class Herd{
   // near and far: the same thing with all its screws, and as a shape.
-  constructor(near,far,material,{reach=120,split=26,radius=4}={}){this.g=[near,far||near];this.two=!!far;this.m=material;this.far=reach;this.split=split;this.radius=radius;this.all=[]}
+  constructor(near,far,material,{reach=120,split=26,radius=4,extra=null}={}){this.extra=extra;this.g=[near,far||near];this.two=!!far;this.m=material;this.far=reach;this.split=split;this.radius=radius;this.all=[]}
   add(x,y,z,turn=0,scale=1,tint=null){const q=new T.Object3D();q.position.set(x,y,z);q.rotation.y=turn;typeof scale==='number'?q.scale.setScalar(scale):q.scale.set(...scale);q.updateMatrix();const e={x,y,z,m:q.matrix.clone(),tint:tint===null?null:new T.Color(tint)};this.all.push(e);return e}
   mesh(){
-    if(this.o)return this.o;const n=max(1,this.all.length),tinted=this.all.some(e=>e.tint);
-    this.o=(this.two?[0,1]:[1]).map(k=>{const o=new T.InstancedMesh(this.g[k],this.m,n);o.frustumCulled=false;o.layers.mask=k?3:1;o.count=0;if(tinted)o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3);return o});return this.o;
+    if(this.o)return [...this.o,...this.more.map(q=>q[0])];const n=max(1,this.all.length),tinted=this.all.some(e=>e.tint);
+    this.o=(this.two?[0,1]:[1]).map(k=>{const o=new T.InstancedMesh(this.g[k],this.m,n);o.frustumCulled=false;o.layers.mask=k?3:1;o.count=0;if(tinted)o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3);return o});
+    // Panes and signs are painted by other programs, in the same places. Thin rods are left off from afar.
+    this.more=[];if(this.extra)for(const [k,o] of this.o.entries()){const g=o.geometry,c=g.userData.cut;if(!c)continue;const near=this.two&&!k;g.setDrawRange(0,this.two&&!near?c[0]:c[1]);for(const [i,m] of [[2,this.extra.panes],[3,this.extra.signs]])if(c[i]>c[i-1]){const q=new T.BufferGeometry();for(const a in g.attributes)q.setAttribute(a,g.attributes[a]);q.setIndex(g.index);q.setDrawRange(c[i-1],c[i]-c[i-1]);const e=new T.InstancedMesh(q,m,1);e.instanceMatrix=o.instanceMatrix;e.instanceColor=o.instanceColor;e.frustumCulled=false;e.layers.mask=o.layers.mask;e.count=0;this.more.push([e,o])}}
+    return [...this.o,...this.more.map(q=>q[0])];
   }
+  even(){for(const o of this.o)o.visible=o.count>0;for(const [e,o] of this.more||[]){e.count=o.count;e.visible=o.count>0}}
   // f: planes of what the eye sees; p: where it is.
-  sift(f,p){
+  sift(f,p,sight=null){
     const a=this.o[this.o.length-1],b=this.two?this.o[0]:null;let k=0,j=0;const late=this.late??=[];late.length=0;
     const put=(o,i,e)=>{e.m.toArray(o.instanceMatrix.array,i*16);if(o.instanceColor)(e.tint||white).toArray(o.instanceColor.array,i*3)};
-    for(const e of this.all){if(e.off)continue;const dx=e.x-p.x,dz=e.z-p.z,d=dx*dx+dz*dz;if(d>this.far*this.far)continue;let ok=true;if(d>60)for(const q of f.planes)if(q.normal.x*e.x+q.normal.y*(e.y+1.5)+q.normal.z*e.z+q.constant<-this.radius){ok=false;break}if(!ok)continue;
+    for(const e of this.all){if(e.off)continue;const dx=e.x-p.x,dz=e.z-p.z,d=dx*dx+dz*dz;if(d>this.far*this.far)continue;let ok=true;if(d>60)for(const q of f.planes)if(q.normal.x*e.x+q.normal.y*(e.y+1.5)+q.normal.z*e.z+q.constant<-this.radius){ok=false;break}if(!ok||sight&&d>400&&!this.high&&!sight(e.x,e.z,1.5))continue;
       if(b&&d<this.split*this.split){put(b,j++,e);late.push(e)}else put(a,k++,e)}
-    this.plain=k;for(const e of late)put(a,k++,e);this.every=k;a.count=this.plain;if(b)b.count=j;for(const o of this.o){o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true}
+    this.plain=k;for(const e of late)put(a,k++,e);this.every=k;a.count=this.plain;if(b)b.count=j;for(const o of this.o){o.instanceMatrix.needsUpdate=true;if(o.instanceColor&&o.count)o.instanceColor.needsUpdate=true}this.even()
   }
   // Upside down in the street the shape is enough, for all of them.
-  under(yes){if(this.o)this.o[this.o.length-1].count=yes?this.every:this.plain}
+  under(yes){if(this.o){this.o[this.o.length-1].count=yes?this.every:this.plain;this.even()}}
 }
 const white=new T.Color(1,1,1);
 // The crook that held up New York's light from 1900 on.

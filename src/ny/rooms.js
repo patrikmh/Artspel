@@ -1,5 +1,7 @@
 import * as T from 'three';
-import {Mason,dice} from './mason.js';
+import {Mason,dice,built} from './mason.js';
+import {makeBake} from './bake.js';
+import {makeNear} from './near.js';
 import {MAT,Lamps,makeStuff,makeSkins} from './stuff.js';
 import {signs} from './signs.js';
 import {makePaint,makeShade} from './paint.js';
@@ -10,10 +12,10 @@ import {write,measure,COLOURS} from './neon.js';
 const {sin,cos,PI,min,max,abs,hypot,floor,atan2}=Math,TAU=2*PI;
 const wallOf=(M,a,b)=>{const l=hypot(b[0]-a[0],b[1]-a[1]);M.home(a[0],0,a[1],(b[0]-a[0])/l,(b[1]-a[1])/l);return l};
 function base(kit,box,cell=1.25){
-  const lamps=new Lamps(box,cell,256),stuff=makeStuff(kit.surfaces,lamps,{signs:kit.signs,show:kit.show,lite:kit.lite,dry:true}),scene=new T.Scene();stuff.u.uFog.value=.012;
+  const pocket=Mason.pocket=!!(kit.phone||kit.lite),lamps=new Lamps(box,cell,256),bake=pocket?makeBake(lamps,{cell:.4,tall:10,top:3.3,soft:.2}):null,stuff=makeStuff(kit.surfaces,lamps,{signs:kit.signs,show:kit.show,lite:kit.lite,dry:true,bake}),near=pocket?makeNear(lamps,stuff.u):null,scene=new T.Scene();stuff.u.uFog.value=.012;
   const box_=new T.WebGLCubeRenderTarget(128,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter}),six=new T.CubeCamera(.08,40,box_);six.layers.mask=2;
   const probe=(renderer,x,y,z)=>{if(kit.lite)return;const u=stuff.u,on=u.uMirrorOn.value,e=u.uEye.value.clone();u.uEnvOn.value=0;u.uEnv.value=null;u.uMirrorOn.value=0;six.position.set(x,y,z);six.updateMatrixWorld(true);if(six.coordinateSystem!==renderer.coordinateSystem){six.coordinateSystem=renderer.coordinateSystem;six.updateCoordinateSystem()}u.uEye.value.copy(six.position);const old=renderer.autoClear;renderer.autoClear=true;for(let i=0;i<6;i++){box_.texture.generateMipmaps=i===5;six.children[i].layers.mask=2;renderer.setRenderTarget(box_,i);renderer.render(scene,six.children[i])}renderer.setRenderTarget(null);renderer.autoClear=old;u.uEye.value.copy(e);u.uMirrorOn.value=on;u.uEnv.value=box_.texture;u.uEnvOn.value=1};
-  return {probe,drop:()=>box_.dispose(),lamps,stuff,scene,skins:makeSkins(stuff,{lite:kit.lite}),paint:makePaint(stuff,{lite:kit.lite}),shade:makeShade(),put(M,mask=3,mat=stuff.city){const o=new T.Mesh(M.build?M.build():M,mat);o.layers.mask=mask;o.matrixAutoUpdate=false;scene.add(o);return o},set(o,x,y,z,yaw=0){o.position.set(x,y,z);o.rotation.y=yaw;scene.add(o);o.updateMatrixWorld(true);return o}};
+  return {near,probe,kindle:r=>bake?bake.bake(r):Promise.resolve(),drop:()=>{box_.dispose();bake?.dispose()},lamps,stuff,scene,skins:makeSkins(stuff,{lite:kit.lite}),paint:makePaint(stuff,{lite:kit.lite}),shade:makeShade(),put(M,mask=3,mat=stuff.city){const g=M.build?M.build():M,o=mat===stuff.city?built(g,stuff,mask):new T.Mesh(g,mat);o.layers.mask=mask;o.matrixAutoUpdate=false;for(const q of o.children)q.matrixAutoUpdate=false;scene.add(o);return o},set(o,x,y,z,yaw=0){o.position.set(x,y,z);o.rotation.y=yaw;scene.add(o);o.updateMatrixWorld(true);return o}};
 }
 const ceiling=(M,ring,y,tint,mat=MAT.plaster)=>{M.use(mat,tint,3);M.plate(ring,y,{flip:true,ao:.8})};
 // Cloth that hangs in folds from a rail.
@@ -46,7 +48,7 @@ export function vanguard(kit){
   // The one lamp that hangs over the picture.
   pendant(M,0,2.10,-1.75,{colour:0x1c2a22,glow:0xffe4bc,power:210,r:.24});lamps.add(0,2.06,-1.30,0xffe6c4,5.5,4.6);
   R.put(M);
-  const piano=upright(R.stuff,{colour:0x3c2214});R.set(piano.group,-1.55,.24,-5.15,.62);{const S=new Mason(512);stool(S,0,0,.47);const o=R.set(new T.Mesh(S.build(),R.stuff.city),...[-1.55+.68*sin(.62)],.24,-5.15+.68*cos(.62));o.layers.mask=3}
+  const piano=upright(R.stuff,{colour:0x3c2214});R.set(piano.group,-1.55,.24,-5.15,.62);{const S=new Mason(512);stool(S,0,0,.47);const o=R.set(built(S.build(),R.stuff),...[-1.55+.68*sin(.62)],.24,-5.15+.68*cos(.62));o.layers.mask=3}
   const bass=doubleBass(R.stuff);R.set(bass.group,.30,.24,-5.05,-.05);bass.group.rotation.x=-.07;bass.group.rotation.z=-.085;const kitDrums=drums(R.stuff,{pearl:0x8a1a16});R.set(kitDrums.group,1.62,.24,-5.35,-.38);const pair=sticks(R.stuff);R.scene.add(...pair);
   Object.assign(R,{piano,bass,drums:kitDrums,sticks:pair,H,ring,
     stand:{ada:[-1.55+.38*sin(.62),.24,-5.15+.38*cos(.62),.62+PI],leroy:[.17,.24,-5.36,-.05],pinky:[1.62,.24,-5.37,-.38],hero:[-1.52,0,-1.35,PI-.95],piet:[1.52,0,-1.35,PI+.95]},
@@ -75,7 +77,7 @@ export function smalls(kit){
   const cols=[0xffc080,0xffc080,0xff5a30,0xffc080,0xffd040,0xffc080,0x5a86ff];for(const [x0,x1,k] of [[-2.0,1.7,0],[1.7,-2.0,3]]){const p=[],n=34;for(let i=0;i<=n;i++){const u=i/n;p.push([x0+(x1-x0)*(.5-.5*cos(u*PI*3)),H-.24-.14*sin(((u*5)%1)*PI),-5.8+11.6*u])}M.use(MAT.iron,0x121212);M.tube(p,.004,4,{world:true});for(let i=1;i<n;i++){const q=p[i];M.use(MAT.lamp,cols[(i+k)%7],0,70);M.turn(q[0],q[1]-.075,q[2],[[0,.001],[.012,.018],[.035,.025],[.06,.016],[.072,.009]],8);if(i%4===2)lamps.add(q[0],q[1]-.12,q[2],i%8===2?0xffb070:0xffc890,2.6,3.6,{see:false})}}
   pendant(M,.35,1.92,-3.55,{colour:0x1a1a1c,glow:0xffd8a8,power:190});lamps.add(.35,1.86,-3.5,0xffd2a0,9,4.6);pendant(M,-1.5,1.86,-3.5,{colour:0x7a5a1a,glow:0xffd8a8,power:170,r:.14});lamps.add(-1.55,1.80,-3.45,0xffcc98,4.5,3.2);lamps.add(1.6,2.1,-5.2,0xff9058,8,3.6);lamps.add(-1.0,2.1,5.6,0xffc48a,5,4);
   R.put(M);
-  const piano=upright(R.stuff,{colour:0x2a1a12});R.set(piano.group,-2.36,0,-3.75,PI/2);{const S=new Mason(512);stool(S,0,0,.49,0x1a1a1a);const o=R.set(new T.Mesh(S.build(),R.stuff.city),-2.36+.70,0,-3.75);o.layers.mask=3}
+  const piano=upright(R.stuff,{colour:0x2a1a12});R.set(piano.group,-2.36,0,-3.75,PI/2);{const S=new Mason(512);stool(S,0,0,.49,0x1a1a1a);const o=R.set(built(S.build(),R.stuff),-2.36+.70,0,-3.75);o.layers.mask=3}
   const bass=doubleBass(R.stuff,{colour:0x7a3c18});R.set(bass.group,-.55,0,-5.05,.10);bass.group.rotation.x=-.07;bass.group.rotation.z=-.085;const kitDrums=drums(R.stuff,{pearl:0x1c1c20});R.set(kitDrums.group,1.62,0,-5.35,-.45);const pair=sticks(R.stuff);R.scene.add(...pair);const sax=tenorSax(R.stuff);
   Object.assign(R,{piano,bass,drums:kitDrums,sticks:pair,sax,H,ring,
     stand:{hero:[-2.36+.39,0,-3.75,-PI/2],june:[.12,0,-3.75,.10],grandson:[-.66,0,-5.36,.10],marcus:[1.62,0,-5.37,-.45],piet:[-1.72,0,-.55,2.7]},cat:[-2.42,1.285,-4.25],
@@ -106,7 +108,7 @@ export function bluenote(kit){
   lamps.add(0,2.3,-4.6,0x4a6aff,13,5);R.put(M);
   const cells=new T.DataTexture(new Float32Array(N*N*4),N,N,T.RGBAFormat,T.FloatType);cells.needsUpdate=true;const g=new T.PlaneGeometry(N*S,N*S);g.rotateX(-PI/2);const mat=R.paint.floor({cells,size:S,at:[-half,fz-half],tone:0x3a2418,gloss:.75});mat.uniforms.uLift.value=.9;const f=new T.Mesh(g,mat);f.position.set(0,.002,fz);f.layers.mask=1;R.scene.add(f);
   R.stuff.u.uMirrorOn.value=kit.lite?0:1;
-  const piano=grand(R.stuff);R.set(piano.group,-1.95,.32,-3.62,PI/2+.0);{const Q=new Mason(512);stool(Q,0,0,.49,0x101010);const o=R.set(new T.Mesh(Q.build(),R.stuff.city),-1.95+.73,.32,-3.62);o.layers.mask=3}
+  const piano=grand(R.stuff);R.set(piano.group,-1.95,.32,-3.62,PI/2+.0);{const Q=new Mason(512);stool(Q,0,0,.49,0x101010);const o=R.set(built(Q.build(),R.stuff),-1.95+.73,.32,-3.62);o.layers.mask=3}
   const bass=doubleBass(R.stuff,{colour:0x54240e});R.set(bass.group,1.15,.32,-3.75,-.12);bass.group.rotation.x=-.07;bass.group.rotation.z=-.085;const kitDrums=drums(R.stuff,{pearl:0x24345a});R.set(kitDrums.group,2.95,.32,-4.05,-.35);const pair=sticks(R.stuff);R.scene.add(...pair);
   Object.assign(R,{piano,bass,drums:kitDrums,sticks:pair,H,ring,cells,floor:{N,S,x0:-half,z0:fz-half,x:i=>-half+(i+.5)*S,z:j=>fz-half+(j+.5)*S},mirror:!kit.lite,
     stand:{ellis:[-1.95+.41,.32,-3.62,-PI/2],mika:[1.06,.32,-4.05,-.12],hale:[2.95,.32,-4.07,-.35]},

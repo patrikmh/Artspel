@@ -375,7 +375,7 @@ function renderLine(){
     else if(town?.talking)town.line(english);else if(voices[name])vincentSpeech={who:name,t:0,line:sound.speak(voices[name],english)};
     else if(room){const who=cast.find(c=>c.short===name);if(who)sound.speak(who.voice,english)}
   }
-  if(city&&english){city.line(name,english);if(mine)advance=setTimeout(()=>mode==='dialogue'&&next(),700+english.length*24)}
+  if(city&&english){city.line(name,english);if(mine)advance=setTimeout(()=>mode==='dialogue'&&next(),1000+english.length*30)}
   coast.page(dpos===dialog.length-1);
   box.replaceChildren();box.hidden=!answers;$('next').hidden=!!answers||mine;
   if(!english&&dialog[dpos][4]){$('next').hidden=true;advance=setTimeout(()=>mode==='dialogue'&&next(),dialog[dpos][4])}
@@ -633,7 +633,7 @@ const guides=[
  ['Your left thumb walks, your right looks around. Tap the goal to be shown the way there.','When the brush lights up, there is something to paint. Your strokes become real once you have signed them.','Stand still, and the view turns into a painting. If a puzzle keeps you waiting, the game helps you along.'],
  ['Choose a place on the map and stop there to look. The four colours change the light.','Some things only show when you stand still. The question mark gives you one clue at a time.'],
  ['Tap the clock to wait, or to follow one of the eight villagers.','Out on the ice you can skate and play. Pieter would like to hear about the people you meet.'],
- ['Walk through Greenwich Village on the last night of 1943. The gentleman with the handcart is Piet Mondrian, and his picture has to be ready at midnight.','Three cellars, three ways to make music with him. Each of them gives the city a colour back.','Twelve people could use a hand tonight. Whoever you help will play at midnight. Choose a place on the map to walk there.'],
+ ['Walk through Greenwich Village on the last night of 1943. The gentleman with the picture under his arm is Piet Mondrian, and his picture has to be ready at midnight.','Three cellars, three ways to make music with him. Each of them gives the city a colour back.','Twelve people could use a hand tonight. Whoever you help will play at midnight. Choose a place on the map to walk there.'],
  ['Choose a view or the Butterfly Ship on the map.','At every view, try the buttons and see what the shadows do. Undo and clues are always there.']
 ];
 function instructions(){
@@ -1000,7 +1000,7 @@ function tintPlayer(){
 let city=null,overlay=null;
 function openCity(){
  // How fine the grain is. The settings can ask for more, or for less.
- const grain=()=>{const q=prefs.quality,k=q==='high'?1.35:q==='light'?.68:1;return Math.min((interactiveTouch?1.35:1.6)*k,devicePixelRatio,Math.sqrt((interactiveTouch?1500000:2300000)*k*k/(innerWidth*innerHeight)))};
+ const grain=()=>{const q=prefs.quality,k=q==='high'?1.35:q==='light'?.68:1;return Math.min((interactiveTouch?2.1:1.6)*k,devicePixelRatio,Math.sqrt((interactiveTouch?1450000:2300000)*k*k/(innerWidth*innerHeight)))};
  overlay=makeOverlay({touch:interactiveTouch,pad:i=>city?.pad(i),leave:()=>city?.leave(),answer(){}});
  const askNow=done=>{show('ask');overlay.ask('What would you like to know?',()=>{back();done?.()})};
  city=makeCity({renderer,sound,s,save,phone:interactiveTouch,lite:interactiveTouch&&Math.min(innerWidth,innerHeight)<360,reduced:()=>reduced.matches,ui:{root:overlay.root,lines,note,heading,touch:interactiveTouch,vincent:voices.Vincent,mode:()=>mode==='ask'?'dialogue':travel?'transit':mode,
@@ -1008,6 +1008,10 @@ function openCity(){
   ending(){if(!city)return;show('panel');const c=city.state,n=Object.values(c.t||{}).filter(k=>k>2).length;panel('Victory','<p>He went on moving the strips in January. On the first of February 1944 he died, and the tape was still loose. It still is.</p><p>'+(c.helped.length?c.helped.length+' New Yorkers played along'+(n?', and '+n+(n>1?' stories':' story')+' found the other half':'')+'.':'')+'</p>',[['Back to the museum',()=>{back();enter(0)},'gold'],['Stay in the snow',back]],back)}}});
  plug.live={hint:()=>city.hint(),mapPage:()=>streetMap(city,city.clubs),notesPage:()=>cityNotes(city),bind:(host,to)=>bindNotes(host,city,to)};document.body.classList.add('ny');cityGrain=grain;resize();
 }
+// Time that flows evenly: a picture that came late is made up for over the next
+// few, so that nobody's step is ever longer than it should be.
+let owed=0,usual=1/60;
+function even(raw){if(raw>.3){owed=0;return 1/40}owed=Math.min(.14,owed+raw);usual+=(raw-usual)*(raw>usual*1.5||raw<usual*.6?.05:.16);const step=Math.max(.002,Math.min(.045,usual+(owed-usual)*.22,owed));owed-=step;return step}
 let cityGrain=null,regrain=null,sheetOver=0,sheetAge=0;
 function closeCity(){if(!city)return;city.dispose();overlay.remove();city=overlay=plug.live=cityGrain=null;document.body.classList.remove('ny','asking','cinema','still','strolling');delete document.body.dataset.club;resize()}
 const cityKeys={x:['KeyA','ArrowLeft','KeyD','ArrowRight'],y:['KeyS','ArrowDown','KeyW','ArrowUp']};
@@ -1016,7 +1020,7 @@ function cityFrame(dt,raw){
  if(stick.id!==null){x=stick.x;y=stick.y}if(keys.has('KeyQ'))city.drag(-dt*300,0,900,innerHeight);if(keys.has('KeyE'))city.drag(dt*300,0,900,innerHeight);if(mode!=='play'||travel)x=y=0;
  // A new grain empties the canvas, so it is changed before the picture is made.
  if(regrain!==null){renderer.setPixelRatio(cityGrain()*(prefs.quality==='high'?1:regrain));regrain=null}
- city.input(x,y,keys.has('ShiftLeft')||keys.has('ShiftRight'));city.frame(dt,raw);if(travel?.push)lastFrame();
+ city.input(x,y,keys.has('ShiftLeft')||keys.has('ShiftRight')||!!stick.run);city.frame(dt,raw);if(travel?.push)lastFrame();
  // The same rest for the eye as elsewhere: a few steps, and only the picture is left.
  const walks=mode==='play'&&!city.club&&city.hero.speed>.4;strolled4=walks?strolled4+dt:0;document.body.classList.toggle('strolling',walks&&strolled4>3.6);
  sound.update(dt,1,0,0,0,0,null,[],{...soundState(),mode:mode==='ask'?'dialogue':mode});if(elapsed-lastSaved>3){save();lastSaved=elapsed}
@@ -1261,10 +1265,11 @@ function joystick(e){
  if(e.pointerId!==stick.id)return;
  const r=joy.getBoundingClientRect();const dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
  const d=max(r.width*.35,hypot(dx,dy));
+ {const far=hypot(dx,dy);stick.run=!!city&&far>r.width*(stick.run?.60:.72);joy.classList.toggle('run',stick.run)}
  stick.x=dx/d;stick.y=-dy/d;joy.firstElementChild.style.transform='translate('+stick.x*r.width*.33+'px,'+(-stick.y*r.width*.33)+'px)'
 }
 joy.onpointerdown=e=>{stick.id=e.pointerId;walkTo=null;joy.setPointerCapture(e.pointerId);joystick(e)};
-joy.onpointermove=joystick;joy.onlostpointercapture=()=>{stick.id=null;stick.x=stick.y=0;joy.firstElementChild.style.transform=''};
+joy.onpointermove=joystick;joy.onlostpointercapture=()=>{stick.id=null;stick.x=stick.y=0;stick.run=false;joy.classList.remove('run');joy.firstElementChild.style.transform=''};
 view.addEventListener('wheel',e=>{
  if(outlook||mode!=='play'||!hasPortrait(s.world)||e.ctrlKey||e.metaKey)return;
  e.preventDefault();detailView.wheel(e)
@@ -1789,7 +1794,7 @@ function frame(now){
  const sluggish=landscapeMotion&&landscapeLag>=3;
  let dt=clamp(raw,.001,renderer.software?.55:sluggish?.24:.085);
  if(recall)return memoryFrame(min(dt,.085),raw);
- if(city)return cityFrame(min(dt,.085),raw);
+ if(city)return cityFrame(even(raw),raw);
  if(mode==='play'){
    if(cam.userData.still!==1){frames++;avg+=raw}
    if(!renderer.software&&frames>=60){if(avg>2.42&&motionScale()>.64){

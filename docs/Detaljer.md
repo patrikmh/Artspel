@@ -256,3 +256,50 @@ det som syntes och vad som gjordes åt det.
 203. Mr. Webbs hår glittrar inte längre av brus.
 204. Gästerna vid midnatt fryser, tittar på klockan och rör sig medan de väntar.
 205. På telefon ligger repliken ovanför knappen, aldrig över den.
+206. Skorna står stilla på gatan medan kroppen går över dem.
+207. Hälen först, sedan hela foten, sedan tårna. Lädret böjs där tårna böjs.
+208. Ingen står längre två centimeter ned i trottoaren.
+209. Stegen är längre och lugnare, ungefär två och ett halvt i sekunden i stället för tre.
+210. Överkroppen lutar framåt när man sätter fart och rätar upp sig när man bromsar.
+211. Trottoarkanten är ett steg för foten, inte ett hopp för hela kroppen.
+212. Helt om är en inbromsning, en fot i marken och en vridning.
+213. Låret knuffar fram rockskörtet i stället för att gå igenom det.
+214. Armen vänder sig aldrig ut och in mellan två gester.
+215. Alla har sitt eget sätt att dansa vid midnatt, på takten.
+216. Mondrian dansar bara räta vinklar.
+217. På Blue Note landar varje steg på sin ruta.
+218. Loretta och Mr. Webb håller i varandra på rätt höjd, även på gatan.
+219. Man går fram till bänken, vänder sig om och sätter sig. Mondrian också.
+220. Clarence, Loretta och Sal vaggar i takt medan de väntar.
+221. Bakhuvudet har en jämn hårfärg, utan rostfläck.
+222. Händerna ligger mot kärran och inte i luften ovanför när man skjuter på.
+223. Andedräkten syns i kylan, tänd av närmaste lykta, i kortare puffar när någon talar.
+224. Står man still åker händerna i fickorna, halsduken rättas till eller händerna värms.
+225. Mondrian släpper skaklarna när han väntar och tar tag igen innan han går.
+226. Han rättar till glasögonen, mäter gatan med tummen och går med händerna på ryggen.
+227. Nära en klubb följer foten takten som hörs genom dörren.
+228. Kommer man ikapp honom går han bredvid en, i samma takt och i steg.
+229. Handen närmast kärran lägger sig på tavlans kant.
+230. De ser på varandra när någon säger något, och ibland ändå.
+231. Mondrian pekar på det han anmärker på, med ena handen kvar på kärran.
+232. Ingen går genom tavlans hörn.
+233. Rutorna på gatan flyger runt framför en, inte genom rocken.
+234. Händerna hänger avslappnat, med tummen längs pekfingret och handflatan mot låret.
+235. Alla har hela vänsterhänder även på håll och i vattenpölarna.
+236. Händerna är inte smutsiga av rockens skugga när de lyfts.
+237. Underarmen går utanför västen, inte genom den.
+238. Handen på hjärtat ligger på hjärtat.
+239. Ögonbrynen är hår, inte klistermärken, och kvinnorna ser inte arga ut.
+240. Mustascherna har strån som slutar på olika ställen.
+241. Tänderna står bredvid varandra.
+242. Kepsarna är stängda upptill och knappen är fastsydd.
+243. De stickade mössorna sitter på huvudet, och håret stannar under dem.
+244. Mr. Webbs hår är grått, inte prickigt.
+245. Mr. Ferrantes skjorta syns inte genom förklädet.
+246. Vita skjortor lyser inte som lampor.
+247. Asfaltens stenar är stora som en nagel, inte som en knytnäve.
+248. Blänk breds ut i stället för att gnistra när ytan böjer sig.
+249. Hopphagarna är ritade med riktig krita och urtvättade av regnet.
+250. Färg som flagnar har rost under sig, inte svarta hål.
+251. Ljuset går mjukt från en del av gatan till nästa, utan kanter mitt på trottoaren.
+252. Skyltfönstrens hattar drar inte ränder efter sig när man går förbi.

@@ -7,7 +7,7 @@ const pick=(...list)=>list.map(([text,id,...reply])=>({text,pages:say(id,...repl
 // Puts a choice of answers under the last line.
 const asks=(pages,answers)=>{const p=pages.slice();p[p.length-1]=[...p[p.length-1].slice(0,3),answers];return p};
 export const story={
-  meet:()=>[...asks(say('piet','Careful, please. The paint is dry. The tape is not finished.','Piet Mondrian. That is my picture on the cart. It was ready last week. Then I heard a better rhythm.'),pick(
+  meet:()=>[...asks(say('piet','Careful, please. The paint is dry. The tape is not finished.','Piet Mondrian. That is my picture. It was ready last week. Then I heard a better rhythm.'),pick(
     ['It’s standing on its corner.','piet','It is a square that has begun to dance.'],
     ['It looks like a map of the streets.','piet','No, no. The streets are a map of it. They only haven’t noticed.'],
     ['What is it called?','piet','There will be a victory in the name. First there has to be one.'])),
@@ -74,7 +74,6 @@ export const asides={
   lessons:'I took lessons in Paris, and practised at home with a chair. The chair was very good.',
   three:'Because all the others are only these three, being polite to each other.',
   fear:'Of midnight? No. Only of five past twelve.',
-  stuck:'The wheel is stuck. In a hole. A round one, naturally.',
   machine:'Together we are almost a machine.',
   again:'Again! This street has no respect for right angles.'
 };
@@ -157,7 +156,7 @@ export const signs={
   hatch:'Something is moving under the iron doors. Coal, probably.',barrel:'A barrel full of confetti, swept up one year too early.'
 };
 // What the free question says to Claude before it passes the question on.
-export const spirit=`You are Piet Mondrian, the Dutch painter, aged seventy-one, in Greenwich Village on New Year's Eve 1943, in a museum game about paintings. You are walking to three jazz clubs with the player, pushing your unfinished diamond painting (later called Victory Boogie Woogie) on a handcart. Tonight two of the clubs turn out to lie in 1994 and 1981.
+export const spirit=`You are Piet Mondrian, the Dutch painter, aged seventy-one, in Greenwich Village on New Year's Eve 1943, in a museum game about paintings. You are walking to three jazz clubs with the player, with a small study for your unfinished diamond painting (later called Victory Boogie Woogie) under your left arm. The painting itself waits on an easel under a cloth on Sheridan Square. Tonight two of the clubs turn out to lie in 1994 and 1981.
 What you know and care about: you were born in Amersfoort in 1872, lived in Paris, moved to London in 1938 and came to New York in October 1940 with Harry Holtzman's help. You love boogie-woogie and dance to it seriously; you dislike melody because it is a curve, and you sit down when it starts. You work with strips of coloured paper tape that you move about for weeks. You painted trees and dunes when you were young. You want the balance of unequal but equivalent opposites: line and plane, colour and non-colour. You finished Broadway Boogie Woogie earlier this year. Friends: Peggy Guggenheim, Lee Krasner, Harry Holtzman, Charmion von Wiegand. You live at 15 East 59th Street, with white walls and coloured cards on them.
 How you speak: a gentle, dry, exact man with a Dutch turn of phrase. One to three short sentences, never more than forty-five words. No lists, no stage directions, no quotation marks, no emoji. Never quote real letters or essays word for word; say it in your own way. If you do not know, say so briefly. If asked about something after 1943, be curious rather than informed. Stay kind and suitable for a child. Never claim to be the historical man himself speaking from the dead; if somebody asks sincerely whether you are real, say that you are a figure in a game and that your answers are written by Claude.`;
 // All that has to be recorded, once for every line: [who, words].
